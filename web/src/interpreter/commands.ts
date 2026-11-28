@@ -23,7 +23,7 @@ const DEFS: CommandDef[] = [
   { id: 'prev', phrases: ['previous question', 'go back', 'go to the previous one', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
   { id: 'read_question', phrases: ['read question', 'read the question', 'repeat the question', 'read the question again', 'say the question again', 'what is the question', "what's the question", 'what was the question', 'prashn padho', 'prashna padho', 'sawal padho', 'प्रश्न पढ़ो', 'सवाल पढ़ो'], explain: 'reading the question aloud' },
   { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'read it', 'read it to me', 'read what i wrote', 'read back what i wrote', 'read the whole answer', 'read everything', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
-  { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'read what i just wrote', 'read the last line', 'what did i just say', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud' },
+  { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'read what i just wrote', 'read the last line', 'what did i just say', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud', modes: ['text', 'maths'] },
   { id: 'read_equation', phrases: ['read equation', 'read the equation', 'read my equation', 'read the working', 'read my working'], explain: 'reading the equation aloud' },
   {
     id: 'describe_diagram',
@@ -32,8 +32,8 @@ const DEFS: CommandDef[] = [
   },
   { id: 'shape_numbers', args: { on: 'no' }, phrases: ['hide numbers', 'hide the numbers', 'hide shape numbers', 'numbers off'], explain: 'hid the shape numbers', modes: ['diagram'] },
   { id: 'shape_numbers', args: { on: 'yes' }, phrases: ['show numbers', 'show the numbers', 'show shape numbers', 'numbers on'], explain: 'showing the shape numbers', modes: ['diagram'] },
-  { id: 'delete_sentence', phrases: ['delete last sentence', 'delete the last sentence', 'aakhri vakya hatao', 'akhri vakya hatao', 'आखिरी वाक्य हटाओ'], explain: 'deleted the last sentence' },
-  { id: 'delete_word', phrases: ['delete last word', 'delete the last word', 'aakhri shabd hatao', 'akhri shabd hatao', 'आखिरी शब्द हटाओ'], explain: 'deleted the last word' },
+  { id: 'delete_sentence', phrases: ['delete last sentence', 'delete the last sentence', 'aakhri vakya hatao', 'akhri vakya hatao', 'आखिरी वाक्य हटाओ'], explain: 'deleted the last sentence', modes: ['text', 'maths'] },
+  { id: 'delete_word', phrases: ['delete last word', 'delete the last word', 'aakhri shabd hatao', 'akhri shabd hatao', 'आखिरी शब्द हटाओ'], explain: 'deleted the last word', modes: ['text', 'maths'] },
   { id: 'delete_term', phrases: ['delete last term', 'delete the last term'], explain: 'deleted the last term', modes: ['maths'] },
   { id: 'undo', phrases: ['undo', 'undo that', 'undo it', 'undo the last change', 'go back one step', 'take that back', 'oops', 'oh no undo', 'wapas karo', 'vapas karo', 'वापस करो'], explain: 'undid the last change' },
   { id: 'redo', phrases: ['redo', 'redo that'], explain: 'redid the change' },
@@ -62,7 +62,7 @@ const DEFS: CommandDef[] = [
   { id: 'review', phrases: ['review answers', 'review my answers', 'review', 'finish exam', 'i am done', "i'm done", 'i have finished', 'check my answers'], explain: 'opening the review screen' },
   { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'exam jama karo', 'परीक्षा जमा करो'], explain: 'opening the review screen before you submit', exactOnly: true },
   { id: 'clear', phrases: ['clear answer', 'clear my answer'], explain: 'asking before clearing this answer', exactOnly: true },
-  { id: 'clear_diagram', phrases: ['clear diagram', 'clear the diagram'], explain: 'asking before clearing the diagram', exactOnly: true, modes: ['diagram'] },
+  { id: 'clear_diagram', phrases: ['clear diagram', 'clear the diagram', 'clear the drawing', 'clear everything', 'erase everything', 'delete everything', 'start the drawing again'], explain: 'asking before clearing the diagram', exactOnly: true, modes: ['diagram'] },
 ];
 
 const CONFIRM_YES: Record<string, string[]> = {
@@ -93,12 +93,13 @@ export function explain(heard: string, what: string): string {
 }
 
 /** Commands with parameters: go to question N, replace X with Y. */
-function parameterised(key: string, heard: string): Action | null {
+function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
   let m = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |prashn |prashna |sawal |प्रश्न |सवाल )(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ)?$/.exec(key);
   if (m) {
     const n = phraseToInteger(m[1], true);
     if (n !== null && n > 0) return { type: 'command', id: 'goto', args: { n }, explanation: explain(heard, `moved to question ${n}`) };
   }
+  if (ctx.mode === 'diagram') return null;
   m = /^(?:replace|change) (.+?) (?:with|to|by) (.+)$/.exec(key);
   if (m && !/^(?:that|it|this|the selection|selection)$/.test(m[1]) && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) {
     // The new words keep the case they were said in ("Earth", "Rayleigh").
@@ -141,7 +142,7 @@ export function matchCommand(text: string, ctx: Ctx, opts: { fuzzy: boolean } = 
     return hit ? make(RESUME, heard) : { type: 'ignored', reason: 'paused', explanation: explain(heard, 'ignored while paused. Say "start listening"') };
   }
 
-  const param = parameterised(key, heard);
+  const param = parameterised(key, heard, ctx);
   if (param) return param;
 
   // Exact matches first.
@@ -160,6 +161,8 @@ export function matchCommand(text: string, ctx: Ctx, opts: { fuzzy: boolean } = 
   for (const { def, keys } of TABLE) {
     if (def.exactOnly || (def.modes && !def.modes.includes(ctx.mode))) continue;
     for (const k of keys) {
+      // The first word carries the meaning ("delete" vs "read"): it must match.
+      if (k.length > 1 && !sameWord(toks[0] ?? '', k[0])) continue;
       if (!phraseMatches(toks, k)) continue;
       const d = editDistance(toks, k, sameWord);
       if (!best || d < best.d) best = { def, d };

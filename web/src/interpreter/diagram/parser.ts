@@ -64,7 +64,9 @@ function words(text: string): { w: string[]; raw: string[] } {
   const prepared = text
     .normalize('NFC')
     .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
-    .replace(/,/g, ' comma ')
+    .replace(/(\d)\s*,\s*(?=-?\d)/g, '$1 comma ')
+    .replace(/,/g, ' ')
+    .replace(/=/g, ' equals ')
     .replace(/[()]/g, ' ')
     .replace(/−|–/g, '-')
     .replace(/(\d)\s*°/g, '$1 degrees')
@@ -97,7 +99,7 @@ const LEAD_INS = [
   'i would like to', "i'd like to", 'i want to', 'go ahead and', 'can you', 'could you', 'would you', 'will you', 'let us', "let's", 'lets',
   'please', 'kindly', 'just', 'now', 'okay', 'ok', 'next', 'then', 'and', 'also', 'bolpen',
 ].map((p) => p.split(' '));
-const VERBS = new Set(['draw', 'make', 'add', 'put', 'place', 'create', 'insert', 'show', 'sketch', 'construct', 'mark', 'give']);
+const VERBS = new Set(['draw', 'make', 'add', 'put', 'place', 'create', 'insert', 'show', 'sketch', 'construct', 'mark', 'give', 'set', 'change', 'resize']);
 const ARTICLES = new Set(['a', 'an', 'the', 'me']);
 
 export function dropLeadIn(raw: string[]): string[] {
@@ -163,14 +165,14 @@ class Cursor {
   }
   /** Consumes one of the given words (or word sequences like "centre of"). */
   eat(...options: string[]): boolean {
+    // The longest option that matches wins ("line segment" over "line", "with corners at" over "with corners").
+    let best = 0;
     for (const o of options) {
       const parts = o.split(' ');
-      if (parts.every((p, k) => this.w[this.i + k] === p)) {
-        this.i += parts.length;
-        return true;
-      }
+      if (parts.length > best && parts.every((p, k) => this.w[this.i + k] === p)) best = parts.length;
     }
-    return false;
+    this.i += best;
+    return best > 0;
   }
   /** Looks for one of the words without consuming it. */
   at(...options: string[]): boolean {
@@ -352,6 +354,11 @@ class Cursor {
     const start = this.i;
     if (this.eat('it', 'that', 'this', 'the last one', 'last one', 'the last shape', 'last shape', 'the last thing', 'what i just drew')) return { last: true };
     this.eat('the');
+    // "the last line", "the last circle": the newest one of that kind.
+    if ((this.peek() === 'last' || this.peek() === 'latest' || this.peek() === 'previous') && SHAPE_WORDS[this.peek(1) ?? '']) {
+      this.i += 2;
+      return { shape: SHAPE_WORDS[this.w[this.i - 1]], n: -1 };
+    }
     // "the first line", "the second circle"
     const ord = ORDINALS[this.peek() ?? ''];
     if (ord && SHAPE_WORDS[this.peek(1) ?? '']) {
@@ -460,7 +467,11 @@ function centreAndRadius(c: Cursor): { center: Pos | null; r: number | null } {
 const RULES: Rule[] = [
   // point P at C3 · focus F at H5 · mark point P at 2 comma 0 · point at C3 · point called P at C3 · mark P at C3
   (c) => {
-    const kind = c.eat('focus') ? 'focus' : c.eat('point', 'mark point', 'put point', 'plot point', 'draw point', 'dot', 'mark a point', 'a point') ? 'point' : null;
+    const kind = c.eat('focus')
+      ? 'focus'
+      : c.eat('point', 'mark point', 'put point', 'plot point', 'draw point', 'dot', 'mark a point', 'a point', 'mark the point', 'plot the point', 'the point', 'a dot')
+        ? 'point'
+        : null;
     if (!kind) {
       // "mark P at C3", "P at C3" is too risky on its own; "mark" makes it clear.
       if (!c.eat('mark', 'plot')) return null;
@@ -521,7 +532,7 @@ const RULES: Rule[] = [
     if (!c.eat('grid', 'the grid')) return null;
     if (c.eat('bigger', 'larger', 'more')) return c.done ? ok({ op: 'grid', change: 'bigger' }, 'made the grid bigger') : null;
     if (c.eat('smaller', 'less', 'fewer')) return c.done ? ok({ op: 'grid', change: 'smaller' }, 'made the grid smaller') : null;
-    c.eat('size', 'of size', 'to', 'of', 'is', 'should be', 'as');
+    c.skip('size', 'of size', 'to', 'of', 'is', 'should be', 'as', 'be');
     const a = c.num();
     if (a === null) return { ok: false, hint: `Say "grid 15 by 15", up to ${MAX_GRID} by ${MAX_GRID}.` };
     c.eat('columns', 'column', 'wide', 'across');
@@ -683,7 +694,7 @@ const RULES: Rule[] = [
     // "square of side 4 at B2"
     let side: number | null = null;
     if (c.eat('of side', 'side', 'sides', 'side length', 'of length')) side = c.length();
-    c.eat('from', 'between', 'at', 'starting at', 'with corner at', 'with corners', 'corners', 'with corners at', 'corner', 'on');
+    c.eat('from', 'between', 'at', 'starting at', 'with corner at', 'with corners', 'corners', 'with corners at', 'corners at', 'corner at', 'corner', 'on', 'with opposite corners', 'opposite corners', 'opposite corners at');
     const from = c.pos();
     if (!from) return { ok: false, hint: square ? 'Say "square at B2 side 4", or "square from B2 to F6".' : 'Say "rectangle from B2 to F6", or "rectangle at B2 width 5 height 3".' };
     c.eat('and', 'with', 'comma');
@@ -753,6 +764,9 @@ const RULES: Rule[] = [
       if (s === null || !c.done) return { ok: false, hint: 'Say "equilateral triangle ABC side 5".' };
       return ok({ op: 'triangle_sss', names: [n[0], n[1], n[2]], sides: [s, s, s] }, `constructed equilateral triangle ${n.join('')} with sides ${fmt(s)}`);
     }
+    // "with AB = 5 cm, BC = 6 cm and AC = 7 cm" (any order)
+    const named = sidesByName(c, n);
+    if (named) return named;
     if (!c.eat('sides', 'side lengths', 'sides of')) return null;
     const a = c.num();
     c.unitWord();
@@ -798,7 +812,7 @@ const RULES: Rule[] = [
   },
   (c) => {
     if (!c.eat('parallel to', 'draw parallel to', 'line parallel to', 'a line parallel to')) return null;
-    c.eat('line');
+    c.eat('the line', 'line', 'the');
     const l = c.names(2);
     if (!l || !c.eat('through', 'passing through')) return { ok: false, hint: 'Say "parallel to AB through C".' };
     const p = c.letter();
@@ -807,7 +821,7 @@ const RULES: Rule[] = [
   },
   (c) => {
     if (!c.eat('bisect', 'perpendicular bisector of', 'draw perpendicular bisector of', 'bisector of', 'the perpendicular bisector of')) return null;
-    c.eat('line');
+    c.eat('the line', 'line', 'the segment', 'segment', 'the');
     const l = c.names(2);
     if (!l || !c.done) return { ok: false, hint: 'Say "bisect AB".' };
     return ok({ op: 'bisect', line: [l[0], l[1]] }, `drew the perpendicular bisector of ${l.join('')}`);
@@ -840,6 +854,8 @@ const RULES: Rule[] = [
       const text = c.rest();
       if (text) return ok({ op: 'label', target: t, text }, `labelled ${targetText(t)} "${text}"`);
       if ('point' in t || 'ref' in t) return { ok: false, hint: 'Say the label text too, like "label A nucleus".' };
+      // "label the cell": a circuit or optics part is labelled with its own name.
+      if ('shape' in t && PART_NAMES[t.shape]) return ok({ op: 'label', target: t, text: PART_NAMES[t.shape] }, `labelled ${targetText(t)} "${PART_NAMES[t.shape]}"`);
       return { ok: false, hint: `Say the label text, like "label ${targetText(t).replace(/^the /, '')} as …".` };
     }
     c.i = save;
@@ -974,6 +990,35 @@ const RULES: Rule[] = [
     return null;
   },
 ];
+
+const PART_NAMES: Record<string, string> = {
+  cell: 'cell', battery: 'battery', resistor: 'resistor', bulb: 'bulb', switch: 'switch', key: 'key', ammeter: 'ammeter', voltmeter: 'voltmeter', lens: 'lens', mirror: 'mirror', prism: 'prism',
+};
+
+/** "AB = 5 cm, BC = 6 cm and AC = 7 cm": side lengths named by their ends, in any order. */
+function sidesByName(c: Cursor, n: string[]): DiagramParse | null {
+  const save = c.i;
+  const len: Record<string, number> = {};
+  for (let k = 0; k < 3; k++) {
+    c.eat('and', 'comma', 'side');
+    const pair = c.names(2);
+    if (!pair) break;
+    c.eat('equals', 'equal to', 'is', 'of', 'as', 'measuring', 'equals to');
+    const v = c.num();
+    if (v === null) break;
+    c.unitWord();
+    len[[...pair].sort().join('')] = v;
+  }
+  const key = (a: string, b: string) => [a, b].sort().join('');
+  const ab = len[key(n[0], n[1])];
+  const bc = len[key(n[1], n[2])];
+  const ca = len[key(n[2], n[0])];
+  if (ab === undefined || bc === undefined || ca === undefined || !c.done) {
+    c.i = save;
+    return null;
+  }
+  return ok({ op: 'triangle_sss', names: [n[0], n[1], n[2]], sides: [ab, bc, ca] }, `constructed triangle ${n.join('')} with ${n[0]}${n[1]} = ${ab}, ${n[1]}${n[2]} = ${bc}, ${n[2]}${n[0]} = ${ca}`);
+}
 
 function gridOp(cols: number, rows: number, c: Cursor): DiagramParse {
   if (!c.done) return { ok: false, hint: `Say "grid 15 by 15", up to ${MAX_GRID} by ${MAX_GRID}.` };

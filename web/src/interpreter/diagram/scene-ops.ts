@@ -113,6 +113,10 @@ function findTarget(s: Scene, t: Target): { item: SceneItem } | { point: PointIt
     const word = t.shape;
     let all = s.items.filter((i) => shapeWord(i) === word || (word === 'polygon' && i.kind === 'polygon'));
     if (t.center) all = all.filter((i) => 'center' in i && i.center === t.center);
+    if (t.n === -1) {
+      const newest = all.reduce<SceneItem | null>((m, i) => (!m || (('num' in i && i.num) || 0) > (('num' in m && m.num) || 0) ? i : m), null);
+      return newest ? { item: newest } : { error: `There is no ${word} yet.` };
+    }
     if (t.n !== undefined) {
       const hit = all.find((i) => 'num' in i && i.num === t.n);
       if (hit) return { item: hit };

@@ -163,6 +163,12 @@ export function editCommand(raw: string): Action | null {
   const k = softKey(raw);
   const raws = k.split(' ').filter(Boolean);
   if (!raws.length || raws.length > 24) return null;
+  // "put a comma after blue", "add a full stop before Then": punctuation placed by voice.
+  const punct = /^(?:put|add|insert|type|place)\s+(?:a\s+|an\s+)?(comma|full stop|period|question mark|exclamation mark|colon|semicolon|hyphen)\s+(after|before|behind)\s+(?:the\s+word\s+)?(.+)$/i.exec(k);
+  if (punct && count(punct[3]) <= 6) {
+    const where = /before/i.test(punct[2]) ? 'before' : 'after';
+    return cmd('insert', { text: punct[1].toLowerCase(), where, phrase: punct[3] }, heard, `put a ${punct[1].toLowerCase()} ${where} "${punct[3]}"`);
+  }
   const explicit = EXPLICIT.has(raws[0].toLowerCase()) || /\bcursor\b/i.test(raws.slice(0, 3).join(' '));
   if (!explicit && (raws.length > 9 || SPOKEN_PUNCT.test(k))) return null;
   const t = new Words(raws);

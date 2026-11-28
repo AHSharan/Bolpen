@@ -111,7 +111,7 @@ export function parseMathLine(words: string, corrections: Record<string, string>
       if (ph) parts.push({ t: 'math', latex: (pieces[Number(ph[1])] as { latex: string }).latex });
       else if (chunk.trim()) parts.push({ t: 'text', text: chunk.trim() });
     }
-    const latex = parts.map((p) => (p.t === 'text' ? `\\text{${escText(p.text)} }` : p.latex)).join('');
+    const latex = parts.map((p, k) => (p.t === 'text' ? `\\text{${k && !/^[,.;:!?)]/.test(p.text) ? ' ' : ''}${escText(p.text)} }` : p.latex)).join('');
     const spoken = pieces.map((p) => (p.t === 'text' ? p.text : p.spoken)).join(' ');
     return { ok: true, latex, spoken, parts };
   }

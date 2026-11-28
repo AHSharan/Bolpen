@@ -290,20 +290,21 @@ const ENGLISH_SHORT = new Set(
   'so in on at it as an and are for but not all any can our out who why how was has had his her its use way may say see get got let put set new now old own too few far yes yet air sun sky red day big low top end per via lab gas ice oil sea dry wet hot ray map key box cut eye fly fun job law lie lot man men mix net nor off pay run saw son sit tax tea try war win won ago age aid aim arm art ask bad bag bed bit boy bus buy car cat cow cry cup dog ear eat egg fat fit fix gap hat hit leg lip mad mud nut odd pen pet pig pin pot raw rod row rub sad sap shy sip ski sky sow spy sty tie tin tip toe ton toy tub van vet wax web wig yak zip we he me my by do go no or to up us'.split(' '),
 );
 
-/** Capitals for point and side names ("AC", "ABC", "B") survive lower-casing as §a §c. */
-function markCapitals(input: string, mode: 'all' | 'notFirst'): string {
-  let first = true;
+/**
+ * Capitals survive lower-casing: point and side names ("AC", "ABC") as §a §c, single capital
+ * letters ("B", "V") as ¤b ¤v. Single letters are made consistent later (see lexMath).
+ */
+function markCapitals(input: string): string {
   return input
     .split(/(\s+)/)
     .map((tok) => {
       if (!tok.trim()) return tok;
       const m = /^([A-Z]{1,3})([²³]?)([,.;:!?]*)$/.exec(tok);
-      const isFirst = first;
-      first = false;
-      if (!m || (m[1].length === 1 && isFirst && mode === 'notFirst')) return tok;
+      if (!m) return tok;
+      const mark = m[1].length === 1 ? '¤' : '§';
       return `${m[1]
         .split('')
-        .map((c) => `§${c}`)
+        .map((c) => `${mark}${c}`)
         .join(' ')}${m[2]}${m[3]}`;
     })
     .join('');
@@ -312,7 +313,7 @@ function markCapitals(input: string, mode: 'all' | 'notFirst'): string {
 /** Puts spaces around symbols Chrome may output directly, and splits "2x" into "2 x". */
 export function preclean(input: string, mark?: 'all' | 'notFirst'): string {
   let t = input.normalize('NFC');
-  if (mark) t = markCapitals(t, mark);
+  if (mark) t = markCapitals(t);
   t = t.toLowerCase();
   t = t
     .replace(/∝/g, ' proportional to ')
@@ -362,7 +363,12 @@ export function preclean(input: string, mark?: 'all' | 'notFirst'): string {
 }
 
 export interface LexOptions {
-  /** Keep capital point names ("AC", "ABC"); 'notFirst' lower-cases a lone first letter (Chrome capitalises it). */
+  /**
+   * Keep capital point names ("AC", "ABC"). Single capital letters: 'all' keeps them as said
+   * (science in a sentence: "I ∝ 1/λ⁴"); 'notFirst' (maths lines) makes them consistent with the
+   * rest of the line, because Chrome capitalises letters unpredictably: "a square plus B square"
+   * is a² + b², "V equals I R" is V = IR.
+   */
   mark?: 'all' | 'notFirst';
   /** Finding maths inside a sentence: short English words are words, and no sound-alike letters. */
   strict?: boolean;
@@ -374,6 +380,8 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
   words = words.flatMap((w) => (corrections[w] ? corrections[w].split(' ') : [w]));
   const tokens: Token[] = [];
   const unknown: string[] = [];
+  // In a maths line, single capitals follow the line: lower case if any single letter was said in lower case.
+  const singlesUpper = opts.mark === 'all' || !words.some((w) => /^[a-z]$/.test(w) || (!opts.strict && SOUNDALIKE[w] !== undefined));
 
   for (let i = 0; i < words.length; ) {
     const w = words[i];
@@ -412,8 +420,9 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
       continue;
     }
     // A capital letter the student said as a name: "AC", "angle B".
-    if (/^§[a-z]$/.test(w)) {
-      tokens.push({ tok: `$${w[1].toUpperCase()}`, src: w[1].toUpperCase() });
+    if (/^[§¤][a-z]$/.test(w)) {
+      const letter = w[0] === '§' || singlesUpper ? w[1].toUpperCase() : w[1];
+      tokens.push({ tok: `$${letter}`, src: letter });
       i++;
       continue;
     }
