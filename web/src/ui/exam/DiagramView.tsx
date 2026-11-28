@@ -1,6 +1,278 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DiagramBlock } from '@shared/answers';
+import type { Scene, SceneItem } from '@shared/scene';
+import { COLS } from '../../interpreter/diagram/grid';
+import { drawSymbol } from './symbols';
+import { OUTLINES } from './outlines';
 
-// Diagram rendering (filled in by phase 4).
-export function DiagramView({ block }: { block: DiagramBlock; live?: boolean; onPlay?: (ids: string[]) => void }) {
-  return <div class="small muted">Diagram with {block.scene.items.length} items</div>;
+// Renders the scene graph with JSXGraph (loaded on demand). The scene is the single
+// source of truth: the board is rebuilt from it after every command.
+
+const INK = '#1b1b1f';
+const FAINT = '#d9d6cc';
+const ACCENT = '#3b3bd1';
+
+let libs: Promise<{ JXG: any; math: any }> | null = null;
+function loadLibs() {
+  libs ??= Promise.all([import('jsxgraph'), import('mathjs')]).then(([j, m]) => ({ JXG: (j as any).default ?? j, math: m }));
+  return libs;
+}
+
+let boardSeq = 0;
+
+export function DiagramView({ block, live = false, onPlay }: { block: DiagramBlock; live?: boolean; onPlay?: (ids: string[]) => void }) {
+  const scene = block.scene;
+  const hasFlow = scene.items.some((i) => i.kind === 'fnode');
+  const hasGeometry = scene.items.some((i) => i.kind !== 'fnode' && i.kind !== 'fedge') || scene.frame.kind === 'axes' || !!scene.outline || live;
+  return (
+    <div class="diagram-wrap" data-testid="diagram">
+      {hasGeometry && <Board scene={scene} live={live} />}
+      {hasFlow && <Flowchart scene={scene} />}
+      {onPlay && block.steps.length > 0 && (
+        <ol class="small" style={{ margin: '4px 0 0', paddingLeft: '20px' }}>
+          {block.steps.map((st, i) => (
+            <li key={i}>
+              <span class="sentence playable" role="button" tabIndex={0} onClick={() => onPlay([st.utteranceId])} title="Play the student saying this">
+                {st.explanation.replace(/^Heard "/, '"')}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function Board({ scene, live }: { scene: Scene; live: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useRef<Set<string>>(new Set());
+  const [id] = useState(() => `jxg-board-${++boardSeq}`);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let board: any = null;
+    let cancelled = false;
+    loadLibs()
+      .then(({ JXG, math }) => {
+        if (cancelled || !ref.current) return;
+        board = render(JXG, math, id, scene, live ? seen.current : null);
+        seen.current = new Set(scene.items.map((i) => i.id));
+      })
+      .catch((e) => setError(String(e?.message ?? e)));
+    return () => {
+      cancelled = true;
+      const b = board;
+      if (b)
+        loadLibs().then(({ JXG }) => {
+          try {
+            JXG.JSXGraph.freeBoard(b);
+          } catch {
+            /* already freed */
+          }
+        });
+    };
+  }, [JSON.stringify(scene), live]);
+
+  return (
+    <>
+      <div id={id} ref={ref} class="board jxgbox" style={live ? undefined : { maxWidth: '420px' }} aria-label={describeScene(scene)} role="img" data-testid="board" />
+      {error && <p class="notice error small">The diagram could not be drawn: {error}</p>}
+    </>
+  );
+}
+
+/** A text description for screen readers. */
+export function describeScene(s: Scene): string {
+  const pts = s.items.filter((i) => i.kind === 'point' && !i.hidden).map((i) => (i as any).name);
+  const segs = s.items.filter((i) => i.kind === 'segment').length;
+  const syms = s.items.filter((i) => i.kind === 'symbol').map((i) => (i as any).symbol.replace('_', ' '));
+  const parts = [`Diagram on a ${s.frame.kind === 'axes' ? 'pair of axes' : 'grid'}`];
+  if (pts.length) parts.push(`points ${pts.join(', ')}`);
+  if (segs) parts.push(`${segs} lines`);
+  if (syms.length) parts.push(`symbols: ${syms.join(', ')}`);
+  if (s.items.some((i) => i.kind === 'plot')) parts.push('a graph');
+  return parts.join('; ');
+}
+
+function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string> | null): any {
+  const f = scene.frame;
+  const bbox = f.kind === 'grid' ? [0, 11, 11, 0] : [f.xmin - 0.6, f.ymax + 0.6, f.xmax + 0.6, f.ymin - 0.6];
+  const board = JXG.JSXGraph.initBoard(id, {
+    boundingbox: bbox,
+    keepaspectratio: f.kind === 'grid',
+    axis: false,
+    grid: false,
+    showNavigation: false,
+    showCopyright: false,
+    pan: { enabled: false },
+    zoom: { enabled: false, wheel: false },
+    renderer: 'svg',
+    defaultAxes: {},
+  });
+  board.suspendUpdate();
+  const fixed = { fixed: true, highlight: false };
+  const created: { item: SceneItem; els: any[] }[] = [];
+
+  if (scene.outline && OUTLINES[scene.outline]) {
+    board.create('image', [OUTLINES[scene.outline], [1, 1], [9, 9]], { ...fixed, opacity: 0.85 });
+  }
+
+  if (f.kind === 'grid') {
+    for (let k = 1; k <= 10; k++) {
+      board.create('segment', [[k, 0.6], [k, 10.4]], { ...fixed, strokeColor: FAINT, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } });
+      board.create('segment', [[0.6, k], [10.4, k]], { ...fixed, strokeColor: FAINT, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } });
+      board.create('text', [k, 0.25, COLS[k - 1]], { ...fixed, anchorX: 'middle', fontSize: 12, strokeColor: '#8a8a94' });
+      board.create('text', [0.2, k, String(k)], { ...fixed, anchorY: 'middle', fontSize: 12, strokeColor: '#8a8a94' });
+    }
+  } else {
+    board.create('axis', [[0, 0], [1, 0]], { ticks: { insertTicks: false, ticksDistance: 1, minorTicks: 0, label: { fontSize: 11 } }, strokeColor: INK, highlight: false, name: 'x', withLabel: true, label: { position: 'rt', offset: [-12, 12] } });
+    board.create('axis', [[0, 0], [0, 1]], { ticks: { insertTicks: false, ticksDistance: Math.max(1, Math.round((f.ymax - f.ymin) / 10)), minorTicks: 0, label: { fontSize: 11 } }, strokeColor: INK, highlight: false, name: 'y', withLabel: true, label: { position: 'rt', offset: [8, -8] } });
+    for (let x = Math.ceil(f.xmin); x <= f.xmax; x++)
+      board.create('segment', [[x, f.ymin], [x, f.ymax]], { ...fixed, strokeColor: '#efede6', strokeWidth: 1, point1: { visible: false }, point2: { visible: false } });
+  }
+
+  const points = new Map<string, any>();
+  for (const it of scene.items) {
+    if (it.kind !== 'point') continue;
+    const p = board.create('point', [it.x, it.y], {
+      ...fixed,
+      name: it.hidden ? '' : it.name,
+      visible: !it.hidden,
+      size: 3,
+      strokeColor: INK,
+      fillColor: INK,
+      label: { offset: [7, 9], fontSize: 15, strokeColor: INK },
+    });
+    points.set(it.name, p);
+    created.push({ item: it, els: [p] });
+  }
+  const P = (n: string) => points.get(n);
+
+  for (const it of scene.items) {
+    const els: any[] = [];
+    switch (it.kind) {
+      case 'segment': {
+        const a = P(it.from);
+        const b = P(it.to);
+        if (!a || !b) break;
+        const common = { ...fixed, withLabel: !!it.label, name: it.label ?? '', label: { fontSize: 14, strokeColor: INK, offset: [6, 6] } };
+        if (it.style === 'arrow') els.push(board.create('arrow', [a, b], { ...common, strokeColor: INK, strokeWidth: 2 }));
+        else if (it.style === 'construction') els.push(board.create('segment', [a, b], { ...common, strokeColor: '#9a98a6', strokeWidth: 1.2, dash: 2 }));
+        else if (it.style === 'wire') els.push(board.create('segment', [a, b], { ...common, strokeColor: INK, strokeWidth: 2.5 }));
+        else els.push(board.create('segment', [a, b], { ...common, strokeColor: INK, strokeWidth: 2 }));
+        if (it.style === 'ray') {
+          // Examiners require a direction arrow on every ray: put one at the middle.
+          const mid = [(a.X() + b.X()) / 2, (a.Y() + b.Y()) / 2];
+          els.push(board.create('arrow', [[a.X(), a.Y()], mid], { ...fixed, strokeColor: INK, strokeWidth: 2, lastArrow: { type: 2, size: 7 }, point1: { visible: false }, point2: { visible: false } }));
+        }
+        break;
+      }
+      case 'circle': {
+        const c = P(it.center);
+        if (c) els.push(board.create('circle', [c, it.radius], { ...fixed, strokeColor: INK, strokeWidth: 2 }));
+        break;
+      }
+      case 'polygon': {
+        const vs = it.vertices.map(P).filter(Boolean);
+        if (vs.length >= 3) els.push(board.create('polygon', vs, { ...fixed, fillOpacity: 0, borders: { strokeColor: INK, strokeWidth: 2, ...fixed }, vertices: { visible: false } }));
+        break;
+      }
+      case 'angle': {
+        const [a, b, c] = [P(it.a), P(it.b), P(it.c)];
+        if (a && b && c)
+          els.push(
+            board.create('nonreflexangle', [a, b, c], { ...fixed, radius: 0.8, name: `${it.degrees}°`, withLabel: true, fillColor: ACCENT, fillOpacity: 0.12, strokeColor: ACCENT, label: { fontSize: 13, strokeColor: ACCENT } }),
+          );
+        break;
+      }
+      case 'label': {
+        if (it.target) {
+          els.push(board.create('segment', [[it.target.x, it.target.y], [it.x, it.y]], { ...fixed, strokeColor: INK, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } }));
+          els.push(board.create('point', [it.target.x, it.target.y], { ...fixed, size: 2, name: '', strokeColor: INK, fillColor: INK }));
+        }
+        els.push(board.create('text', [it.x + 0.1, it.y, it.text], { ...fixed, fontSize: 15, strokeColor: INK, anchorY: 'middle' }));
+        break;
+      }
+      case 'plot': {
+        try {
+          const compiled = math.compile(it.expr);
+          const fn = (x: number) => {
+            try {
+              const v = compiled.evaluate({ x, e: Math.E, pi: Math.PI });
+              return typeof v === 'number' ? v : NaN;
+            } catch {
+              return NaN;
+            }
+          };
+          els.push(board.create('functiongraph', [fn, it.xmin, it.xmax], { ...fixed, strokeColor: ACCENT, strokeWidth: 2.5 }));
+        } catch {
+          /* the parser already validated it */
+        }
+        break;
+      }
+      case 'symbol':
+        els.push(...drawSymbol(board, it));
+        break;
+    }
+    if (els.length) created.push({ item: it, els });
+  }
+  board.unsuspendUpdate();
+
+  // New strokes draw in (CSS respects prefers-reduced-motion).
+  if (seen) {
+    for (const { item, els } of created) {
+      if (seen.has(item.id)) continue;
+      for (const el of els) {
+        const node: SVGElement | undefined = el?.rendNode;
+        // pathLength normalises every stroke to 100, so no measuring is needed. Dashed guides keep their dashes.
+        if (!node || !/^(line|path|polyline|polygon|ellipse|circle)$/.test(node.tagName) || node.getAttribute('stroke-dasharray')) continue;
+        node.setAttribute('pathLength', '100');
+        node.classList.add('draw-in');
+        node.addEventListener(
+          'animationend',
+          () => {
+            node.classList.remove('draw-in');
+            node.removeAttribute('pathLength');
+          },
+          { once: true },
+        );
+      }
+    }
+  }
+  return board;
+}
+
+let mermaidLib: Promise<any> | null = null;
+
+/** Flowcharts: a small scene list rendered by Mermaid. */
+export function flowchartSource(scene: Scene): string {
+  const esc = (t: string) => t.replace(/"/g, "'").replace(/[<>]/g, '');
+  const lines = ['flowchart TD'];
+  for (const i of scene.items) {
+    if (i.kind === 'fnode') lines.push(i.shape === 'diamond' ? `  ${i.name}{"${esc(i.text)}"}` : i.shape === 'round' ? `  ${i.name}(["${esc(i.text)}"])` : `  ${i.name}["${esc(i.text)}"]`);
+  }
+  for (const i of scene.items) {
+    if (i.kind === 'fedge') lines.push(i.label ? `  ${i.from} -->|"${esc(i.label)}"| ${i.to}` : `  ${i.from} --> ${i.to}`);
+  }
+  return lines.join('\n');
+}
+
+function Flowchart({ scene }: { scene: Scene }) {
+  const [svg, setSvg] = useState('');
+  const src = flowchartSource(scene);
+  useEffect(() => {
+    let off = false;
+    mermaidLib ??= import('mermaid').then((m) => {
+      m.default.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral', fontFamily: 'Noto Sans, sans-serif' });
+      return m.default;
+    });
+    mermaidLib
+      .then((m) => m.render(`mmd-${++boardSeq}`, src))
+      .then((r: any) => !off && setSvg(r.svg))
+      .catch(() => !off && setSvg(''));
+    return () => {
+      off = true;
+    };
+  }, [src]);
+  return <div class="flowchart" data-testid="flowchart" dangerouslySetInnerHTML={{ __html: svg }} />;
 }

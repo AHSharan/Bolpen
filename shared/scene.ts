@@ -27,7 +27,8 @@ export type SceneItem =
       name: string;
       from: string; // point name
       to: string; // point name
-      style: 'line' | 'arrow' | 'ray' | 'wire' | 'axis';
+      /** ray = optics ray with a direction arrow; construction = faint dashed guide line */
+      style: 'line' | 'arrow' | 'ray' | 'wire' | 'construction';
       label?: string;
     }
   | { id: string; kind: 'circle'; name: string; center: string; radius: number }
@@ -44,6 +45,8 @@ export interface Scene {
   items: SceneItem[];
   counter: number;
   outline?: string;
+  /** The last constructed ray, for "line BC 6 centimetres along that ray". */
+  lastRay?: { from: string; dir: { x: number; y: number } };
 }
 
 export function emptyScene(outline?: string): Scene {

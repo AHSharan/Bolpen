@@ -775,12 +775,40 @@ button.pill {
 
 .board {
   width: 100%;
-  max-width: 620px;
+  /* Fits a 1366x768 laptop with the top bar, question and dock visible. */
+  max-width: min(600px, calc(100vh - 330px));
+  min-width: 260px;
   aspect-ratio: 1 / 1;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #ffffff;
   margin: 0 auto;
+}
+
+/* The few JSXGraph rules we need (its own stylesheet is not exported by the package). */
+.jxgbox {
+  position: relative;
+  overflow: hidden;
+  background-color: #ffffff;
+  -ms-touch-action: none;
+  touch-action: none;
+}
+
+.jxgbox svg text,
+.JXGtext {
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+  color: #1b1b1f;
+  white-space: nowrap;
+}
+
+.JXGtext {
+  position: absolute;
+  pointer-events: none;
+}
+
+.JXG_navigation,
+.JXGinfobox {
+  display: none !important;
 }
 
 .board-thumb {
@@ -1350,7 +1378,7 @@ button.pill {
 
 @keyframes draw-in {
   from {
-    stroke-dashoffset: var(--len, 400);
+    stroke-dashoffset: 100;
   }
   to {
     stroke-dashoffset: 0;
@@ -1358,7 +1386,7 @@ button.pill {
 }
 
 .board .draw-in {
-  stroke-dasharray: var(--len, 400);
+  stroke-dasharray: 100;
   animation: draw-in 450ms var(--ease) both;
 }
 
