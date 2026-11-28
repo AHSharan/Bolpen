@@ -8,13 +8,22 @@ const GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Fixing', ids: ['undo', 'redo', 'scratch', 'delete_sentence', 'delete_word', 'check_words', 'clear'] },
   { title: 'Listening and reading', ids: ['read_answer', 'read_last', 'pause', 'resume', 'time_left', 'slower', 'faster'] },
   { title: 'Modes and display', ids: ['mode', 'bigger', 'smaller', 'focus', 'help', 'close_help'] },
+  { title: 'Editing anywhere', ids: [] },
   { title: 'Maths', ids: ['next_step', 'read_equation', 'delete_term'] },
 ];
 
 const EXTRA: Record<string, string[]> = {
   Writing: ['full stop · comma · question mark · open bracket … close bracket', 'poorn viram (।) · alpviram (,)', 'literally full stop (writes the words)'],
   'Moving around': ['go to question 3 · prashn teen par jao · प्रश्न तीन पर जाओ'],
-  Fixing: ['replace X with Y · X ki jagah Y likho'],
+  Fixing: ['replace X with Y · X ki jagah Y likho', 'delete X · X hatao'],
+  'Editing anywhere': [
+    'move after X · move before X · go to the end · go to sentence 2',
+    'insert X after Y · insert X before Y · Y ke baad X likho',
+    'select X, then: delete that · replace that with Y · correct that',
+    'correct X (shows other guesses; say a number)',
+    'read sentence 2 · delete sentence 2',
+    'when a word appears twice, numbers appear: say the number',
+  ],
   Maths: ['x square plus 2 x minus 15 equals 0', 'a plus b whole square', 'under root … end root', '… all over 2 a', 'sin square theta', 'H 2 O · gives'],
 };
 

@@ -1,6 +1,7 @@
 import { commandKey, tokens } from './normalise';
 import { editDistance, phraseMatches, sameWord } from './fuzzy';
 import { phraseToInteger } from './numbers';
+import { editCommand } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
 
 // Global and text commands in English, Hinglish (Latin script) and Hindi (Devanagari).
@@ -18,16 +19,16 @@ interface CommandDef {
 }
 
 const DEFS: CommandDef[] = [
-  { id: 'next', phrases: ['next question', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
-  { id: 'prev', phrases: ['previous question', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
+  { id: 'next', phrases: ['next question', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
+  { id: 'prev', phrases: ['previous question', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
   { id: 'read_question', phrases: ['read question', 'read the question', 'prashn padho', 'prashna padho', 'sawal padho', 'प्रश्न पढ़ो', 'सवाल पढ़ो'], explain: 'reading the question aloud' },
-  { id: 'read_answer', phrases: ['read my answer', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
+  { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
   { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud' },
   { id: 'read_equation', phrases: ['read equation', 'read the equation'], explain: 'reading the equation aloud' },
   { id: 'delete_sentence', phrases: ['delete last sentence', 'delete the last sentence', 'aakhri vakya hatao', 'akhri vakya hatao', 'आखिरी वाक्य हटाओ'], explain: 'deleted the last sentence' },
   { id: 'delete_word', phrases: ['delete last word', 'delete the last word', 'aakhri shabd hatao', 'akhri shabd hatao', 'आखिरी शब्द हटाओ'], explain: 'deleted the last word' },
   { id: 'delete_term', phrases: ['delete last term', 'delete the last term'], explain: 'deleted the last term', modes: ['maths'] },
-  { id: 'undo', phrases: ['undo', 'undo that', 'wapas karo', 'vapas karo', 'वापस करो'], explain: 'undid the last change' },
+  { id: 'undo', phrases: ['undo', 'undo that', 'undo the last change', 'go back one step', 'wapas karo', 'vapas karo', 'वापस करो'], explain: 'undid the last change' },
   { id: 'redo', phrases: ['redo', 'redo that'], explain: 'redid the change' },
   { id: 'scratch', phrases: ['scratch that'], explain: 'removed what you last said' },
   { id: 'new_paragraph', phrases: ['new paragraph', 'naya paragraph', 'नया पैराग्राफ', 'नया अनुच्छेद'], explain: 'started a new paragraph' },
@@ -69,8 +70,11 @@ const RESUME = DEFS.find((d) => d.id === 'resume')!;
 // Pre-normalised phrase tables, built once.
 const TABLE = DEFS.map((d) => ({ def: d, keys: d.phrases.map((p) => tokens(commandKey(p))) }));
 
+/** Polite or filler words around a command ("please go to the next question", "okay, undo that"). */
 export function stripPrefix(key: string): string {
-  return key.replace(/^(bolpen|bol pen|बोलपेन|बोल पेन)\s+/, '');
+  return key
+    .replace(/^(?:(?:bolpen|bol pen|बोलपेन|बोल पेन|please|can you|could you|would you|okay|ok|now|and|so|then|just|kindly|bolpen please)\s+)+/, '')
+    .replace(/\s+(?:please|now|thanks|thank you)$/, '');
 }
 
 function make(def: CommandDef, heard: string): Action {
@@ -83,13 +87,13 @@ export function explain(heard: string, what: string): string {
 
 /** Commands with parameters: go to question N, replace X with Y. */
 function parameterised(key: string, heard: string): Action | null {
-  let m = /^(?:go to |goto |jump to )?(?:question|prashn|prashna|sawal|प्रश्न|सवाल) (.+?)(?: par jao| pe jao| पर जाओ| पे जाओ)?$/.exec(key);
+  let m = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |prashn |prashna |sawal |प्रश्न |सवाल )(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ)?$/.exec(key);
   if (m) {
     const n = phraseToInteger(m[1], true);
     if (n !== null && n > 0) return { type: 'command', id: 'goto', args: { n }, explanation: explain(heard, `moved to question ${n}`) };
   }
   m = /^(?:replace|change) (.+?) (?:with|to|by) (.+)$/.exec(key);
-  if (m && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) return replaceAction(m[1], m[2], heard);
+  if (m && !/^(?:that|it|this|the selection|selection)$/.test(m[1]) && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) return replaceAction(m[1], m[2], heard);
   m = /^(.+?) (?:ki jagah|ke jagah|की जगह) (.+?) (?:likho|लिखो)$/.exec(key);
   if (m && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) return replaceAction(m[1], m[2], heard);
   return null;
@@ -133,6 +137,11 @@ export function matchCommand(text: string, ctx: Ctx, opts: { fuzzy: boolean } = 
   for (const { def, keys } of TABLE) {
     if (def.modes && !def.modes.includes(ctx.mode)) continue;
     if (keys.some((k) => k.join(' ') === key)) return make(def, heard);
+  }
+  // Editing anywhere in the text: move, insert, delete, select, correct.
+  if (ctx.mode === 'text') {
+    const e = editCommand(text);
+    if (e) return e;
   }
   if (!opts.fuzzy) return null;
   // Then the closest fuzzy match (never for destructive commands).

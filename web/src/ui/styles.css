@@ -709,6 +709,54 @@ button.pill {
   background: var(--accent-soft);
 }
 
+/* Editing marks: selection, numbered matches, sentence numbers, the choice list. */
+mark.sel {
+  background: var(--accent-soft);
+  color: inherit;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+mark.choice {
+  background: var(--amber-soft);
+  color: inherit;
+  border-radius: 4px;
+}
+
+.choice-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  margin-right: 2px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #fff;
+  font-size: 0.62em;
+  font-weight: 700;
+  vertical-align: super;
+}
+
+.snum {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-right: 4px;
+  color: var(--faint);
+  font-size: 0.55em;
+  font-weight: 600;
+  vertical-align: super;
+  user-select: none;
+}
+
+.choice-list {
+  margin: 10px 0 0;
+  padding: 10px 16px 10px 36px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
 .uncertain {
   text-decoration: underline dotted var(--amber);
   text-decoration-thickness: 2px;
@@ -1226,7 +1274,55 @@ button.pill {
   background: #ececfb;
 }
 
-.sheet .uncertain {
+.sheet /* Editing marks: selection, numbered matches, sentence numbers, the choice list. */
+mark.sel {
+  background: var(--accent-soft);
+  color: inherit;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+mark.choice {
+  background: var(--amber-soft);
+  color: inherit;
+  border-radius: 4px;
+}
+
+.choice-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  margin-right: 2px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #fff;
+  font-size: 0.62em;
+  font-weight: 700;
+  vertical-align: super;
+}
+
+.snum {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-right: 4px;
+  color: var(--faint);
+  font-size: 0.55em;
+  font-weight: 600;
+  vertical-align: super;
+  user-select: none;
+}
+
+.choice-list {
+  margin: 10px 0 0;
+  padding: 10px 16px 10px 36px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.uncertain {
   text-decoration-color: #a86a00;
 }
 

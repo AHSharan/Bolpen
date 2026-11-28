@@ -47,11 +47,26 @@ Bolpen is **built to meet these rules, so colleges and boards can approve it, st
 
 - **Engines.** Chrome and Edge's built-in speech recognition. By default this is a cloud service (your voice goes to the browser's speech provider), and the status bar says so ("Cloud speech"). Where Chrome offers **on-device recognition** (Chrome 139+, `processLocally`), Bolpen offers a private, offline toggle.
 - **Word boosting.** Command phrases, maths words, each question's `vocab:` terms and calibration words are passed to the recogniser as boosted phrases where the browser supports it.
-- **Calibration (about 60 seconds).** The student reads five prompts: English, Hindi, subject words, a maths line and a command. Bolpen measures the word error rate. Where the browser can take a recorded audio track, it replays the recordings through en-IN, en-US and en-GB and picks the setting that understands this voice best. It also sets the pause window (600–2500 ms) from the speaking rate, measures noise, and learns personal corrections ("data" means "theta") that apply **only in maths mode and to commands, never to answer text**.
+- **Calibration (about 60 seconds).** The student reads five prompts: English, Hindi, subject words, a maths line and a command. Bolpen measures the word error rate. Where the browser can take a recorded audio track, it replays the recordings through en-IN, en-US and en-GB and picks the setting that understands this voice best. It also measures the speaking pace and the noise level, and learns personal corrections ("data" means "theta") that apply **only in maths mode and to commands, never to answer text**.
 - **Robust listening.** Chrome stops recognition by itself; Bolpen restarts it with a safety backoff (250 ms, up to 5 s after errors, capped per minute). It never transcribes its own voice: it stops listening while speaking, plus a 300 ms tail.
 - **An honest note on accents.** Accuracy depends on the browser's speech engine. Calibration helps, words the engine is unsure about get a dotted amber underline, and "check words" lets the student keep, replace or spell each one.
 
 **No microphone?** Click **Type instead (testing)**. Every line goes through exactly the same pipeline as speech and is marked as typed on the answer sheet.
+
+## Editing anywhere, by voice
+
+The same ideas as Dragon, macOS Voice Control and Windows Voice Access, so going back to fix the middle of an answer is natural:
+
+| Say | What happens |
+|---|---|
+| `move after because` · `move before planet` · `go to sentence 2` · `go to the end` | A cursor appears there; whatever you say next is written at the cursor |
+| `insert the atmosphere after because` · `because ke baad hawa likho` | Inserted in one go, without moving the cursor |
+| `select planet` → `delete that` · `replace that with Earth` · `correct that` | Acts on the selection |
+| `correct molecules` | Shows the speech engine's other guesses, numbered; say a number |
+| `delete very` · `delete sentence 2` · `read sentence 2` | Edits by phrase or by sentence number |
+| a word appears twice | Numbers appear on each one; say `number 2` |
+
+Hesitations such as `um` and `uh` are never written (a fixed rule; the signed log keeps what was actually heard), and polite or natural phrasing works: `please go to the next question`, `can you read my answer`, `go back to the previous question`. Text appears the moment the browser confirms it.
 
 ## Maths mode
 

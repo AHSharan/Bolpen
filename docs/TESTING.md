@@ -21,6 +21,8 @@ npm run e2e     # Playwright: the whole demo script through the typed box
 | Server | `tests/server.test.ts` | health, signing, storage, audio hashes, duplicate uploads, rejected chains, tamper diff |
 | Calibration | `tests/calibration.test.ts` | word error rate, maths token comparison, alignment, corrections, pause window |
 | Voice path | `e2e/voice.spec.ts` | a simulated recogniser and speech synthesis drive the real engine: merging finals in the pause window, unsure words from disagreeing alternatives, auto-restart when Chrome stops, network-error backoff, the echo guard while Bolpen speaks, check words, submit by voice, per-utterance audio recorded with Chrome's fake microphone, uploaded and served; the calm switch to typing when the microphone is blocked |
+| Voice editing | `e2e/voice.spec.ts` | cursor (move after, go to the end), dictating at the cursor, numbered choices when a word appears twice, select then replace, correcting a word from the engine's other guesses, deleting a phrase, inserting punctuation, fillers ignored, undo |
+| Editing commands | `tests/edit-commands.test.ts`, `tests/textedit.test.ts` | the editing grammar (English, Hinglish, Hindi), natural phrasing, fillers, choice numbers; find, insert, delete, replace and punctuation inside sentences |
 | End to end | `e2e/demo.spec.ts` | `docs/DEMO_SCRIPT.md` across all 6 questions, blocked request, KaTeX, diagrams, submit, cover summary, fingerprint, QR, print CSS, verify green, tamper red, bundle upload |
 
 ## Manual checklist (a real microphone)

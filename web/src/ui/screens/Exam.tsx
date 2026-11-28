@@ -40,6 +40,7 @@ import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
 import { DiagramPanel } from '../exam/DiagramPanel';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
+import { choice, cursor, selection } from '../../state/exam-edit';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -232,7 +233,15 @@ function ExamRunning() {
               freshId={lastSentenceId}
               live
               mode={mode}
+              marks={mode === 'text' ? { cursor: cursor.value, selection: selection.value, choices: choice.value?.ranges ?? [], numbers: true } : undefined}
             />
+            {choice.value && choice.value.options.length > 0 && (
+              <ol class="choice-list" data-testid="choice-list" aria-label="Other guesses. Say a number.">
+                {choice.value.options.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ol>
+            )}
             {mode === 'text' && <KeyboardEdit key={q.id} answer={a} />}
           </section>
         </div>
@@ -319,6 +328,10 @@ export function Dock() {
 
   const hintKey = confirmPrompt.value
     ? 'confirm'
+    : choice.value
+      ? 'choose'
+      : selection.value
+        ? 'selected'
     : checkWords.active.value
       ? 'check'
       : spelling.value !== null
@@ -326,6 +339,7 @@ export function Dock() {
         : paused.value
           ? 'paused'
           : s.ui.mode;
+  const pinned = !!(choice.value || selection.value);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {
@@ -376,7 +390,7 @@ export function Dock() {
           </div>
         )}
         <div class="hints" aria-label="You can say">
-          You can say: {hintsFor(hintKey, tick).map((h, i) => (
+          You can say: {hintsFor(hintKey, pinned ? 0 : tick).map((h, i) => (
             <>
               {i ? ' · ' : ''}
               <b>"{h}"</b>

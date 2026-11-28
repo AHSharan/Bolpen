@@ -79,6 +79,25 @@ export function extractDigits(text: string): string {
   return out;
 }
 
+const ORDINALS: Record<string, number> = {
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
+  '1st': 1, '2nd': 2, '3rd': 3, '4th': 4, '5th': 5, '6th': 6, '7th': 7, '8th': 8, '9th': 9, '10th': 10,
+  pehla: 1, pahla: 1, doosra: 2, dusra: 2, teesra: 3, tisra: 3, 'पहला': 1, 'दूसरा': 2, 'तीसरा': 3,
+};
+
+/** "2", "two", "second", "number 2", "the second one", "option 3" -> the number, or null. */
+export function choiceNumber(text: string): number | null {
+  const t = text
+    .toLowerCase()
+    .replace(/[.,?!।]/g, '')
+    .replace(/^(?:choose|pick|select|take|go with|number|option|the)\s+/g, '')
+    .replace(/^(?:number|option|the)\s+/, '')
+    .replace(/\s+(?:one|wala|vala|वाला)$/, '')
+    .trim();
+  if (t in ORDINALS) return ORDINALS[t];
+  return phraseToInteger(t, true);
+}
+
 const ONES_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS_WORDS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 

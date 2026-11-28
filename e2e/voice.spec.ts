@@ -191,6 +191,59 @@ test('voice: merging, unsure words, restarts, echo guard, check words, submit wi
   expect(audio.type).toContain('audio/wav');
 });
 
+test('voice editing: cursor, insert, numbered choices, select, correct, delete, fillers', async ({ page }) => {
+  await freshDemo(page);
+  const answer = page.getByTestId('answer');
+  const chip = page.getByTestId('last-action');
+  const live = () => expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+
+  // Text appears straight away (no waiting window).
+  await say(page, 'the sky is blue because the planet spins full stop');
+  await expect(answer).toContainText('The sky is blue because the planet spins.', { timeout: 1500 });
+  await say(page, 'light scatters off tiny molecules full stop', ['light scatters off tiny particles full stop']);
+  await say(page, 'the planet is round full stop');
+  await expect(answer).toContainText('The planet is round.');
+
+  // Move the cursor into the middle, dictate there, go back to the end.
+  await say(page, 'move after because');
+  await expect(page.getByTestId('cursor')).toBeVisible();
+  await say(page, 'um sunlight scatters in the air and');
+  await expect(answer).toContainText('because sunlight scatters in the air and the planet spins.');
+  await say(page, 'go to the end');
+  await expect(page.getByTestId('cursor')).toHaveCount(0);
+
+  // "planet" appears twice: numbers appear, the student picks one.
+  await say(page, 'select planet');
+  await expect(answer.locator('.choice-n')).toHaveCount(2);
+  // Bolpen asks "Which one? Say a number" aloud; it listens again once it has finished speaking.
+  await live();
+  await say(page, 'number 2');
+  await expect(page.getByTestId('selection')).toHaveText('planet');
+  await live();
+  await say(page, 'replace that with Earth');
+  await expect(answer).toContainText('The Earth is round.');
+  await expect(answer).toContainText('the planet spins.');
+
+  // Correct a word from the speech engine's own other guesses.
+  await live();
+  await say(page, 'correct molecules');
+  await expect(page.getByTestId('choice-list')).toContainText('particles');
+  await live();
+  await say(page, '1');
+  await expect(answer).toContainText('off tiny particles.');
+
+  // Delete a phrase, read a sentence by number, and a lone filler writes nothing.
+  await live();
+  await say(page, 'delete in the air');
+  await expect(answer).toContainText('because sunlight scatters and the planet spins.');
+  await say(page, 'uh');
+  await expect(chip).toContainText('only a hesitation sound');
+  await say(page, 'insert comma after blue');
+  await expect(answer).toContainText('The sky is blue, because');
+  await say(page, 'undo');
+  await expect(answer).toContainText('The sky is blue because');
+});
+
 test('voice: no microphone permission switches calmly to typing', async ({ page }) => {
   await freshDemo(page);
   await page.evaluate(() => (window as any).__error('not-allowed'));

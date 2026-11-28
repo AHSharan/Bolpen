@@ -22,7 +22,11 @@ async function say(page: Page, line: string) {
   const input = page.getByTestId('type-input');
   await input.fill(line);
   await input.press('Enter');
-  await expect(input).toHaveValue('');
+  // The box clears once the line is taken (or disappears when the page moves on, e.g. after "yes submit").
+  await page.waitForFunction(() => {
+    const el = document.querySelector<HTMLInputElement>('[data-testid=type-input]');
+    return !el || el.value === '';
+  });
   await page.waitForTimeout(220);
 }
 
@@ -72,6 +76,11 @@ test('the full demo script works by typed input, then the sheet verifies and the
         await expect(answer).toContainText('Rayleigh scattering');
         await expect(answer).toContainText('shorter wavelength');
         await expect(answer).not.toContainText('longer wavelength');
+        await expect(answer).toContainText('so the air in our atmosphere scatters it far more');
+        await expect(answer).toContainText('every part of the sky.');
+      },
+      'go to the end': async () => {
+        await expect(page.getByTestId('cursor')).toBeVisible();
       },
       'next question': async () => shot(page, '02-text.png'),
     },

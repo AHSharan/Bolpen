@@ -52,7 +52,19 @@ export type CommandId =
   | 'confirm_yes'
   | 'confirm_no'
   | 'focus'
-  | 'review';
+  | 'review'
+  // editing anywhere (text mode)
+  | 'move'
+  | 'insert'
+  | 'delete_phrase'
+  | 'delete_sentence_n'
+  | 'read_sentence'
+  | 'select'
+  | 'correct'
+  | 'that_delete'
+  | 'that_replace'
+  | 'that_correct'
+  | 'unselect';
 
 export type Action =
   | { type: 'command'; id: CommandId; args?: Record<string, string | number>; explanation: string }

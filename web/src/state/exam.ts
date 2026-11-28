@@ -6,9 +6,7 @@ import { sha256Canonical } from '@shared/hash';
 import type { Question } from '@shared/paper';
 import { interpret } from '../interpreter';
 import { commandPhrases } from '../interpreter/commands';
-import { formatSpoken } from '../interpreter/text';
 import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
-import { uncertainWords } from '../interpreter/uncertainty';
 import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
@@ -37,6 +35,7 @@ import { diagramHandlers } from './exam-diagram';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
+import { editHandlers, selection } from './exam-edit';
 
 // ---------- state ----------
 
@@ -122,6 +121,7 @@ export function setAnswer(qid: string, next: Answer, kind: 'content' | 'other' =
   s.answers = { ...s.answers, [qid]: next };
   lastChange[qid] = kind;
   session.value = { ...s };
+  editHandlers.validate();
 }
 
 function undo(qid: string): boolean {
@@ -134,6 +134,7 @@ function undo(qid: string): boolean {
   s.answers = { ...s.answers, [qid]: prev };
   lastChange[qid] = 'other';
   session.value = { ...s };
+  editHandlers.validate();
   return true;
 }
 
@@ -146,6 +147,7 @@ function redo(qid: string): boolean {
   s.undo[qid] = [...(s.undo[qid] ?? []), s.answers[qid]];
   s.answers = { ...s.answers, [qid]: next };
   session.value = { ...s };
+  editHandlers.validate();
   return true;
 }
 
@@ -326,8 +328,9 @@ speechHooks.after = () => engine.releaseAfterSpeech();
 
 engine.onFinal = (r) => {
   const id = newId('u');
-  // Wait for the 300 ms tail of audio to land in the ring buffer, then cut the clip.
-  setTimeout(async () => {
+  // Chrome only confirms words after a short silence, so the speech is already in the ring buffer:
+  // cut the clip straight away instead of waiting (the clip ends at the newest captured sample).
+  void (async () => {
     let audio: Utterance['audio'];
     const pcm = mic.clip(r.startMs, r.endMs);
     if (pcm) {
@@ -342,7 +345,7 @@ engine.onFinal = (r) => {
       }
     }
     enqueue({ id, transcript: r.transcript, alternatives: r.alternatives, confidence: r.confidence, startMs: r.startMs, endMs: r.endMs, source: 'voice', lang: r.lang, audio });
-  }, 350);
+  })();
 };
 
 /** A typed test line goes through exactly the same pipeline as a voice utterance. */
@@ -401,66 +404,27 @@ async function handleUtterance(u: Utterance) {
     await checkWords.handle(u);
     return;
   }
+  // A pending "say a number" question takes the next utterance if it is a number.
+  if (await editHandlers.choose(u)) return;
   const action = interpret(u.transcript, ctx());
   await apply(action, u);
 }
 
-// ---------- text merging (pause window) ----------
+// ---------- text ----------
 
-let pending: { qid: string; parts: { u: Utterance; text: string }[] } | null = null;
-let pendingTimer: ReturnType<typeof setTimeout> | null = null;
-
-function queueText(u: Utterance, text: string, qid: string) {
-  if (pending && pending.qid !== qid) void flushPending();
-  pending ??= { qid, parts: [] };
-  pending.parts.push({ u, text });
-  pendingText.value = pending.parts.map((p) => p.text).join(' ');
-  if (pendingTimer) clearTimeout(pendingTimer);
-  pendingTimer = setTimeout(() => {
-    queue = queue.then(() => flushPending());
-  }, session.value?.pauseMs ?? 1000);
-}
-
-/** Formats the merged text and writes it into the answer. */
+// Text is written the moment Chrome confirms it (no waiting window). Punctuation said on its own
+// ("full stop") attaches to the sentence, so nothing needs to be held back and merged.
 export async function flushPending() {
-  if (pendingTimer) clearTimeout(pendingTimer);
-  pendingTimer = null;
-  const p = pending;
-  pending = null;
   pendingText.value = '';
-  if (!p || !p.parts.length) return;
-  const s = session.value!;
-  const q = s.paper.questions.find((x) => x.id === p.qid)!;
-  const raw = p.parts.map((x) => x.text).join(' ');
-  const answer = s.answers[q.id];
-  const lang = s.ui.lang;
-  const formatted = formatSpoken(raw, lang, { capitalizeFirst: atSentenceStart(answer), keepCase: q.vocab });
-  // Typed lines are exact, so only spoken ones can carry uncertain words.
-  const uncertain = [
-    ...new Set(p.parts.flatMap((x) => (x.u.source === 'typed' ? [] : uncertainWords(x.u.transcript, x.u.alternatives, x.u.confidence, q.vocab)))),
-  ];
-  const r = appendText(answer, formatted.text, { utteranceIds: p.parts.map((x) => x.u.id), uncertain });
-  setAnswer(q.id, r.answer, 'content');
-  await log({
-    type: 'content_append',
-    questionId: q.id,
-    utteranceId: p.parts[p.parts.length - 1].u.id,
-    data: { text: formatted.text, heard: raw, utteranceIds: p.parts.map((x) => x.u.id), sentenceIds: r.sentenceIds, uncertain },
-  });
-  showChip(`Heard "${raw}" → wrote "${formatted.text}"`, 'ok', true);
 }
 
 // ---------- applying actions ----------
 
 async function apply(action: Action, u: Utterance) {
   const q = currentQuestion.value!;
-  if (action.type === 'content_text') {
-    if (session.value!.ui.mode === 'text') return queueText(u, action.text, q.id);
-  }
-  await flushPending();
   switch (action.type) {
     case 'content_text':
-      return queueText(u, action.text, q.id);
+      return editHandlers.write(q, action.text, u);
     case 'content_math':
       return mathHandlers.content(q, action.words, u, action.explanation);
     case 'diagram':
@@ -500,6 +464,7 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   s.ui = { ...s.ui, current: index, mode: s.ui.modeByQuestion[q.id] ?? q.mode, lang: q.lang };
   session.value = { ...s };
   engine.setLang(recogniserLang(q.lang));
+  editHandlers.reset();
   await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'goto', question: q.id, via: u ? 'voice' : 'click' } });
   earcon('recognised');
   showChip(explanation ?? `Question ${q.number}`, 'info');
@@ -570,14 +535,25 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       showChip(explanation, 'ok', true);
       return;
     }
-    case 'replace': {
-      const r = replaceLast(a, String(args.from), String(args.to));
-      if (!r.found) return showChip(`I couldn't find "${args.from}" in this answer. Nothing was changed.`, 'hint');
-      setAnswer(q.id, r.answer);
-      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'replace', from: args.from, to: args.to } });
-      showChip(explanation, 'ok', true);
-      return;
-    }
+    case 'replace':
+      if (s.ui.mode !== 'text' && !replaceLast(a, String(args.from), String(args.to)).found) return showChip(`I couldn't find "${args.from}" in this answer. Nothing was changed.`, 'hint');
+      return editHandlers.run('replace', args, u, explanation);
+    // Editing anywhere in the text (cursor, insert, select, correct).
+    case 'move':
+    case 'insert':
+    case 'delete_phrase':
+    case 'delete_sentence_n':
+    case 'read_sentence':
+    case 'select':
+    case 'correct':
+    case 'that_correct':
+    case 'that_replace':
+    case 'unselect':
+      return editHandlers.run(id, args, u, explanation);
+    case 'that_delete':
+      // With nothing selected, "delete that" means "scratch that", as in Dragon.
+      if (!selection.value) return runCommand('scratch', {}, u, explanation);
+      return editHandlers.run(id, args, u, explanation);
     case 'new_paragraph':
     case 'new_line': {
       if (s.ui.mode === 'maths') return mathHandlers.nextStep(q, u, explanation);
@@ -660,6 +636,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       spelling.value = null;
       if (!word) return showChip('No letters were spelled.', 'hint');
       if (checkWords.active.value) return checkWords.spelled(word, u);
+      if (await editHandlers.spelledIntoSelection(word, u)) return;
       const r = appendText(a, atSentenceStart(a) ? word.charAt(0).toUpperCase() + word.slice(1) : word, { utteranceIds: [u.id], spelled: true });
       setAnswer(q.id, r.answer, 'content');
       await log({ type: 'content_append', questionId: q.id, utteranceId: u.id, data: { text: word, spelled: true, sentenceIds: r.sentenceIds } });

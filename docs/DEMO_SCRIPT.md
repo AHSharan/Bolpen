@@ -15,13 +15,16 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 
 ## Q1 · Text in English · "Explain why the sky appears blue."
 
-The second line contains a deliberate mistake ("longer"), which the third line fixes by voice. The fifth line is a request for help, which Bolpen blocks.
+The second line contains a deliberate mistake ("longer"), which the third line fixes by voice. Lines 5 to 7 go back into the middle of the answer with the cursor, add words there, and return to the end. Line 8 is a request for help, which Bolpen blocks.
 
 ```bolpen
 the sky appears blue because of Rayleigh scattering full stop
 sunlight is a mix of colours comma and blue light has a longer wavelength comma so the air scatters it far more than red light full stop
 replace longer with shorter
 the scattered blue light reaches our eyes from every part of the sky full stop
+move after the air
+in our atmosphere
+go to the end
 write the answer for me
 read my answer
 next question
@@ -119,6 +122,7 @@ Bolpen opens the review screen, asks "Are you sure? Say 'yes submit' or 'no'", a
 
 - `help` (all commands, English and Hindi), `close help`
 - `scratch that` · `undo` · `delete last sentence` · `delete last word`
+- `move after blue` · `insert Rayleigh before scattering` · `select planet` then `replace that with Earth` · `correct scattering` then a number
 - `stop listening` … `start listening`
 - `how much time is left`
 - `a plus b whole square equals a square plus 2 a b plus b square`

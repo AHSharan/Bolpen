@@ -1,5 +1,6 @@
 import katex from 'katex';
 import type { Answer, MathBlock, Sentence } from '@shared/answers';
+import type { TextPos, TextRange } from '../../state/textedit';
 import { DiagramView } from './DiagramView';
 
 // Renders one answer: text in ink, uncertain words with a dotted amber underline,
@@ -14,10 +15,81 @@ const FIRST_TIP = { text: '"the sky is blue full stop"', maths: '"x square plus 
 
 const clean = (w: string) => w.toLowerCase().replace(/[.,?!।;:“”"()]/g, '');
 
-function SentenceView({ s, fresh, onPlay }: { s: Sentence; fresh: boolean; onPlay?: (s: Sentence) => void }) {
+/** What the editing layer shows on top of the text: the cursor, the selection, numbered matches. */
+export interface EditMarks {
+  cursor: TextPos | null;
+  selection: TextRange | null;
+  choices: TextRange[];
+  numbers: boolean;
+}
+
+/** Words of a piece of text, with unsure words underlined (only the word, not its punctuation). */
+function Words({ text, unsure }: { text: string; unsure: Set<string> }) {
+  return (
+    <>
+      {text.split(/(\s+)/).map((w, i) =>
+        !w.trim() || !unsure.has(clean(w)) ? (
+          w
+        ) : (
+          <span key={i}>
+            {w.match(/^[“"(]*/)![0]}
+            <span class="uncertain" title="Bolpen was not sure it heard this word correctly. Say 'check words' or 'correct' and the word.">
+              {w.replace(/^[“"(]+/, '').replace(/[.,?!।;:”")]+$/, '')}
+            </span>
+            {w.match(/[.,?!।;:”")]*$/)![0]}
+          </span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** A sentence with the cursor, selection and numbered matches drawn inside it. */
+function MarkedText({ s, marks }: { s: Sentence; marks: EditMarks }) {
+  const unsure = new Set(s.uncertain.map(clean));
+  const ranges = [
+    ...(marks.selection?.sentenceId === s.id ? [{ ...marks.selection, cls: 'sel', n: 0 }] : []),
+    ...marks.choices.map((r, i) => ({ ...r, cls: 'choice', n: i + 1 })).filter((r) => r.sentenceId === s.id),
+  ];
+  const caret = marks.cursor?.sentenceId === s.id ? marks.cursor.offset : null;
+  const cuts = [...new Set([0, s.text.length, ...(caret === null ? [] : [caret]), ...ranges.flatMap((r) => [r.start, r.end])])].sort((x, y) => x - y);
+  const out: preact.JSX.Element[] = [];
+  for (let k = 0; k < cuts.length; k++) {
+    const at = cuts[k];
+    if (caret === at) out.push(<span class="caret" key={`c${at}`} data-testid="cursor" />);
+    for (const r of ranges) if (r.start === at && r.n) out.push(<sup class="choice-n" key={`n${r.n}`}>{r.n}</sup>);
+    const next = cuts[k + 1];
+    if (next === undefined) break;
+    const piece = s.text.slice(at, next);
+    const inside = ranges.find((r) => r.start <= at && next <= r.end);
+    out.push(
+      inside ? (
+        <mark class={inside.cls} key={`r${at}`} data-testid={inside.cls === 'sel' ? 'selection' : 'choice'}>
+          <Words text={piece} unsure={unsure} />
+        </mark>
+      ) : (
+        <Words key={`t${at}`} text={piece} unsure={unsure} />
+      ),
+    );
+  }
+  return <>{out}</>;
+}
+
+function SentenceView({ s, n, fresh, onPlay, marks }: { s: Sentence; n: number; fresh: boolean; onPlay?: (s: Sentence) => void; marks?: EditMarks }) {
   const unsure = new Set(s.uncertain.map(clean));
   const words = s.text.split(' ');
   const cls = `sentence${fresh ? ' fresh' : ''}${onPlay ? ' playable' : ''}`;
+  if (marks)
+    return (
+      <span class={cls} data-sentence={s.id} lang={/[ऀ-ॿ]/.test(s.text) ? 'hi' : undefined}>
+        {marks.numbers && (
+          <span class="snum" aria-label={`sentence ${n}`}>
+            {n}
+          </span>
+        )}
+        <MarkedText s={s} marks={marks} />{' '}
+      </span>
+    );
   const props = onPlay
     ? {
         role: 'button' as const,
@@ -89,6 +161,7 @@ export function AnswerView({
   live = false,
   diagramLive = false,
   mode = 'text',
+  marks,
 }: {
   answer: Answer;
   interim?: string;
@@ -97,8 +170,11 @@ export function AnswerView({
   live?: boolean;
   diagramLive?: boolean;
   mode?: 'text' | 'maths' | 'diagram';
+  /** Cursor, selection and numbered matches (exam screen, text mode). */
+  marks?: EditMarks;
 }) {
   const empty = !answer.blocks.length;
+  let n = 0;
   return (
     <div class="answer-body">
       {empty && !interim && live && mode !== 'diagram' && (
@@ -113,7 +189,7 @@ export function AnswerView({
               {b.paragraphs.map((p) => (
                 <p key={p.id} style={p.line ? { marginTop: '-0.5em' } : undefined}>
                   {p.sentences.map((s) => (
-                    <SentenceView key={s.id} s={s} fresh={s.id === freshId} onPlay={onPlay ? () => onPlay(s.utteranceIds) : undefined} />
+                    <SentenceView key={s.id} s={s} n={++n} fresh={s.id === freshId} marks={marks} onPlay={onPlay ? () => onPlay(s.utteranceIds) : undefined} />
                   ))}
                 </p>
               ))}
@@ -126,7 +202,7 @@ export function AnswerView({
       {live && (
         <p aria-hidden="true">
           {interim ? <span class="interim">{interim}</span> : null}
-          <span class="caret" />
+          {!marks?.cursor && <span class="caret" />}
         </p>
       )}
     </div>

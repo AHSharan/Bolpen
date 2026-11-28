@@ -53,6 +53,8 @@ export interface FormatOptions {
   capitalizeFirst: boolean;
   /** Words whose capitals must be kept (proper nouns from the paper's vocab). */
   keepCase?: string[];
+  /** The text came from the middle of an utterance ("replace that with Earth"), so its capitals are real. */
+  keepFirstCase?: boolean;
 }
 
 export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Formatted {
@@ -157,7 +159,7 @@ function fixCase(text: string, opts: FormatOptions): string {
       if (properForm) word = prefix + properForm + core.slice(bare.length);
       else if (/^i([,.?!;:’']|$)/.test(core)) word = prefix + 'I' + core.slice(1);
       else if (capNext) word = prefix + core.charAt(0).toUpperCase() + core.slice(1);
-      else if (idx === 0 && /^[A-Z][a-z]+[,.?!;:]?$/.test(core) && !keep.has(core.replace(/[,.?!;:]$/, '').toLowerCase())) {
+      else if (idx === 0 && !opts.keepFirstCase && /^[A-Z][a-z]+[,.?!;:]?$/.test(core) && !keep.has(core.replace(/[,.?!;:]$/, '').toLowerCase())) {
         // Chrome capitalises the first word of each result; inside a sentence it should be lower case.
         word = prefix + core.charAt(0).toLowerCase() + core.slice(1);
       }

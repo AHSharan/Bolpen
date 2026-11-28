@@ -1,7 +1,7 @@
 import { BLOCKED_MESSAGE, isCheatRequest } from './cheat';
 import { explain, matchCommand } from './commands';
 import { parseDiagramCommand } from './diagram/parser';
-import { commandKey, normaliseContent } from './normalise';
+import { commandKey, normaliseContent, removeFillers } from './normalise';
 import { lettersFromSpeech } from './text';
 import type { Action, Ctx } from './types';
 
@@ -14,8 +14,9 @@ export type { Action, Ctx } from './types';
  * Pure: no DOM, no state, the same input always gives the same action.
  */
 export function interpret(text: string, ctx: Ctx): Action {
-  const raw = normaliseContent(text);
-  if (!raw) return { type: 'ignored', reason: 'empty', explanation: 'Heard nothing' };
+  // "um", "uh" and other hesitation sounds are never written (the log keeps the original).
+  const raw = removeFillers(normaliseContent(text));
+  if (!raw) return { type: 'ignored', reason: 'empty', explanation: text.trim() ? `Heard "${text.trim()}" → only a hesitation sound, nothing written` : 'Heard nothing' };
   const key = commandKey(raw);
 
   // "literally ..." writes the words even if they look like a command.

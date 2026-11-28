@@ -34,6 +34,19 @@ export function commandKey(input: string): string {
     .trim();
 }
 
+// Hesitation sounds. A human scribe would not write them, so Bolpen never does either.
+// This is a fixed rule; the original words stay in the signed log.
+const FILLER = /^(?:u+m+|u+h+m*|e+r+m*|h+m+|m{2,}|a+h+|a{2,}h*|अं+|उम्म?|हम्म+)[,.…]*$/i;
+
+export function removeFillers(text: string): string {
+  return text
+    .split(/\s+/)
+    .filter((w) => w && !FILLER.test(w))
+    .join(' ')
+    .replace(/^[,.\s]+/, '')
+    .trim();
+}
+
 export function tokens(s: string): string[] {
   return s ? s.split(' ') : [];
 }

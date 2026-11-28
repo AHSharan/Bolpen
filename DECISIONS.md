@@ -20,8 +20,19 @@ Choices made while building Bolpen, with the reason for each.
 - **One microphone stream**: recognition gets the track through `start(track)` where supported. Older Chrome ignores the argument and opens the mic itself, which desktop Chrome allows alongside our capture.
 - **Audio per utterance** is cut from an AudioWorklet ring buffer, 350 ms after the final result arrives, so the 300 ms tail is already captured.
 - **Typed lines** are exact, so they never carry uncertain words. They are logged as `typed_input` (not `utterance`) and counted on the cover sheet.
-- **The text merge window** comes from calibration (demo calibration uses 1000 ms). Commands flush pending text first, so order is always kept.
+- **No text merge window any more** (see Editing and speed). Calibration still measures the speaking pace and records it in the profile.
 - **Variables are lower case.** Chrome capitalises the first word of a result, which would turn the same `x` into `X` at random, so maths keeps every letter lower case. Proper nouns from the paper's `vocab:` (for example "Rayleigh") keep their capitals in text.
+
+## Editing and speed
+
+- **Editing follows Dragon, macOS Voice Control and Windows Voice Access**: a cursor moved with `move after/before X`, `go to sentence N`, `go to the end`; one-shot `insert X after Y`; `select X` then `delete that` / `replace that with Y` / `correct that`; and numbered labels when a phrase appears more than once. Editing commands only exist in text mode, so diagram commands such as `delete line AB` keep their meaning.
+- **`delete that` with nothing selected means `scratch that`**, as in Dragon.
+- **`correct X` offers only the speech engine's own alternative transcripts** (from the signed log), never guesses of ours.
+- **If a target phrase is not found, nothing changes** and the chip says so. To write a sentence that looks like a command, start with `literally`.
+- **Text appears immediately.** The 1-second merge window is gone: punctuation said on its own (`full stop`) attaches to the sentence instead, which was the main reason for merging. The calibrated pause value is still measured and recorded.
+- **The audio clip is cut as soon as Chrome confirms the words.** Chrome only confirms after a short silence, so the speech is already captured; the old 350 ms wait added delay to every command.
+- **Hesitation sounds (um, uh, hmm) are never written.** A human scribe would not write them; it is a fixed word list, and the original transcript stays in the log.
+- **Text spoken inside a command keeps its capitals** (`replace that with Earth`), while the capital Chrome adds to the first word of a new result is still undone.
 
 ## Interpreter
 
