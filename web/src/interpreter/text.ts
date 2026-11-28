@@ -1,0 +1,205 @@
+import type { Lang } from '@shared/paper';
+
+// Text formatter: spoken punctuation to symbols, capitals after a sentence end,
+// no double punctuation. It never changes, adds or removes a content word.
+
+interface Punct {
+  words: string[];
+  mark: string;
+  kind: 'attach' | 'open' | 'close' | 'join';
+}
+
+const PUNCT: Punct[] = [
+  { words: ['full stop'], mark: '.', kind: 'attach' },
+  { words: ['fullstop'], mark: '.', kind: 'attach' },
+  { words: ['period'], mark: '.', kind: 'attach' },
+  { words: ['comma'], mark: ',', kind: 'attach' },
+  { words: ['question mark'], mark: '?', kind: 'attach' },
+  { words: ['exclamation mark'], mark: '!', kind: 'attach' },
+  { words: ['exclamation point'], mark: '!', kind: 'attach' },
+  { words: ['colon'], mark: ':', kind: 'attach' },
+  { words: ['semicolon'], mark: ';', kind: 'attach' },
+  { words: ['semi colon'], mark: ';', kind: 'attach' },
+  { words: ['open bracket'], mark: '(', kind: 'open' },
+  { words: ['bracket open'], mark: '(', kind: 'open' },
+  { words: ['close bracket'], mark: ')', kind: 'close' },
+  { words: ['bracket close'], mark: ')', kind: 'close' },
+  { words: ['hyphen'], mark: '-', kind: 'join' },
+  { words: ['dash'], mark: ' –', kind: 'attach' },
+  { words: ['open quote'], mark: '“', kind: 'open' },
+  { words: ['quote'], mark: '“', kind: 'open' },
+  { words: ['unquote'], mark: '”', kind: 'close' },
+  { words: ['end quote'], mark: '”', kind: 'close' },
+  { words: ['close quote'], mark: '”', kind: 'close' },
+  // Hindi
+  { words: ['poorn viram', 'purn viram', 'poorna viram', 'पूर्ण विराम', 'पूर्णविराम'], mark: '।', kind: 'attach' },
+  { words: ['alpviram', 'alp viram', 'alpa viram', 'अल्पविराम', 'अल्प विराम'], mark: ',', kind: 'attach' },
+  { words: ['prashnavachak chinh', 'prashn vachak chinh', 'प्रश्नवाचक चिह्न', 'प्रश्नवाचक चिन्ह'], mark: '?', kind: 'attach' },
+];
+
+// Longest phrases first so "question mark" wins over anything shorter.
+const PHRASES = PUNCT.flatMap((p) => p.words.map((w) => ({ toks: w.split(' '), p }))).sort((a, b) => b.toks.length - a.toks.length);
+
+const TERMINAL = /[.?!।]$/;
+const ANY_MARK = /[.,?!।:;]$/;
+
+export interface Formatted {
+  text: string;
+  endsSentence: boolean;
+}
+
+export interface FormatOptions {
+  /** True at the start of the answer or after a sentence end. */
+  capitalizeFirst: boolean;
+  /** Words whose capitals must be kept (proper nouns from the paper's vocab). */
+  keepCase?: string[];
+}
+
+export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Formatted {
+  const words = raw.normalize('NFC').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const out: string[] = [];
+  let pendingOpen = ''; // an opening bracket or quote waiting for the next word
+  let joinNext = false;
+
+  for (let i = 0; i < words.length; i++) {
+    // "literally full stop" writes the words themselves.
+    if (words[i].toLowerCase() === 'literally') {
+      const m = matchPunct(words, i + 1);
+      if (m) {
+        for (let k = 0; k < m.len; k++) pushWord(words[i + 1 + k]);
+        i += m.len;
+        continue;
+      }
+    }
+    const m = matchPunct(words, i);
+    if (m) {
+      applyPunct(m.p);
+      i += m.len - 1;
+      continue;
+    }
+    pushWord(words[i]);
+  }
+  if (pendingOpen) out.push(pendingOpen);
+
+  function pushWord(w: string) {
+    if (joinNext && out.length) {
+      out[out.length - 1] += pendingOpen + w;
+      joinNext = false;
+    } else {
+      out.push(pendingOpen + w);
+    }
+    pendingOpen = '';
+  }
+
+  function applyPunct(p: Punct) {
+    if (p.kind === 'open') {
+      pendingOpen += p.mark;
+      return;
+    }
+    if (p.kind === 'join') {
+      // "well hyphen known" -> "well-known"
+      if (out.length) {
+        out[out.length - 1] += '-';
+        joinNext = true;
+      }
+      return;
+    }
+    if (!out.length) return; // punctuation with nothing before it is dropped
+    const last = out[out.length - 1];
+    if (p.kind === 'close') {
+      out[out.length - 1] = last + p.mark;
+      return;
+    }
+    // Avoid double punctuation when Chrome already inserted some.
+    if (last.endsWith(p.mark)) return;
+    out[out.length - 1] = ANY_MARK.test(last) ? last.slice(0, -1) + p.mark : last + p.mark;
+  }
+
+  let text = out.join(' ').replace(/\s+([,.?!।:;”)])/g, '$1');
+  if (lang === 'en' || !/[ऀ-ॿ]/.test(text)) text = fixCase(text, opts);
+  return { text, endsSentence: TERMINAL.test(text.replace(/[”)]+$/, '')) };
+}
+
+function matchPunct(words: string[], i: number): { p: Punct; len: number } | null {
+  for (const { toks, p } of PHRASES) {
+    if (i + toks.length > words.length) continue;
+    let ok = true;
+    for (let k = 0; k < toks.length; k++) {
+      if (words[i + k].toLowerCase().replace(/[.,?!]$/, '') !== toks[k]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return { p, len: toks.length };
+  }
+  return null;
+}
+
+/** Capitals: first letter when asked, after . ? !, and "I". Chrome's own capital on a continuing result is undone. */
+function fixCase(text: string, opts: FormatOptions): string {
+  // Proper nouns in the paper's vocab ("Rayleigh") keep the paper's capitals.
+  const proper = new Map(
+    (opts.keepCase ?? [])
+      .flatMap((w) => w.split(/\s+/))
+      .filter((w) => /^\p{Lu}/u.test(w))
+      .map((w) => [w.toLowerCase(), w] as const),
+  );
+  const keep = new Set((opts.keepCase ?? []).map((w) => w.toLowerCase()));
+  const parts = text.split(' ');
+  let capNext = opts.capitalizeFirst;
+  return parts
+    .map((w, idx) => {
+      let word = w;
+      const core = word.replace(/^[“(]+/, '');
+      const prefix = word.slice(0, word.length - core.length);
+      const bare = core.replace(/[,.?!;:”)]+$/, '');
+      const properForm = proper.get(bare.toLowerCase());
+      if (properForm) word = prefix + properForm + core.slice(bare.length);
+      else if (/^i([,.?!;:’']|$)/.test(core)) word = prefix + 'I' + core.slice(1);
+      else if (capNext) word = prefix + core.charAt(0).toUpperCase() + core.slice(1);
+      else if (idx === 0 && /^[A-Z][a-z]+[,.?!;:]?$/.test(core) && !keep.has(core.replace(/[,.?!;:]$/, '').toLowerCase())) {
+        // Chrome capitalises the first word of each result; inside a sentence it should be lower case.
+        word = prefix + core.charAt(0).toLowerCase() + core.slice(1);
+      }
+      capNext = /[.?!]["”)]*$/.test(w);
+      return word;
+    })
+    .join(' ');
+}
+
+/** Letters for spelling: "P H O T O", "P for Pune", "bee", "double L". */
+const LETTER_NAMES: Record<string, string> = {
+  ay: 'a', bee: 'b', be: 'b', see: 'c', sea: 'c', cee: 'c', dee: 'd', ee: 'e', eff: 'f', ef: 'f', gee: 'g', ji: 'g', aitch: 'h', edge: 'h', eye: 'i',
+  jay: 'j', kay: 'k', el: 'l', ell: 'l', em: 'm', en: 'n', oh: 'o', pee: 'p', pea: 'p', queue: 'q', cue: 'q', are: 'r', ar: 'r', ess: 's', es: 's',
+  tee: 't', tea: 't', you: 'u', vee: 'v', ex: 'x', why: 'y', zed: 'z', zee: 'z',
+};
+
+export function lettersFromSpeech(raw: string): string {
+  const t = raw.toLowerCase().replace(/[.,?!]/g, ' ').split(/\s+/).filter(Boolean);
+  let out = '';
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i];
+    if (w === 'for' || w === 'as' || w === 'like') {
+      i++; // "P for Pune": skip the example word
+      continue;
+    }
+    if (w === 'capital' || w === 'small' || w === 'letter') continue;
+    if (w === 'double' && t[i + 1] === 'you') {
+      out += 'w';
+      i++;
+      continue;
+    }
+    if (w === 'double' && t[i + 1]) {
+      const l = LETTER_NAMES[t[i + 1]] ?? (t[i + 1].length === 1 ? t[i + 1] : '');
+      out += l + l;
+      i++;
+      continue;
+    }
+    if (w === 'space') out += ' ';
+    else if (w === 'hyphen' || w === 'dash') out += '-';
+    else if (w.length === 1) out += w;
+    else if (LETTER_NAMES[w]) out += LETTER_NAMES[w];
+    else out += w; // Chrome sometimes joins spoken letters into a word ("photo")
+  }
+  return out;
+}

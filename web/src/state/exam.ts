@@ -1,0 +1,738 @@
+import { computed, signal } from '@preact/signals';
+import type { Answer } from '@shared/answers';
+import { EventInput, headerHash, SessionHeader } from '@shared/events';
+import { makeEvent } from '@shared/events';
+import { sha256Canonical } from '@shared/hash';
+import type { Question } from '@shared/paper';
+import { interpret } from '../interpreter';
+import { commandPhrases } from '../interpreter/commands';
+import { formatSpoken } from '../interpreter/text';
+import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
+import { uncertainWords } from '../interpreter/uncertainty';
+import { navigate, route } from '../router';
+import { encodeWav16k, MicPipeline } from '../speech/audio';
+import { earcon } from '../speech/earcons';
+import { SpeechEngine } from '../speech/engine';
+import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
+import type { Utterance } from '../speech/types';
+import { clearSession, loadSession, putAudio, saveSession, StoredSession } from '../trust/db';
+import type { CalibrationProfile } from './calibration-types';
+import {
+  answerToSpeech,
+  appendText,
+  atSentenceStart,
+  clearAnswer,
+  deleteLastSentence,
+  deleteLastWord,
+  emptyAnswer,
+  lastSentenceText,
+  newId,
+  newParagraph,
+  replaceLast,
+} from './editor';
+import { answerSize, focusMode, speechRate } from './prefs';
+import { serverConfig, SetupConfig, compensatoryMinutes } from './setup';
+import { mathHandlers } from './exam-math';
+import { diagramHandlers } from './exam-diagram';
+import { submitExam } from '../trust/submit';
+import { sha256Hex } from '@shared/hash';
+import { checkWords } from './exam-check';
+
+// ---------- state ----------
+
+export const session = signal<StoredSession | null>(null);
+export const engine = new SpeechEngine();
+export const mic = new MicPipeline();
+
+export interface Chip {
+  id: number;
+  text: string;
+  kind: 'ok' | 'blocked' | 'hint' | 'info';
+  undoable: boolean;
+}
+export const chip = signal<Chip | null>(null);
+export const confirmPrompt = signal<{ kind: Exclude<Awaiting, null>; text: string } | null>(null);
+export const paused = signal(false);
+export const helpOpen = signal(false);
+/** Letters collected in spelling mode; null when not spelling. */
+export const spelling = signal<string | null>(null);
+/** Dictated text waiting for the pause window before it is formatted. */
+export const pendingText = signal('');
+/** Last thing announced to screen readers. */
+export const announce = signal('');
+export const now = signal(Date.now());
+export const calibration = signal<CalibrationProfile | null>(null);
+
+export const currentQuestion = computed<Question | null>(() => {
+  const s = session.value;
+  return s ? (s.paper.questions[s.ui.current] ?? null) : null;
+});
+export const currentAnswer = computed<Answer | null>(() => {
+  const s = session.value;
+  const q = currentQuestion.value;
+  return s && q ? s.answers[q.id] : null;
+});
+export const remainingMs = computed(() => (session.value ? Math.max(0, session.value.endsAtMs - now.value) : 0));
+
+let chipSeq = 0;
+export function showChip(text: string, kind: Chip['kind'] = 'ok', undoable = false) {
+  chip.value = { id: ++chipSeq, text, kind, undoable };
+  announce.value = text;
+}
+
+// ---------- event log ----------
+
+let tail: Promise<unknown> = Promise.resolve();
+
+/** Appends one event to the hash chain, in order, and autosaves. */
+export function log(input: EventInput) {
+  const p = tail.then(async () => {
+    const s = session.value;
+    if (!s) return null;
+    const prev = s.events[s.events.length - 1] ?? null;
+    const ev = await makeEvent(prev, s.genesis, input);
+    const cur = session.value!;
+    cur.events.push(ev);
+    session.value = { ...cur };
+    await saveSession(session.value);
+    return ev;
+  });
+  tail = p.catch(() => {});
+  return p;
+}
+
+export function flushLog() {
+  return tail;
+}
+
+function persist() {
+  const s = session.value;
+  if (s) void saveSession(s);
+}
+
+// ---------- answers and undo ----------
+
+/** What changed last on each question, so "scratch that" only removes what was just said. */
+const lastChange: Record<string, 'content' | 'other'> = {};
+
+export function setAnswer(qid: string, next: Answer, kind: 'content' | 'other' = 'other') {
+  const s = session.value!;
+  s.undo[qid] = [...(s.undo[qid] ?? []), s.answers[qid]].slice(-200);
+  s.redo[qid] = [];
+  s.answers = { ...s.answers, [qid]: next };
+  lastChange[qid] = kind;
+  session.value = { ...s };
+}
+
+function undo(qid: string): boolean {
+  const s = session.value!;
+  const stack = s.undo[qid] ?? [];
+  if (!stack.length) return false;
+  const prev = stack[stack.length - 1];
+  s.undo[qid] = stack.slice(0, -1);
+  s.redo[qid] = [...(s.redo[qid] ?? []), s.answers[qid]];
+  s.answers = { ...s.answers, [qid]: prev };
+  lastChange[qid] = 'other';
+  session.value = { ...s };
+  return true;
+}
+
+function redo(qid: string): boolean {
+  const s = session.value!;
+  const stack = s.redo[qid] ?? [];
+  if (!stack.length) return false;
+  const next = stack[stack.length - 1];
+  s.redo[qid] = stack.slice(0, -1);
+  s.undo[qid] = [...(s.undo[qid] ?? []), s.answers[qid]];
+  s.answers = { ...s.answers, [qid]: next };
+  session.value = { ...s };
+  return true;
+}
+
+/** The Undo button on the action chip. */
+export async function undoFromChip() {
+  const q = currentQuestion.value;
+  if (!q) return;
+  await flushPending();
+  if (undo(q.id)) {
+    await log({ type: 'edit', questionId: q.id, data: { op: 'undo', via: 'button' } });
+    showChip('Undid the last change', 'info');
+    diagramHandlers.onUndoRedo(q.id);
+  }
+}
+
+// ---------- session lifecycle ----------
+
+export function recogniserLang(lang: 'en' | 'hi'): string {
+  const c = calibration.value;
+  return lang === 'hi' ? (c?.langHi ?? 'hi-IN') : (c?.langEn ?? 'en-IN');
+}
+
+export async function startSession(setup: SetupConfig, profile: CalibrationProfile | null) {
+  const paper = setup.paper;
+  const compMin = compensatoryMinutes(setup.durationMin, setup.compensatory);
+  const header: SessionHeader = {
+    app: 'bolpen',
+    appVersion: serverConfig.value.appVersion,
+    sessionId: newId('S'),
+    paperHash: await sha256Canonical(paper),
+    paperTitle: paper.title,
+    candidate: { name: setup.candidateName, roll: setup.roll },
+    centre: serverConfig.value.centreName,
+    startedAt: new Date().toISOString(),
+    durationMin: setup.durationMin,
+    compensatoryMin: compMin,
+    calibrationHash: profile ? await sha256Canonical(profile) : null,
+  };
+  const first = paper.questions[0];
+  const s: StoredSession = {
+    id: header.sessionId,
+    header,
+    genesis: await headerHash(header),
+    paper,
+    events: [],
+    answers: Object.fromEntries(paper.questions.map((q) => [q.id, emptyAnswer(q.id)])),
+    undo: {},
+    redo: {},
+    ui: { current: 0, mode: first.mode, lang: first.lang, modeByQuestion: {} },
+    startedAtMs: Date.now(),
+    endsAtMs: Date.now() + (setup.durationMin + compMin) * 60_000,
+    submitted: false,
+    pauseMs: profile?.pauseMs ?? 1000,
+    warned: [],
+  };
+  await clearSession();
+  calibration.value = profile;
+  session.value = s;
+  await saveSession(s);
+  await log({
+    type: 'session_start',
+    questionId: null,
+    data: {
+      candidate: header.candidate,
+      centre: header.centre,
+      durationMin: setup.durationMin,
+      compensatoryMin: compMin,
+      questions: paper.questions.length,
+      demoMode: serverConfig.value.demoMode,
+      engine: engine.preferOnDevice ? 'on-device' : 'cloud',
+      browser: navigator.userAgent,
+    },
+  });
+  if (profile) {
+    await log({
+      type: 'calibration_applied',
+      questionId: null,
+      data: {
+        profileHash: header.calibrationHash,
+        langEn: profile.langEn,
+        langHi: profile.langHi,
+        pauseMs: profile.pauseMs,
+        corrections: profile.corrections,
+        demo: !!profile.demo,
+      },
+    });
+  }
+  startClock();
+}
+
+/** Restores a saved session after a refresh. */
+export async function resumeSession(): Promise<boolean> {
+  const s = await loadSession();
+  if (!s) return false;
+  session.value = s;
+  if (s.submitted) return true;
+  const roll = s.header.candidate.roll;
+  try {
+    const raw = localStorage.getItem(`bolpen.calibration.${roll}`);
+    calibration.value = raw ? JSON.parse(raw) : null;
+  } catch {
+    calibration.value = null;
+  }
+  await log({ type: 'session_resumed', questionId: null, data: { events: s.events.length } });
+  startClock();
+  return true;
+}
+
+let clock: ReturnType<typeof setInterval> | null = null;
+function startClock() {
+  if (clock) clearInterval(clock);
+  clock = setInterval(tick, 1000);
+  tick();
+}
+
+function tick() {
+  now.value = Date.now();
+  const s = session.value;
+  if (!s || s.submitted) return;
+  const left = s.endsAtMs - now.value;
+  for (const min of [10, 5]) {
+    if (left <= min * 60_000 && left > 0 && !s.warned.includes(min)) {
+      s.warned.push(min);
+      persist();
+      earcon('warning');
+      showChip(`${min} minutes left`, 'hint');
+      void speak(`${min} minutes left.`, 'en');
+    }
+  }
+  if (left <= 0 && !submitting) {
+    showChip('Time is up. Submitting your answers.', 'hint');
+    void doSubmit(true);
+  }
+}
+
+/** Opens the microphone and starts listening. Must be called from a click. */
+export async function startListening() {
+  engine.setPhrases(boostPhrases());
+  engine.lang = recogniserLang(session.value?.ui.lang ?? 'en');
+  try {
+    await mic.open();
+  } catch {
+    /* recognition may still work with its own mic access */
+  }
+  engine.start(mic.track);
+  earcon('on');
+}
+
+/** Command phrases, maths words, the question's vocab and learned words boost recognition. */
+export function boostPhrases(): string[] {
+  const s = session.value;
+  const cmds = commandPhrases().flatMap((c) => c.phrases);
+  const maths = ['under root', 'end root', 'whole square', 'all over', 'plus minus', 'square', 'cube', 'raise to', 'theta', 'alpha', 'beta', 'pi', 'sin', 'cos', 'tan', 'next step'];
+  const vocab = s ? s.paper.questions.flatMap((q) => q.vocab) : [];
+  return [...cmds, ...maths, ...vocab, ...(calibration.value?.learnedWords ?? [])];
+}
+
+speechHooks.before = () => engine.holdForSpeech();
+speechHooks.after = () => engine.releaseAfterSpeech();
+
+// ---------- utterances ----------
+
+engine.onFinal = (r) => {
+  const id = newId('u');
+  // Wait for the 300 ms tail of audio to land in the ring buffer, then cut the clip.
+  setTimeout(async () => {
+    let audio: Utterance['audio'];
+    const pcm = mic.clip(r.startMs, r.endMs);
+    if (pcm) {
+      const wav = encodeWav16k(pcm, mic.sampleRate);
+      const sha = await sha256Hex(wav);
+      const durationMs = Math.round((wav.length - 44) / 32);
+      try {
+        await putAudio({ sha256: sha, utteranceId: id, durationMs, wav: new Blob([wav as BlobPart], { type: 'audio/wav' }) });
+        audio = { sha256: sha, durationMs };
+      } catch {
+        audio = undefined;
+      }
+    }
+    enqueue({ id, transcript: r.transcript, alternatives: r.alternatives, confidence: r.confidence, startMs: r.startMs, endMs: r.endMs, source: 'voice', lang: r.lang, audio });
+  }, 350);
+};
+
+/** A typed test line goes through exactly the same pipeline as a voice utterance. */
+export function submitTyped(text: string) {
+  const t = text.trim();
+  if (!t) return;
+  const at = performance.now();
+  enqueue({ id: newId('u'), transcript: t, alternatives: [t], confidence: 1, startMs: at, endMs: at, source: 'typed', lang: session.value?.ui.lang === 'hi' ? 'hi-IN' : 'en-IN' });
+}
+
+let queue: Promise<void> = Promise.resolve();
+function enqueue(u: Utterance) {
+  queue = queue.then(() => handleUtterance(u)).catch((err) => {
+    console.error(err);
+    showChip('Something went wrong with that. Nothing was changed.', 'hint');
+  });
+}
+
+export function whenIdle() {
+  return queue.then(() => tail);
+}
+
+export function ctx() {
+  const s = session.value!;
+  return {
+    mode: s.ui.mode,
+    lang: s.ui.lang,
+    paused: paused.value,
+    awaiting: confirmPrompt.value?.kind ?? null,
+    spelling: spelling.value !== null,
+    mathCorrections: calibration.value?.corrections,
+  };
+}
+
+async function handleUtterance(u: Utterance) {
+  const s = session.value;
+  if (!s || s.submitted) return;
+  const q = currentQuestion.value!;
+  await log({
+    type: u.source === 'typed' ? 'typed_input' : 'utterance',
+    questionId: q.id,
+    utteranceId: u.id,
+    audioSha256: u.audio?.sha256,
+    data: {
+      transcript: u.transcript,
+      alternatives: u.alternatives,
+      confidence: u.confidence,
+      source: u.source,
+      lang: u.lang,
+      startMs: Math.round(u.startMs),
+      endMs: Math.round(u.endMs),
+    },
+  });
+  // Check-words mode reads its own answers.
+  if (checkWords.active.value) {
+    await checkWords.handle(u);
+    return;
+  }
+  const action = interpret(u.transcript, ctx());
+  await apply(action, u);
+}
+
+// ---------- text merging (pause window) ----------
+
+let pending: { qid: string; parts: { u: Utterance; text: string }[] } | null = null;
+let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+
+function queueText(u: Utterance, text: string, qid: string) {
+  if (pending && pending.qid !== qid) void flushPending();
+  pending ??= { qid, parts: [] };
+  pending.parts.push({ u, text });
+  pendingText.value = pending.parts.map((p) => p.text).join(' ');
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(() => {
+    queue = queue.then(() => flushPending());
+  }, session.value?.pauseMs ?? 1000);
+}
+
+/** Formats the merged text and writes it into the answer. */
+export async function flushPending() {
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = null;
+  const p = pending;
+  pending = null;
+  pendingText.value = '';
+  if (!p || !p.parts.length) return;
+  const s = session.value!;
+  const q = s.paper.questions.find((x) => x.id === p.qid)!;
+  const raw = p.parts.map((x) => x.text).join(' ');
+  const answer = s.answers[q.id];
+  const lang = s.ui.lang;
+  const formatted = formatSpoken(raw, lang, { capitalizeFirst: atSentenceStart(answer), keepCase: q.vocab });
+  // Typed lines are exact, so only spoken ones can carry uncertain words.
+  const uncertain = [
+    ...new Set(p.parts.flatMap((x) => (x.u.source === 'typed' ? [] : uncertainWords(x.u.transcript, x.u.alternatives, x.u.confidence, q.vocab)))),
+  ];
+  const r = appendText(answer, formatted.text, { utteranceIds: p.parts.map((x) => x.u.id), uncertain });
+  setAnswer(q.id, r.answer, 'content');
+  await log({
+    type: 'content_append',
+    questionId: q.id,
+    utteranceId: p.parts[p.parts.length - 1].u.id,
+    data: { text: formatted.text, heard: raw, utteranceIds: p.parts.map((x) => x.u.id), sentenceIds: r.sentenceIds, uncertain },
+  });
+  showChip(`Heard "${raw}" → wrote "${formatted.text}"`, 'ok', true);
+}
+
+// ---------- applying actions ----------
+
+async function apply(action: Action, u: Utterance) {
+  const q = currentQuestion.value!;
+  if (action.type === 'content_text') {
+    if (session.value!.ui.mode === 'text') return queueText(u, action.text, q.id);
+  }
+  await flushPending();
+  switch (action.type) {
+    case 'content_text':
+      return queueText(u, action.text, q.id);
+    case 'content_math':
+      return mathHandlers.content(q, action.words, u, action.explanation);
+    case 'diagram':
+      return diagramHandlers.op(q, action.op, u, action.explanation);
+    case 'blocked': {
+      earcon('blocked');
+      showChip(action.explanation, 'blocked');
+      await log({ type: 'blocked_request', questionId: q.id, utteranceId: u.id, data: { transcript: u.transcript, message: action.message } });
+      void speak(action.message, session.value!.ui.lang);
+      return;
+    }
+    case 'spell_letters': {
+      spelling.value = (spelling.value ?? '') + action.letters;
+      showChip(`Spelling: ${spelling.value.toUpperCase()}. Say "end spell" when done.`, 'info');
+      return;
+    }
+    case 'ignored':
+      showChip(action.explanation, 'hint');
+      return;
+    case 'command':
+      return runCommand(action.id, action.args ?? {}, u, action.explanation);
+  }
+}
+
+async function logCommand(id: CommandId, u: Utterance, extra: Record<string, unknown> = {}) {
+  await log({ type: 'command', questionId: currentQuestion.value!.id, utteranceId: u.id, data: { command: id, ...extra } });
+}
+
+export async function goToQuestion(index: number, u?: Utterance, explanation?: string) {
+  const s = session.value!;
+  if (index < 0 || index >= s.paper.questions.length) {
+    showChip(index < 0 ? 'This is the first question.' : `There is no question ${index + 1}. This paper has ${s.paper.questions.length}.`, 'hint');
+    return;
+  }
+  await flushPending();
+  const q = s.paper.questions[index];
+  s.ui = { ...s.ui, current: index, mode: s.ui.modeByQuestion[q.id] ?? q.mode, lang: q.lang };
+  session.value = { ...s };
+  engine.setLang(recogniserLang(q.lang));
+  await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'goto', question: q.id, via: u ? 'voice' : 'click' } });
+  earcon('recognised');
+  showChip(explanation ?? `Question ${q.number}`, 'info');
+}
+
+async function runCommand(id: CommandId, args: Record<string, string | number>, u: Utterance, explanation: string) {
+  const s = session.value!;
+  const q = currentQuestion.value!;
+  const a = s.answers[q.id];
+  const say = (text: string) => void speak(text, s.ui.lang === 'hi' && /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
+
+  switch (id) {
+    case 'next':
+      return goToQuestion(s.ui.current + 1, u, explanation);
+    case 'prev':
+      return goToQuestion(s.ui.current - 1, u, explanation);
+    case 'goto':
+      return goToQuestion(Number(args.n) - 1, u, explanation);
+
+    case 'read_question':
+      await logCommand(id, u);
+      showChip(explanation, 'info');
+      void speak(`Question ${q.number}. ${q.text}`, q.lang);
+      return;
+    case 'read_answer': {
+      await logCommand(id, u);
+      const text = answerToSpeech(a);
+      showChip(explanation, 'info');
+      void speak(text || 'Your answer is empty.', /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
+      return;
+    }
+    case 'read_last': {
+      await logCommand(id, u);
+      const t = lastSentenceText(a);
+      showChip(explanation, 'info');
+      void speak(t ?? 'There is no sentence yet.', t && /[ऀ-ॿ]/.test(t) ? 'hi' : 'en');
+      return;
+    }
+    case 'read_equation':
+      return mathHandlers.read(q, u, explanation);
+
+    case 'delete_sentence':
+    case 'delete_word': {
+      if (s.ui.mode === 'maths' && id === 'delete_sentence') return mathHandlers.deleteLine(q, u, explanation);
+      const r = id === 'delete_sentence' ? deleteLastSentence(a) : deleteLastWord(a);
+      if (r.removed === null) return showChip('There is nothing to delete yet.', 'hint');
+      setAnswer(q.id, r.answer);
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: id, removed: r.removed } });
+      showChip(`${explanation}: "${r.removed}"`, 'ok', true);
+      return;
+    }
+    case 'delete_term':
+      return mathHandlers.deleteTerm(q, u, explanation);
+
+    case 'undo':
+    case 'redo': {
+      const ok = id === 'undo' ? undo(q.id) : redo(q.id);
+      if (!ok) return showChip(id === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.', 'hint');
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: id } });
+      diagramHandlers.onUndoRedo(q.id);
+      showChip(explanation, 'ok');
+      return;
+    }
+    case 'scratch': {
+      if (lastChange[q.id] !== 'content' || !undo(q.id)) return showChip('Scratch that removes only what you just said. Say "undo" to undo other changes.', 'hint');
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'scratch' } });
+      diagramHandlers.onUndoRedo(q.id);
+      showChip(explanation, 'ok', true);
+      return;
+    }
+    case 'replace': {
+      const r = replaceLast(a, String(args.from), String(args.to));
+      if (!r.found) return showChip(`I couldn't find "${args.from}" in this answer. Nothing was changed.`, 'hint');
+      setAnswer(q.id, r.answer);
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'replace', from: args.from, to: args.to } });
+      showChip(explanation, 'ok', true);
+      return;
+    }
+    case 'new_paragraph':
+    case 'new_line': {
+      if (s.ui.mode === 'maths') return mathHandlers.nextStep(q, u, explanation);
+      const next = newParagraph(a, id === 'new_line');
+      if (next === a) return showChip('Say some text first, then start a new paragraph.', 'hint');
+      setAnswer(q.id, next);
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: id } });
+      showChip(explanation, 'ok', true);
+      return;
+    }
+    case 'next_step':
+      return mathHandlers.nextStep(q, u, explanation);
+
+    case 'time_left': {
+      await logCommand(id, u);
+      const mins = Math.ceil(remainingMs.value / 60_000);
+      const t = `You have ${mins} minute${mins === 1 ? '' : 's'} left.`;
+      showChip(`${explanation}: ${t}`, 'info');
+      say(t);
+      return;
+    }
+    case 'pause':
+      paused.value = true;
+      await logCommand(id, u);
+      earcon('paused');
+      showChip(explanation, 'info');
+      return;
+    case 'resume':
+      paused.value = false;
+      await logCommand(id, u);
+      earcon('on');
+      showChip(explanation, 'info');
+      return;
+    case 'help':
+      helpOpen.value = true;
+      await logCommand(id, u);
+      showChip(explanation, 'info');
+      return;
+    case 'close_help':
+      helpOpen.value = false;
+      showChip(explanation, 'info');
+      return;
+    case 'bigger':
+    case 'smaller':
+      answerSize.value = Math.max(18, Math.min(40, answerSize.value + (id === 'bigger' ? 3 : -3)));
+      showChip(explanation, 'info');
+      return;
+    case 'slower':
+    case 'faster':
+      speechRate.value = Math.round(Math.max(0.6, Math.min(1.6, speechRate.value + (id === 'faster' ? 0.15 : -0.15))) * 100) / 100;
+      showChip(`${explanation} (${speechRate.value}x)`, 'info');
+      say(id === 'faster' ? 'Speaking faster.' : 'Speaking slower.');
+      return;
+    case 'mode': {
+      const mode = String(args.mode) as Mode;
+      s.ui = { ...s.ui, mode, modeByQuestion: { ...s.ui.modeByQuestion, [q.id]: mode } };
+      session.value = { ...s };
+      await log({ type: 'mode_switch', questionId: q.id, utteranceId: u.id, data: { mode } });
+      earcon('recognised');
+      showChip(explanation, 'info');
+      return;
+    }
+    case 'language': {
+      const lang = String(args.lang) as 'en' | 'hi';
+      s.ui = { ...s.ui, lang };
+      session.value = { ...s };
+      engine.setLang(recogniserLang(lang));
+      await log({ type: 'language_switch', questionId: q.id, utteranceId: u.id, data: { lang, recogniser: recogniserLang(lang) } });
+      earcon('recognised');
+      showChip(explanation, 'info');
+      return;
+    }
+    case 'spell':
+      spelling.value = '';
+      await logCommand(id, u);
+      showChip(explanation, 'info');
+      return;
+    case 'end_spell': {
+      const word = spelling.value ?? '';
+      spelling.value = null;
+      if (!word) return showChip('No letters were spelled.', 'hint');
+      if (checkWords.active.value) return checkWords.spelled(word, u);
+      const r = appendText(a, atSentenceStart(a) ? word.charAt(0).toUpperCase() + word.slice(1) : word, { utteranceIds: [u.id], spelled: true });
+      setAnswer(q.id, r.answer, 'content');
+      await log({ type: 'content_append', questionId: q.id, utteranceId: u.id, data: { text: word, spelled: true, sentenceIds: r.sentenceIds } });
+      showChip(`Wrote the spelled word "${word}"`, 'ok', true);
+      return;
+    }
+    case 'check_words':
+      await logCommand(id, u);
+      return checkWords.start(u);
+    case 'focus':
+      focusMode.value = !focusMode.value;
+      showChip(focusMode.value ? 'Focus mode on' : 'Focus mode off', 'info');
+      return;
+    case 'review':
+    case 'submit':
+      await logCommand(id, u);
+      return openReview(id === 'submit');
+    case 'clear':
+      confirmPrompt.value = { kind: 'clear', text: 'Clear this whole answer? Say "yes clear" or "no".' };
+      say('Clear this whole answer? Say yes clear, or no.');
+      showChip(explanation, 'hint');
+      return;
+    case 'clear_diagram':
+      confirmPrompt.value = { kind: 'clear_diagram', text: 'Clear the whole diagram? Say "yes clear" or "no".' };
+      say('Clear the whole diagram? Say yes clear, or no.');
+      showChip(explanation, 'hint');
+      return;
+    case 'confirm_yes': {
+      const kind = confirmPrompt.value?.kind;
+      confirmPrompt.value = null;
+      if (kind === 'submit') return doSubmit(false, u);
+      if (kind === 'clear') {
+        setAnswer(q.id, clearAnswer(a));
+        await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'clear_answer' } });
+        diagramHandlers.onUndoRedo(q.id);
+        showChip('Cleared this answer. Say "undo" to bring it back.', 'ok', true);
+      }
+      if (kind === 'clear_diagram') return diagramHandlers.clear(q, u);
+      return;
+    }
+    case 'confirm_no': {
+      const kind = confirmPrompt.value?.kind;
+      confirmPrompt.value = null;
+      showChip('Cancelled. Nothing was changed.', 'info');
+      if (kind === 'submit' && route.value.startsWith('/review')) navigate('/exam');
+      return;
+    }
+  }
+}
+
+// ---------- review and submit ----------
+
+export async function openReview(fromSubmit: boolean) {
+  await flushPending();
+  const q = currentQuestion.value!;
+  await log({ type: 'review', questionId: q.id, data: { fromSubmit } });
+  navigate('/review');
+  askSubmitConfirmation();
+}
+
+export function askSubmitConfirmation() {
+  confirmPrompt.value = { kind: 'submit', text: 'Are you sure? Say "yes submit" or "no".' };
+  void speak('Are you sure? Say yes submit, or no.', 'en');
+}
+
+let submitting = false;
+export async function doSubmit(auto: boolean, u?: Utterance) {
+  if (submitting) return;
+  submitting = true;
+  try {
+    await flushPending();
+    stopSpeaking();
+    earcon('submit');
+    const result = await submitExam({ auto, utteranceId: u?.id });
+    engine.stop();
+    navigate(`/sheet`, true);
+    return result;
+  } finally {
+    submitting = false;
+  }
+}
+
+export function resetExamState() {
+  engine.stop();
+  mic.close();
+  session.value = null;
+  paused.value = false;
+  confirmPrompt.value = null;
+  spelling.value = null;
+  pendingText.value = '';
+  chip.value = null;
+}

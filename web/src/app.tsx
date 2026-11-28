@@ -1,6 +1,9 @@
 import { matchRoute, navigate, route } from './router';
 import { Home } from './ui/screens/Home';
 import { Setup } from './ui/screens/Setup';
+import { Start } from './ui/screens/Start';
+import { Exam } from './ui/screens/Exam';
+import { Review } from './ui/screens/Review';
 import { Wordmark } from './ui/components/Wordmark';
 
 type Screen = { pattern: string; render: (p: Record<string, string>) => preact.JSX.Element };
@@ -8,6 +11,9 @@ type Screen = { pattern: string; render: (p: Record<string, string>) => preact.J
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
   { pattern: '/setup', render: () => <Setup /> },
+  { pattern: '/start', render: () => <Start /> },
+  { pattern: '/exam', render: () => <Exam /> },
+  { pattern: '/review', render: () => <Review /> },
 ];
 
 export function App() {

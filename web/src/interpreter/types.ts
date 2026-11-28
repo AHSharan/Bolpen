@@ -1,0 +1,64 @@
+import type { Lang } from '@shared/paper';
+import type { DiagramOp } from './diagram/ops';
+
+export type Mode = 'text' | 'maths' | 'diagram';
+export type Awaiting = null | 'submit' | 'clear' | 'clear_diagram';
+
+export interface Ctx {
+  mode: Mode;
+  lang: Lang;
+  paused: boolean;
+  awaiting: Awaiting;
+  spelling: boolean;
+  /** Personal corrections from calibration, used only in maths mode. */
+  mathCorrections?: Record<string, string>;
+}
+
+export type CommandId =
+  | 'next'
+  | 'prev'
+  | 'goto'
+  | 'read_question'
+  | 'read_answer'
+  | 'read_last'
+  | 'read_equation'
+  | 'delete_sentence'
+  | 'delete_word'
+  | 'delete_term'
+  | 'undo'
+  | 'redo'
+  | 'scratch'
+  | 'replace'
+  | 'new_paragraph'
+  | 'new_line'
+  | 'next_step'
+  | 'time_left'
+  | 'pause'
+  | 'resume'
+  | 'help'
+  | 'close_help'
+  | 'bigger'
+  | 'smaller'
+  | 'slower'
+  | 'faster'
+  | 'mode'
+  | 'language'
+  | 'spell'
+  | 'end_spell'
+  | 'check_words'
+  | 'submit'
+  | 'clear'
+  | 'clear_diagram'
+  | 'confirm_yes'
+  | 'confirm_no'
+  | 'focus'
+  | 'review';
+
+export type Action =
+  | { type: 'command'; id: CommandId; args?: Record<string, string | number>; explanation: string }
+  | { type: 'spell_letters'; letters: string; explanation: string }
+  | { type: 'blocked'; message: string; explanation: string }
+  | { type: 'content_text'; text: string; explanation: string }
+  | { type: 'content_math'; words: string; explanation: string }
+  | { type: 'diagram'; op: DiagramOp; explanation: string }
+  | { type: 'ignored'; reason: string; explanation: string };

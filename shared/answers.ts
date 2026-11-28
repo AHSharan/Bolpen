@@ -15,6 +15,8 @@ export interface Sentence {
 export interface Paragraph {
   id: string;
   sentences: Sentence[];
+  /** Started with "new line" rather than "new paragraph" (no gap above). */
+  line?: boolean;
 }
 
 export interface TextBlock {

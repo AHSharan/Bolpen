@@ -109,8 +109,8 @@ export async function verifyBundle(bundle: Bundle, trustedKeyHex?: string | null
     }
   }
 
-  const utterances = events.filter((e) => e.type === 'utterance');
-  const typedUtterances = utterances.filter((e) => e.data.source === 'typed').length;
+  const voiceUtterances = events.filter((e) => e.type === 'utterance').length;
+  const typedUtterances = events.filter((e) => e.type === 'typed_input').length;
   return {
     ok: chain.ok && paperOk && answersOk && finalHashOk && signatureOk !== false && keyMatches !== false,
     chain,
@@ -121,7 +121,7 @@ export async function verifyBundle(bundle: Bundle, trustedKeyHex?: string | null
     signatureOk,
     keyMatches,
     eventCount: events.length,
-    voiceUtterances: utterances.length - typedUtterances,
+    voiceUtterances,
     typedUtterances,
     centreKeyFingerprint,
     problems,
