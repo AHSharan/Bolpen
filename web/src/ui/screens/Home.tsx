@@ -3,6 +3,8 @@ import { navigate } from '../../router';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { ensureDemoSetup, serverConfig, SetupConfig } from '../../state/setup';
 import { loadSession } from '../../trust/db';
+import { demoCalibration } from '../../state/calibration-types';
+import { calibration } from '../../state/exam';
 import { DemoBanner } from '../components/DemoBanner';
 import { ThemeButton } from '../components/ThemeButton';
 import { Wordmark } from '../components/Wordmark';
@@ -26,6 +28,23 @@ export function Home() {
       <section class="hero">
         <h1>Bolpen writes and draws exactly what you say. Nothing more.</h1>
         <p>A voice scribe for exams. It never adds a word, never forgets one, treats every student the same, and proves it.</p>
+        {serverConfig.value.demoMode && setup && !inProgress && (
+          <div class="row" style={{ marginTop: '18px' }}>
+            <button
+              class="btn primary big"
+              data-testid="try-demo"
+              onClick={() => {
+                // Skips the code and calibration steps; the full flow is still under "Start exam".
+                calibration.value = demoCalibration(setup.roll);
+                sessionStorage.setItem('bolpen.pendingStart', '1');
+                navigate('/exam');
+              }}
+            >
+              Try the demo now
+            </button>
+            <span class="small muted">Six sample questions. Speak, or type if you have no microphone.</span>
+          </div>
+        )}
       </section>
 
       {!hasRecognition && (

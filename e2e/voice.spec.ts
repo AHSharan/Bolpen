@@ -1,0 +1,205 @@
+import { expect, Page, test } from '@playwright/test';
+
+// The voice path with a simulated recogniser. A fake SpeechRecognition (and a fake
+// speechSynthesis) is injected before the app loads, so these tests drive the real
+// engine: auto-restart, error backoff, the echo guard, pause merging, unsure words,
+// "check words", the no-microphone fallback and submitting by voice. Chrome's fake
+// microphone supplies audio, so per-utterance recordings are tested too.
+
+test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
+
+const FAKE = () => {
+  const w = window as any;
+  const fake = (w.__fake = { starts: 0, active: null as any, spoken: [] as string[] });
+  class FakeRecognition {
+    continuous = false;
+    interimResults = false;
+    maxAlternatives = 1;
+    lang = 'en-US';
+    results: any[] = [];
+    running = false;
+    onstart: any = null;
+    onend: any = null;
+    onerror: any = null;
+    onresult: any = null;
+    onspeechstart: any = null;
+    onspeechend: any = null;
+    start() {
+      fake.starts++;
+      this.running = true;
+      fake.active = this;
+      setTimeout(() => this.onstart?.({}), 10);
+    }
+    stop() {
+      this.finish();
+    }
+    abort() {
+      this.finish();
+    }
+    finish() {
+      if (!this.running) return;
+      this.running = false;
+      if (fake.active === this) fake.active = null;
+      setTimeout(() => this.onend?.({}), 5);
+    }
+  }
+  w.SpeechRecognition = FakeRecognition;
+  w.webkitSpeechRecognition = FakeRecognition;
+  w.__say = (text: string, alts: string[] = [], confidence = 0.9) => {
+    const r = fake.active;
+    if (!r) return false;
+    r.onspeechstart?.({});
+    if (r.interimResults) {
+      const interim: any = [{ transcript: text.split(' ').slice(0, 2).join(' '), confidence: 0 }];
+      interim.isFinal = false;
+      r.onresult?.({ resultIndex: r.results.length, results: [...r.results, interim] });
+    }
+    const final: any = [text, ...alts].map((t) => ({ transcript: t, confidence }));
+    final.isFinal = true;
+    r.results.push(final);
+    r.onresult?.({ resultIndex: r.results.length - 1, results: r.results });
+    r.onspeechend?.({});
+    return true;
+  };
+  w.__endSession = () => fake.active?.finish();
+  w.__error = (kind: string) => {
+    const r = fake.active;
+    r?.onerror?.({ error: kind });
+    r?.finish();
+  };
+  // A text-to-speech voice that takes 600 ms to "speak".
+  const voice = { lang: 'en-IN', name: 'Fake en-IN', voiceURI: 'fake', localService: true, default: true };
+  w.SpeechSynthesisUtterance = class {
+    text: string;
+    voice: any = null;
+    lang = '';
+    rate = 1;
+    onend: any = null;
+    onerror: any = null;
+    constructor(t: string) {
+      this.text = t;
+    }
+  };
+  const synth = {
+    speaking: false,
+    getVoices: () => [voice],
+    addEventListener() {},
+    cancel() {},
+    speak(u: any) {
+      synth.speaking = true;
+      fake.spoken.push(u.text);
+      setTimeout(() => {
+        synth.speaking = false;
+        u.onend?.({});
+      }, 600);
+    },
+  };
+  Object.defineProperty(w, 'speechSynthesis', { value: synth, configurable: true });
+};
+
+async function freshDemo(page: Page) {
+  await page.addInitScript(FAKE);
+  await page.goto('/');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    await new Promise((r) => {
+      const q = indexedDB.deleteDatabase('bolpen');
+      q.onsuccess = q.onerror = q.onblocked = r;
+    });
+  });
+  await page.reload();
+  await page.getByTestId('try-demo').click();
+  await page.getByTestId('start-exam').click();
+  await expect(page.getByTestId('mic-orb')).toHaveAttribute('data-state', 'listening');
+}
+
+const say = (page: Page, text: string, alts: string[] = [], confidence = 0.9) => page.evaluate(([t, a, c]) => (window as any).__say(t, a, c), [text, alts, confidence] as const);
+const starts = (page: Page) => page.evaluate(() => (window as any).__fake.starts as number);
+const active = (page: Page) => page.evaluate(() => !!(window as any).__fake.active);
+
+test('voice: merging, unsure words, restarts, echo guard, check words, submit with audio', async ({ page }) => {
+  await freshDemo(page);
+  const answer = page.getByTestId('answer');
+  const chip = page.getByTestId('last-action');
+
+  // The first-run tip shows until something is said.
+  await expect(page.getByTestId('first-tip')).toContainText('the sky is blue full stop');
+
+  // Two quick finals ("... most" + "full stop") merge into one formatted sentence.
+  expect(await say(page, 'blue light scatters most')).toBe(true);
+  expect(await say(page, 'full stop')).toBe(true);
+  await expect(answer).toContainText('Blue light scatters most.');
+  await expect(page.getByTestId('first-tip')).toHaveCount(0);
+
+  // Alternatives disagree on "molecules": it gets the amber underline.
+  await say(page, 'it is scattered by tiny molecules full stop', ['it is scattered by tiny molecule full stop']);
+  await expect(answer.locator('.uncertain')).toHaveText('molecules');
+
+  // Chrome stops by itself: the engine starts again.
+  const before = await starts(page);
+  await page.evaluate(() => (window as any).__endSession());
+  await expect.poll(() => starts(page)).toBeGreaterThan(before);
+  await expect.poll(() => active(page)).toBe(true);
+
+  // A network error shows the honest message, backs off and recovers.
+  const beforeErr = await starts(page);
+  await page.evaluate(() => (window as any).__error('network'));
+  await expect(page.getByTestId('status-line')).toContainText('Speech service unreachable');
+  await expect.poll(() => starts(page), { timeout: 8000 }).toBeGreaterThan(beforeErr);
+  await expect.poll(() => active(page)).toBe(true);
+
+  // Echo guard: while Bolpen speaks, recognition is stopped, so its own voice is never written.
+  await say(page, 'read my answer');
+  await expect.poll(() => page.evaluate(() => (window as any).__fake.spoken.length)).toBeGreaterThan(0);
+  await expect.poll(() => active(page)).toBe(false);
+  expect(await say(page, 'blue light scatters most molecules')).toBe(false);
+  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await expect(answer).not.toContainText('most molecules');
+
+  // Check words: Bolpen reads the unsure word; the student replaces it.
+  await say(page, 'check words');
+  await expect(chip).toContainText('Word 1 of 1: "molecules"');
+  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'replace with particles');
+  await expect(answer).toContainText('tiny particles.');
+  await expect(answer.locator('.uncertain')).toHaveCount(0);
+
+  // Submit by voice.
+  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'submit exam');
+  await expect(page.getByTestId('review')).toBeVisible();
+  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'yes submit');
+  await expect(page).toHaveURL(/\/sheet$/);
+  await expect(page.getByTestId('cover-summary')).not.toContainText(' 0 spoken utterances');
+  await expect(page.getByTestId('sheet')).toContainText('Blue light scatters most.');
+
+  // The student's own audio was recorded, uploaded and can be played back.
+  await page.getByTestId('open-verify').click();
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-ok', 'true');
+  await expect(page.getByTestId('verdict')).toContainText('recorded by voice');
+  const id = new URL(page.url()).pathname.split('/').pop()!;
+  const audio = await page.evaluate(async (sid) => {
+    const b = await (await fetch(`/api/submissions/${sid}`)).json();
+    if (!b.audioIndex.length) return { count: 0, status: 0, type: '' };
+    const r = await fetch(`/api/submissions/${sid}/audio/${b.audioIndex[0].sha256}`);
+    return { count: b.audioIndex.length, status: r.status, type: r.headers.get('content-type') ?? '' };
+  }, id);
+  expect(audio.count).toBeGreaterThan(0);
+  expect(audio.status).toBe(200);
+  expect(audio.type).toContain('audio/wav');
+});
+
+test('voice: no microphone permission switches calmly to typing', async ({ page }) => {
+  await freshDemo(page);
+  await page.evaluate(() => (window as any).__error('not-allowed'));
+  await expect(page.getByTestId('mic-orb')).toHaveAttribute('data-state', 'nomic');
+  await expect(page.getByTestId('status-line')).toContainText('No microphone, so voice is off');
+  await expect(page.getByTestId('status-line')).not.toHaveClass(/err/);
+  await expect(page.getByTestId('type-input')).toBeVisible();
+  await expect(page.getByTestId('type-input')).toBeFocused();
+  await page.getByTestId('type-input').fill('the sky is blue full stop');
+  await page.getByTestId('type-input').press('Enter');
+  await expect(page.getByTestId('answer')).toContainText('The sky is blue.');
+});

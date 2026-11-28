@@ -99,17 +99,17 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
           </div>
         )}
         <div class="row" style={{ marginBottom: '16px' }}>
-          <button class="btn primary" onClick={() => print()} data-testid="print">
+          {sub && (
+            <button class="btn primary" onClick={() => navigate(`/verify/${sub.id}#${bundle.finalHash}`)} data-testid="open-verify">
+              Verify this sheet
+            </button>
+          )}
+          <button class="btn" onClick={() => print()} data-testid="print">
             Print / Save as PDF
           </button>
           <button class="btn" onClick={() => download(bundle)} data-testid="download-bundle">
             Download bundle (.bolpen.json)
           </button>
-          {sub && (
-            <button class="btn" onClick={() => navigate(`/verify/${sub.id}#${bundle.finalHash}`)} data-testid="open-verify">
-              Verify this sheet
-            </button>
-          )}
           <span class="spacer" />
           {source === 'local' && serverConfig.value.demoMode && (
             <button

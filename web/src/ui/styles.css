@@ -889,6 +889,25 @@ button.pill {
   border-color: var(--faint);
 }
 
+.orb.nomic {
+  background: var(--faint);
+}
+
+.orb.nomic .ring {
+  border-color: var(--faint);
+  opacity: 0.2;
+}
+
+.tip {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tip b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .orb.speaking {
   background: var(--green);
 }

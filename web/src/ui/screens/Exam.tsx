@@ -39,7 +39,7 @@ import { AnswerView } from '../exam/AnswerView';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
 import { DiagramPanel } from '../exam/DiagramPanel';
-import { KeyboardEdit } from '../exam/KeyboardEdit';
+import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -231,6 +231,7 @@ function ExamRunning() {
               interim={[pendingText.value, engine.interim.value].filter(Boolean).join(' ')}
               freshId={lastSentenceId}
               live
+              mode={mode}
             />
             {mode === 'text' && <KeyboardEdit key={q.id} answer={a} />}
           </section>
@@ -258,7 +259,12 @@ function useLastSentenceId(a: { blocks: any[] }) {
   return null;
 }
 
+// Errors that mean there is no usable microphone: Bolpen switches calmly to typing.
+const NO_MIC = ['not-allowed', 'service-not-allowed', 'audio-capture', 'unsupported'];
+const noMic = () => NO_MIC.includes(engine.errorKind.value ?? '');
+
 function orbState(): string {
+  if (noMic()) return 'nomic';
   if (engine.error.value && engine.state.value === 'error') return 'error';
   if (speaking.value) return 'speaking';
   if (paused.value || engine.state.value === 'off') return 'paused';
@@ -268,6 +274,7 @@ function orbState(): string {
 }
 
 const ORB_LABEL: Record<string, string> = {
+  nomic: 'No microphone. Tap to try again.',
   error: 'Microphone problem. Tap to try again.',
   speaking: 'Bolpen is speaking',
   paused: 'Paused. Tap or say "start listening".',
@@ -290,9 +297,18 @@ export function Dock() {
   const s = session.value!;
 
   useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 6000);
+    // Hints change slowly, and never while the student is speaking.
+    const t = setInterval(() => engine.state.value !== 'hearing' && setTick((n) => n + 1), 12000);
     return () => clearInterval(t);
   }, []);
+
+  // No microphone: open the typing box and put the cursor in it.
+  const missing = noMic();
+  useEffect(() => {
+    if (!missing) return;
+    typingOpen.value = true;
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }, [missing]);
 
   // Undo stays on the chip for 4 seconds.
   useEffect(() => {
@@ -312,7 +328,7 @@ export function Dock() {
           : s.ui.mode;
 
   async function onOrb() {
-    if (state === 'error' || engine.state.value === 'off') {
+    if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {
       await startListening();
       return;
     }
@@ -328,7 +344,7 @@ export function Dock() {
       <button class={`orb ${state}`} onClick={onOrb} aria-label={ORB_LABEL[state]} title={ORB_LABEL[state]} data-testid="mic-orb" data-state={state}>
         <span class="ring" style={{ transform: `scale(${1 + mic.level.value * 0.35})` }} />
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          {state === 'paused' ? (
+          {state === 'paused' || state === 'nomic' ? (
             <>
               <rect x="9" y="2" width="6" height="12" rx="3" />
               <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M3 3l18 18" />
@@ -367,8 +383,8 @@ export function Dock() {
             </>
           ))}
         </div>
-        <div class={`status-line ${engine.error.value ? 'err' : ''}`} role="status">
-          {engine.error.value ??
+        <div class={`status-line ${engine.error.value && !missing ? 'err' : ''}`} role="status" data-testid="status-line">
+          {(missing ? 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.' : engine.error.value) ??
             (checkWords.current.value
               ? `Checking word ${checkWords.current.value.n} of ${checkWords.current.value.total}: "${checkWords.current.value.word}"`
               : paused.value
@@ -408,6 +424,11 @@ export function Dock() {
         <button class="link-btn" onClick={() => setTyping((t) => !t)} data-testid="type-toggle">
           {typing ? 'Hide typing' : 'Type instead (testing)'}
         </button>
+        {s.ui.mode === 'text' && (
+          <button class="link-btn" onClick={() => (keyboardOpen.value = !keyboardOpen.value)} data-testid="keyboard-edit">
+            {keyboardOpen.value ? 'Close keyboard edit' : 'Keyboard edit (logged)'}
+          </button>
+        )}
         <button class="link-btn" onClick={() => (focusMode.value = !focusMode.value)}>
           {focusMode.value ? 'Focus mode on' : 'Focus mode'}
         </button>

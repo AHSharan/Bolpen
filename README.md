@@ -120,7 +120,7 @@ npm run build
 npm start        # http://localhost:3000
 ```
 
-Tests: `npm test` (unit), `npm run e2e` (Playwright, the full demo script; set `PW_CHANNEL=msedge` or `chrome` to use an installed browser). See [docs/TESTING.md](docs/TESTING.md).
+Tests: `npm test` (unit), `npm run e2e` (Playwright: the full demo script, plus the voice path with a simulated recogniser; set `PW_CHANNEL=msedge` or `chrome` to use an installed browser). See [docs/TESTING.md](docs/TESTING.md).
 
 ## Architecture
 

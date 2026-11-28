@@ -9,6 +9,9 @@ export function renderLatex(latex: string, display = true): string {
   return katex.renderToString(latex, { throwOnError: false, displayMode: display, output: 'htmlAndMathml', strict: 'ignore', trust: false });
 }
 
+// The first-run example, per mode. It disappears as soon as the answer has something in it.
+const FIRST_TIP = { text: '"the sky is blue full stop"', maths: '"x square plus 2 x minus 15 equals 0"', diagram: '"point A at C3"' } as const;
+
 const clean = (w: string) => w.toLowerCase().replace(/[.,?!।;:“”"()]/g, '');
 
 function SentenceView({ s, fresh, onPlay }: { s: Sentence; fresh: boolean; onPlay?: (s: Sentence) => void }) {
@@ -30,9 +33,14 @@ function SentenceView({ s, fresh, onPlay }: { s: Sentence; fresh: boolean; onPla
         <>
           {i > 0 ? ' ' : ''}
           {unsure.has(clean(w)) ? (
-            <span class="uncertain" title="Bolpen was not sure it heard this word correctly. Say 'check words' to confirm it.">
-              {w}
-            </span>
+            // Underline only the word, not the punctuation around it.
+            <>
+              {w.match(/^[“"(]*/)![0]}
+              <span class="uncertain" title="Bolpen was not sure it heard this word correctly. Say 'check words' to confirm it.">
+                {w.replace(/^[“"(]+/, '').replace(/[.,?!।;:”")]+$/, '')}
+              </span>
+              {w.match(/[.,?!।;:”")]*$/)![0]}
+            </>
           ) : (
             w
           )}
@@ -80,6 +88,7 @@ export function AnswerView({
   onPlay,
   live = false,
   diagramLive = false,
+  mode = 'text',
 }: {
   answer: Answer;
   interim?: string;
@@ -87,11 +96,16 @@ export function AnswerView({
   onPlay?: (utteranceIds: string[]) => void;
   live?: boolean;
   diagramLive?: boolean;
+  mode?: 'text' | 'maths' | 'diagram';
 }) {
   const empty = !answer.blocks.length;
   return (
     <div class="answer-body">
-      {empty && !interim && live && <p class="placeholder">Start speaking. Your words appear here exactly as you say them.</p>}
+      {empty && !interim && live && mode !== 'diagram' && (
+        <p class="placeholder tip" data-testid="first-tip">
+          Start speaking. Your words appear here exactly as you say them. Try: <b>{FIRST_TIP[mode]}</b>
+        </p>
+      )}
       {answer.blocks.map((b) => {
         if (b.kind === 'text') {
           return (
