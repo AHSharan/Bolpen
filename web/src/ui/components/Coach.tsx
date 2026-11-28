@@ -105,7 +105,7 @@ export function Coach() {
       </div>
       <h2 class="coach-title">
         {done && (
-          <span class="coach-check" aria-label="done">
+          <span class="coach-check" role="img" aria-label="Done">
             <Icon name="check" size={16} />
           </span>
         )}
