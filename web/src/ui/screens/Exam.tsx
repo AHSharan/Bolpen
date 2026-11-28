@@ -24,6 +24,8 @@ import {
   submitTyped,
   undoFromChip,
   calibration,
+  onDeviceStatus,
+  toggleOnDevice,
 } from '../../state/exam';
 import { checkWords } from '../../state/exam-check';
 import { focusMode } from '../../state/prefs';
@@ -184,9 +186,15 @@ function ExamRunning() {
         <span class="pill" data-testid="lang-pill" lang={s.ui.lang === 'hi' ? 'hi' : 'en'}>
           {s.ui.lang === 'hi' ? 'हिं' : 'EN'}
         </span>
-        <span class={`pill ${engine.error.value ? 'warn' : ''}`} title={engine.usingOnDevice.value ? 'Speech recognised on this computer' : 'Speech recognised by the browser cloud service'}>
-          {engine.usingOnDevice.value ? 'On-device' : 'Cloud speech'}
-        </span>
+        {onDeviceStatus.value === 'available' ? (
+          <button class={`pill ${engine.error.value ? 'warn' : ''}`} onClick={toggleOnDevice} title="Switch between cloud and on-device speech recognition" data-testid="engine-pill">
+            {engine.usingOnDevice.value ? 'On-device' : 'Cloud speech'}
+          </button>
+        ) : (
+          <span class={`pill ${engine.error.value ? 'warn' : ''}`} title="Speech is recognised by the browser's cloud service" data-testid="engine-pill">
+            {engine.usingOnDevice.value ? 'On-device' : 'Cloud speech'}
+          </span>
+        )}
         <button class="btn quiet" onClick={() => (helpOpen.value = true)} aria-label="Help: what can I say">
           Help
         </button>

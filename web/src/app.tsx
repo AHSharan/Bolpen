@@ -4,6 +4,7 @@ import { Setup } from './ui/screens/Setup';
 import { Start } from './ui/screens/Start';
 import { Exam } from './ui/screens/Exam';
 import { Review } from './ui/screens/Review';
+import { Calibrate } from './ui/screens/Calibrate';
 import { Sheet } from './ui/screens/Sheet';
 import { Verify } from './ui/screens/Verify';
 import { Wordmark } from './ui/components/Wordmark';
@@ -14,6 +15,7 @@ const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
   { pattern: '/setup', render: () => <Setup /> },
   { pattern: '/start', render: () => <Start /> },
+  { pattern: '/calibrate', render: () => <Calibrate /> },
   { pattern: '/exam', render: () => <Exam /> },
   { pattern: '/review', render: () => <Review /> },
   { pattern: '/sheet', render: () => <Sheet /> },

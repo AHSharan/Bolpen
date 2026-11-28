@@ -12,7 +12,7 @@ import { uncertainWords } from '../interpreter/uncertainty';
 import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
-import { SpeechEngine } from '../speech/engine';
+import { onDeviceAvailability, SpeechEngine } from '../speech/engine';
 import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
 import { clearSession, loadSession, putAudio, saveSession, StoredSession } from '../trust/db';
@@ -31,7 +31,7 @@ import {
   replaceLast,
 } from './editor';
 import { answerSize, focusMode, speechRate } from './prefs';
-import { serverConfig, SetupConfig, compensatoryMinutes } from './setup';
+import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
 import { submitExam } from '../trust/submit';
@@ -282,9 +282,13 @@ function tick() {
 }
 
 /** Opens the microphone and starts listening. Must be called from a click. */
+export const onDeviceStatus = signal<string>('unknown');
+
 export async function startListening() {
   engine.setPhrases(boostPhrases());
   engine.lang = recogniserLang(session.value?.ui.lang ?? 'en');
+  engine.preferOnDevice = loadSetup()?.preferOnDevice ?? false;
+  void onDeviceAvailability(engine.lang).then((s) => (onDeviceStatus.value = s));
   try {
     await mic.open();
   } catch {
@@ -292,6 +296,16 @@ export async function startListening() {
   }
   engine.start(mic.track);
   earcon('on');
+}
+
+/** The status-bar toggle between cloud and on-device recognition (when the browser offers it). */
+export async function toggleOnDevice() {
+  const on = !engine.preferOnDevice;
+  const setup = loadSetup();
+  if (setup) saveSetup({ ...setup, preferOnDevice: on });
+  engine.setOnDevice(on);
+  await log({ type: 'command', questionId: currentQuestion.value?.id ?? null, data: { command: 'engine', onDevice: on } });
+  showChip(on ? 'Switched to on-device speech (private, works offline)' : 'Switched to cloud speech', 'info');
 }
 
 /** Command phrases, maths words, the question's vocab and learned words boost recognition. */
