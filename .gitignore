@@ -8,3 +8,4 @@ playwright-report/
 *.log
 .DS_Store
 web/src/interpreter/math/grammar.generated.js
+.claude/
