@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Unit and end-to-end tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: docs/img
+          if-no-files-found: ignore
+
+  docker:
+    name: docker compose up (as judges run it)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build
+      - name: Start
+        run: docker compose up -d
+      - name: Wait for /api/health
+        run: |
+          for i in $(seq 1 45); do
+            if wget -qO- http://localhost:3000/api/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "Bolpen did not become healthy"; exit 1
+      - name: Main screen is served on port 3000 (no .env, no keys)
+        run: |
+          test ! -f .env
+          wget -qO- http://localhost:3000 | grep -q '<div id="app">'
+          wget -qO- http://localhost:3000/verify/anything | grep -q '<div id="app">'
+          wget -qO- http://localhost:3000/api/centre-key | grep -q 'Ed25519'
+      - name: Container reports healthy
+        run: |
+          for i in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' $(docker compose ps -q bolpen))
+            echo "health: $status"
+            if [ "$status" = "healthy" ]; then exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - name: Logs
+        if: always()
+        run: docker compose logs
