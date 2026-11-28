@@ -59,8 +59,50 @@ function words(text: string): { w: string[]; raw: string[] } {
     .replace(/[.?!]+(\s|$)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const raw = prepared ? prepared.split(' ') : [];
+  let raw = prepared ? prepared.split(' ') : [];
+  raw = dropLeadIn(raw);
   return { w: raw.map((x) => x.toLowerCase()), raw };
+}
+
+// People say "draw a rectangle", "please add the label", "now make a circle".
+// These lead-in words carry no drawing meaning, so they are dropped before matching.
+const POLITE = new Set(['please', 'now', 'okay', 'ok', 'next', 'then', 'and', 'also', 'bolpen']);
+const VERBS = new Set(['draw', 'make', 'add', 'put', 'place', 'create', 'insert', 'show', 'sketch', 'construct', 'mark']);
+const ARTICLES = new Set(['a', 'an', 'the']);
+
+export function dropLeadIn(raw: string[]): string[] {
+  let i = 0;
+  const lc = (k: number) => raw[k]?.toLowerCase();
+  while (i < raw.length - 1 && POLITE.has(lc(i)!)) i++;
+  // "mark point 2 comma 0" and "mark 2 comma 0" keep "mark": it has its own meaning.
+  if (VERBS.has(lc(i)!) && lc(i) !== 'mark' && i < raw.length - 1) {
+    i++;
+    // Drop "a/an/the" only when it is an article, not a point named A ("draw A at C3").
+    if (ARTICLES.has(lc(i)!) && i < raw.length - 1 && !['at', 'to', 'from', 'on'].includes(lc(i + 1)!)) i++;
+    // "construct triangle", "draw axes": the shape word stays.
+  }
+  return raw.slice(i);
+}
+
+// When nothing matched, point at the right form for the shape the student named.
+const SHAPE_HINTS: [RegExp, string][] = [
+  [/\brectangle|square\b/, 'For a rectangle say "rectangle from B2 to F6" (two opposite corners).'],
+  [/\bcircle\b/, 'For a circle say "circle centre O radius 3". Put point O on the grid first.'],
+  [/\btriangle\b/, 'Say "triangle ABC with sides 5 6 7", or join points with "triangle ABC".'],
+  [/\bline|segment\b/, 'Say "line from A to B", "line AB" or "line AB 5 centimetres".'],
+  [/\barrow\b/, 'Say "arrow from A to B".'],
+  [/\bangle\b/, 'Say "angle ABC 60 degrees".'],
+  [/\blabel\b/, 'Say "label A nucleus" or "label at D4 aorta".'],
+  [/\bpoint\b/, 'Say "point P at C3". Columns are A to J, rows 1 to 10.'],
+  [/\bplot|graph|axes|axis\b/, 'Say "draw axes", then "plot y equals x square minus 4".'],
+  [/\bwire|cell|battery|resistor|bulb|ammeter|voltmeter|switch\b/, 'Say "wire from B3 to I3", or "resistor at E3" to place a symbol.'],
+  [/\blens|mirror|prism\b/, 'Say "convex lens at F5" or "principal axis".'],
+  [/\bbox|diamond|flowchart\b/, 'Say "box A start", then "arrow A to B".'],
+];
+
+function shapeHint(words: string[]): string | null {
+  const s = words.join(' ');
+  return SHAPE_HINTS.find(([re]) => re.test(s))?.[1] ?? null;
 }
 
 class Cursor {
@@ -529,6 +571,6 @@ export function parseDiagramCommand(text: string): DiagramParse {
   }
   return {
     ok: false,
-    hint: firstHint ?? 'That is not a drawing command. Try "point A at C3", "line from A to B" or "circle centre O radius 3". Say "text mode" to write words.',
+    hint: firstHint ?? shapeHint(w) ?? 'That is not a drawing command. Try "point A at C3", "line from A to B" or "circle centre O radius 3". Say "text mode" to write words.',
   };
 }

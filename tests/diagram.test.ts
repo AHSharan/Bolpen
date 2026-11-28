@@ -86,6 +86,34 @@ describe('diagram parser: constructions, symbols, flowcharts', () => {
     ['arrow C to D label yes', { op: 'segment', from: { point: 'C' }, to: { point: 'D' }, style: 'arrow', label: 'yes' }],
   ])('"%s"', (t, expected) => expect(op(t)).toEqual(expected));
 
+  it.each<[string, string]>([
+    ['draw a rectangle from B3 to D5', 'rectangle'],
+    ['please draw the rectangle from B3 to D5', 'rectangle'],
+    ['make a circle centre O radius 3', 'circle'],
+    ['draw a line from A to B', 'segment'],
+    ['now draw a point P at C3', 'point'],
+    ['put the resistor at E8', 'symbol'],
+    ['add a label at D4 aorta', 'label'],
+    ['construct triangle ABC with sides 5 6 7', 'triangle_sss'],
+    ['draw the perpendicular from P to AB', 'perpendicular'],
+    ['create an arrow from A to B', 'segment'],
+    ['and then draw axes', 'axes'],
+    ['plot y equals x square minus 4', 'plot'],
+    ['mark point 2 comma 0', 'mark'],
+  ])('natural lead-in "%s" -> %s', (t, kind) => expect(op(t).op).toBe(kind));
+
+  it('keeps a point named A after a verb', () => {
+    expect(hint('draw A at C3')).not.toBeNull();
+    expect(op('point A at C3')).toEqual({ op: 'point', name: 'A', at: { ref: 'C3' } });
+  });
+
+  it('names the right form when a shape word is recognised', () => {
+    expect(hint('draw a rectangle B3 D5')).toContain('rectangle from B2 to F6');
+    expect(hint('I want a circle here')).toContain('circle centre O radius 3');
+    const r = applyOp(emptyScene(), op('draw a rectangle from B3 to D3'));
+    expect(!r.ok && r.error).toContain('in a line');
+  });
+
   it('gives a helpful hint instead of guessing', () => {
     expect(hint('point P')).toContain('Where should point P go');
     expect(hint('point P at Z99')).toContain('A1 to J10');
