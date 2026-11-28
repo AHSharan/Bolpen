@@ -285,8 +285,11 @@ function tick() {
 
 /** Opens the microphone and starts listening. Must be called from a click. */
 export const onDeviceStatus = signal<string>('unknown');
+/** True once listening was started in this page (the exam screen then shows straight away). */
+export const listenRequested = signal(false);
 
 export async function startListening() {
+  listenRequested.value = true;
   engine.setPhrases(boostPhrases());
   engine.lang = recogniserLang(session.value?.ui.lang ?? 'en');
   const setup = loadSetup();

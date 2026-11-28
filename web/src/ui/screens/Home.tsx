@@ -1,86 +1,91 @@
 import { useEffect, useState } from 'preact/hooks';
 import { navigate } from '../../router';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
-import { ensureDemoSetup, serverConfig, SetupConfig } from '../../state/setup';
+import { ensureDemoSetup, serverConfig } from '../../state/setup';
 import { loadSession } from '../../trust/db';
-import { demoCalibration } from '../../state/calibration-types';
-import { calibration } from '../../state/exam';
-import { DemoBanner } from '../components/DemoBanner';
-import { ThemeButton } from '../components/ThemeButton';
-import { Wordmark } from '../components/Wordmark';
+import { beginExam } from '../begin';
+import { AppHeader } from '../components/AppHeader';
+import { HeroArt } from '../components/HeroArt';
+import { Icon } from '../components/Icon';
 
+// One screen, one decision: start. Everything else is a quiet link (progressive disclosure).
 export function Home() {
-  const [setup, setSetup] = useState<SetupConfig | null>(null);
   const [inProgress, setInProgress] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const demo = serverConfig.value.demoMode;
 
   useEffect(() => {
-    setSetup(ensureDemoSetup());
+    ensureDemoSetup();
     loadSession().then((s) => setInProgress(!!s && !s.submitted));
-  }, [serverConfig.value.demoMode]);
+  }, [demo]);
+
+  async function start() {
+    if (inProgress) return navigate('/exam');
+    if (!demo) return navigate('/start');
+    setBusy(true);
+    await beginExam();
+  }
 
   return (
-    <main class="screen">
-      <div class="header">
-        <Wordmark />
-        <ThemeButton />
-      </div>
-      <DemoBanner />
+    <main class="screen home">
+      <AppHeader />
       <section class="hero">
-        <h1>Bolpen writes and draws exactly what you say. Nothing more.</h1>
-        <p>A voice scribe for exams. It never adds a word, never forgets one, treats every student the same, and proves it.</p>
-        {serverConfig.value.demoMode && setup && !inProgress && (
-          <div class="row" style={{ marginTop: '18px' }}>
-            <button
-              class="btn primary big"
-              data-testid="try-demo"
-              onClick={() => {
-                // Skips the code and calibration steps; the full flow is still under "Start exam".
-                calibration.value = demoCalibration(setup.roll);
-                sessionStorage.setItem('bolpen.pendingStart', '1');
-                navigate('/exam');
-              }}
-            >
-              Try the demo now
-            </button>
-            <span class="small muted">Six sample questions. Speak, or type if you have no microphone.</span>
-          </div>
-        )}
+        <div>
+          <span class="eyebrow">A voice scribe for exams</span>
+          <h1>
+            Writes exactly what you say. <em>Nothing more.</em>
+          </h1>
+          <p class="lede">For students who cannot hold a pen: answers, maths and diagrams by voice, with proof that nothing was added.</p>
+          <button class="btn primary cta" onClick={start} disabled={busy} data-testid="try-demo">
+            {inProgress ? 'Continue your exam' : demo ? 'Start the demo exam' : 'Start your exam'}
+            <Icon name="arrow" />
+          </button>
+          <p class="micro">
+            {inProgress
+              ? 'Your answers are saved. You will carry on where you stopped.'
+              : demo
+                ? 'Six sample questions. About five minutes. No microphone? You can type instead.'
+                : 'You will need the start code from your invigilator.'}
+          </p>
+          {!hasRecognition && (
+            <p class="notice warn" role="status" style={{ marginTop: '16px', maxWidth: '44ch' }}>
+              {UNSUPPORTED_MESSAGE}
+            </p>
+          )}
+        </div>
+        <HeroArt />
       </section>
 
-      {!hasRecognition && (
-        <p class="notice warn" role="status" style={{ marginBottom: '20px' }}>
-          {UNSUPPORTED_MESSAGE}
-        </p>
-      )}
+      <section class="steps" aria-label="How it works">
+        <div>
+          <b>1. Speak</b>
+          <span>Answer in English or Hindi. Say "full stop", "x square", "point A at C3".</span>
+        </div>
+        <div>
+          <b>2. Bolpen writes</b>
+          <span>Text, maths and diagrams appear as you speak. No AI adds or changes a word.</span>
+        </div>
+        <div>
+          <b>3. A signed sheet</b>
+          <span>Every word is logged with your voice and signed, so anyone can verify it.</span>
+        </div>
+      </section>
 
-      <div class="choices">
-        <button class="choice" onClick={() => navigate(inProgress ? '/exam' : '/start')} data-testid="choice-student">
-          <span class="num">Student</span>
-          <strong>{inProgress ? 'Continue exam' : 'Start exam'}</strong>
-          <span>{inProgress ? 'Your answers are saved. Pick up where you left off.' : 'Enter the start code from your invigilator, test your microphone, and begin.'}</span>
+      <footer class="home-foot no-print">
+        {demo && (
+          <button class="link-btn" onClick={() => navigate('/start')} data-testid="choice-student">
+            I have a start code
+          </button>
+        )}
+        <button class="link-btn" onClick={() => navigate('/setup')} data-testid="choice-setup">
+          Invigilator setup
         </button>
-        <button class="choice" onClick={() => navigate('/setup')} data-testid="choice-setup">
-          <span class="num">Invigilator</span>
-          <strong>Invigilator setup</strong>
-          <span>Load the paper, set the time and compensatory time, and get a start code.</span>
+        <button class="link-btn" onClick={() => navigate('/verify')} data-testid="choice-verify">
+          Verify an answer sheet
         </button>
-        <button class="choice" onClick={() => navigate('/verify')} data-testid="choice-verify">
-          <span class="num">Examiner</span>
-          <strong>Verify a sheet</strong>
-          <span>Check that an answer sheet is untouched and hear the student's own voice.</span>
-        </button>
-      </div>
-
-      {serverConfig.value.demoMode && setup && (
-        <p class="notice" style={{ marginTop: '24px' }} data-testid="demo-code">
-          Demo start code: <strong class="mono" style={{ fontSize: '1.1rem' }}>{setup.code}</strong> for {setup.candidateName} ({setup.roll}),{' '}
-          {setup.paper.title}.
-        </p>
-      )}
-
-      <p class="footer-note">
-        Bolpen uses no AI to write. Every conversion is a fixed rule, the same for every student. Voice works in Chrome or Edge on a computer.
-      </p>
+        <span class="spacer" />
+        <span>Chrome or Edge on a computer. No AI writes anything.</span>
+      </footer>
     </main>
   );
 }

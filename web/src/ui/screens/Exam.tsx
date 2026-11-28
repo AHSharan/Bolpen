@@ -10,37 +10,41 @@ import {
   engine,
   goToQuestion,
   helpOpen,
+  listenRequested,
   log,
   mic,
+  onDeviceStatus,
+  openReview,
   paused,
-  pendingText,
   remainingMs,
   resumeSession,
   session,
   showChip,
   spelling,
   startListening,
-  startSession,
   submitTyped,
-  undoFromChip,
-  calibration,
-  onDeviceStatus,
   toggleOnDevice,
+  undoFromChip,
 } from '../../state/exam';
 import { checkWords } from '../../state/exam-check';
-import { focusMode } from '../../state/prefs';
-import { loadSetup } from '../../state/setup';
+import { choice, cursor, selection } from '../../state/exam-edit';
+import { answerSize, cycleTheme, focusMode, theme } from '../../state/prefs';
 import { navigate } from '../../router';
 import { earcon } from '../../speech/earcons';
+import { onDeviceAvailability } from '../../speech/engine';
 import { lastSpoken, speak, speaking } from '../../speech/speaker';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
+import { loadSetup, saveSetup } from '../../state/setup';
+import { enterFullscreen } from '../begin';
+import { AppHeader } from '../components/AppHeader';
+import { Icon } from '../components/Icon';
+import { Menu, MenuItem } from '../components/Menu';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
+import { DiagramPanel } from '../exam/DiagramPanel';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
-import { DiagramPanel } from '../exam/DiagramPanel';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
-import { choice, cursor, selection } from '../../state/exam-edit';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -52,67 +56,45 @@ function fmtTime(ms: number) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-async function enterFullscreen() {
-  try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
-  } catch {
-    /* not allowed here: fine */
-  }
-}
-
 export function Exam() {
-  const [phase, setPhase] = useState<'loading' | 'start' | 'resume' | 'running'>(session.value && engine.state.value !== 'off' ? 'running' : 'loading');
+  const running = () => !!session.value && !session.value.submitted && (engine.state.value !== 'off' || listenRequested.value || !hasRecognition);
+  const [phase, setPhase] = useState<'loading' | 'resume' | 'running'>(running() ? 'running' : 'loading');
 
   useEffect(() => {
     if (phase !== 'loading') return;
     (async () => {
       if (!session.value) await resumeSession();
       const s = session.value;
-      if (s?.submitted) return navigate('/sheet', true);
-      if (s) return setPhase(engine.state.value === 'off' ? 'resume' : 'running');
-      const setup = loadSetup();
-      if (setup && sessionStorage.getItem('bolpen.pendingStart')) return setPhase('start');
-      navigate('/start', true);
+      if (!s) return navigate('/', true);
+      if (s.submitted) return navigate('/sheet', true);
+      setPhase(running() ? 'running' : 'resume');
     })();
   }, [phase]);
 
   useIntegrityWatch(phase === 'running');
 
   if (phase === 'loading') return <main class="screen">Loading…</main>;
-  if (phase === 'start' || phase === 'resume') {
-    const setup = loadSetup()!;
+  if (phase === 'resume') {
     return (
       <main class="screen narrow">
-        <div class="header">
-          <Wordmark />
-        </div>
-        <div class="card stack" style={{ textAlign: 'center' }}>
-          <h1>{phase === 'start' ? 'Ready when you are' : 'Your exam is saved'}</h1>
-          <p class="muted">
-            {phase === 'start'
-              ? `${setup.paper.title}. ${setup.paper.questions.length} questions. The timer starts when you press the button.`
-              : 'Nothing was lost. Press continue to carry on from where you stopped.'}
-          </p>
+        <AppHeader />
+        <div class="card stack start-card" style={{ textAlign: 'center', alignItems: 'center' }}>
+          <h1>Your exam is saved</h1>
+          <p class="muted">Nothing was lost. Continue to carry on from where you stopped.</p>
           {!hasRecognition && <p class="notice warn">{UNSUPPORTED_MESSAGE}</p>}
-          <div>
-            <button
-              class="btn primary big"
-              data-testid={phase === 'start' ? 'start-exam' : 'continue-exam'}
-              autoFocus
-              onClick={async () => {
-                await enterFullscreen();
-                if (phase === 'start') {
-                  sessionStorage.removeItem('bolpen.pendingStart');
-                  await startSession(setup, calibration.value);
-                }
-                setPhase('running');
-                if (hasRecognition) await startListening();
-              }}
-            >
-              {phase === 'start' ? 'Start exam' : 'Continue exam'}
-            </button>
-          </div>
-          <p class="small muted">Say "help" at any time to see what you can say.</p>
+          <button
+            class="btn primary big"
+            data-testid="continue-exam"
+            autoFocus
+            onClick={async () => {
+              enterFullscreen();
+              setPhase('running');
+              if (hasRecognition) await startListening();
+            }}
+          >
+            Continue exam
+            <Icon name="arrow" />
+          </button>
         </div>
       </main>
     );
@@ -150,6 +132,9 @@ function useIntegrityWatch(on: boolean) {
   }, [on]);
 }
 
+const MODE_NAME = { text: 'Text', maths: 'Maths', diagram: 'Diagram' } as const;
+const THEME_NAME = { auto: 'Automatic', light: 'Light', dark: 'Dark', contrast: 'High contrast' } as const;
+
 function ExamRunning() {
   const s = session.value!;
   const q = currentQuestion.value!;
@@ -158,13 +143,40 @@ function ExamRunning() {
   const left = remainingMs.value;
   const lastSentenceId = useLastSentenceId(a);
 
+  const menu: MenuItem[] = [
+    { kind: 'label', text: 'Writing' },
+    { text: typingOpen.value ? 'Hide typing' : 'Type instead', icon: 'keyboard', meta: 'same as speaking', onSelect: () => (typingOpen.value = !typingOpen.value) },
+    ...(mode === 'text'
+      ? [{ text: keyboardOpen.value ? 'Close keyboard edit' : 'Edit with the keyboard', icon: 'pencil' as const, meta: 'recorded', onSelect: () => (keyboardOpen.value = !keyboardOpen.value), testid: 'keyboard-edit' }]
+      : []),
+    { kind: 'label', text: 'Display' },
+    { text: focusMode.value ? 'Focus mode on' : 'Focus mode', icon: 'focus', onSelect: () => (focusMode.value = !focusMode.value) },
+    { text: 'Bigger text', icon: 'textSize', meta: `${answerSize.value}px`, onSelect: () => (answerSize.value = Math.min(40, answerSize.value + 3)) },
+    { text: 'Smaller text', icon: 'textSize', onSelect: () => (answerSize.value = Math.max(18, answerSize.value - 3)) },
+    { text: 'Theme', icon: 'theme', meta: THEME_NAME[theme.value], onSelect: cycleTheme },
+    { kind: 'label', text: 'Speech' },
+    onDeviceStatus.value === 'available'
+      ? { text: engine.usingOnDevice.value ? 'Use cloud speech' : 'Use on-device speech', icon: 'chip', meta: 'private', onSelect: toggleOnDevice }
+      : {
+          text: 'Check for on-device speech',
+          icon: 'chip',
+          onSelect: async () => {
+            const st = await onDeviceAvailability(engine.lang);
+            onDeviceStatus.value = st;
+            const setup = loadSetup();
+            if (setup) saveSetup({ ...setup, onDeviceStatus: st });
+            showChip(st === 'available' ? 'On-device speech is available. Open this menu again to switch.' : 'On-device speech is not available in this browser. Bolpen uses cloud speech.', 'info');
+          },
+        },
+    { text: 'What can I say?', icon: 'help', meta: 'say "help"', onSelect: () => (helpOpen.value = true) },
+  ];
+
+  const status = engineStatus();
+
   return (
     <div class={`exam${focusMode.value ? ' focus-mode' : ''}`}>
       <header class="topbar">
         <Wordmark small />
-        <span class="who" title={`${s.header.candidate.name} (${s.header.candidate.roll})`}>
-          {s.header.candidate.name} · {s.header.candidate.roll}
-        </span>
         <nav class="navdots" aria-label="Questions">
           {s.paper.questions.map((x, i) => (
             <button
@@ -179,57 +191,54 @@ function ExamRunning() {
           ))}
         </nav>
         <span class="spacer" />
+        <span class={`engine-status ${status.cls}`} title={status.title} data-testid="engine-pill">
+          <i />
+          {status.text}
+        </span>
         <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={`Time left ${fmtTime(left)}`} data-testid="timer">
           {fmtTime(left)}
         </span>
-        <span class="pill accent" data-testid="mode-pill">
-          {mode === 'text' ? 'Text' : mode === 'maths' ? 'Maths' : 'Diagram'}
-        </span>
-        <span class="pill" data-testid="lang-pill" lang={s.ui.lang === 'hi' ? 'hi' : 'en'}>
-          {s.ui.lang === 'hi' ? 'हिं' : 'EN'}
-        </span>
-        {onDeviceStatus.value === 'available' ? (
-          <button class={`pill ${engine.error.value ? 'warn' : ''}`} onClick={toggleOnDevice} title="Switch between cloud and on-device speech recognition" data-testid="engine-pill">
-            {engine.usingOnDevice.value ? 'On-device' : 'Cloud speech'}
-          </button>
-        ) : (
-          <span class={`pill ${engine.error.value ? 'warn' : ''}`} title="Speech is recognised by the browser's cloud service" data-testid="engine-pill">
-            {engine.usingOnDevice.value ? 'On-device' : 'Cloud speech'}
-          </span>
-        )}
-        <button class="btn quiet" onClick={() => (helpOpen.value = true)} aria-label="Help: what can I say">
-          Help
+        <button class="icon-btn" onClick={() => (helpOpen.value = true)} aria-label="What can I say?" title="What can I say?">
+          <Icon name="help" />
+        </button>
+        <Menu items={menu} label="More options" testid="exam-menu" />
+        <button class="btn" onClick={() => openReview(false)} data-testid="finish">
+          Finish
         </button>
       </header>
 
       <main class="exam-main" id="main">
-        <div class="exam-inner">
-          <section class="qcard" aria-labelledby="qtext">
-            <div class="qnum">Q{q.number}</div>
+        {lastSpoken.value && !lastSpoken.value.voiced && (
+          <p class="notice warn spoken-note" role="status" lang={lastSpoken.value.lang}>
+            <strong>Bolpen says:</strong> {lastSpoken.value.text}
+          </p>
+        )}
+        <article class="paper">
+          <header class="paper-head">
             <div style={{ flex: 1 }}>
+              <div class="meta">
+                <span>Question {q.number}</span>
+                <span>{q.marks} marks</span>
+                <span class="tag" data-testid="mode-pill">
+                  {MODE_NAME[mode]}
+                </span>
+                <span class="tag" data-testid="lang-pill" lang={s.ui.lang === 'hi' ? 'hi' : 'en'}>
+                  {s.ui.lang === 'hi' ? 'हिंदी' : 'English'}
+                </span>
+              </div>
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">
                 {q.text}
               </div>
-              <div class="qmeta">
-                {q.marks} marks · answer in {q.lang === 'hi' ? 'Hindi' : 'English'} · {q.mode} question
-              </div>
             </div>
-            <button class="btn" onClick={() => speak(`Question ${q.number}. ${q.text}`, q.lang)} aria-label="Read the question aloud">
-              Read aloud
+            <button class="icon-btn" onClick={() => speak(`Question ${q.number}. ${q.text}`, q.lang)} aria-label="Read the question aloud" title="Read the question aloud">
+              <Icon name="speaker" />
             </button>
-          </section>
-
-          {lastSpoken.value && !lastSpoken.value.voiced && (
-            <p class="notice warn" role="status" lang={lastSpoken.value.lang}>
-              <strong>Bolpen says:</strong> {lastSpoken.value.text}
-            </p>
-          )}
-
+          </header>
           <section class="answer" aria-label={`Your answer to question ${q.number}`} data-testid="answer">
             {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? <DiagramPanel question={q} answer={a} live={mode === 'diagram'} /> : null}
             <AnswerView
               answer={{ ...a, blocks: a.blocks.filter((b) => b.kind !== 'diagram') }}
-              interim={[pendingText.value, engine.interim.value].filter(Boolean).join(' ')}
+              interim={engine.interim.value}
               freshId={lastSentenceId}
               live
               mode={mode}
@@ -244,7 +253,7 @@ function ExamRunning() {
             )}
             {mode === 'text' && <KeyboardEdit key={q.id} answer={a} />}
           </section>
-        </div>
+        </article>
       </main>
 
       <Dock />
@@ -255,6 +264,19 @@ function ExamRunning() {
       </div>
     </div>
   );
+}
+
+function engineStatus(): { text: string; cls: string; title: string } {
+  const where = engine.usingOnDevice.value ? 'on-device' : 'cloud speech';
+  if (noMic()) return { text: 'Typing', cls: 'warn', title: 'No microphone. Typing works the same way as speaking.' };
+  if (engine.error.value) return { text: 'Reconnecting', cls: 'warn', title: engine.error.value };
+  if (paused.value) return { text: 'Paused', cls: '', title: 'Say "start listening" to continue' };
+  if (engine.state.value === 'off') return { text: 'Not listening', cls: '', title: 'Tap the microphone to start' };
+  return {
+    text: `Listening · ${where}`,
+    cls: 'live',
+    title: engine.usingOnDevice.value ? 'Speech is recognised on this computer' : "Speech is recognised by the browser's cloud service",
+  };
 }
 
 function useLastSentenceId(a: { blocks: any[] }) {
@@ -295,9 +317,9 @@ const ORB_LABEL: Record<string, string> = {
 // Stays open across the exam and review screens once opened.
 const typingOpen = signal(!hasRecognition);
 
+/** The one place the student looks for feedback: mic, what just happened (with Undo), what to say next. */
 export function Dock() {
   const typing = typingOpen.value;
-  const setTyping = (f: (t: boolean) => boolean) => (typingOpen.value = f(typingOpen.value));
   const [typed, setTyped] = useState('');
   const [tick, setTick] = useState(0);
   const [chipVisible, setChipVisible] = useState(true);
@@ -332,13 +354,13 @@ export function Dock() {
       ? 'choose'
       : selection.value
         ? 'selected'
-    : checkWords.active.value
-      ? 'check'
-      : spelling.value !== null
-        ? 'spelling'
-        : paused.value
-          ? 'paused'
-          : s.ui.mode;
+        : checkWords.active.value
+          ? 'check'
+          : spelling.value !== null
+            ? 'spelling'
+            : paused.value
+              ? 'paused'
+              : s.ui.mode;
   const pinned = !!(choice.value || selection.value);
 
   async function onOrb() {
@@ -353,100 +375,96 @@ export function Dock() {
   }
 
   const c = chip.value;
+  const statusText =
+    (missing ? 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.' : engine.error.value) ??
+    (checkWords.current.value
+      ? `Checking word ${checkWords.current.value.n} of ${checkWords.current.value.total}: "${checkWords.current.value.word}"`
+      : paused.value
+        ? 'Paused. Only "start listening" works now.'
+        : spelling.value !== null
+          ? `Spelling: ${spelling.value.toUpperCase() || '…'}`
+          : '');
+
   return (
     <footer class="dock">
-      <button class={`orb ${state}`} onClick={onOrb} aria-label={ORB_LABEL[state]} title={ORB_LABEL[state]} data-testid="mic-orb" data-state={state}>
-        <span class="ring" style={{ transform: `scale(${1 + mic.level.value * 0.35})` }} />
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          {state === 'paused' || state === 'nomic' ? (
-            <>
-              <rect x="9" y="2" width="6" height="12" rx="3" />
-              <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M3 3l18 18" />
-            </>
+      <div class="dock-bar">
+        <button class={`orb ${state}`} onClick={onOrb} aria-label={ORB_LABEL[state]} title={ORB_LABEL[state]} data-testid="mic-orb" data-state={state}>
+          <span class="ring" style={{ transform: `scale(${1 + mic.level.value * 0.35})` }} />
+          <Icon name={state === 'paused' || state === 'nomic' ? 'micOff' : 'mic'} />
+        </button>
+
+        <div class="dock-mid">
+          {c ? (
+            <div class={`chip ${c.kind === 'blocked' ? 'blocked' : c.kind === 'hint' ? 'hint' : ''}`} data-testid="last-action" key={c.id}>
+              <span class="text" title={c.text}>
+                {c.text}
+              </span>
+              {c.undoable && chipVisible && (
+                <button class="undo" onClick={undoFromChip}>
+                  Undo
+                </button>
+              )}
+            </div>
           ) : (
-            <>
-              <rect x="9" y="2" width="6" height="12" rx="3" />
-              <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4" />
-            </>
+            <div class="chip idle">
+              <span class="text">Speak your answer. Every action appears here, with Undo.</span>
+            </div>
           )}
-        </svg>
-      </button>
+          <div class={`status-line ${engine.error.value && !missing ? 'err' : ''}`} role="status" data-testid="status-line">
+            {statusText}
+          </div>
+          {!statusText && (
+            <div class="hints" aria-label="You can say">
+              Try: {hintsFor(hintKey, pinned ? 0 : tick, 3).map((h, i) => (
+                <>
+                  {i ? ' · ' : ''}
+                  <b>"{h}"</b>
+                </>
+              ))}
+            </div>
+          )}
+        </div>
 
-      <div class="dock-mid">
-        {c ? (
-          <div class={`chip ${c.kind === 'blocked' ? 'blocked' : c.kind === 'hint' ? 'hint' : ''}`} data-testid="last-action" key={c.id}>
-            <span class="text" title={c.text}>
-              {c.text}
-            </span>
-            {c.undoable && chipVisible && (
-              <button class="btn quiet" style={{ minHeight: '36px', padding: '4px 10px' }} onClick={undoFromChip}>
-                Undo
-              </button>
-            )}
-          </div>
-        ) : (
-          <div class="chip" style={{ opacity: 0.7 }}>
-            <span class="text">Say your answer. Every action shows up here with an Undo.</span>
-          </div>
-        )}
-        <div class="hints" aria-label="You can say">
-          You can say: {hintsFor(hintKey, pinned ? 0 : tick).map((h, i) => (
-            <>
-              {i ? ' · ' : ''}
-              <b>"{h}"</b>
-            </>
-          ))}
-        </div>
-        <div class={`status-line ${engine.error.value && !missing ? 'err' : ''}`} role="status" data-testid="status-line">
-          {(missing ? 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.' : engine.error.value) ??
-            (checkWords.current.value
-              ? `Checking word ${checkWords.current.value.n} of ${checkWords.current.value.total}: "${checkWords.current.value.word}"`
-              : paused.value
-                ? 'Paused. Only "start listening" works now.'
-                : spelling.value !== null
-                  ? `Spelling: ${spelling.value.toUpperCase() || '…'}`
-                  : '')}
-        </div>
-        {typing && (
-          <form
-            class="typebox"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitTyped(typed);
-              setTyped('');
-              inputRef.current?.focus();
-            }}
-          >
-            <input
-              ref={inputRef}
-              type="text"
-              {...noAssist}
-              value={typed}
-              onInput={(e) => setTyped(e.currentTarget.value)}
-              placeholder='Type exactly what you would say, e.g. "the sky is blue full stop"'
-              aria-label="Type instead (testing). Goes through the same pipeline as speech."
-              data-testid="type-input"
-            />
-            <button class="btn" type="submit" data-testid="type-send">
-              Send
-            </button>
-          </form>
-        )}
+        <button
+          class="icon-btn"
+          onClick={() => {
+            typingOpen.value = !typing;
+            if (!typing) setTimeout(() => inputRef.current?.focus(), 30);
+          }}
+          aria-pressed={typing}
+          aria-label={typing ? 'Hide typing' : 'Type instead (works the same as speaking)'}
+          title={typing ? 'Hide typing' : 'Type instead'}
+          data-testid="type-toggle"
+        >
+          <Icon name="keyboard" />
+        </button>
       </div>
 
-      <div class="stack" style={{ alignItems: 'flex-end', gap: '4px' }}>
-        <button class="link-btn" onClick={() => setTyping((t) => !t)} data-testid="type-toggle">
-          {typing ? 'Hide typing' : 'Type instead (testing)'}
-        </button>
-        {s.ui.mode === 'text' && (
-          <button class="link-btn" onClick={() => (keyboardOpen.value = !keyboardOpen.value)} data-testid="keyboard-edit">
-            {keyboardOpen.value ? 'Close keyboard edit' : 'Keyboard edit (logged)'}
+      {typing && (
+        <form
+          class="typebox"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitTyped(typed);
+            setTyped('');
+            inputRef.current?.focus();
+          }}
+        >
+          <input
+            ref={inputRef}
+            type="text"
+            {...noAssist}
+            value={typed}
+            onInput={(e) => setTyped(e.currentTarget.value)}
+            placeholder='Type exactly what you would say, e.g. "the sky is blue full stop"'
+            aria-label="Type instead. Goes through the same steps as speech."
+            data-testid="type-input"
+          />
+          <button class="btn primary" type="submit" data-testid="type-send">
+            Send
           </button>
-        )}
-        <button class="link-btn" onClick={() => (focusMode.value = !focusMode.value)}>
-          {focusMode.value ? 'Focus mode on' : 'Focus mode'}
-        </button>
-      </div>
+        </form>
+      )}
     </footer>
   );
 }

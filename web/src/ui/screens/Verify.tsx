@@ -6,9 +6,8 @@ import { api } from '../../api';
 import { navigate } from '../../router';
 import { serverConfig } from '../../state/setup';
 import { tamperOneCharacter } from '../../trust/tamper';
-import { DemoBanner } from '../components/DemoBanner';
-import { ThemeButton } from '../components/ThemeButton';
-import { Wordmark } from '../components/Wordmark';
+import { AppHeader } from '../components/AppHeader';
+import { Icon } from '../components/Icon';
 
 interface Result {
   report: VerifyReport;
@@ -88,17 +87,15 @@ export function Verify({ id }: { id?: string }) {
 
   return (
     <main class="screen narrow">
-      <div class="header">
-        <Wordmark />
-        <ThemeButton />
-      </div>
-      <DemoBanner />
-      <h1>Verify an answer sheet</h1>
+      <AppHeader />
+      <span class="eyebrow">For examiners</span>
+      <h1 style={{ marginTop: '8px' }}>Verify an answer sheet</h1>
       <p class="muted">Bolpen recomputes every fingerprint in the answer record and checks the centre's signature. Any change, even one character, shows up.</p>
 
       {!id && (
-        <label class="dropzone stack" style={{ cursor: 'pointer', marginBottom: '18px' }}>
-          <strong>Choose a .bolpen.json bundle</strong>
+        <label class="dropzone" style={{ marginBottom: '18px' }}>
+          <Icon name="upload" size={28} />
+          <strong>Choose the signed record (.bolpen.json)</strong>
           <span class="small">The file the student or centre downloaded from the answer sheet. It is checked in your browser.</span>
           <input
             type="file"
@@ -123,8 +120,8 @@ export function Verify({ id }: { id?: string }) {
             </button>
           )}
           {serverConfig.value.demoMode && (
-            <button class="btn danger" onClick={tamperTest} data-testid="tamper-test">
-              Tamper test (change one character)
+            <button class="btn" onClick={tamperTest} data-testid="tamper-test">
+              Try the tamper test (change one character)
             </button>
           )}
           {result && result.label !== 'Stored submission' && bundle && (

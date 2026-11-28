@@ -3,9 +3,7 @@ import { parsePaper } from '../../paper/parse';
 import { SAMPLE_PAPER_TEXT } from '../../paper/sample';
 import { navigate } from '../../router';
 import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig } from '../../state/setup';
-import { DemoBanner } from '../components/DemoBanner';
-import { ThemeButton } from '../components/ThemeButton';
-import { Wordmark } from '../components/Wordmark';
+import { AppHeader } from '../components/AppHeader';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -41,10 +39,8 @@ export function Setup() {
   if (started) {
     return (
       <main class="screen narrow">
-        <div class="header">
-          <Wordmark />
-        </div>
-        <div class="card stack" style={{ textAlign: 'center' }}>
+        <AppHeader />
+        <div class="card stack start-card" style={{ textAlign: 'center', alignItems: 'center' }}>
           <h1>Session ready</h1>
           <p class="muted">Give this start code to the candidate. They can say it or type it.</p>
           <div class="code-display" data-testid="start-code">
@@ -69,12 +65,9 @@ export function Setup() {
 
   return (
     <main class="screen">
-      <div class="header">
-        <Wordmark />
-        <ThemeButton />
-      </div>
-      <DemoBanner />
-      <h1>Invigilator setup</h1>
+      <AppHeader />
+      <span class="eyebrow">For invigilators</span>
+      <h1 style={{ marginTop: '8px' }}>Set up an exam</h1>
       <p class="muted">The demo paper is already loaded. You can paste your own questions instead.</p>
       <div class="grid-2">
         <section class="card stack">

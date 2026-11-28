@@ -7,11 +7,12 @@ import { listenOnce } from '../../speech/engine';
 import { hasHindiVoice, voicesReady } from '../../speech/speaker';
 import { getRecognitionCtor } from '../../speech/support';
 import { deriveCorrections, mathsWer, pauseWindow, PROMPTS, snrDb, wer, wordsOf } from '../../state/calibration';
-import { CalibrationProfile, loadCalibration, saveCalibration } from '../../state/calibration-types';
+import { CalibrationProfile, saveCalibration } from '../../state/calibration-types';
 import { calibration, mic } from '../../state/exam';
 import { loadSetup } from '../../state/setup';
 import { MicMeter } from '../components/MicMeter';
-import { Wordmark } from '../components/Wordmark';
+import { AppHeader } from '../components/AppHeader';
+import { beginExam } from '../begin';
 
 // About 60 seconds, skippable: the student reads five prompts. Bolpen measures how well the
 // speech engine understands them, picks the best language setting, the pause window, and
@@ -213,8 +214,7 @@ export function Calibrate() {
     if (!profile) return;
     saveCalibration(profile);
     calibration.value = profile;
-    sessionStorage.setItem('bolpen.pendingStart', '1');
-    navigate('/exam');
+    await beginExam(profile);
   }
 
   function forget() {
@@ -225,19 +225,16 @@ export function Calibrate() {
 
   const skip = () => {
     stop.current = true;
-    calibration.value = loadCalibration(setup.roll);
-    sessionStorage.setItem('bolpen.pendingStart', '1');
-    navigate('/exam');
+    void beginExam();
   };
 
   return (
     <main class="screen narrow">
-      <div class="header">
-        <Wordmark />
+      <AppHeader>
         <button class="btn quiet" onClick={skip} data-testid="calibration-skip">
-          Skip calibration
+          Skip and begin
         </button>
-      </div>
+      </AppHeader>
       {phase === 'intro' && (
         <section class="card stack">
           <h1>Calibration</h1>

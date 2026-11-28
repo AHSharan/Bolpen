@@ -11,7 +11,8 @@ import { resetDemo } from '../../state/reset';
 import { serverConfig } from '../../state/setup';
 import { playUtterances } from '../../trust/playback';
 import { buildBundle, uploadState, uploadSubmission } from '../../trust/submit';
-import { Wordmark } from '../components/Wordmark';
+import { AppHeader } from '../components/AppHeader';
+import { Icon } from '../components/Icon';
 import { AnswerView } from '../exam/AnswerView';
 
 /** The answer sheet: /sheet for the student's own submission, /sheet/:id for an examiner. */
@@ -37,9 +38,7 @@ export function Sheet({ id }: { id?: string }) {
   if (error)
     return (
       <main class="screen narrow">
-        <div class="header">
-          <Wordmark />
-        </div>
+        <AppHeader />
         <p class="notice error">{error}</p>
       </main>
     );
@@ -81,11 +80,10 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
 
   return (
     <main class="screen">
+      <AppHeader />
       <div class="sheet-actions no-print">
-        <div class="header">
-          <Wordmark />
-          <span class="muted small">{source === 'local' ? 'Your submitted answer sheet' : 'Answer sheet from the centre server'}</span>
-        </div>
+        <span class="eyebrow">{source === 'local' ? (sub ? 'Submitted and signed' : 'Submitted') : 'From the centre server'}</span>
+        <h1 style={{ margin: '8px 0 14px' }}>{source === 'local' ? 'Your answer sheet' : 'Answer sheet'}</h1>
         {source === 'local' && !sub && (
           <div class={`notice ${uploadState.value.status === 'failed' ? 'error' : 'warn'}`} role="status" style={{ marginBottom: '12px' }}>
             {uploadState.value.status === 'uploading'
@@ -100,20 +98,23 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
         )}
         <div class="row" style={{ marginBottom: '16px' }}>
           {sub && (
-            <button class="btn primary" onClick={() => navigate(`/verify/${sub.id}#${bundle.finalHash}`)} data-testid="open-verify">
+            <button class="btn primary big" onClick={() => navigate(`/verify/${sub.id}#${bundle.finalHash}`)} data-testid="open-verify">
+              <Icon name="shield" />
               Verify this sheet
             </button>
           )}
           <button class="btn" onClick={() => print()} data-testid="print">
-            Print / Save as PDF
+            <Icon name="print" />
+            Print or PDF
           </button>
-          <button class="btn" onClick={() => download(bundle)} data-testid="download-bundle">
-            Download bundle (.bolpen.json)
+          <button class="btn" onClick={() => download(bundle)} data-testid="download-bundle" title="Download the signed record (.bolpen.json)">
+            <Icon name="download" />
+            Download record
           </button>
           <span class="spacer" />
           {source === 'local' && serverConfig.value.demoMode && (
             <button
-              class="btn quiet"
+              class="link-btn"
               onClick={async () => {
                 resetExamState();
                 await resetDemo();

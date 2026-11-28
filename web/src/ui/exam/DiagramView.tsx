@@ -190,7 +190,7 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
           els.push(board.create('segment', [[it.target.x, it.target.y], [it.x, it.y]], { ...fixed, strokeColor: INK, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } }));
           els.push(board.create('point', [it.target.x, it.target.y], { ...fixed, size: 2, name: '', strokeColor: INK, fillColor: INK }));
         }
-        els.push(board.create('text', [it.x + 0.1, it.y, it.text], { ...fixed, fontSize: 15, strokeColor: INK, anchorY: 'middle' }));
+        els.push(board.create('text', [it.align === 'right' ? it.x - 0.1 : it.x + 0.1, it.y, it.text], { ...fixed, fontSize: 15, strokeColor: INK, anchorY: 'middle', anchorX: it.align === 'right' ? 'right' : 'left' }));
         break;
       }
       case 'plot': {

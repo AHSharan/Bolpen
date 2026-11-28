@@ -109,8 +109,8 @@ async function freshDemo(page: Page) {
     });
   });
   await page.reload();
+  // One click on the home page starts the exam.
   await page.getByTestId('try-demo').click();
-  await page.getByTestId('start-exam').click();
   await expect(page.getByTestId('mic-orb')).toHaveAttribute('data-state', 'listening');
 }
 

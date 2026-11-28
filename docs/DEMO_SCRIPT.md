@@ -8,10 +8,8 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 ## Before you start
 
 1. Open http://localhost:3000 in Chrome or Edge.
-2. Click **Start exam (student)**.
-3. Say or type the demo start code shown on the screen.
-4. Click **Allow microphone**, then **Use demo calibration** (or **Calibrate** for the real 60-second calibration).
-5. Click **Start exam**.
+2. Click **Start the demo exam**. The exam starts straight away (allow the microphone when Chrome asks).
+3. To show the real start, use **I have a start code** at the bottom of the home page instead: say or type the code, check the microphone, click **Begin exam** (or **Tune to my voice first** for the 60-second calibration).
 
 ## Q1 · Text in English · "Explain why the sky appears blue."
 

@@ -7,7 +7,7 @@ import { Review } from './ui/screens/Review';
 import { Calibrate } from './ui/screens/Calibrate';
 import { Sheet } from './ui/screens/Sheet';
 import { Verify } from './ui/screens/Verify';
-import { Wordmark } from './ui/components/Wordmark';
+import { AppHeader } from './ui/components/AppHeader';
 
 type Screen = { pattern: string; render: (p: Record<string, string>) => preact.JSX.Element };
 
@@ -36,9 +36,7 @@ export function App() {
 function NotFound() {
   return (
     <main class="screen narrow">
-      <div class="header">
-        <Wordmark />
-      </div>
+      <AppHeader />
       <h1>Page not found</h1>
       <button class="btn primary" onClick={() => navigate('/')}>
         Go home

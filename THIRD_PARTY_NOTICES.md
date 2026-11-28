@@ -18,6 +18,7 @@ Bolpen bundles these open-source packages. Versions are pinned in `package-lock.
 | idb | 8.0.4 | ISC | https://github.com/jakearchibald/idb |
 | @fontsource/noto-sans | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-sans |
 | @fontsource/noto-sans-devanagari | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-sans-devanagari |
+| @fontsource/noto-serif | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-serif |
 
 Transitive dependencies of these packages keep their own licences; see `node_modules/*/LICENSE` after `npm ci`.
 

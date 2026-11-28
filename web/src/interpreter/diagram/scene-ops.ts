@@ -253,8 +253,12 @@ export function applyOp(scene: Scene, op: DiagramOp): ApplyResult {
       if ('error' in r) return fail(r.error);
       // Text sits up and to the right, with a leader line back to the spot.
       const offset = s.frame.kind === 'grid' ? 1.2 : (s.frame.xmax - s.frame.xmin) / 10;
-      const at = 'point' in op.target ? { x: r.pt.x + offset * 0.35, y: r.pt.y + offset * 0.35 } : { x: r.pt.x + offset, y: r.pt.y + offset * 0.6 };
+      // Near the right edge the text goes to the left of the spot, so it is never cut off.
+      const right = s.frame.kind === 'grid' ? 7.5 : s.frame.xmin + (s.frame.xmax - s.frame.xmin) * 0.7;
+      const dir = r.pt.x > right ? -1 : 1;
+      const at = 'point' in op.target ? { x: r.pt.x + dir * offset * 0.35, y: r.pt.y + offset * 0.35 } : { x: r.pt.x + dir * offset, y: r.pt.y + offset * 0.6 };
       const label: SceneItem = { id: nextId(s, 'l'), kind: 'label', name: op.text, text: op.text, x: at.x, y: at.y };
+      if (dir < 0) label.align = 'right';
       if (!('point' in op.target)) label.target = r.pt;
       s.items.push(label);
       return { ok: true, scene: s };

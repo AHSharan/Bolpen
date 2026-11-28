@@ -34,15 +34,17 @@ Bolpen is **built to meet these rules, so colleges and boards can approve it, st
 
 ## What it does
 
+One journey, one main button per screen:
+
 | | |
 |---|---|
-| **1. Invigilator setup.** The demo paper is preloaded, or paste your own. Set the duration and compensatory time, then get a 4-digit start code. | ![home](docs/img/01-home.png) |
-| **2. Student start.** Say or type the code, allow the microphone, run a 60-second calibration (or skip it). | |
-| **3. Answer by voice.** Text in English or Hindi, maths, graphs, circuits and constructions. Every action shows an explanation chip with Undo. | ![text](docs/img/02-text.png) |
-| **4. Review.** Bolpen lists questions with no answer and words it was unsure about, then asks: "Are you sure? Say 'yes submit' or 'no'." | ![review](docs/img/07-review.png) |
-| **5. Signed answer sheet.** A print-ready A4 sheet with a cover summary, a fingerprint, the centre's Ed25519 signature and a QR code. Click any sentence to hear the student say it. | ![sheet](docs/img/08-sheet.png) |
-| **6. Verify.** Green if untouched. Red if even one character was changed, naming the exact event. | ![verify](docs/img/10-verify-tampered.png) |
+| **1. Start.** One button: **Start the demo exam**. In a real exam, the student enters the invigilator's 4-digit code (by voice or keyboard) and checks the microphone on one card. | ![home](docs/img/01-home.png) |
+| **2. Answer by voice.** Text in English or Hindi, maths, graphs, circuits and constructions, on one paper sheet. Every action appears in the dock with Undo; "move after …", "insert … after …", "select …" edit anywhere. | ![text](docs/img/02-text.png) |
+| **3. Finish and review.** Bolpen lists questions with no answer and words it was unsure about, then asks: "Are you sure? Say 'yes submit' or 'no'." | ![review](docs/img/07-review.png) |
+| **4. A signed answer sheet.** A print-ready A4 sheet with a cover summary, a fingerprint, the centre's Ed25519 signature and a QR code. Click any sentence to hear the student say it. | ![sheet](docs/img/08-sheet.png) |
+| **5. Verify.** Green if untouched. Red if even one character was changed, naming the exact event. | ![verify](docs/img/10-verify-tampered.png) |
 
+Everything secondary (type instead, keyboard edit, focus mode, text size, theme, on-device speech, calibration) is one quiet menu away. See [docs/DESIGN.md](docs/DESIGN.md) for the audit and the HCI principles behind it.
 ## How voice works
 
 - **Engines.** Chrome and Edge's built-in speech recognition. By default this is a cloud service (your voice goes to the browser's speech provider), and the status bar says so ("Cloud speech"). Where Chrome offers **on-device recognition** (Chrome 139+, `processLocally`), Bolpen offers a private, offline toggle.

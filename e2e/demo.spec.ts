@@ -15,6 +15,8 @@ const blocks = [...script.matchAll(/```bolpen\n([\s\S]*?)```/g)].map((m) =>
 const IMG = path.join('docs', 'img');
 fs.mkdirSync(IMG, { recursive: true });
 async function shot(page: Page, name: string, fullPage = false): Promise<void> {
+  // Wait for the page's fade-in to finish (headless Chromium starts the clock at its first painted frame).
+  await page.waitForFunction(() => [...document.querySelectorAll('main, .paper')].every((el) => getComputedStyle(el).opacity === '1'));
   await page.screenshot({ path: path.join(IMG, name), fullPage });
 }
 
@@ -55,15 +57,20 @@ test('the full demo script works by typed input, then the sheet verifies and the
   });
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('exactly what you say');
-  await expect(page.getByTestId('demo-code')).toBeVisible();
+  await expect(page.getByTestId('try-demo')).toBeVisible();
+  // One central call to action; the drawing is shown finished (reduced motion) for the screenshot.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(300);
   await shot(page, '01-home.png');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 
-  // Start: code, demo calibration, start exam.
+  // The start-code path: one card, one button.
   await page.getByTestId('choice-student').click();
   const code = ((await page.getByTestId('demo-code-start').innerText()).match(/\d{4}/) ?? [''])[0];
+  await expect(page.getByTestId('begin-exam')).toBeDisabled();
   await page.getByTestId('code-input').fill(code);
-  await page.getByTestId('use-demo-calibration').click();
-  await page.getByTestId('start-exam').click();
+  await shot(page, '00-start.png');
+  await page.getByTestId('begin-exam').click();
   await expect(page.getByTestId('question-text')).toContainText('sky appears blue');
   if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
 

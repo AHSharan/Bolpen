@@ -34,7 +34,7 @@ export type SceneItem =
   | { id: string; kind: 'circle'; name: string; center: string; radius: number }
   | { id: string; kind: 'polygon'; name: string; vertices: string[] }
   | { id: string; kind: 'angle'; name: string; a: string; b: string; c: string; degrees: number }
-  | { id: string; kind: 'label'; name: string; text: string; x: number; y: number; target?: { x: number; y: number } }
+  | { id: string; kind: 'label'; name: string; text: string; x: number; y: number; target?: { x: number; y: number }; align?: 'left' | 'right' }
   | { id: string; kind: 'plot'; name: string; expr: string; latex: string; xmin: number; xmax: number }
   | { id: string; kind: 'symbol'; name: string; symbol: SymbolKind; x: number; y: number; vertical?: boolean; closed?: boolean }
   | { id: string; kind: 'fnode'; name: string; shape: 'box' | 'diamond' | 'round'; text: string }
