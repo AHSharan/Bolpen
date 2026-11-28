@@ -1,5 +1,7 @@
 # Bolpen
 
+[![CI](https://github.com/AHSharan/Bolpen/actions/workflows/ci.yml/badge.svg)](https://github.com/AHSharan/Bolpen/actions/workflows/ci.yml)
+
 **Bolpen writes and draws exactly what you say. Nothing more.**
 
 A voice-first exam scribe for students who cannot hold a pen: a scribe that never adds a word, never forgets one, treats every student the same, and proves it.
