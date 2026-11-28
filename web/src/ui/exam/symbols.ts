@@ -4,7 +4,7 @@ import type { SceneItem } from '@shared/scene';
 // in the same grid coordinates as everything else.
 
 type Symbol = Extract<SceneItem, { kind: 'symbol' }>;
-const INK = '#1b1b1f';
+const INK = '#17191c';
 
 export function drawSymbol(board: any, s: Symbol): any[] {
   const els: any[] = [];
@@ -161,7 +161,7 @@ export function drawSymbol(board: any, s: Symbol): any[] {
         board.create('polygon', [[s.x - 1.5, s.y - h / 3], [s.x + 1.5, s.y - h / 3], [s.x, s.y + (2 * h) / 3]], {
           fixed: true,
           highlight: false,
-          fillColor: '#3b3bd1',
+          fillColor: '#0e6e6b',
           fillOpacity: 0.06,
           borders: { strokeColor: INK, strokeWidth: 2 },
           vertices: { visible: false },
@@ -181,5 +181,5 @@ function curveUpright(board: any, s: Symbol, pts: [number, number][], els: any[]
     xs.push(xs[0]);
     ys.push(ys[0]);
   }
-  els.push(board.create('curve', [xs, ys], { fixed: true, highlight: false, strokeColor: INK, strokeWidth: 2, fillColor: '#3b3bd1', fillOpacity: closed ? 0.08 : 0 }));
+  els.push(board.create('curve', [xs, ys], { fixed: true, highlight: false, strokeColor: INK, strokeWidth: 2, fillColor: '#0e6e6b', fillOpacity: closed ? 0.08 : 0 }));
 }

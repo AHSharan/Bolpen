@@ -7,6 +7,8 @@ export interface Utterance {
   startMs: number;
   endMs: number;
   source: 'voice' | 'typed';
+  /** Typed by the guided demo's "Show me" button, not by a person. */
+  via?: 'guide';
   lang: string;
   audio?: { sha256: string; durationMs: number };
 }

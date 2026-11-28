@@ -103,11 +103,11 @@ export function parseMathLine(words: string, corrections: Record<string, string>
   const pieces = splitMaths(words, 'maths', corrections);
   if (pieces.some((p) => p.t === 'math')) {
     // Format the words once, with the maths held in placeholders, so "comma" after a piece of maths still attaches.
-    const joined = pieces.map((p, k) => (p.t === 'math' ? `\u0001${k}\u0001` : p.text)).join(' ');
+    const joined = pieces.map((p, k) => (p.t === 'math' ? `\uE000${k}\uE000` : p.text)).join(' ');
     const formatted = formatSpoken(joined, 'en', { capitalizeFirst: true }).text;
     const parts: LinePart[] = [];
-    for (const chunk of formatted.split(/(\u0001\d+\u0001)/)) {
-      const ph = /^\u0001(\d+)\u0001$/.exec(chunk);
+    for (const chunk of formatted.split(/(\uE000\d+\uE000)/)) {
+      const ph = /^\uE000(\d+)\uE000$/.exec(chunk);
       if (ph) parts.push({ t: 'math', latex: (pieces[Number(ph[1])] as { latex: string }).latex });
       else if (chunk.trim()) parts.push({ t: 'text', text: chunk.trim() });
     }

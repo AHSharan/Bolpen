@@ -8,6 +8,7 @@ import { Calibrate } from './ui/screens/Calibrate';
 import { Sheet } from './ui/screens/Sheet';
 import { Verify } from './ui/screens/Verify';
 import { AppHeader } from './ui/components/AppHeader';
+import { Coach } from './ui/components/Coach';
 
 type Screen = { pattern: string; render: (p: Record<string, string>) => preact.JSX.Element };
 
@@ -28,7 +29,13 @@ export function App() {
   const path = route.value;
   for (const s of screens) {
     const params = matchRoute(s.pattern, path);
-    if (params) return s.render(params);
+    if (params)
+      return (
+        <>
+          {s.render(params)}
+          <Coach />
+        </>
+      );
   }
   return <NotFound />;
 }

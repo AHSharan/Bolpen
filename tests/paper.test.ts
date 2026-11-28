@@ -6,11 +6,12 @@ describe('paper format', () => {
   it('parses the demo paper', () => {
     const { paper, errors } = parsePaper(SAMPLE_PAPER_TEXT);
     expect(errors).toEqual([]);
-    expect(paper.title).toBe('Bolpen Demo Paper: Science and Mathematics');
-    expect(paper.questions.map((q) => q.mode)).toEqual(['text', 'text', 'maths', 'diagram', 'diagram', 'diagram']);
+    expect(paper.title).toBe('Sample Paper · Class X Science and Mathematics (demo)');
+    expect(paper.questions.map((q) => q.mode)).toEqual(['text', 'text', 'maths', 'maths', 'diagram', 'diagram', 'diagram']);
     expect(paper.questions[1].lang).toBe('hi');
     expect(paper.questions[0].vocab).toContain('Rayleigh');
-    expect(paper.questions[2].marks).toBe(4);
+    expect(paper.questions[2].text).toContain('right-angled at B');
+    expect(paper.questions.reduce((t, q) => t + q.marks, 0)).toBe(20);
   });
 
   it('round-trips through text', () => {

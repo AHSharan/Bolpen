@@ -1,25 +1,28 @@
 # Bolpen demo script
 
 The exact phrases for the demo video and for testing. Say each line on its own, with a short pause after it.
-Without a microphone, type each line into **Type instead (testing)** and press Enter. It goes through exactly the same pipeline.
+Without a microphone, type each line into **Type instead** and press Enter. It goes through exactly the same pipeline.
 
 The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and runs them in order, so this file is also the test script.
+
+> **The quickest way to see all of this is the guided demo.** Open http://localhost:3000 and click **Start the guided demo**. Each step shows the sentence to say, and **Show me** plays it for you if you have no microphone. This script is the full version for the video.
 
 ## Before you start
 
 1. Open http://localhost:3000 in Chrome or Edge.
-2. Click **Start the demo exam**. The exam starts straight away (allow the microphone when Chrome asks).
+2. Click **Try it on your own** under the main button (or follow the guided demo). The exam starts straight away (allow the microphone when Chrome asks). The demo paper has 7 questions and a 15-minute timer, plus 5 minutes of compensatory time.
 3. To show the real start, use **I have a start code** at the bottom of the home page instead: say or type the code, check the microphone, click **Begin exam** (or **Tune to my voice first** for the 60-second calibration).
 
-## Q1 · Text in English · "Explain why the sky appears blue."
+## Q1 · Science, in English · "State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue."
 
-The second line contains a deliberate mistake ("longer"), which the third line fixes by voice. Lines 5 to 7 go back into the middle of the answer with the cursor, add words there, and return to the end. Line 8 is a request for help, which Bolpen blocks.
+Line 2 is said as words and written as science (I ∝ 1/λ⁴). Line 3 writes λ ≈ 450 nm. Line 4 contains a deliberate mistake ("longer"), which line 5 fixes by voice. Lines 6 to 8 go back into the middle of the answer with the cursor, add words there, and return to the end. Line 9 asks Bolpen to write the answer, which it refuses.
 
 ```bolpen
-the sky appears blue because of Rayleigh scattering full stop
-sunlight is a mix of colours comma and blue light has a longer wavelength comma so the air scatters it far more than red light full stop
+the clear sky appears blue because of Rayleigh scattering full stop
+according to Rayleigh's law comma the intensity of scattered light I is proportional to 1 over lambda to the power 4 full stop
+for blue light lambda is approximately 450 nanometres comma and for red light lambda is approximately 700 nanometres full stop
+blue light has a longer wavelength than red light comma so the air scatters it far more full stop
 replace longer with shorter
-the scattered blue light reaches our eyes from every part of the sky full stop
 move after the air
 in our atmosphere
 go to the end
@@ -39,7 +42,21 @@ The language switches to Hindi automatically because the question is in Hindi.
 अगला प्रश्न
 ```
 
-## Q3 · Maths · "Solve x² + 2x − 15 = 0 using the quadratic formula."
+## Q3 · Maths with words · "In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Name the theorem you use and find AC."
+
+A proof mixes words and maths on the same line: "By Pythagoras theorem, AC² = AB² + BC²".
+
+```bolpen
+by Pythagoras theorem comma AC square equals AB square plus BC square
+next step
+AC square equals 6 square plus 8 square equals 100
+next step
+so AC equals 10 centimetres
+read equation
+next question
+```
+
+## Q4 · Maths · "Solve x² + 2x − 15 = 0 using the quadratic formula."
 
 The quadratic formula is said in one breath (line 3).
 
@@ -59,7 +76,9 @@ read equation
 next question
 ```
 
-## Q4 · Diagram · "Draw a circuit with a cell, a resistor, a bulb and an ammeter in series. Label all parts."
+## Q5 · Diagram · "Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series. Label all the parts."
+
+Every shape gets a number on the board (wire 1 to wire 4). "Label all parts" writes each part's name right next to it; "describe the diagram" reads the whole drawing aloud.
 
 ```bolpen
 wire from B3 to I3
@@ -70,14 +89,12 @@ cell at B5
 resistor at E8
 bulb at I5
 ammeter at E3
-label at B6 cell
-label at E9 resistor
-label at I6 bulb
-label at F4 ammeter
+label all parts
+describe the diagram
 next question
 ```
 
-## Q5 · Graph · "Plot y = x² − 4 for x from −3 to 3 and mark where it cuts the x-axis."
+## Q6 · Graph · "Plot y = x² − 4 for x from −3 to 3 and mark where the graph cuts the x-axis."
 
 ```bolpen
 draw axes
@@ -89,7 +106,9 @@ mark point minus 2 comma 0
 next question
 ```
 
-## Q6 · Construction · "Construct triangle ABC with AB = 5 cm, BC = 6 cm and angle ABC = 60°."
+## Q7 · Construction · "Construct △ABC with AB = 5 cm, BC = 6 cm and ∠ABC = 60°."
+
+The lines are numbered as they are drawn, so "label line 1 as 5 cm" puts the label beside the middle of AB.
 
 ```bolpen
 point A at B2
@@ -97,6 +116,8 @@ line AB 5 centimetres
 angle ABC 60 degrees
 line BC 6 centimetres along that ray
 line from C to A
+label line 1 as 5 cm
+label line 2 as 6 cm
 ```
 
 ## Submit
@@ -113,18 +134,18 @@ Bolpen opens the review screen, asks "Are you sure? Say 'yes submit' or 'no'", a
 1. Click any sentence to hear the student's own voice say it.
 2. Point out the cover summary: punctuation dictated, drawing commands, blocked requests, typed input.
 3. Click **Verify this sheet**: it shows green, **Untouched**.
-4. Click **Tamper test (change one character)**: it shows red, **Tampered: event #N doesn't match**, and exactly what changed.
-5. Click **Print / Save as PDF**.
+4. Click **Try the tamper test**: it shows red, **Tampered: event #N doesn't match**, and exactly what changed.
+5. Click **Print or PDF**.
 
 ## Extra phrases worth showing
 
+- Editing: `delete the word before` · `delete the next word` · `delete planet` (the one next to the cursor) · `select sentence 2` then `delete that` · `change planet to Earth` · `after blue insert light` · `correct scattering` then a number
 - `help` (all commands, English and Hindi), `close help`
-- `scratch that` · `undo` · `delete last sentence` · `delete last word`
-- `move after blue` · `insert Rayleigh before scattering` · `select planet` then `replace that with Earth` · `correct scattering` then a number
-- `stop listening` … `start listening`
-- `how much time is left`
-- `a plus b whole square equals a square plus 2 a b plus b square`
-- `sin square theta plus cos square theta equals 1`
-- `H 2 plus O 2 gives H 2 O`
-- `triangle ABC with sides 5 6 7` · `perpendicular from P to AB` · `convex lens at F5`
-- `box A start` · `box B read number` · `arrow A to B`
+- `scratch that` · `undo` · `delete last sentence`
+- `stop listening` … `start listening` · `how much time is left` · `repeat the question`
+- Science in text: `c equals 3 times 10 to the power 8 metres per second` · `plants take in CO2 and give out O2`
+- Maths: `a plus b whole square equals a square plus 2 a b plus b square` · `sin square theta plus cos square theta equals 1` · `in triangle ABC comma angle B equals 90 degrees` · `H 2 plus O 2 gives H 2 O`
+- Shapes: `oval from B3 to H7` · `square at B2 side 4` · `semicircle centre E5 radius 3` · `hexagon centre E5 side 2` · `dashed line from B2 to F6` · `circle centre E5 radius 3` then `label it nucleus`
+- The board: `grid 15 by 15` · `bigger grid` · `hide the grid` · `hide numbers` · `label line 2 as mirror` · `move label nucleus to D4` · `delete it`
+- Constructions: `triangle ABC with sides 5 6 7` · `perpendicular from P to AB` · `mark angle ABC` · `convex lens at F5`
+- Flowcharts: `box A start` · `box B read number` · `arrow A to B`

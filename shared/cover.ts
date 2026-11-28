@@ -6,6 +6,8 @@ import type { Bundle } from './bundle';
 export interface CoverSummary {
   voiceUtterances: number;
   typedInputs: number;
+  /** Typed lines played by the guided demo's "Show me" button. */
+  guidedInputs: number;
   commands: number;
   punctuationDictated: number;
   spelledWords: number;
@@ -40,6 +42,7 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
   return {
     voiceUtterances: count('utterance'),
     typedInputs: count('typed_input'),
+    guidedInputs: ev.filter((e) => e.type === 'typed_input' && e.data.via === 'guide').length,
     commands: count('command') + count('edit') + count('mode_switch') + count('language_switch'),
     punctuationDictated: punctuation,
     spelledWords: ev.filter((e) => e.type === 'content_append' && e.data.spelled === true).length,

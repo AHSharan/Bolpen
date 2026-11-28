@@ -1,31 +1,32 @@
 /* ==========================================================================
    Bolpen design system
-   Calm, exam-paper feel: warm paper, one indigo accent, serif headings,
+   Calm, exam-paper feel: warm paper, one deep-teal accent, serif headings,
    amber only for uncertainty, red only for errors and tampering.
    ========================================================================== */
 
 :root {
-  --bg: #f6f4ef;
+  --bg: #f5f4ef;
   --surface: #ffffff;
-  --surface-2: #fbfaf7;
-  --ink: #1b1b1f;
-  --ink-2: #4b4b57;
-  --ink-3: #8b8a95;
-  --hair: #e9e5db;
-  --hair-2: #d8d3c6;
-  --accent: #3b3bd1;
-  --accent-hover: #2f2fb5;
+  --surface-2: #fafaf7;
+  --ink: #16181c;
+  --ink-2: #454b53;
+  --ink-3: #6b7178;
+  --hair: #e6e3db;
+  --hair-2: #d3cfc4;
+  --accent: #0e6e6b;
+  --accent-hover: #0a5754;
   --accent-ink: #ffffff;
-  --accent-tint: #efeffc;
-  --amber: #9a6100;
-  --amber-tint: #fff4dc;
-  --red: #c42b2b;
-  --red-tint: #fdecec;
-  --green: #1d7a4c;
-  --green-tint: #e7f4ec;
-  --shadow-1: 0 1px 2px rgba(24, 22, 40, 0.05);
-  --shadow-2: 0 1px 2px rgba(24, 22, 40, 0.04), 0 12px 32px -16px rgba(24, 22, 40, 0.18);
-  --shadow-3: 0 2px 6px rgba(24, 22, 40, 0.06), 0 24px 60px -24px rgba(24, 22, 40, 0.28);
+  --accent-tint: #e2f0ee;
+  --accent-2: #d8743a;
+  --amber: #9a5800;
+  --amber-tint: #fff2da;
+  --red: #b42318;
+  --red-tint: #fdecea;
+  --green: #1f7a3a;
+  --green-tint: #e6f4ea;
+  --shadow-1: 0 1px 2px rgba(16, 32, 30, 0.05);
+  --shadow-2: 0 1px 2px rgba(16, 32, 30, 0.04), 0 14px 34px -18px rgba(16, 32, 30, 0.22);
+  --shadow-3: 0 2px 6px rgba(16, 32, 30, 0.06), 0 26px 60px -26px rgba(16, 32, 30, 0.32);
   --r-s: 10px;
   --r-m: 14px;
   --r-l: 22px;
@@ -39,24 +40,25 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #121216;
-  --surface: #1b1b21;
-  --surface-2: #17171c;
-  --ink: #edece7;
-  --ink-2: #b6b5c0;
-  --ink-3: #807f8b;
-  --hair: #2b2b33;
-  --hair-2: #3b3b45;
-  --accent: #9d9dff;
-  --accent-hover: #b4b4ff;
-  --accent-ink: #12121a;
-  --accent-tint: #24244a;
-  --amber: #f0b852;
-  --amber-tint: #362a12;
-  --red: #ff8080;
-  --red-tint: #3b1919;
-  --green: #72d6a0;
-  --green-tint: #142e1f;
+  --bg: #0e1413;
+  --surface: #151c1b;
+  --surface-2: #111817;
+  --ink: #e8eeec;
+  --ink-2: #b4bfbc;
+  --ink-3: #8d9895;
+  --hair: #253230;
+  --hair-2: #344341;
+  --accent: #5ec7bf;
+  --accent-hover: #80d6cf;
+  --accent-ink: #052120;
+  --accent-tint: #133432;
+  --accent-2: #f0a070;
+  --amber: #f2b955;
+  --amber-tint: #35290f;
+  --red: #ff8a80;
+  --red-tint: #3b1a18;
+  --green: #7fd69b;
+  --green-tint: #13301d;
   --shadow-1: none;
   --shadow-2: 0 12px 32px -16px rgba(0, 0, 0, 0.6);
   --shadow-3: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
@@ -65,24 +67,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --bg: #121216;
-    --surface: #1b1b21;
-    --surface-2: #17171c;
-    --ink: #edece7;
-    --ink-2: #b6b5c0;
-    --ink-3: #807f8b;
-    --hair: #2b2b33;
-    --hair-2: #3b3b45;
-    --accent: #9d9dff;
-    --accent-hover: #b4b4ff;
-    --accent-ink: #12121a;
-    --accent-tint: #24244a;
-    --amber: #f0b852;
-    --amber-tint: #362a12;
-    --red: #ff8080;
-    --red-tint: #3b1919;
-    --green: #72d6a0;
-    --green-tint: #142e1f;
+    --bg: #0e1413;
+    --surface: #151c1b;
+    --surface-2: #111817;
+    --ink: #e8eeec;
+    --ink-2: #b4bfbc;
+    --ink-3: #8d9895;
+    --hair: #253230;
+    --hair-2: #344341;
+    --accent: #5ec7bf;
+    --accent-hover: #80d6cf;
+    --accent-ink: #052120;
+    --accent-tint: #133432;
+    --accent-2: #f0a070;
+    --amber: #f2b955;
+    --amber-tint: #35290f;
+    --red: #ff8a80;
+    --red-tint: #3b1a18;
+    --green: #7fd69b;
+    --green-tint: #13301d;
     --shadow-1: none;
     --shadow-2: 0 12px 32px -16px rgba(0, 0, 0, 0.6);
     --shadow-3: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
@@ -99,10 +102,11 @@
   --ink-3: #333333;
   --hair: #000000;
   --hair-2: #000000;
-  --accent: #0000c8;
-  --accent-hover: #00009a;
+  --accent: #00504d;
+  --accent-hover: #003b39;
   --accent-ink: #ffffff;
-  --accent-tint: #e2e2ff;
+  --accent-tint: #d6efec;
+  --accent-2: #8a3a00;
   --amber: #6b4200;
   --amber-tint: #ffe9b0;
   --red: #a00000;
@@ -742,7 +746,7 @@ select:focus {
 }
 
 .art-shadow {
-  fill: rgba(24, 22, 40, 0.05);
+  fill: rgba(16, 32, 30, 0.06);
 }
 
 .art-rule {
@@ -1174,7 +1178,7 @@ select:focus {
 }
 
 .placeholder {
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: 0.85rem;
   line-height: 1.6;
 }
@@ -1212,9 +1216,13 @@ select:focus {
   text-underline-offset: 5px;
 }
 
+/* Words still being heard: shown live in the accent colour, never as faded grey text. */
 .interim {
-  color: var(--ink-3);
-  font-style: italic;
+  color: var(--accent);
+  background: var(--accent-tint);
+  border-radius: 6px;
+  padding: 0 4px;
+  box-decoration-break: clone;
 }
 
 .caret {
@@ -1260,7 +1268,8 @@ mark.choice {
   display: inline-block;
   min-width: 1.1em;
   margin-right: 3px;
-  color: var(--hair-2);
+  color: var(--accent);
+  opacity: 0.75;
   font-family: var(--sans);
   font-size: 0.5em;
   font-weight: 700;
@@ -1276,17 +1285,31 @@ mark.choice {
   font-size: 0.8rem;
 }
 
+/* Maths sits on the paper itself, left-aligned like written working (no grey box). */
 .mathblock {
-  margin: 6px 0 16px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--hair);
+  margin: 4px 0 16px;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--accent-tint);
   overflow-x: auto;
 }
 
 .mathblock .katex-display {
-  margin: 0.3em 0;
+  margin: 0.25em 0;
+  text-align: left;
+}
+
+.mathblock .katex-display > .katex {
+  text-align: left;
+}
+
+.math-words {
+  margin: 0.35em 0;
+  line-height: 1.6;
+  animation: fade-in var(--med) var(--ease);
+}
+
+.math-words .inline-math .katex {
+  font-size: 1.08em;
 }
 
 .math-line {
@@ -1356,8 +1379,74 @@ mark.choice {
 .jxgbox svg text,
 .JXGtext {
   font-family: var(--sans);
-  color: #1b1b1f;
+  color: #16181c;
   white-space: nowrap;
+}
+
+.board-label {
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+.shape-tag {
+  font-family: var(--sans);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+}
+
+.board-panel {
+  display: grid;
+  gap: 8px;
+}
+
+.board-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(580px, calc(100vh - 360px));
+  min-width: 260px;
+  width: 100%;
+  margin: 0 auto;
+  font-size: 0.6rem;
+}
+
+.board-meta {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hair-2);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tool-btn[aria-pressed='true'] {
+  background: var(--accent-tint);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.tool-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .JXGtext {
@@ -1804,7 +1893,7 @@ mark.choice {
 }
 
 .sheet .sentence.playable:hover {
-  background: #ececfb;
+  background: #e2f0ee;
 }
 
 .sheet .uncertain {
@@ -2032,5 +2121,200 @@ mark.choice {
   }
   .art-pencil {
     transform: translate(372px, 300px) !important;
+  }
+}
+
+/* ---------- the guided demo coach ---------- */
+.coach {
+  position: fixed;
+  top: 80px;
+  right: 18px;
+  width: 340px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  z-index: 40;
+  padding: 16px 18px 16px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-top: 4px solid var(--accent);
+  border-radius: 18px;
+  box-shadow: var(--shadow-3);
+  font-size: 0.72rem;
+  animation: pop-in var(--med) var(--ease);
+}
+
+.coach.is-done {
+  border-top-color: var(--green);
+}
+
+.coach-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.coach-head .spacer {
+  flex: 1;
+}
+
+.coach-kicker {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.icon-btn.small {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.coach-progress {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+
+.coach-progress i {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--hair);
+}
+
+.coach-progress i.past {
+  background: var(--accent);
+  opacity: 0.45;
+}
+
+.coach-progress i.now {
+  background: var(--accent);
+}
+
+.coach-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+
+.coach-check {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--green);
+  color: #fff;
+}
+
+.coach-body {
+  color: var(--ink-2);
+  margin: 0 0 12px;
+}
+
+.coach-say {
+  background: var(--accent-tint);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.coach-say-label {
+  display: block;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.coach-say ol {
+  margin: 0;
+  padding-left: 18px;
+  font-family: var(--serif);
+  font-size: 0.74rem;
+  color: var(--ink);
+}
+
+.coach-say ol.compact {
+  font-size: 0.66rem;
+  columns: 1;
+}
+
+.coach-say li + li {
+  margin-top: 2px;
+}
+
+.coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coach-actions .btn {
+  min-height: 42px;
+}
+
+.coach-foot {
+  margin: 10px 0 0;
+  font-size: 0.62rem;
+  color: var(--ink-2);
+}
+
+.coach-list {
+  margin: 4px 0 14px;
+  padding-left: 18px;
+  color: var(--ink-2);
+}
+
+.coach-pill {
+  position: fixed;
+  top: 80px;
+  right: 18px;
+  z-index: 40;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-3);
+  cursor: pointer;
+}
+
+/* Room for the coach beside the paper on wide screens. */
+@media (min-width: 1180px) {
+  .exam.guided .exam-main,
+  .exam.guided .dock,
+  body.guided main.screen {
+    padding-right: 380px;
+  }
+}
+
+@media (max-width: 1179px) {
+  .coach {
+    top: auto;
+    bottom: 140px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: 46vh;
+  }
+}
+
+@media print {
+  .coach,
+  .coach-pill {
+    display: none !important;
   }
 }

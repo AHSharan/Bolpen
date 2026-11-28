@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import type { Paper } from '@shared/paper';
 import { api, ServerConfig } from '../api';
 import { parsePaper } from '../paper/parse';
-import { SAMPLE_PAPER_TEXT } from '../paper/sample';
+import { SAMPLE_DURATION_MIN, SAMPLE_PAPER_TEXT } from '../paper/sample';
 
 // What the invigilator prepared. Stored in this browser (the exam laptop).
 export interface SetupConfig {
@@ -46,7 +46,7 @@ export function defaultSetup(): SetupConfig {
   return {
     paperText: SAMPLE_PAPER_TEXT,
     paper,
-    durationMin: 60,
+    durationMin: SAMPLE_DURATION_MIN,
     compensatory: true,
     candidateName: 'Demo Student',
     roll: 'DEMO-001',
@@ -72,7 +72,9 @@ export function saveSetup(s: SetupConfig) {
 /** In demo mode there is always a ready session so judges can start straight away. */
 export function ensureDemoSetup(): SetupConfig | null {
   const existing = loadSetup();
-  if (existing || !serverConfig.value.demoMode) return existing;
+  // An older demo paper saved in this browser is replaced by the current one.
+  const outdated = existing && existing.roll === 'DEMO-001' && existing.paperText !== SAMPLE_PAPER_TEXT && /^title: (?:Bolpen Demo Paper|Sample Paper)/.test(existing.paperText);
+  if ((existing && !outdated) || !serverConfig.value.demoMode) return existing;
   const s = defaultSetup();
   saveSetup(s);
   return s;

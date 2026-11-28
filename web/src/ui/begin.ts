@@ -2,6 +2,7 @@ import { navigate } from '../router';
 import { hasRecognition } from '../speech/support';
 import { CalibrationProfile, demoCalibration, loadCalibration } from '../state/calibration-types';
 import { startListening, startSession } from '../state/exam';
+import { startGuide } from '../state/guide';
 import { ensureDemoSetup, loadSetup, serverConfig } from '../state/setup';
 
 // One way into the exam from every screen. It must run inside a click: the browser
@@ -21,10 +22,16 @@ export function defaultProfile(roll: string): CalibrationProfile | null {
 }
 
 export async function beginExam(profile?: CalibrationProfile | null) {
-  const setup = loadSetup() ?? ensureDemoSetup();
+  const setup = (serverConfig.value.demoMode ? ensureDemoSetup() : null) ?? loadSetup();
   if (!setup) return navigate('/setup');
   enterFullscreen();
   await startSession(setup, profile === undefined ? defaultProfile(setup.roll) : profile);
   navigate('/exam');
   if (hasRecognition) void startListening();
+}
+
+/** The guided demo: a fresh demo exam with the coach on top. */
+export async function beginGuidedDemo() {
+  startGuide();
+  await beginExam();
 }

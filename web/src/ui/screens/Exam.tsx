@@ -36,6 +36,7 @@ import { lastSpoken, speak, speaking } from '../../speech/speaker';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { loadSetup, saveSetup } from '../../state/setup';
 import { enterFullscreen } from '../begin';
+import { guideInterim, guideStep } from '../../state/guide';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { Menu, MenuItem } from '../components/Menu';
@@ -174,7 +175,7 @@ function ExamRunning() {
   const status = engineStatus();
 
   return (
-    <div class={`exam${focusMode.value ? ' focus-mode' : ''}`}>
+    <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`}>
       <header class="topbar">
         <Wordmark small />
         <nav class="navdots" aria-label="Questions">
@@ -238,7 +239,7 @@ function ExamRunning() {
             {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? <DiagramPanel question={q} answer={a} live={mode === 'diagram'} /> : null}
             <AnswerView
               answer={{ ...a, blocks: a.blocks.filter((b) => b.kind !== 'diagram') }}
-              interim={engine.interim.value}
+              interim={engine.interim.value || guideInterim.value}
               freshId={lastSentenceId}
               live
               mode={mode}

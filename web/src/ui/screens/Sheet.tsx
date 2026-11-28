@@ -188,7 +188,10 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
             </tr>
             <tr>
               <th>Typed test input used?</th>
-              <td>{yesNo(cover.typedInputs, 'typed lines')}</td>
+              <td>
+                {yesNo(cover.typedInputs, 'typed lines')}
+                {cover.guidedInputs ? ` (${cover.guidedInputs} played by the guided demo)` : ''}
+              </td>
             </tr>
             <tr>
               <th>Paste attempts (blocked)</th>

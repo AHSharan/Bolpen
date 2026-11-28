@@ -4,6 +4,7 @@ import { describeChange, diffValues } from '@shared/diff';
 import { shortFingerprint } from '@shared/hash';
 import { api } from '../../api';
 import { navigate } from '../../router';
+import { guideMark } from '../../state/guide';
 import { serverConfig } from '../../state/setup';
 import { tamperOneCharacter } from '../../trust/tamper';
 import { AppHeader } from '../components/AppHeader';
@@ -39,7 +40,9 @@ async function check(bundle: Bundle, label: string, original?: Bundle | null): P
       /* server copy not available */
     }
   }
-  return { report: { ...report, ok: report.ok && urlHashOk !== false }, urlHashOk, changes, label, trustedKey };
+  const ok = report.ok && urlHashOk !== false;
+  guideMark(ok ? 'verified' : 'tampered');
+  return { report: { ...report, ok }, urlHashOk, changes, label, trustedKey };
 }
 
 export function Verify({ id }: { id?: string }) {

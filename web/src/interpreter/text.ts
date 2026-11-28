@@ -61,7 +61,7 @@ export interface FormatOptions {
 }
 
 /** Maths pieces are held as placeholders while punctuation and capitals are fixed, so λ never becomes Λ. */
-const HOLD = (k: number) => `\u0001${k}\u0001`;
+const HOLD = (k: number) => `\uE000${k}\uE000`;
 
 export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Formatted {
   let words = raw.normalize('NFC').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
@@ -136,7 +136,7 @@ export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Form
 
   let text = out.join(' ').replace(/\s+([,.?!।:;”)])/g, '$1');
   if (lang === 'en' || !/[ऀ-ॿ]/.test(text)) text = fixCase(text, opts);
-  if (held.length) text = text.replace(/\u0001(\d+)\u0001/g, (_, k) => held[Number(k)]);
+  if (held.length) text = text.replace(/\uE000(\d+)\uE000/g, (_, k) => held[Number(k)]);
   return { text, endsSentence: TERMINAL.test(text.replace(/[”)]+$/, '')) };
 }
 

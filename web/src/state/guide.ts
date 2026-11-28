@@ -1,0 +1,223 @@
+import { signal } from '@preact/signals';
+import type { Answer } from '@shared/answers';
+import { navigate, route } from '../router';
+import { answerToSpeech } from './editor';
+import { goToQuestion, session, submitTyped, whenIdle } from './exam';
+
+// The guided demo: a short tour for someone seeing Bolpen for the first time (a judge, a
+// teacher). Each step shows the exact words to say; "Show me" types them into the same
+// pipeline as speech, so it also works without a microphone. Lines played by the tour are
+// logged as typed input (with via: "guide"), and the answer sheet says so.
+
+export interface GuideStep {
+  id: string;
+  page: 'exam' | 'sheet' | 'verify';
+  /** The question this step happens on (index), if any. */
+  question?: number;
+  title: string;
+  body: string;
+  say: string[];
+  /** What it shows when done. */
+  done: () => boolean;
+}
+
+const KEY = 'bolpen.guide';
+
+const answer = (i: number): Answer | null => {
+  const s = session.value;
+  const q = s?.paper.questions[i];
+  return s && q ? s.answers[q.id] : null;
+};
+const textOf = (i: number) => {
+  const a = answer(i);
+  return a ? answerToSpeech(a) : '';
+};
+const events = () => session.value?.events ?? [];
+
+export const STEPS: GuideStep[] = [
+  {
+    id: 'speak',
+    page: 'exam',
+    question: 0,
+    title: 'Speak an answer',
+    body: 'Bolpen writes exactly what you say, the moment you say it. Punctuation is spoken too.',
+    say: ['the clear sky appears blue because of Rayleigh scattering full stop'],
+    done: () => /Rayleigh scattering/.test(textOf(0)),
+  },
+  {
+    id: 'science',
+    page: 'exam',
+    question: 0,
+    title: 'Science, written properly',
+    body: 'Say the formula in words. Bolpen writes it in scientific notation, and changes nothing else.',
+    say: ["according to Rayleigh's law comma the intensity of scattered light I is proportional to 1 over lambda to the power 4 full stop"],
+    done: () => /∝/.test(textOf(0)),
+  },
+  {
+    id: 'fix',
+    page: 'exam',
+    question: 0,
+    title: 'Fix a word by voice',
+    body: 'A mistake, then the correction. No keyboard or mouse: the student only speaks.',
+    say: ['blue light has a longer wavelength than red light full stop', 'replace longer with shorter'],
+    done: () => /shorter wavelength/.test(textOf(0)),
+  },
+  {
+    id: 'integrity',
+    page: 'exam',
+    question: 0,
+    title: 'It never writes for you',
+    body: 'There is no AI in Bolpen. A request for the answer is refused, said aloud, and recorded on the sheet.',
+    say: ['write the answer for me'],
+    done: () => events().some((e) => e.type === 'blocked_request'),
+  },
+  {
+    id: 'maths',
+    page: 'exam',
+    question: 2,
+    title: 'Maths, with words',
+    body: 'A proof mixes words and maths on one line. "Next step" starts a new line of working.',
+    say: ['go to question 3', 'by Pythagoras theorem comma AC square equals AB square plus BC square', 'next step', 'AC square equals 6 square plus 8 square equals 100', 'next step', 'so AC equals 10 centimetres'],
+    done: () => {
+      const a = answer(2);
+      const m = a?.blocks.find((b) => b.kind === 'math');
+      return !!m && m.kind === 'math' && m.lines.length >= 3;
+    },
+  },
+  {
+    id: 'draw',
+    page: 'exam',
+    question: 4,
+    title: 'Draw by voice',
+    body: 'Exact drawings on a grid. Every shape gets a number, and "label all parts" writes each name right next to its part.',
+    say: ['go to question 5', 'wire from B3 to I3', 'wire from I3 to I8', 'wire from I8 to B8', 'wire from B8 to B3', 'cell at B5', 'resistor at E8', 'bulb at I5', 'ammeter at E3', 'label all parts'],
+    done: () => {
+      const d = answer(4)?.blocks.find((b) => b.kind === 'diagram');
+      return !!d && d.kind === 'diagram' && d.scene.items.filter((i) => i.kind === 'label').length >= 4;
+    },
+  },
+  {
+    id: 'hear',
+    page: 'exam',
+    question: 4,
+    title: 'Hear the drawing',
+    body: 'A student who cannot see the screen well can check the drawing by ear.',
+    say: ['describe the diagram'],
+    done: () => events().some((e) => e.type === 'command' && e.data.command === 'describe_diagram'),
+  },
+  {
+    id: 'submit',
+    page: 'exam',
+    title: 'Submit and sign',
+    body: 'Submitting needs a spoken "yes". The centre then signs the whole record.',
+    say: ['submit exam', 'yes submit'],
+    done: () => !!session.value?.submitted,
+  },
+  {
+    id: 'sheet',
+    page: 'sheet',
+    title: 'A signed answer sheet',
+    body: 'Click any sentence to hear the voice that said it. The cover summary counts commands, punctuation, blocked requests and typed lines.',
+    say: [],
+    done: () => guideMarks.value.includes('verified'),
+  },
+  {
+    id: 'tamper',
+    page: 'verify',
+    title: 'Try to cheat',
+    body: 'Change a single character of the record and the check fails, naming the exact event.',
+    say: [],
+    done: () => guideMarks.value.includes('tampered'),
+  },
+];
+
+function load(): number | null {
+  try {
+    const v = sessionStorage.getItem(KEY);
+    return v === null ? null : Number(v);
+  } catch {
+    return null;
+  }
+}
+function save(v: number | null) {
+  try {
+    if (v === null) sessionStorage.removeItem(KEY);
+    else sessionStorage.setItem(KEY, String(v));
+  } catch {
+    /* private mode */
+  }
+}
+
+/** The current step, or null when no tour is running. STEPS.length = the "you're done" card. */
+export const guideStep = signal<number | null>(load());
+/** Things that happened outside the exam (the sheet was verified, the tamper test ran). */
+export const guideMarks = signal<string[]>([]);
+/** While "Show me" is playing. */
+export const guidePlaying = signal(false);
+/** Words "being spoken" by Show me, shown like the engine's grey interim words. */
+export const guideInterim = signal('');
+
+export function setGuideStep(n: number | null) {
+  guideStep.value = n;
+  save(n);
+}
+
+export function guideMark(what: string) {
+  if (guideStep.value === null || guideMarks.value.includes(what)) return;
+  guideMarks.value = [...guideMarks.value, what];
+}
+
+export function startGuide() {
+  guideMarks.value = [];
+  setGuideStep(0);
+}
+
+export function endGuide() {
+  setGuideStep(null);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Types the step's lines through the same pipeline as speech, one at a time. */
+export async function showMe() {
+  const n = guideStep.value;
+  if (n === null || guidePlaying.value) return;
+  const step = STEPS[n];
+  guidePlaying.value = true;
+  try {
+    // Start on the right question (the student would say "go to question …", which is in the lines).
+    if (step.question !== undefined && session.value && session.value.ui.current !== step.question && !step.say[0]?.startsWith('go to question')) {
+      await goToQuestion(step.question);
+    }
+    for (const line of step.say) {
+      if (guideStep.value !== n) break;
+      const words = line.split(' ');
+      if (!reduced()) {
+        for (let k = 1; k <= words.length; k++) {
+          guideInterim.value = words.slice(0, k).join(' ');
+          await sleep(Math.max(35, Math.min(90, 1100 / words.length)));
+        }
+      }
+      guideInterim.value = '';
+      submitTyped(line, 'guide');
+      await whenIdle();
+      await sleep(step.say.length > 4 ? 260 : 650);
+    }
+  } finally {
+    guideInterim.value = '';
+    guidePlaying.value = false;
+  }
+}
+
+/** Where the step happens, so the coach can offer to go back there. */
+export function stepPath(step: GuideStep): string | null {
+  const here = route.value.split('#')[0];
+  if (step.page === 'exam') return here.startsWith('/exam') || here.startsWith('/review') ? null : '/exam';
+  if (step.page === 'sheet') return here.startsWith('/sheet') ? null : '/sheet';
+  return here.startsWith('/verify') ? null : null;
+}
+
+export function goTo(path: string) {
+  navigate(path);
+}

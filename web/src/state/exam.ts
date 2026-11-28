@@ -354,11 +354,13 @@ engine.onFinal = (r) => {
 };
 
 /** A typed test line goes through exactly the same pipeline as a voice utterance. */
-export function submitTyped(text: string) {
+export function submitTyped(text: string, via?: 'guide') {
   const t = text.trim();
   if (!t) return;
   const at = performance.now();
-  enqueue({ id: newId('u'), transcript: t, alternatives: [t], confidence: 1, startMs: at, endMs: at, source: 'typed', lang: session.value?.ui.lang === 'hi' ? 'hi-IN' : 'en-IN' });
+  const u: Utterance = { id: newId('u'), transcript: t, alternatives: [t], confidence: 1, startMs: at, endMs: at, source: 'typed', lang: session.value?.ui.lang === 'hi' ? 'hi-IN' : 'en-IN' };
+  if (via) u.via = via;
+  enqueue(u);
 }
 
 let queue: Promise<void> = Promise.resolve();
@@ -402,6 +404,7 @@ async function handleUtterance(u: Utterance) {
       lang: u.lang,
       startMs: Math.round(u.startMs),
       endMs: Math.round(u.endMs),
+      ...(u.via ? { via: u.via } : {}),
     },
   });
   // Check-words mode reads its own answers.
