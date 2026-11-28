@@ -15,6 +15,8 @@ export interface SetupConfig {
   code: string;
   createdAt: string;
   preferOnDevice: boolean;
+  /** Result of the optional on-device speech check (only run when someone asks for it). */
+  onDeviceStatus?: string;
 }
 
 const KEY = 'bolpen.setup';

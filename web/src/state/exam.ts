@@ -12,7 +12,7 @@ import { uncertainWords } from '../interpreter/uncertainty';
 import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
-import { onDeviceAvailability, SpeechEngine } from '../speech/engine';
+import { SpeechEngine } from '../speech/engine';
 import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
 import { clearSession, loadSession, putAudio, saveSession, StoredSession } from '../trust/db';
@@ -287,8 +287,10 @@ export const onDeviceStatus = signal<string>('unknown');
 export async function startListening() {
   engine.setPhrases(boostPhrases());
   engine.lang = recogniserLang(session.value?.ui.lang ?? 'en');
-  engine.preferOnDevice = loadSetup()?.preferOnDevice ?? false;
-  void onDeviceAvailability(engine.lang).then((s) => (onDeviceStatus.value = s));
+  const setup = loadSetup();
+  engine.preferOnDevice = setup?.preferOnDevice ?? false;
+  // Only the result of a check the user asked for (see Start.tsx); never probed automatically.
+  onDeviceStatus.value = setup?.onDeviceStatus ?? 'unknown';
   try {
     await mic.open();
   } catch {

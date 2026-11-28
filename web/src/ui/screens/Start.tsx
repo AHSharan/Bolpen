@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { extractDigits } from '../../interpreter/numbers';
 import { navigate } from '../../router';
 import { listenOnce, onDeviceAvailability } from '../../speech/engine';
@@ -20,12 +20,18 @@ export function Start() {
   const [listening, setListening] = useState(false);
   const [micState, setMicState] = useState<'idle' | 'asking' | 'ok' | 'denied' | 'none'>(mic.ready.value ? 'ok' : 'idle');
   const [heard, setHeard] = useState('');
-  const [onDevice, setOnDevice] = useState<string>('checking');
+  // The on-device check is never automatic: in some Chromium builds the API crashes the tab,
+  // so it only runs when someone asks for it, before the exam starts.
+  const [onDevice, setOnDevice] = useState<string>(setup?.onDeviceStatus ?? 'unknown');
   const saved = setup ? loadCalibration(setup.roll) : null;
 
-  useEffect(() => {
-    onDeviceAvailability('en-IN').then(setOnDevice);
-  }, []);
+  async function checkOnDevice() {
+    setOnDevice('checking');
+    const status = await onDeviceAvailability('en-IN');
+    setOnDevice(status);
+    const cur = loadSetup();
+    if (cur) saveSetup({ ...cur, onDeviceStatus: status });
+  }
 
   if (!setup) {
     return (
@@ -193,6 +199,14 @@ export function Start() {
             </div>
           )}
 
+          {(onDevice === 'unknown' || onDevice === 'checking') && hasRecognition && (
+            <div>
+              <button class="btn quiet" onClick={checkOnDevice} disabled={onDevice === 'checking'} data-testid="check-on-device">
+                {onDevice === 'checking' ? 'Checking…' : 'Check for on-device speech (optional, private)'}
+              </button>
+            </div>
+          )}
+          {(onDevice === 'unavailable' || onDevice === 'unsupported') && <p class="small muted">On-device speech is not available in this browser, so Bolpen uses cloud speech.</p>}
           {(onDevice === 'available' || onDevice === 'downloadable') && (
             <label class="toggle">
               <input type="checkbox" checked={setup.preferOnDevice} onChange={(e) => toggleOnDevice(e.currentTarget.checked)} />

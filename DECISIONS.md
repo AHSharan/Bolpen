@@ -14,6 +14,7 @@ Choices made while building Bolpen, with the reason for each.
 
 ## Speech
 
+- **The on-device check never runs by itself.** In some Chromium builds, `SpeechRecognition.available({ processLocally: true })` crashes the tab (found by CI on Linux and reproduced on Windows). Bolpen only calls it when someone clicks "Check for on-device speech" on the start screen, before the exam, and remembers the answer.
 - **Each Chrome final result is one utterance**, logged before it is interpreted.
 - **Bolpen stops listening while it speaks** (abort, then restart after a 300 ms tail) and also ignores any result that arrives in that window. Belt and braces against transcribing itself.
 - **One microphone stream**: recognition gets the track through `start(track)` where supported. Older Chrome ignores the argument and opens the mic itself, which desktop Chrome allows alongside our capture.

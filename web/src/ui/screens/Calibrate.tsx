@@ -3,7 +3,7 @@ import { sha256Canonical } from '@shared/hash';
 import { interpret } from '../../interpreter';
 import { navigate } from '../../router';
 import { rms } from '../../speech/audio';
-import { listenOnce, onDeviceAvailability } from '../../speech/engine';
+import { listenOnce } from '../../speech/engine';
 import { hasHindiVoice, voicesReady } from '../../speech/speaker';
 import { getRecognitionCtor } from '../../speech/support';
 import { deriveCorrections, mathsWer, pauseWindow, PROMPTS, snrDb, wer, wordsOf } from '../../state/calibration';
@@ -197,7 +197,7 @@ export function Calibrate() {
       },
       snrDb: snrDb(speechLevel, noise),
       hindiVoice: hasHindiVoice(),
-      onDevice: await onDeviceAvailability(langEn),
+      onDevice: loadSetup()?.onDeviceStatus ?? 'not checked',
       learnedWords: vocab.filter((v) => wordsOf(takes[2].heard).includes(wordsOf(v)[0])),
     };
     const n: string[] = [];
