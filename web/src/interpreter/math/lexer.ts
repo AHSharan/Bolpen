@@ -15,6 +15,8 @@ export interface Token {
 export interface LexResult {
   tokens: Token[];
   unknown: string[];
+  /** Filler words ("the", "of", "is") that were skipped. */
+  skipped: number;
 }
 
 // Multi-word phrases first (longest match wins). Values are token strings (space separated allowed).
@@ -380,6 +382,7 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
   words = words.flatMap((w) => (corrections[w] ? corrections[w].split(' ') : [w]));
   const tokens: Token[] = [];
   const unknown: string[] = [];
+  let skipped = 0;
   // In a maths line, single capitals follow the line: lower case if any single letter was said in lower case.
   const singlesUpper = opts.mark === 'all' || !words.some((w) => /^[a-z]$/.test(w) || (!opts.strict && SOUNDALIKE[w] !== undefined));
 
@@ -416,6 +419,7 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
       continue;
     }
     if (FILLER.has(w)) {
+      skipped++;
       i++;
       continue;
     }
@@ -446,7 +450,7 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
     tokens.push({ tok: `?${w}`, src: w });
     i++;
   }
-  return { tokens: rewriteFractions(tokens), unknown };
+  return { tokens: rewriteFractions(tokens), unknown, skipped };
 }
 
 const DECIMAL_WORDS: Record<string, string> = { zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9' };

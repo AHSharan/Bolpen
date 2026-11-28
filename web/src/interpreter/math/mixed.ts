@@ -33,8 +33,9 @@ function qualifies(tokens: Token[], mode: 'text' | 'maths'): boolean {
 
 function tryParse(words: string[], mode: 'text' | 'maths', first: boolean, corrections: Record<string, string>): { ast: MathNode; tokens: Token[] } | null {
   const text = words.join(' ');
-  const { tokens, unknown } = lexMath(text, corrections, { strict: true, mark: mode === 'maths' && first ? 'notFirst' : 'all' });
-  if (unknown.length || !tokens.length || !qualifies(tokens, mode)) return null;
+  const { tokens, unknown, skipped } = lexMath(text, corrections, { strict: true, mark: mode === 'maths' && first ? 'notFirst' : 'all' });
+  // Inside a sentence every word must be part of the maths: "c is 3 × 10⁸" must not become "c3 × 10⁸".
+  if (unknown.length || !tokens.length || (mode === 'text' && skipped) || !qualifies(tokens, mode)) return null;
   try {
     return { ast: parse(tokens.map((t) => t.tok).join(' ')) as MathNode, tokens };
   } catch {
