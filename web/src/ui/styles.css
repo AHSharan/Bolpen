@@ -662,6 +662,25 @@ select:focus {
   }
 }
 
+/* On a phone the words and the one button come first; the drawing follows, smaller. */
+@media (max-width: 600px) {
+  .hero {
+    padding-top: 12px;
+  }
+  .hero-art {
+    order: 1;
+    max-width: 300px;
+  }
+  .hero .lede {
+    font-size: 0.9rem;
+    margin-bottom: 22px;
+  }
+  .hero .cta {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .hero h1 {
   font-size: clamp(2rem, 4.2vw, 2.9rem);
   line-height: 1.05;
@@ -2372,4 +2391,85 @@ mark.choice {
   height: 100%;
   background: var(--accent-2);
   transition: width var(--med) var(--ease);
+}
+
+/* ---------- narrow screens (tablets in portrait, phones) ---------- */
+.exam {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 900px) {
+  .exam {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topbar,
+  .exam-main,
+  .dock {
+    min-width: 0;
+  }
+  .topbar {
+    gap: 6px;
+    padding: 0 10px;
+    height: 56px;
+  }
+  .topbar .wordmark {
+    font-size: 0 !important;
+    gap: 0;
+  }
+  .navdots {
+    flex: 1;
+    min-width: 0;
+    margin-left: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .navdots button {
+    flex: none;
+  }
+  .topbar > .spacer {
+    display: none;
+  }
+  .engine-status {
+    font-size: 0;
+    gap: 0;
+    padding: 0 4px;
+  }
+  .topbar > .icon-btn[aria-label='What can I say?'] {
+    display: none;
+  }
+  .topbar .btn {
+    padding: 0 12px;
+  }
+  .timer {
+    font-size: 0.85rem;
+  }
+  .exam-main {
+    padding: 14px 10px 24px;
+  }
+  .paper-head {
+    padding: 16px 16px 12px;
+  }
+  .answer {
+    padding: 16px 16px 20px;
+    min-height: 220px;
+  }
+  .dock {
+    padding: 8px 10px 12px;
+  }
+  .dock-bar {
+    gap: 10px;
+    border-radius: 18px;
+  }
+  .hints {
+    display: none;
+  }
+  .board-tools {
+    flex-wrap: wrap;
+  }
+  .coach {
+    bottom: 214px;
+    max-height: 40vh;
+    font-size: 0.68rem;
+    padding: 12px 14px;
+  }
 }
