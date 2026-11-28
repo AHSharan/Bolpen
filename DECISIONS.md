@@ -106,3 +106,15 @@ Choices made while building Bolpen, with the reason for each.
 - **The colour scheme is one deep teal** (#0E6E6B, 6:1 on white) on warm paper, chosen to be calm and clearly different from the amber used for unsure words and the red used for errors. Live words being heard are shown in teal on a light teal tint, not as faded grey text; maths sits on the paper with a thin teal rule instead of a grey box.
 - **A local test server's data folder was committed once by mistake** (a throwaway signing key that signs nothing real) and removed in the next commit; the folder is now ignored. The owner chose to leave the history as it is.
 
+## Overnight polish (branch `optimize`)
+
+- **The longest phrase wins** in the diagram grammar ("line segment" over "line", "with corners at" over "with corners"), so word order in natural phrasing matters less.
+- **Fuzzy command matching must agree on the first word**, because the verb carries the meaning: "delete the last line" can no longer be heard as "read the last line".
+- **"Replace X with Y" is not a command in diagram mode**, so "change the grid size to 12" reaches the drawing grammar.
+- **"label the cell" (no text) labels a circuit or optics part with its own name**, the same rule as "label all parts".
+- **Capitals in a maths line are made consistent**, because Chrome capitalises single letters unpredictably: if any single letter in the line was said in lower case, all single letters are lower case ("a² + b² = c²"); otherwise they keep their capitals ("V = IR"). Point and side names (AB, ABC) always keep theirs.
+- **Inside a sentence, a maths piece must use every word it covers.** "the speed of light c is 3 × 10⁸ m/s" keeps "c is"; before, the filler word was dropped and c was multiplied into the number.
+- **Screens other than home load when first needed**, and the exam screen is fetched in the background while the home page shows. The start-up JavaScript went from 196 KB to 90 KB (gzip).
+- **Accessibility is checked automatically** with axe-core (an open-source test tool, a development dependency only). Muted text was darkened to pass 4.5:1 on the paper colour.
+- **On phones the words and the one button come first**; the drawing follows. The exam's top bar compacts below 900 px (question numbers scroll, the speech status shows as a dot) so nothing scrolls sideways.
+
