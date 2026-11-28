@@ -39,6 +39,7 @@ import { AnswerView } from '../exam/AnswerView';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
 import { DiagramPanel } from '../exam/DiagramPanel';
+import { KeyboardEdit } from '../exam/KeyboardEdit';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -231,6 +232,7 @@ function ExamRunning() {
               freshId={lastSentenceId}
               live
             />
+            {mode === 'text' && <KeyboardEdit key={q.id} answer={a} />}
           </section>
         </div>
       </main>
@@ -366,7 +368,14 @@ export function Dock() {
           ))}
         </div>
         <div class={`status-line ${engine.error.value ? 'err' : ''}`} role="status">
-          {engine.error.value ?? (paused.value ? 'Paused. Only "start listening" works now.' : spelling.value !== null ? `Spelling: ${spelling.value.toUpperCase() || '…'}` : '')}
+          {engine.error.value ??
+            (checkWords.current.value
+              ? `Checking word ${checkWords.current.value.n} of ${checkWords.current.value.total}: "${checkWords.current.value.word}"`
+              : paused.value
+                ? 'Paused. Only "start listening" works now.'
+                : spelling.value !== null
+                  ? `Spelling: ${spelling.value.toUpperCase() || '…'}`
+                  : '')}
         </div>
         {typing && (
           <form
