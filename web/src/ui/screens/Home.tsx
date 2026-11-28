@@ -5,6 +5,7 @@ import { resetExamState } from '../../state/exam';
 import { ensureDemoSetup, serverConfig } from '../../state/setup';
 import { loadSession } from '../../trust/db';
 import { beginExam, beginFinishedDemo, beginGuidedDemo } from '../begin';
+import { preloadExam } from './lazy';
 import { AppHeader } from '../components/AppHeader';
 import { HeroArt } from '../components/HeroArt';
 import { Icon } from '../components/Icon';
@@ -17,6 +18,7 @@ export function Home() {
   const demo = serverConfig.value.demoMode;
 
   useEffect(() => {
+    preloadExam();
     ensureDemoSetup();
     loadSession().then((s) => setInProgress(!!s && !s.submitted));
   }, [demo]);

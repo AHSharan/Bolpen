@@ -1,16 +1,12 @@
+import type { JSX } from 'preact';
 import { matchRoute, navigate, route } from './router';
 import { Home } from './ui/screens/Home';
-import { Setup } from './ui/screens/Setup';
 import { Start } from './ui/screens/Start';
-import { Exam } from './ui/screens/Exam';
-import { Review } from './ui/screens/Review';
-import { Calibrate } from './ui/screens/Calibrate';
-import { Sheet } from './ui/screens/Sheet';
-import { Verify } from './ui/screens/Verify';
+import { Calibrate, Exam, Review, Setup, Sheet, Verify } from './ui/screens/lazy';
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
 
-type Screen = { pattern: string; render: (p: Record<string, string>) => preact.JSX.Element };
+type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Element };
 
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
