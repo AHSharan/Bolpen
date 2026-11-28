@@ -102,13 +102,30 @@ describe('diagram parser: constructions, symbols, flowcharts', () => {
     ['mark point 2 comma 0', 'mark'],
   ])('natural lead-in "%s" -> %s', (t, kind) => expect(op(t).op).toBe(kind));
 
+  it.each<[string, unknown]>([
+    ['rectangle from B2 F6', { op: 'rectangle', from: { ref: 'B2' }, to: { ref: 'F6' } }],
+    ['draw a rectangle B2 F6', { op: 'rectangle', from: { ref: 'B2' }, to: { ref: 'F6' } }],
+    ['line from A2 B2', { op: 'segment', from: { ref: 'A2' }, to: { ref: 'B2' }, style: 'line' }],
+    ['wire from B3 I3', { op: 'segment', from: { ref: 'B3' }, to: { ref: 'I3' }, style: 'wire' }],
+    ['line from A B', { op: 'segment', from: { point: 'A' }, to: { point: 'B' }, style: 'line' }],
+    ['move P D5', { op: 'move', name: 'P', to: { ref: 'D5' } }],
+    // Chrome hears "A two to B two" as "A22 to B22" (rows only go to 10, so 22 is impossible)
+    ['line from A22 to B22', { op: 'segment', from: { ref: 'A2' }, to: { ref: 'B2' }, style: 'line' }],
+    ['line from A22 B22', { op: 'segment', from: { ref: 'A2' }, to: { ref: 'B2' }, style: 'line' }],
+    ['rectangle from B22 F6', { op: 'rectangle', from: { ref: 'B2' }, to: { ref: 'F6' } }],
+    ['wire from B3 2 I3', { op: 'segment', from: { ref: 'B3' }, to: { ref: 'I3' }, style: 'wire' }],
+    ['point P at C33', { op: 'point', name: 'P', at: { ref: 'C3' } }],
+    ['line from A10 to B10', { op: 'segment', from: { ref: 'A10' }, to: { ref: 'B10' }, style: 'line' }],
+  ])('"to" is optional and misheard squares are fixed: "%s"', (t, expected) => expect(op(t)).toEqual(expected));
+
   it('keeps a point named A after a verb', () => {
     expect(hint('draw A at C3')).not.toBeNull();
     expect(op('point A at C3')).toEqual({ op: 'point', name: 'A', at: { ref: 'C3' } });
   });
 
   it('names the right form when a shape word is recognised', () => {
-    expect(hint('draw a rectangle B3 D5')).toContain('rectangle from B2 to F6');
+    expect(op('draw a rectangle B3 D5')).toEqual({ op: 'rectangle', from: { ref: 'B3' }, to: { ref: 'D5' } });
+    expect(hint('draw a rectangle here please')).toContain('rectangle from B2 to F6');
     expect(hint('I want a circle here')).toContain('circle centre O radius 3');
     const r = applyOp(emptyScene(), op('draw a rectangle from B3 to D3'));
     expect(!r.ok && r.error).toContain('in a line');

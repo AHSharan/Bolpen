@@ -60,8 +60,20 @@ function words(text: string): { w: string[]; raw: string[] } {
     .replace(/\s+/g, ' ')
     .trim();
   let raw = prepared ? prepared.split(' ') : [];
+  raw = splitDoubledRefs(raw);
   raw = dropLeadIn(raw);
   return { w: raw.map((x) => x.toLowerCase()), raw };
+}
+
+// Chrome often hears "A two to B two" as "A22 to B22": "two to" becomes "22". The grid only has rows
+// 1 to 10, so A22 cannot be a square; it is read as A2 followed by "to" (nothing at the very end).
+export function splitDoubledRefs(raw: string[]): string[] {
+  return raw.flatMap((tok, k) => {
+    const m = /^([A-Ja-j])([1-9])\2$/.exec(tok);
+    if (!m) return [tok];
+    const ref = m[1] + m[2];
+    return k < raw.length - 1 && !/^(to|till|and)$/i.test(raw[k + 1]) ? [ref, 'to'] : [ref];
+  });
 }
 
 // People say "draw a rectangle", "please add the label", "now make a circle".
@@ -233,6 +245,14 @@ class Cursor {
     this.i = save;
     return null;
   }
+  /** Optional word between two places: "to", "and", or nothing at all ("from B2 F6"). */
+  sep(): void {
+    if (this.eat('up to', 'to', 'and', 'till', 'until', 'through')) return;
+    // "two to" sometimes arrives as a stray "2" before the next grid square.
+    const t = this.peek();
+    const next = this.w[this.i + 1];
+    if ((t === '2' || t === 'two' || t === 'too') && next && /^[a-j](10|[1-9])?$/.test(next)) this.i++;
+  }
   unitWord() {
     for (const u of UNITS) if (this.eat(u)) return true;
     return false;
@@ -315,9 +335,9 @@ const RULES: Rule[] = [
     c.eat('from');
     const from = c.pos();
     if (!from) return { ok: false, hint: `Say "${style} from A to B" or "${style} from C3 to F3".` };
-    if (!c.eat('to', 'and', 'till', 'until')) return { ok: false, hint: `Say "${style} from ${posText(from)} to ..." with an end point.` };
+    c.sep();
     const to = c.pos();
-    if (!to) return { ok: false, hint: 'The end point should be a grid square like F3 or a point name.' };
+    if (!to) return { ok: false, hint: `Say where it ends, like "${style} from ${posText(from)} to F3".` };
     let label: string | undefined;
     if (c.eat('label', 'labelled', 'labeled', 'saying')) label = c.rest();
     if (!c.done) return null;
@@ -346,7 +366,8 @@ const RULES: Rule[] = [
     if (!c.eat('rectangle', 'draw rectangle', 'box from', 'square from')) return null;
     c.eat('from');
     const from = c.pos();
-    if (!from || !c.eat('to')) return { ok: false, hint: 'Say "rectangle from B2 to F6".' };
+    if (!from) return { ok: false, hint: 'Say "rectangle from B2 to F6".' };
+    c.sep();
     const to = c.pos();
     if (!to || !c.done) return { ok: false, hint: 'Say "rectangle from B2 to F6".' };
     return ok({ op: 'rectangle', from, to }, `drew a rectangle from ${posText(from)} to ${posText(to)}`);
@@ -509,7 +530,8 @@ const RULES: Rule[] = [
     if (!c.eat('move', 'shift')) return null;
     c.eat('point');
     const n = c.letter();
-    if (!n || !c.eat('to')) return { ok: false, hint: 'Say "move P to D5".' };
+    if (!n) return { ok: false, hint: 'Say "move P to D5".' };
+    c.sep();
     const to = c.pos();
     if (!to || !c.done) return { ok: false, hint: 'Say "move P to D5".' };
     return ok({ op: 'move', name: n, to }, `moved point ${n} to ${posText(to)}`);
