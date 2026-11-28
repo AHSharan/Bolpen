@@ -31,7 +31,9 @@ export async function createApp() {
     const index = path.join(webDir, 'index.html');
     if (!fs.existsSync(index)) return res.status(503).send('Bolpen web app is not built. Run "npm run build".');
     res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(index);
+    // `root` keeps the dot-file check relative to dist/web, so the app also works
+    // when the project itself lives under a folder like ~/.projects.
+    res.sendFile('index.html', { root: webDir });
   });
   return app;
 }
