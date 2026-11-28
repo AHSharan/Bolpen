@@ -39,6 +39,8 @@ export interface MathBlock {
   kind: 'math';
   id: string;
   lines: MathLine[];
+  /** Set by "next step": the next utterance starts a new line. */
+  newLineNext?: boolean;
 }
 
 export interface DiagramStep {

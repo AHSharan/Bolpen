@@ -1,0 +1,412 @@
+import { readInteger } from '../numbers';
+
+// Spoken maths -> canonical tokens for the Peggy grammar.
+// The lexer only translates words; it never invents structure. Unknown words are errors.
+//
+// Token spellings:  #2.5 number · $x variable · @theta greek · F:sin function · U:m/s unit
+// and operator words: PLUS MINUS PM TIMES DIV EQ NE LT GT LE GE SQ CUBE POW WSQ WCUBE WPOW
+// ROOT CBRT ENDROOT BY ALLOVER LP RP LPH RPH INV SUB DEG PCT FACT INT DX:x DDX:x LIM TENDS
+
+export interface Token {
+  tok: string;
+  src: string; // the words it came from
+}
+
+export interface LexResult {
+  tokens: Token[];
+  unknown: string[];
+}
+
+// Multi-word phrases first (longest match wins). Values are token strings (space separated allowed).
+const PHRASES: [string, string][] = [
+  // relations
+  ['is not equal to', 'NE'],
+  ['not equal to', 'NE'],
+  ['is equal to', 'EQ'],
+  ['equal to', 'EQ'],
+  ['equals to', 'EQ'],
+  ['equals', 'EQ'],
+  ['equal', 'EQ'],
+  ['barabar', 'EQ'],
+  ['बराबर', 'EQ'],
+  ['is less than or equal to', 'LE'],
+  ['less than or equal to', 'LE'],
+  ['is greater than or equal to', 'GE'],
+  ['greater than or equal to', 'GE'],
+  ['is less than', 'LT'],
+  ['less than', 'LT'],
+  ['is greater than', 'GT'],
+  ['greater than', 'GT'],
+  // plus / minus
+  ['plus or minus', 'PM'],
+  ['plus minus', 'PM'],
+  ['plus', 'PLUS'],
+  ['प्लस', 'PLUS'],
+  ['minus', 'MINUS'],
+  ['माइनस', 'MINUS'],
+  ['negative', 'MINUS'],
+  // multiplication / division
+  ['multiplied by', 'TIMES'],
+  ['multiply by', 'TIMES'],
+  ['times', 'TIMES'],
+  ['into', 'TIMES'],
+  ['गुणा', 'TIMES'],
+  ['divided by', 'DIV'],
+  ['divide by', 'DIV'],
+  ['भाग', 'DIV'],
+  // powers
+  ['whole raised to the power of', 'WPOW'],
+  ['whole raised to the power', 'WPOW'],
+  ['whole raise to the power of', 'WPOW'],
+  ['whole raise to the power', 'WPOW'],
+  ['whole raised to', 'WPOW'],
+  ['whole raise to', 'WPOW'],
+  ['whole to the power of', 'WPOW'],
+  ['whole to the power', 'WPOW'],
+  ['whole squared', 'WSQ'],
+  ['whole square', 'WSQ'],
+  ['whole cubed', 'WCUBE'],
+  ['whole cube', 'WCUBE'],
+  ['raised to the power of', 'POW'],
+  ['raised to the power', 'POW'],
+  ['raise to the power of', 'POW'],
+  ['raise to the power', 'POW'],
+  ['raised to', 'POW'],
+  ['raise to', 'POW'],
+  ['to the power of', 'POW'],
+  ['to the power', 'POW'],
+  ['power', 'POW'],
+  ['squared', 'SQ'],
+  ['square', 'SQ'],
+  ['वर्ग', 'SQ'],
+  ['cubed', 'CUBE'],
+  ['cube', 'CUBE'],
+  ['घन', 'CUBE'],
+  // roots
+  ['square root of', 'ROOT'],
+  ['square root', 'ROOT'],
+  ['under root of', 'ROOT'],
+  ['under root', 'ROOT'],
+  ['root of', 'ROOT'],
+  ['root', 'ROOT'],
+  ['वर्गमूल', 'ROOT'],
+  ['cube root of', 'CBRT'],
+  ['cube root', 'CBRT'],
+  ['end root', 'ENDROOT'],
+  ['close root', 'ENDROOT'],
+  ['end under root', 'ENDROOT'],
+  // fractions
+  ['all over', 'ALLOVER'],
+  ['all by', 'ALLOVER'],
+  ['all upon', 'ALLOVER'],
+  ['whole by', 'ALLOVER'],
+  ['whole over', 'ALLOVER'],
+  ['whole upon', 'ALLOVER'],
+  ['whole divided by', 'ALLOVER'],
+  ['end fraction', 'ENDFRAC'],
+  ['close fraction', 'ENDFRAC'],
+  ['fraction', 'FRAC'],
+  ['over', 'BY'],
+  ['upon', 'BY'],
+  ['by', 'BY'],
+  // brackets
+  ['open bracket', 'LP'],
+  ['bracket open', 'LP'],
+  ['open parenthesis', 'LP'],
+  ['open brackets', 'LP'],
+  ['close bracket', 'RP'],
+  ['bracket close', 'RP'],
+  ['close parenthesis', 'RP'],
+  ['close brackets', 'RP'],
+  // functions
+  ['sine', 'F:sin'],
+  ['sin', 'F:sin'],
+  ['sign', 'F:sin'],
+  ['cosine', 'F:cos'],
+  ['cos', 'F:cos'],
+  ['tangent', 'F:tan'],
+  ['tan', 'F:tan'],
+  ['cot', 'F:cot'],
+  ['cotangent', 'F:cot'],
+  ['sec', 'F:sec'],
+  ['secant', 'F:sec'],
+  ['cosec', 'F:cosec'],
+  ['cosecant', 'F:cosec'],
+  ['log', 'F:log'],
+  ['ln', 'F:ln'],
+  ['natural log of', 'F:ln'],
+  ['natural log', 'F:ln'],
+  ['inverse', 'INV'],
+  // greek
+  ['alpha', '@alpha'],
+  ['beta', '@beta'],
+  ['gamma', '@gamma'],
+  ['delta', '@delta'],
+  ['theta', '@theta'],
+  ['lambda', '@lambda'],
+  ['mu', '@mu'],
+  ['pi', '@pi'],
+  ['pie', '@pi'],
+  ['sigma', '@sigma'],
+  ['omega', '@omega'],
+  ['phi', '@phi'],
+  // sub / degrees / percent / factorial
+  ['subscript', 'SUB'],
+  ['sub', 'SUB'],
+  ['degrees', 'DEG'],
+  ['degree', 'DEG'],
+  ['percent', 'PCT'],
+  ['per cent', 'PCT'],
+  ['factorial', 'FACT'],
+  // units
+  ['metre per second square', 'U:m/s^2'],
+  ['metre per second squared', 'U:m/s^2'],
+  ['meter per second square', 'U:m/s^2'],
+  ['meter per second squared', 'U:m/s^2'],
+  ['metre per second', 'U:m/s'],
+  ['meter per second', 'U:m/s'],
+  ['metres per second', 'U:m/s'],
+  ['meters per second', 'U:m/s'],
+  ['kilometre per hour', 'U:km/h'],
+  ['kilometer per hour', 'U:km/h'],
+  ['centimetres', 'U:cm'],
+  ['centimetre', 'U:cm'],
+  ['centimeters', 'U:cm'],
+  ['centimeter', 'U:cm'],
+  ['metres', 'U:m'],
+  ['metre', 'U:m'],
+  ['meters', 'U:m'],
+  ['meter', 'U:m'],
+  ['kilograms', 'U:kg'],
+  ['kilogram', 'U:kg'],
+  ['seconds', 'U:s'],
+  ['second', 'U:s'],
+  ['newtons', 'U:N'],
+  ['newton', 'U:N'],
+  ['joules', 'U:J'],
+  ['joule', 'U:J'],
+  ['watts', 'U:W'],
+  ['watt', 'U:W'],
+  ['volts', 'U:V'],
+  ['volt', 'U:V'],
+  ['amperes', 'U:A'],
+  ['ampere', 'U:A'],
+  ['amps', 'U:A'],
+  ['amp', 'U:A'],
+  ['ohms', 'U:Ω'],
+  ['ohm', 'U:Ω'],
+  ['kelvin', 'U:K'],
+  // calculus (stretch)
+  ['integral of', 'INT'],
+  ['integral', 'INT'],
+  ['integrate', 'INT'],
+  ['limit', 'LIM'],
+  ['limit of', 'LIM'],
+  ['tends to', 'TENDS'],
+  ['approaches', 'TENDS'],
+  ['tending to', 'TENDS'],
+];
+
+// Words Chrome commonly mishears for maths letters and symbols.
+const SOUNDALIKE: Record<string, string> = {
+  ex: 'x',
+  eggs: 'x',
+  egg: 'x',
+  axe: 'x',
+  why: 'y',
+  zed: 'z',
+  zee: 'z',
+  bee: 'b',
+  be: 'b',
+  see: 'c',
+  sea: 'c',
+  dee: 'd',
+  pee: 'p',
+  tee: 't',
+  are: 'r',
+  queue: 'q',
+  cue: 'q',
+  eye: 'i',
+  oh: 'o',
+  em: 'm',
+  en: 'n',
+  kay: 'k',
+};
+
+// Filler words that carry no maths.
+const FILLER = new Set(['the', 'of', 'then', 'is']);
+
+const PHRASE_TABLE = PHRASES.map(([p, t]) => ({ words: p.split(' '), tok: t })).sort((a, b) => b.words.length - a.words.length);
+const KNOWN_WORDS = new Set(PHRASES.flatMap(([p]) => p.split(' ')));
+
+/** Puts spaces around symbols Chrome may output directly, and splits "2x" into "2 x". */
+export function preclean(input: string): string {
+  let t = input.normalize('NFC').toLowerCase();
+  t = t.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+  const sym: [RegExp, string][] = [
+    [/≤|<=/g, ' less than or equal to '],
+    [/≥|>=/g, ' greater than or equal to '],
+    [/≠|!=/g, ' not equal to '],
+    [/±|\+\/-|\+-/g, ' plus minus '],
+    [/²/g, ' square '],
+    [/³/g, ' cube '],
+    [/√/g, ' root '],
+    [/∛/g, ' cube root '],
+    [/π/g, ' pi '],
+    [/θ/g, ' theta '],
+    [/α/g, ' alpha '],
+    [/β/g, ' beta '],
+    [/×|\*/g, ' times '],
+    [/÷/g, ' divided by '],
+    [/\+/g, ' plus '],
+    [/[−–]/g, ' minus '],
+    [/=/g, ' equals '],
+    [/%/g, ' percent '],
+    [/°/g, ' degrees '],
+    [/\(/g, ' open bracket '],
+    [/\)/g, ' close bracket '],
+    [/\^/g, ' raise to '],
+    [/</g, ' less than '],
+    [/>/g, ' greater than '],
+    [/(?<=[a-z0-9 ])\/(?=[a-z0-9 ])/g, ' by '],
+  ];
+  for (const [re, rep] of sym) t = t.replace(re, rep);
+  // A hyphen between numbers/letters is a minus ("x-5"); a leading one too ("-5").
+  t = t.replace(/(^|\s)-(?=\s*[\w.])/g, '$1 minus ');
+  t = t.replace(/([a-z0-9])-([a-z0-9])/g, '$1 minus $2');
+  t = t.replace(/[,;:!?"“”]/g, ' ');
+  t = t.replace(/\.(?!\d)/g, ' ');
+  // "2x" -> "2 x", "4ac" -> "4 ac" (letters split later), "x2" -> "x 2"
+  t = t.replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2');
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+export function lexMath(input: string, corrections: Record<string, string> = {}): LexResult {
+  let words = preclean(input).split(' ').filter(Boolean);
+  // Personal corrections from calibration (maths mode only), e.g. "data" -> "theta".
+  words = words.flatMap((w) => (corrections[w] ? corrections[w].split(' ') : [w]));
+  const tokens: Token[] = [];
+  const unknown: string[] = [];
+
+  for (let i = 0; i < words.length; ) {
+    const w = words[i];
+    // numbers: digits, number words, decimals ("two point five", "2.5", "point five")
+    const num = readNumber(words, i);
+    if (num) {
+      tokens.push({ tok: `#${num.value}`, src: words.slice(i, num.next).join(' ') });
+      i = num.next;
+      continue;
+    }
+    // "d by d x" -> derivative operator; "d x" after an integral -> DX
+    if (w === 'd' && words[i + 1] === 'by' && words[i + 2] === 'd' && words[i + 3]?.length === 1) {
+      tokens.push({ tok: `DDX:${words[i + 3]}`, src: words.slice(i, i + 4).join(' ') });
+      i += words[i + 4] === 'of' ? 5 : 4;
+      continue;
+    }
+    if (w === 'd' && words[i + 1]?.length === 1 && /[a-z]/.test(words[i + 1]) && tokens.some((t) => t.tok === 'INT')) {
+      tokens.push({ tok: `DX:${words[i + 1]}`, src: `d ${words[i + 1]}` });
+      i += 2;
+      continue;
+    }
+    if (/^d[a-z]$/.test(w) && tokens.some((t) => t.tok === 'INT')) {
+      tokens.push({ tok: `DX:${w[1]}`, src: w });
+      i += 1;
+      continue;
+    }
+    // phrases
+    const hit = PHRASE_TABLE.find((p) => p.words.every((pw, k) => words[i + k] === pw));
+    if (hit) {
+      tokens.push({ tok: hit.tok, src: hit.words.join(' ') });
+      i += hit.words.length;
+      continue;
+    }
+    if (FILLER.has(w)) {
+      i++;
+      continue;
+    }
+    if (SOUNDALIKE[w]) {
+      tokens.push({ tok: `$${SOUNDALIKE[w]}`, src: w });
+      i++;
+      continue;
+    }
+    if (/^[a-z]$/.test(w)) {
+      tokens.push({ tok: `$${w}`, src: w });
+      i++;
+      continue;
+    }
+    // Short unknown letter runs are products of variables: "ac" -> a c, "xy" -> x y.
+    if (/^[a-z]{2,3}$/.test(w) && !KNOWN_WORDS.has(w)) {
+      for (const ch of w) tokens.push({ tok: `$${ch}`, src: ch });
+      i++;
+      continue;
+    }
+    unknown.push(w);
+    tokens.push({ tok: `?${w}`, src: w });
+    i++;
+  }
+  return { tokens: rewriteFractions(tokens), unknown };
+}
+
+const DECIMAL_WORDS: Record<string, string> = { zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9' };
+
+function readNumber(words: string[], i: number): { value: string; next: number } | null {
+  const w = words[i];
+  if (/^\d+(\.\d+)?$/.test(w)) return { value: w, next: i + 1 };
+  if (w === 'point' && /^\d+$|^(zero|one|two|three|four|five|six|seven|eight|nine)$/.test(words[i + 1] ?? '')) return readDecimal(words, i + 1, '0');
+  // "do" is "two" in Hindi, but only when it is clearly a number (not in "d by d x").
+  const int = readInteger(words, i);
+  if (!int) return null;
+  if (words[int.next] === 'point') {
+    const dec = readDecimal(words, int.next + 1, String(int.value));
+    if (dec) return dec;
+  }
+  return { value: String(int.value), next: int.next };
+}
+
+function readDecimal(words: string[], j: number, intPart: string): { value: string; next: number } | null {
+  let digits = '';
+  while (j < words.length) {
+    if (/^\d+$/.test(words[j])) digits += words[j];
+    else if (DECIMAL_WORDS[words[j]]) digits += DECIMAL_WORDS[words[j]];
+    else break;
+    j++;
+  }
+  return digits ? { value: `${intPart}.${digits}`, next: j } : null;
+}
+
+/** "fraction A by B end fraction" -> invisible groups so the grammar sees (A) BY (B). */
+function rewriteFractions(tokens: Token[]): Token[] {
+  const out: Token[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].tok !== 'FRAC') {
+      out.push(tokens[i]);
+      continue;
+    }
+    // find the matching BY at depth 0 and the matching ENDFRAC
+    let depth = 0;
+    let by = -1;
+    let end = -1;
+    for (let j = i + 1; j < tokens.length; j++) {
+      const t = tokens[j].tok;
+      if (t === 'FRAC') depth++;
+      else if (t === 'ENDFRAC') {
+        if (depth === 0) {
+          end = j;
+          break;
+        }
+        depth--;
+      } else if (t === 'BY' && depth === 0 && by < 0) by = j;
+    }
+    if (by < 0 || end < 0) {
+      out.push(tokens[i]); // leave it: the grammar will fail and we hint "end fraction"
+      continue;
+    }
+    const inner = (a: number, b: number) => rewriteFractions(tokens.slice(a, b));
+    out.push({ tok: 'LPH', src: 'fraction' }, ...inner(i + 1, by), { tok: 'RPH', src: '' }, tokens[by], { tok: 'LPH', src: '' }, ...inner(by + 1, end), {
+      tok: 'RPH',
+      src: 'end fraction',
+    });
+    i = end;
+  }
+  return out;
+}

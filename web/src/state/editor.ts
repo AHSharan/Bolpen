@@ -228,7 +228,22 @@ export function setMathLine(a0: Answer, line: MathLine, newLine: boolean): Answe
   const mb = ensureMath(a);
   if (newLine || !mb.lines.length) mb.lines.push(line);
   else mb.lines[mb.lines.length - 1] = line;
+  delete mb.newLineNext;
   return a;
+}
+
+/** "next step": the next maths utterance starts a new line. Lives in the answer so undo restores it. */
+export function markNextMathLine(a0: Answer): Answer {
+  const mb = lastBlock(a0, 'math');
+  if (!mb || !mb.lines.length) return a0;
+  const a = clone(a0);
+  lastBlock(a, 'math')!.newLineNext = true;
+  return a;
+}
+
+export function wantsNewMathLine(a: Answer): boolean {
+  const mb = lastBlock(a, 'math');
+  return !mb || !mb.lines.length || !!mb.newLineNext;
 }
 
 export function lastMathLine(a: Answer): MathLine | null {

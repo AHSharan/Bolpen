@@ -9,7 +9,10 @@ import {
   emptyAnswer,
   isAnswered,
   lastSentenceText,
+  markNextMathLine,
   newParagraph,
+  setMathLine,
+  wantsNewMathLine,
   replaceLast,
   splitSentences,
 } from '../web/src/state/editor';
@@ -78,6 +81,19 @@ describe('answer editor', () => {
     expect(c.blocks[0].kind === 'text' && c.blocks[0].paragraphs.length).toBe(2);
     expect(b.blocks[0].kind === 'text' && b.blocks[0].paragraphs.length).toBe(1);
     expect(a.blocks.length).toBe(0);
+  });
+
+  it('maths lines continue until "next step", which survives undo snapshots', () => {
+    const line = (id: string, words: string) => ({ id, words, latex: words, spoken: words, utteranceIds: ['u'], ok: true });
+    let a = setMathLine(emptyAnswer('Q3'), line('l1', 'x'), true);
+    expect(wantsNewMathLine(a)).toBe(false);
+    a = markNextMathLine(a);
+    expect(wantsNewMathLine(a)).toBe(true);
+    const snapshot = a;
+    a = setMathLine(a, line('l2', 'y'), true);
+    expect(wantsNewMathLine(a)).toBe(false);
+    expect(wantsNewMathLine(snapshot)).toBe(true);
+    expect(a.blocks[0].kind === 'math' && a.blocks[0].lines.length).toBe(2);
   });
 
   it('knows when a question is answered, and clears', () => {
