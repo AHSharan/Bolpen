@@ -1,0 +1,14 @@
+import { render } from 'preact';
+import '@fontsource/noto-sans/400.css';
+import '@fontsource/noto-sans/600.css';
+import '@fontsource/noto-sans/700.css';
+import '@fontsource/noto-sans-devanagari/400.css';
+import '@fontsource/noto-sans-devanagari/600.css';
+import '@fontsource/noto-sans-devanagari/700.css';
+import 'katex/dist/katex.min.css';
+import './ui/styles.css';
+import './state/prefs';
+import { App } from './app';
+import { loadServerConfig } from './state/setup';
+
+loadServerConfig().finally(() => render(<App />, document.getElementById('app')!));

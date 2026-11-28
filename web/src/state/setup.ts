@@ -1,0 +1,77 @@
+import { signal } from '@preact/signals';
+import type { Paper } from '@shared/paper';
+import { api, ServerConfig } from '../api';
+import { parsePaper } from '../paper/parse';
+import { SAMPLE_PAPER_TEXT } from '../paper/sample';
+
+// What the invigilator prepared. Stored in this browser (the exam laptop).
+export interface SetupConfig {
+  paperText: string;
+  paper: Paper;
+  durationMin: number;
+  compensatory: boolean;
+  candidateName: string;
+  roll: string;
+  code: string;
+  createdAt: string;
+  preferOnDevice: boolean;
+}
+
+const KEY = 'bolpen.setup';
+
+export const serverConfig = signal<ServerConfig>({ demoMode: true, centreName: 'Demo Exam Centre', appVersion: '0.1.0' });
+
+export async function loadServerConfig() {
+  try {
+    serverConfig.value = await api.config();
+  } catch {
+    /* offline or server down: keep defaults */
+  }
+}
+
+export function newStartCode(): string {
+  const n = crypto.getRandomValues(new Uint16Array(1))[0] % 9000;
+  return String(1000 + n);
+}
+
+export function compensatoryMinutes(durationMin: number, on: boolean): number {
+  // DEPwD OM 10 Aug 2022: not less than 20 minutes per hour of examination.
+  return on ? Math.ceil((durationMin * 20) / 60) : 0;
+}
+
+export function defaultSetup(): SetupConfig {
+  const { paper } = parsePaper(SAMPLE_PAPER_TEXT);
+  return {
+    paperText: SAMPLE_PAPER_TEXT,
+    paper,
+    durationMin: 60,
+    compensatory: true,
+    candidateName: 'Demo Student',
+    roll: 'DEMO-001',
+    code: newStartCode(),
+    createdAt: new Date().toISOString(),
+    preferOnDevice: false,
+  };
+}
+
+export function loadSetup(): SetupConfig | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as SetupConfig) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSetup(s: SetupConfig) {
+  localStorage.setItem(KEY, JSON.stringify(s));
+}
+
+/** In demo mode there is always a ready session so judges can start straight away. */
+export function ensureDemoSetup(): SetupConfig | null {
+  const existing = loadSetup();
+  if (existing || !serverConfig.value.demoMode) return existing;
+  const s = defaultSetup();
+  saveSetup(s);
+  return s;
+}

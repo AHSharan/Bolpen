@@ -1,0 +1,54 @@
+{
+  "name": "bolpen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bolpen: a voice-first exam scribe that writes and draws exactly what you say. Nothing more.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gen": "peggy --format es --output web/src/interpreter/math/grammar.generated.js web/src/interpreter/math/grammar.peggy",
+    "dev": "npm run gen && vite --config vite.config.ts",
+    "build": "npm run gen && npm run build:web && npm run build:server",
+    "build:web": "vite build --config vite.config.ts",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/server/index.mjs",
+    "start": "node dist/server/index.mjs",
+    "test": "npm run gen && vitest run",
+    "e2e": "playwright test",
+    "typecheck": "npm run gen && tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@noble/ed25519": "^3.2.0",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource/noto-sans": "^5.3.0",
+    "@fontsource/noto-sans-devanagari": "^5.3.0",
+    "@playwright/test": "^1.65.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@preact/signals": "^2.11.4",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "idb": "^8.0.4",
+    "jsxgraph": "^1.14.3",
+    "katex": "^0.19.1",
+    "mathjs": "^15.3.0",
+    "mermaid": "^12.4.0",
+    "peggy": "^5.1.1",
+    "preact": "^11.2.0",
+    "prettier": "^3.10.1",
+    "qrcode": "^1.5.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

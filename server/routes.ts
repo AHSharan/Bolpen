@@ -1,0 +1,115 @@
+import crypto from 'node:crypto';
+import express, { Router } from 'express';
+import { BUNDLE_FORMAT, Bundle, keyFingerprint, signedPayload, verifyBundle } from '../shared/bundle';
+import { describeChange, diffValues } from '../shared/diff';
+import { sha256Hex } from '../shared/hash';
+import type { Config } from './config';
+import { loadOrCreateCentreKey } from './keys';
+import { Storage } from './storage';
+
+export async function apiRouter(config: Config): Promise<Router> {
+  const key = loadOrCreateCentreKey(config.dataDir);
+  const fingerprint = await keyFingerprint(key.publicKeyHex);
+  const storage = new Storage(config.dataDir);
+  const r = Router();
+  r.use(express.json({ limit: `${config.maxUploadMb}mb` }));
+
+  r.get('/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  r.get('/config', (_req, res) => {
+    res.json({ demoMode: config.demoMode, centreName: config.centreName, appVersion: config.appVersion });
+  });
+
+  r.get('/centre-key', (_req, res) => {
+    res.json({ algorithm: 'Ed25519', publicKeyHex: key.publicKeyHex, fingerprint, centreName: config.centreName });
+  });
+
+  // Receives { bundle, audio: { sha256: base64 wav } }, checks everything, signs it.
+  r.post('/submissions', async (req, res) => {
+    const bundle = req.body?.bundle as Bundle | undefined;
+    const audioIn = (req.body?.audio ?? {}) as Record<string, string>;
+    if (!bundle || bundle.format !== BUNDLE_FORMAT) return res.status(400).json({ error: 'Not a Bolpen bundle.' });
+    delete bundle.submission;
+
+    const report = await verifyBundle(bundle);
+    if (!report.chain.ok || !report.paperOk || !report.answersOk || !report.finalHashOk) {
+      return res.status(400).json({ error: 'The answer record did not verify.', problems: report.problems });
+    }
+
+    // Each audio clip must match the fingerprint logged for it.
+    const audio: Record<string, Buffer> = {};
+    for (const [sha, b64] of Object.entries(audioIn)) {
+      const buf = Buffer.from(b64, 'base64');
+      if ((await sha256Hex(new Uint8Array(buf))) !== sha) return res.status(400).json({ error: `Audio clip ${sha.slice(0, 8)} does not match its fingerprint.` });
+      audio[sha] = buf;
+    }
+
+    const existing = storage.findByFinalHash(bundle.finalHash);
+    if (existing) {
+      const stored = storage.load(existing)!;
+      return res.json({ id: existing, ...stored.submission, finalHash: stored.finalHash });
+    }
+
+    const id = crypto.randomBytes(6).toString('hex');
+    const submittedAt = new Date().toISOString();
+    const payload = signedPayload({ submissionId: id, finalHash: bundle.finalHash, chainHead: bundle.events[0].prevHash, submittedAt });
+    const signature = key.sign(payload);
+    bundle.submission = { id, submittedAt, signature, centreKey: key.publicKeyHex, centreName: config.centreName };
+    storage.save(id, bundle, audio);
+    res.json({ ...bundle.submission, finalHash: bundle.finalHash });
+  });
+
+  r.get('/submissions/:id', (req, res) => {
+    let bundle: Bundle | null = null;
+    try {
+      bundle = storage.load(req.params.id);
+    } catch {
+      /* bad id */
+    }
+    if (!bundle) return res.status(404).json({ error: 'No answer sheet with that id.' });
+    res.json(bundle);
+  });
+
+  r.get('/submissions/:id/audio/:sha', (req, res) => {
+    let p: string | null = null;
+    try {
+      p = storage.audioPath(req.params.id, req.params.sha);
+    } catch {
+      /* bad id */
+    }
+    if (!p) return res.status(404).json({ error: 'No audio for that sentence.' });
+    res.type('audio/wav').sendFile(p);
+  });
+
+  // Verifies an uploaded bundle against the centre key and, if we hold the original, shows what changed.
+  r.post('/verify', async (req, res) => {
+    const bundle = (req.body?.bundle ?? req.body) as Bundle;
+    if (!bundle || bundle.format !== BUNDLE_FORMAT) return res.status(400).json({ error: 'Not a Bolpen bundle.' });
+    const report = await verifyBundle(bundle, key.publicKeyHex);
+    let changes: string[] = [];
+    const id = bundle.submission?.id;
+    const original = id ? safeLoad(storage, id) : null;
+    if (original && !report.ok) {
+      const seq = report.chain.firstBrokenSeq;
+      const before = seq !== undefined ? original.events[seq] : original.answers;
+      const after = seq !== undefined ? bundle.events[seq] : bundle.answers;
+      changes = diffValues(before, after).map(describeChange);
+    }
+    res.json({ report, changes, storedCopy: !!original });
+  });
+
+  r.use((_req, res) => {
+    res.status(404).json({ error: 'not found' });
+  });
+  return r;
+}
+
+function safeLoad(storage: Storage, id: string): Bundle | null {
+  try {
+    return storage.load(id);
+  } catch {
+    return null;
+  }
+}

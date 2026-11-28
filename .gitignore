@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data/
+.env
+test-results/
+playwright-report/
+*.log
+.DS_Store
+web/src/interpreter/math/grammar.generated.js

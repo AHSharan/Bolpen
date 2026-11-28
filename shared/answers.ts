@@ -1,0 +1,61 @@
+import type { Scene } from './scene';
+
+export interface Sentence {
+  id: string;
+  text: string;
+  utteranceIds: string[];
+  /** Words the speech engine was unsure about and the student has not checked yet. */
+  uncertain: string[];
+  /** True until the sentence ends with . ? ! or । */
+  open: boolean;
+  /** Letters dictated one by one inside this sentence. */
+  spelled?: boolean;
+}
+
+export interface Paragraph {
+  id: string;
+  sentences: Sentence[];
+}
+
+export interface TextBlock {
+  kind: 'text';
+  id: string;
+  paragraphs: Paragraph[];
+}
+
+export interface MathLine {
+  id: string;
+  /** The words as heard, after clean-up. */
+  words: string;
+  latex: string;
+  spoken: string;
+  utteranceIds: string[];
+  ok: boolean;
+}
+
+export interface MathBlock {
+  kind: 'math';
+  id: string;
+  lines: MathLine[];
+}
+
+export interface DiagramStep {
+  utteranceId: string;
+  explanation: string;
+}
+
+export interface DiagramBlock {
+  kind: 'diagram';
+  id: string;
+  scene: Scene;
+  steps: DiagramStep[];
+}
+
+export type Block = TextBlock | MathBlock | DiagramBlock;
+
+export interface Answer {
+  questionId: string;
+  blocks: Block[];
+}
+
+export type Answers = Record<string, Answer>;

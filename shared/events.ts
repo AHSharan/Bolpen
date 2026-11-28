@@ -1,0 +1,81 @@
+import { sha256Canonical } from './hash';
+
+export const EVENT_TYPES = [
+  'session_start',
+  'calibration_applied',
+  'utterance',
+  'command',
+  'content_append',
+  'edit',
+  'math_append',
+  'diagram_op',
+  'blocked_request',
+  'mode_switch',
+  'language_switch',
+  'typed_input',
+  'keyboard_edit',
+  'paste_blocked',
+  'focus_lost',
+  'session_resumed',
+  'review',
+  'submit',
+] as const;
+
+export type EventType = (typeof EVENT_TYPES)[number];
+
+export interface SessionHeader {
+  app: 'bolpen';
+  appVersion: string;
+  sessionId: string;
+  paperHash: string;
+  paperTitle: string;
+  candidate: { name: string; roll: string };
+  centre: string;
+  startedAt: string;
+  durationMin: number;
+  compensatoryMin: number;
+  calibrationHash: string | null;
+}
+
+export interface BolpenEvent {
+  seq: number;
+  ts: string;
+  monoMs: number;
+  type: EventType;
+  questionId: string | null;
+  data: Record<string, unknown>;
+  utteranceId?: string;
+  audioSha256?: string;
+  prevHash: string;
+  hash: string;
+}
+
+export type EventInput = Pick<BolpenEvent, 'type' | 'questionId' | 'data'> &
+  Partial<Pick<BolpenEvent, 'utteranceId' | 'audioSha256' | 'ts' | 'monoMs'>>;
+
+/** The genesis prevHash: SHA-256 of the canonical session header. */
+export function headerHash(header: SessionHeader): Promise<string> {
+  return sha256Canonical(header);
+}
+
+/** hash = SHA-256(canonicalJSON(event without its hash field)). */
+export function hashEvent(ev: Omit<BolpenEvent, 'hash'> & { hash?: string }): Promise<string> {
+  const { hash: _ignored, ...rest } = ev;
+  return sha256Canonical(rest);
+}
+
+/** Builds the next event in the chain. `prev` is null for the first event. */
+export async function makeEvent(prev: BolpenEvent | null, genesis: string, input: EventInput): Promise<BolpenEvent> {
+  const base: Omit<BolpenEvent, 'hash'> = {
+    seq: prev ? prev.seq + 1 : 0,
+    ts: input.ts ?? new Date().toISOString(),
+    monoMs: input.monoMs ?? Math.round(typeof performance !== 'undefined' ? performance.now() : 0),
+    type: input.type,
+    questionId: input.questionId,
+    data: input.data,
+    prevHash: prev ? prev.hash : genesis,
+  };
+  if (input.utteranceId) base.utteranceId = input.utteranceId;
+  if (input.audioSha256) base.audioSha256 = input.audioSha256;
+  return { ...base, hash: await hashEvent(base) };
+}
