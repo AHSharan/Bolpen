@@ -4,6 +4,8 @@ import { Setup } from './ui/screens/Setup';
 import { Start } from './ui/screens/Start';
 import { Exam } from './ui/screens/Exam';
 import { Review } from './ui/screens/Review';
+import { Sheet } from './ui/screens/Sheet';
+import { Verify } from './ui/screens/Verify';
 import { Wordmark } from './ui/components/Wordmark';
 
 type Screen = { pattern: string; render: (p: Record<string, string>) => preact.JSX.Element };
@@ -14,6 +16,10 @@ const screens: Screen[] = [
   { pattern: '/start', render: () => <Start /> },
   { pattern: '/exam', render: () => <Exam /> },
   { pattern: '/review', render: () => <Review /> },
+  { pattern: '/sheet', render: () => <Sheet /> },
+  { pattern: '/sheet/:id', render: (p) => <Sheet id={p.id} /> },
+  { pattern: '/verify', render: () => <Verify /> },
+  { pattern: '/verify/:id', render: (p) => <Verify id={p.id} /> },
 ];
 
 export function App() {

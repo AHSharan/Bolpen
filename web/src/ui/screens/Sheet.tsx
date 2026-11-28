@@ -1,0 +1,259 @@
+import QRCode from 'qrcode';
+import { useEffect, useState } from 'preact/hooks';
+import type { Bundle } from '@shared/bundle';
+import { coverSummary } from '@shared/cover';
+import { shortFingerprint } from '@shared/hash';
+import { api } from '../../api';
+import { navigate } from '../../router';
+import { isAnswered } from '../../state/editor';
+import { resetExamState, resumeSession, session } from '../../state/exam';
+import { resetDemo } from '../../state/reset';
+import { serverConfig } from '../../state/setup';
+import { playUtterances } from '../../trust/playback';
+import { buildBundle, uploadState, uploadSubmission } from '../../trust/submit';
+import { Wordmark } from '../components/Wordmark';
+import { AnswerView } from '../exam/AnswerView';
+
+/** The answer sheet: /sheet for the student's own submission, /sheet/:id for an examiner. */
+export function Sheet({ id }: { id?: string }) {
+  const [bundle, setBundle] = useState<Bundle | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        if (id) return setBundle(await api.submission(id));
+        if (!session.value) await resumeSession();
+        const s = session.value;
+        if (!s || !s.submitted) return navigate('/', true);
+        if (!s.submission) await uploadSubmission();
+        setBundle(buildBundle(session.value!));
+      } catch (e: any) {
+        setError(e?.message ?? 'Could not load the answer sheet.');
+      }
+    })();
+  }, [id, session.value?.submission?.id]);
+
+  if (error)
+    return (
+      <main class="screen narrow">
+        <div class="header">
+          <Wordmark />
+        </div>
+        <p class="notice error">{error}</p>
+      </main>
+    );
+  if (!bundle) return <main class="screen">Loading the answer sheet…</main>;
+  return <SheetView bundle={bundle} source={id ? 'server' : 'local'} />;
+}
+
+function download(bundle: Bundle) {
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const who = bundle.header.candidate.roll.replace(/[^\w-]+/g, '_');
+  a.download = `${who}-${bundle.submission?.id ?? 'unsigned'}.bolpen.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const yesNo = (n: number, what: string) => (n ? `Yes: ${n} ${what}` : 'No');
+
+export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' | 'server' }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const sub = bundle.submission;
+  const cover = coverSummary(bundle);
+  const start = bundle.events.find((e) => e.type === 'session_start');
+  const end = [...bundle.events].reverse().find((e) => e.type === 'submit');
+  const verifyUrl = sub ? `${location.origin}/verify/${sub.id}#${bundle.finalHash}` : null;
+
+  useEffect(() => {
+    if (verifyUrl) QRCode.toDataURL(verifyUrl, { margin: 1, width: 220, errorCorrectionLevel: 'M' }).then(setQr);
+  }, [verifyUrl]);
+
+  async function play(ids: string[]) {
+    setPlaying('Playing the student’s voice…');
+    const r = await playUtterances(bundle, ids, source);
+    setPlaying(r === 'none' ? 'No recording for this part (it was typed, or the microphone was not capturing audio).' : null);
+  }
+
+  return (
+    <main class="screen">
+      <div class="sheet-actions no-print">
+        <div class="header">
+          <Wordmark />
+          <span class="muted small">{source === 'local' ? 'Your submitted answer sheet' : 'Answer sheet from the centre server'}</span>
+        </div>
+        {source === 'local' && !sub && (
+          <div class={`notice ${uploadState.value.status === 'failed' ? 'error' : 'warn'}`} role="status" style={{ marginBottom: '12px' }}>
+            {uploadState.value.status === 'uploading'
+              ? 'Sending your answers to the centre for signing…'
+              : `Your answers are saved and locked on this computer, but not signed yet. ${uploadState.value.message ?? ''}`}
+            {uploadState.value.status === 'failed' && (
+              <button class="btn" style={{ marginLeft: '12px' }} onClick={() => uploadSubmission()}>
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+        <div class="row" style={{ marginBottom: '16px' }}>
+          <button class="btn primary" onClick={() => print()} data-testid="print">
+            Print / Save as PDF
+          </button>
+          <button class="btn" onClick={() => download(bundle)} data-testid="download-bundle">
+            Download bundle (.bolpen.json)
+          </button>
+          {sub && (
+            <button class="btn" onClick={() => navigate(`/verify/${sub.id}#${bundle.finalHash}`)} data-testid="open-verify">
+              Verify this sheet
+            </button>
+          )}
+          <span class="spacer" />
+          {source === 'local' && serverConfig.value.demoMode && (
+            <button
+              class="btn quiet"
+              onClick={async () => {
+                resetExamState();
+                await resetDemo();
+              }}
+            >
+              Start a new demo
+            </button>
+          )}
+        </div>
+        {playing && <p class="notice small">{playing}</p>}
+        <p class="small muted">Click any sentence, maths step or diagram step to hear the student say it.</p>
+      </div>
+
+      <article class="sheet" data-testid="sheet">
+        <h1>{bundle.header.paperTitle}</h1>
+        <table>
+          <tbody>
+            <tr>
+              <th>Candidate</th>
+              <td>
+                {bundle.header.candidate.name} ({bundle.header.candidate.roll})
+              </td>
+            </tr>
+            <tr>
+              <th>Centre</th>
+              <td>{bundle.header.centre}</td>
+            </tr>
+            <tr>
+              <th>Started · submitted</th>
+              <td>
+                {start ? fmt(start.ts) : '-'} · {end ? fmt(end.ts) : '-'}
+                {cover.autoSubmitted ? ' (automatically, time up)' : ''}
+              </td>
+            </tr>
+            <tr>
+              <th>Answer fingerprint</th>
+              <td class="fp" data-testid="fingerprint">
+                {shortFingerprint(bundle.finalHash)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Cover summary</h2>
+        <p style={{ fontSize: '12px', margin: '0 0 6px' }}>Bolpen writes and draws exactly what the candidate says. It never generates, completes or corrects content.</p>
+        <table data-testid="cover-summary">
+          <tbody>
+            <tr>
+              <th>Answers recorded by voice</th>
+              <td>{cover.voiceUtterances} spoken utterances</td>
+            </tr>
+            <tr>
+              <th>Punctuation dictated by the candidate?</th>
+              <td>{yesNo(cover.punctuationDictated, 'punctuation marks spoken')}</td>
+            </tr>
+            <tr>
+              <th>Spellings dictated letter by letter?</th>
+              <td>{yesNo(cover.spelledWords, 'words')}</td>
+            </tr>
+            <tr>
+              <th>Diagrams/graphs completed by the candidate via Bolpen</th>
+              <td>{cover.diagramCommands} drawing commands</td>
+            </tr>
+            <tr>
+              <th>Maths lines dictated</th>
+              <td>{cover.mathLines}</td>
+            </tr>
+            <tr>
+              <th>Keyboard used?</th>
+              <td>{yesNo(cover.keyboardEdits, 'keyboard edits')}</td>
+            </tr>
+            <tr>
+              <th>Typed test input used?</th>
+              <td>{yesNo(cover.typedInputs, 'typed lines')}</td>
+            </tr>
+            <tr>
+              <th>Paste attempts (blocked)</th>
+              <td>{cover.pasteAttempts}</td>
+            </tr>
+            <tr>
+              <th>Left the exam window</th>
+              <td>{cover.focusLost} times</td>
+            </tr>
+            <tr>
+              <th>Requests for answers (blocked)</th>
+              <td>{cover.blockedRequests}</td>
+            </tr>
+            <tr>
+              <th>Calibration · personal corrections active</th>
+              <td>
+                {cover.calibrationUsed ? 'Yes' : 'No'} · {cover.correctionsActive} (maths and commands only, never answer text)
+              </td>
+            </tr>
+            <tr>
+              <th>Compensatory time</th>
+              <td>
+                {cover.compensatoryMin} min allowed · {cover.compensatoryUsedMin} min used ({cover.minutesUsed} min in total)
+              </td>
+            </tr>
+            <tr>
+              <th>Session restored after a refresh</th>
+              <td>{cover.resumes} times</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {bundle.paper.questions.map((q) => {
+          const a = bundle.answers[q.id];
+          return (
+            <section class="q" key={q.id}>
+              <h2>
+                Q{q.number} <span style={{ fontWeight: 400, fontSize: '13px' }}>[{q.marks} marks]</span>
+              </h2>
+              <div class="q-text" lang={q.lang}>
+                {q.text}
+              </div>
+              <div class="ans">{a && isAnswered(a) ? <AnswerView answer={a} onPlay={play} /> : <em>No answer.</em>}</div>
+            </section>
+          );
+        })}
+
+        <footer class="sheet-footer" data-testid="sheet-footer">
+          {qr && <img src={qr} alt={`QR code to verify this sheet at ${verifyUrl}`} data-testid="qr" />}
+          <div>
+            <div>
+              <strong>Fingerprint:</strong> <span class="fp">{shortFingerprint(bundle.finalHash)}</span>
+            </div>
+            <div>
+              <strong>Centre signature (Ed25519):</strong> <span class="fp">{sub ? `${sub.signature.slice(0, 24)}…` : 'not signed yet'}</span>
+            </div>
+            <div>
+              <strong>Signed by:</strong> {sub ? `${sub.centreName}, ${fmt(sub.submittedAt)}` : '-'}
+            </div>
+            <div>
+              <strong>Verify:</strong> {verifyUrl ?? 'available once signed'}
+            </div>
+            <div style={{ marginTop: '4px' }}>{bundle.events.length} events in the hash chain.</div>
+          </div>
+        </footer>
+      </article>
+    </main>
+  );
+}

@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isAnswered } from '../../state/editor';
 import {
@@ -265,8 +266,12 @@ const ORB_LABEL: Record<string, string> = {
   listening: 'Listening. Tap to pause.',
 };
 
+// Stays open across the exam and review screens once opened.
+const typingOpen = signal(!hasRecognition);
+
 export function Dock() {
-  const [typing, setTyping] = useState(!hasRecognition);
+  const typing = typingOpen.value;
+  const setTyping = (f: (t: boolean) => boolean) => (typingOpen.value = f(typingOpen.value));
   const [typed, setTyped] = useState('');
   const [tick, setTick] = useState(0);
   const [chipVisible, setChipVisible] = useState(true);

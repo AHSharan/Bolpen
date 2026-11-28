@@ -384,6 +384,7 @@ select:focus {
 /* ---------- Home ---------- */
 .demo-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   background: var(--accent-soft);
