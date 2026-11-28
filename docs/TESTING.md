@@ -23,13 +23,20 @@ npm run e2e     # Playwright: the whole demo script through the typed box
 | Voice path | `e2e/voice.spec.ts` | a simulated recogniser and speech synthesis drive the real engine: merging finals in the pause window, unsure words from disagreeing alternatives, auto-restart when Chrome stops, network-error backoff, the echo guard while Bolpen speaks, check words, submit by voice, per-utterance audio recorded with Chrome's fake microphone, uploaded and served; the calm switch to typing when the microphone is blocked |
 | Voice editing | `e2e/voice.spec.ts` | cursor (move after, go to the end), dictating at the cursor, numbered choices when a word appears twice, select then replace, correcting a word from the engine's other guesses, deleting a phrase, inserting punctuation, fillers ignored, undo |
 | Editing commands | `tests/edit-commands.test.ts`, `tests/textedit.test.ts` | the editing grammar (English, Hinglish, Hindi), natural phrasing, fillers, choice numbers; find, insert, delete, replace and punctuation inside sentences |
-| End to end | `e2e/demo.spec.ts` | `docs/DEMO_SCRIPT.md` across all 6 questions, blocked request, KaTeX, diagrams, submit, cover summary, fingerprint, QR, print CSS, verify green, tamper red, bundle upload |
+| Diagrams: shapes and labels | `tests/diagram-shapes.test.ts` | labels next to points, lines, symbols and "it"; label all parts without overlaps; labels follow moved points; numbered shapes and stable numbers after deletes; ovals, squares, rectangles, hexagons, arcs, semicircles, dashed lines, marked angles; grid resizing; natural phrasing; the read-aloud description |
+| Editing, natural words | `tests/edit-nlp.test.ts` | delete the word before/after, nearest match to the cursor, asking only when unclear, inverted inserts, "change X to Y", ordinary sentences staying dictation, single words never commands |
+| Science | `tests/science.test.ts`, `tests/readme-examples.test.ts` | I ∝ 1/λ⁴, λ ≈ 450 nm, 10⁻⁹ m, c = 3 × 10⁸ m/s, chemical formulas and equations in text; ordinary sentences untouched; words and maths on one line (Pythagoras, △ABC, ∠B), errors still reported; the README's examples |
+| End to end | `e2e/demo.spec.ts` | `docs/DEMO_SCRIPT.md` across all 7 questions (science notation, Pythagoras, label all parts, numbered lines), blocked request, KaTeX, diagrams, submit, cover summary, fingerprint, QR, print CSS, verify green, tamper red, bundle upload |
+| Guided demo | `e2e/demo.spec.ts` | Start the guided demo, Show me through every step, the sheet says which lines the tour played, verify, tamper test, the final card |
+| Finished sheet | `e2e/demo.spec.ts` | "See a finished answer sheet" fills in all 7 questions by itself, the sheet is signed and verifies |
 
 ## Manual checklist (a real microphone)
 
 Use Chrome or Edge on a laptop, at http://localhost:3000.
 
-- [ ] Home loads with the demo banner and start code. "Reset demo" clears everything.
+- [ ] Home loads with one main button, **Start the guided demo**. Follow the tour by speaking each line (not Show me). Every step turns green.
+- [ ] "See a finished answer sheet" fills in the paper in about 20 seconds and opens the signed sheet.
+- [ ] "Reset the demo" (in the ⋯ menu) clears everything.
 - [ ] Student start: say "code four seven one nine" (your code). The code fills in.
 - [ ] "Allow microphone" shows the browser prompt; the level meter moves when you speak.
 - [ ] Deny the microphone once: the help text explains how to allow it.
@@ -38,7 +45,11 @@ Use Chrome or Edge on a laptop, at http://localhost:3000.
 - [ ] On a computer without a Hindi voice, calibration says so, and Hindi read-back appears on screen.
 - [ ] If the browser offers on-device speech, the toggle appears on the start screen, and the engine pill switches.
 - [ ] Say every line of `docs/DEMO_SCRIPT.md`. Watch the chips: each line explains what happened.
-- [ ] Interim words appear in grey italic while you speak.
+- [ ] Words still being heard appear in teal (not grey) while you speak.
+- [ ] Say "the intensity I is proportional to 1 over lambda to the power 4 full stop": it writes I ∝ 1/λ⁴.
+- [ ] In maths mode say "by Pythagoras theorem comma AC square equals AB square plus BC square": words and maths on one line.
+- [ ] In diagram mode: "oval from B3 to H7", "label it cell", "grid 15 by 15", "describe the diagram" (spoken aloud).
+- [ ] "move after blue" then "delete the word before": only the word next to the cursor goes.
 - [ ] Bolpen does not write its own voice when it reads your answer aloud.
 - [ ] Stay silent for 20 seconds: listening resumes by itself (Chrome stops after silence).
 - [ ] "stop listening" ignores speech until "start listening".

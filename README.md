@@ -10,9 +10,52 @@ Demo video: [YouTube link]
 
 Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, theme: inclusive education.
 
-![Bolpen exam screen](docs/img/02-text.png)
+![Bolpen exam screen with the guided demo](docs/img/11-guided.png)
 
 ---
+
+## Try the demo (5 minutes)
+
+> **This repository runs in demo mode by default.** Demo mode means a sample paper, a demo exam centre with its own signing key, no start code needed, and a tamper-test button for reviewers. A real exam uses the same app with `DEMO_MODE=false` (see [Demo mode and exam mode](#demo-mode-and-exam-mode)).
+
+```bash
+docker compose up
+```
+
+Open **http://localhost:3000** in **Chrome or Edge**. The home page has one main button:
+
+1. **Start the guided demo** (recommended). A small coach beside the exam paper walks through 10 steps: speak an answer, science written as science, fix a word by voice, a refused "write the answer for me", maths with words (Pythagoras), drawing a circuit by voice, hearing the drawing read aloud, submitting, the signed sheet, and the tamper test. Each step shows the exact sentence to say. **No microphone? Press Show me** and the step plays itself through the same pipeline as speech.
+2. **Or try the demo exam on your own.** 7 board-style questions, a 15-minute timer plus 5 minutes of compensatory time. Say "help" at any time for everything you can say.
+3. **Or see a finished answer sheet.** The whole demo paper fills itself in (about 20 seconds), is submitted and signed, and opens the answer sheet, so you can see the end product straight away.
+
+Lines played by **Show me** or the finished-sheet demo are recorded as typed input and the answer sheet says so ("N played by the guided demo"). Nothing is hidden.
+
+### The demo paper
+
+A sample written for this demo in the style of a Class X board paper (not a real board paper):
+
+| | Question | Shows |
+|---|---|---|
+| Q1 · 3 marks | State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue. | Dictation, science notation (I ∝ 1/λ⁴, λ ≈ 450 nm), editing in the middle, a refused request |
+| Q2 · 2 marks | प्रकाश संश्लेषण क्या है? समझाइए। | Hindi, chosen automatically from the question |
+| Q3 · 3 marks | In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Name the theorem you use and find AC. | Words and maths on one line: "By Pythagoras theorem, AC² = AB² + BC²" |
+| Q4 · 3 marks | Solve x² + 2x − 15 = 0 using the quadratic formula. Show your steps. | Spoken maths with roots and fractions |
+| Q5 · 4 marks | Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series. Label all the parts. | Circuit symbols, numbered shapes, "label all parts", read-aloud |
+| Q6 · 3 marks | Plot y = x² − 4 for x from −3 to 3 and mark where the graph cuts the x-axis. | Graphs |
+| Q7 · 2 marks | Construct △ABC with AB = 5 cm, BC = 6 cm and ∠ABC = 60°. | Exact constructions, "label line 1 as 5 cm" |
+
+The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (that file is also the end-to-end test).
+
+## Main features
+
+- **Writes exactly what is said**, in English or Hindi, the moment the browser confirms it. Punctuation is dictated. "um" and "uh" are never written.
+- **Science written as science**: "I is proportional to 1 over lambda to the power 4" → I ∝ 1/λ⁴; "c equals 3 times 10 to the power 8 metres per second" → c = 3 × 10⁸ m/s; CO2 → CO₂. Ordinary sentences are left alone.
+- **Maths by voice**, with words and maths on the same line for proofs ("In △ABC, ∠B = 90°").
+- **Exact diagrams by voice**: points, lines, circles, ovals, squares, polygons, arcs, angles, constructions, graphs, circuits, optics and flowcharts. Every shape is numbered, so "label line 2 as mirror" works; labels sit right next to what they name; the grid can be resized; "describe the diagram" reads the drawing aloud.
+- **Editing anywhere by voice**, like Dragon or Voice Control: move the cursor, insert, select, replace, correct from the engine's other guesses. Deleting only ever touches the words next to the cursor, or asks which one.
+- **No AI writes anything.** No LLM APIs at all. Requests for answers are refused, said aloud, and recorded.
+- **A signed, tamper-evident record**: every utterance, command and edit in a hash chain, the student's own voice for each sentence, an Ed25519 signature, a cover summary like the UK scribe form, and a verify page that names the exact event that changed.
+- **Accessible by design**: one main action per screen, everything by voice (no mouse needed), large text, light, dark and high-contrast themes, a screen-reader live region, compensatory time, and calm recovery when there is no microphone.
 
 ## Why
 
@@ -38,7 +81,7 @@ One journey, one main button per screen:
 
 | | |
 |---|---|
-| **1. Start.** One button: **Start the demo exam**. In a real exam, the student enters the invigilator's 4-digit code (by voice or keyboard) and checks the microphone on one card. | ![home](docs/img/01-home.png) |
+| **1. Start.** One button: **Start the guided demo** (demo mode). In a real exam, the student enters the invigilator's 4-digit code (by voice or keyboard) and checks the microphone on one card. | ![home](docs/img/01-home.png) |
 | **2. Answer by voice.** Text in English or Hindi, maths, graphs, circuits and constructions, on one paper sheet. Every action appears in the dock with Undo; "move after …", "insert … after …", "select …" edit anywhere. | ![text](docs/img/02-text.png) |
 | **3. Finish and review.** Bolpen lists questions with no answer and words it was unsure about, then asks: "Are you sure? Say 'yes submit' or 'no'." | ![review](docs/img/07-review.png) |
 | **4. A signed answer sheet.** A print-ready A4 sheet with a cover summary, a fingerprint, the centre's Ed25519 signature and a QR code. Click any sentence to hear the student say it. | ![sheet](docs/img/08-sheet.png) |
@@ -66,7 +109,11 @@ The same ideas as Dragon, macOS Voice Control and Windows Voice Access, so going
 | `select planet` → `delete that` · `replace that with Earth` · `correct that` | Acts on the selection |
 | `correct molecules` | Shows the speech engine's other guesses, numbered; say a number |
 | `delete very` · `delete sentence 2` · `read sentence 2` | Edits by phrase or by sentence number |
-| a word appears twice | Numbers appear on each one; say `number 2` |
+| `delete the word before` · `delete the next word` · `delete that` | Removes only the word next to the cursor (never a whole sentence) |
+| `change planet to Earth` · `after blue insert light` · `select sentence 2` | Other natural ways to say the same edits |
+| a word appears more than once | The one next to the cursor is used, then the nearest one in the same sentence; only if it is still unclear do numbers appear (say `number 2`) |
+
+Commands are a small word-by-word grammar (a verb, a target, its words), not one large regular expression, so phrasing can vary: `can you move the cursor after blue please`, `get rid of planet`, `take me to the end of sentence 1`. Ordinary sentences that happen to start with "add", "put" or "remove" stay dictation: a long utterance or one with spoken punctuation is never treated as a command.
 
 Hesitations such as `um` and `uh` are never written (a fixed rule; the signed log keeps what was actually heard), and polite or natural phrasing works: `please go to the next question`, `can you read my answer`, `go back to the previous question`. Text appears the moment the browser confirms it.
 
@@ -84,6 +131,13 @@ Bolpen understands maths the way Indians say it, in English, Hinglish and basic 
 | x **raise to** n · sin **inverse** x · x **sub** 1 | $x^{n}$ · $\sin^{-1}x$ · $x_{1}$ |
 | x वर्ग प्लस 2 x बराबर 0 | $x^{2}+2x=0$ |
 | H 2 plus O 2 **gives** H 2 O | $\mathrm{H_2}+\mathrm{O_2}\rightarrow\mathrm{H_2O}$ |
+| by Pythagoras theorem comma AC square equals AB square plus BC square | By Pythagoras theorem, $AC^{2}=AB^{2}+BC^{2}$ |
+| in **triangle** ABC comma **angle** B equals 90 degrees | In $\triangle ABC$, $\angle B=90^{\circ}$ |
+| y **is proportional to** x · x **is approximately** 3.14 | $y\propto x$ · $x\approx 3.14$ |
+
+**Words and maths together.** A line of working can mix words and maths, as in a proof. Bolpen cuts the line into the longest pieces its maths grammar accepts completely; everything else stays as words, exactly as said. Plain words are a line of their own ("Hence proved"). A line that was clearly meant as maths but does not parse is still shown in amber with a hint, never hidden as words.
+
+**Science inside written answers.** In text mode the same grammar finds clear science inside a sentence (a relation such as =, ∝ or ≈, an explicit power, a root, or "1 over λ") and writes it in scientific notation: "I is proportional to 1 over lambda to the power 4" → I ∝ 1/λ⁴, "10 to the power minus 9 metres" → 10⁻⁹ m. Chemical formulas get subscripts (CO₂, C₆H₁₂O₆), and between formulas "plus" and "gives" become + and →. "Speed equals distance over time" stays words: only symbols become symbols.
 
 Each utterance continues the current line until "next step". Steps line up on "=". "read equation" reads the line back in a canonical form ("x squared plus two x minus fifteen equals zero"). The same parse feeds math.js for plotting graphs.
 
@@ -91,17 +145,20 @@ Each utterance continues the current line until "next step". Steps line up on "=
 
 ## Diagram mode
 
-A visible chessboard grid (columns A–J, rows 1–10, 1 square = 1 cm). Every command is explained, animated, undoable, and logged with the student's audio.
+A visible chessboard grid (columns A–J, rows 1–10, 1 square = 1 cm), which the student can resize up to 20 × 20. Every command is explained, animated, undoable, and logged with the student's audio.
 
 | Kind | Say |
 |---|---|
-| Points and lines | `point P at C3` · `line from A to B` · `arrow from A to B` · `circle centre O radius 3` · `rectangle from B2 to F6` |
-| Labels | `label A nucleus` · `label at D4 aorta` (with a leader line) · `label line AB 5 cm` |
+| Points and lines | `point P at C3` · `point at C3` · `line from A to B` · `draw a line between B2 and F6` · `dashed line from A to B` · `arrow from A to B` |
+| Shapes | `circle centre E5 radius 3` · `oval from B3 to H7` · `oval centre E5 width 6 height 4` · `rectangle from B2 to F6` · `rectangle at B2 width 5 height 3` · `square at B2 side 4` · `semicircle centre E5 radius 3` · `arc centre O radius 2 from 0 to 90 degrees` · `hexagon centre E5 side 2` · `quadrilateral ABCD` |
+| Numbered shapes | Every shape gets a small number on the board (`line 1`, `circle 2`, `oval 1`, `wire 3`), so it can be named: `label line 1 as mirror` · `delete circle 2` · `label the second line as normal`. `hide numbers` / `show numbers`. The numbers never appear on the answer sheet. |
+| Labels | `label A nucleus` (next to point A) · `label line 1 as 5 cm` (beside the middle of the line) · `label the resistor R` (beside the symbol) · `label it heart` (the last shape drawn) · `write aorta at D4` (exactly at D4) · `label all parts` · `move label nucleus to D4`. Labels go on the side with the most free space. |
+| The board | `grid 15 by 15` · `bigger grid` · `smaller grid` · `hide the grid` · `describe the diagram` (reads the whole drawing aloud; also a button) |
 | Graphs | `draw axes` · `x from minus 3 to 3` · `plot y equals x square minus 4` · `mark point 2 comma 0` |
 | Exact constructions | `line AB 5 centimetres` · `angle ABC 60 degrees` · `line BC 6 centimetres along that ray` · `triangle ABC with sides 5 6 7` · `perpendicular from P to AB` · `parallel to AB through C` · `bisect AB` · `tangent from P to circle O` |
 | Circuits and optics | `cell at B5` · `resistor at E8` · `bulb` · `ammeter` · `voltmeter` · `switch` · `key` · `wire from B2 to F2` · `convex lens at F5` · `concave mirror` · `prism` · `principal axis` · `focus F at H5` · `ray from A to B` (with a direction arrow) |
 | Flowcharts | `box A start` · `diamond C is it even` · `arrow A to B` · `arrow C to D label yes` |
-| Editing | `move P to D5` · `delete line AB` · `delete point P` · `undo` · `clear diagram` (asks first) |
+| Editing | `move P to D5` · `delete line AB` · `delete line 2` · `delete point P` · `delete it` · `mark angle ABC` · `undo` · `clear diagram` (asks first) |
 
 | Circuit | Graph | Construction |
 |---|---|---|
@@ -127,7 +184,18 @@ docker compose up
 
 Open **http://localhost:3000** in **Chrome or Edge** on a computer. The microphone works on `http://localhost` because browsers treat it as a secure context.
 
-No keys, no `.env` and no internet are needed to run it, except Chrome's cloud speech. To try it without a microphone, use **Type instead (testing)** and follow [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+No keys, no `.env` and no internet are needed to run it, except Chrome's cloud speech. To try it without a microphone, use the guided demo's **Show me**, or **Type instead** with [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+### Demo mode and exam mode
+
+| | Demo mode (default) | Exam mode (`DEMO_MODE=false docker compose up`) |
+|---|---|---|
+| Home page | Guided demo, own try, finished sheet | One button: **Start your exam** |
+| Start | Straight into the sample paper | The invigilator's 4-digit start code, said or typed |
+| Paper | The 7-question sample paper | The paper the invigilator enters in **Invigilator setup** |
+| Calibration | Sensible defaults (optional 60-second calibration) | The student's saved calibration, or the 60-second calibration |
+| Tamper test button | Shown on the verify page | Hidden |
+| Signing key | The demo centre's own key, made on first start | The centre's key (also made on first start, kept in the data volume) |
 
 Without Docker:
 
@@ -188,7 +256,8 @@ No paid APIs, no keys and no external hosting.
 - Audio goes to the browser's cloud speech service by default.
 - Accuracy depends on the speech engine and the student's voice and room.
 - Freehand biology drawing is limited to labelling outlines.
-- Capital-letter variables (V = IR) are written in lower case, because Chrome capitalises words unpredictably.
+- A single capital letter at the very start of a maths line is written in lower case, because Chrome capitalises the first word of every result. Point and side names (AB, AC, ABC, "angle B") keep their capitals.
+- Science inside written answers is converted only when it is clearly maths (a relation, a power, a root, "1 over λ"); other phrasing stays as words.
 - **Not yet approved by any board.**
 
 ## Roadmap (Round 3)
