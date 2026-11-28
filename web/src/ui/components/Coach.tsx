@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { navigate, route } from '../../router';
 import { resetExamState } from '../../state/exam';
-import { endGuide, guidePlaying, guideStep, setGuideStep, showMe, STEPS } from '../../state/guide';
+import { autoplay, endGuide, guidePlaying, guideStep, setGuideStep, showMe, STEPS, stopAutoplay } from '../../state/guide';
 import { beginExam } from '../begin';
 import { Icon } from './Icon';
 
@@ -162,5 +162,25 @@ export function Coach() {
       )}
       {step.page === 'exam' && !done && <p class="coach-foot">Have a microphone? Just say the line. Bolpen is listening.</p>}
     </aside>
+  );
+}
+
+/** While the whole demo fills itself in: progress and a way to stop. */
+export function AutoplayBar() {
+  const a = autoplay.value;
+  if (!a) return null;
+  return (
+    <div class="autoplay-bar" role="status" data-testid="autoplay">
+      <span class="autoplay-dot" />
+      <span>
+        Filling in the demo paper by itself, then submitting: line {Math.min(a.done + 1, a.total)} of {a.total}
+      </span>
+      <span class="autoplay-track" aria-hidden="true">
+        <i style={{ width: `${Math.round((a.done / a.total) * 100)}%` }} />
+      </span>
+      <button class="btn quiet" onClick={stopAutoplay}>
+        Stop
+      </button>
+    </div>
   );
 }

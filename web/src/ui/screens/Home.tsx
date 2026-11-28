@@ -4,7 +4,7 @@ import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { resetExamState } from '../../state/exam';
 import { ensureDemoSetup, serverConfig } from '../../state/setup';
 import { loadSession } from '../../trust/db';
-import { beginExam, beginGuidedDemo } from '../begin';
+import { beginExam, beginFinishedDemo, beginGuidedDemo } from '../begin';
 import { AppHeader } from '../components/AppHeader';
 import { HeroArt } from '../components/HeroArt';
 import { Icon } from '../components/Icon';
@@ -58,6 +58,21 @@ export function Home() {
                   {inProgress ? 'Continue your exam' : 'Or try the demo exam on your own'}
                 </button>{' '}
                 <span class="muted">· 7 questions · 15 minutes</span>
+              </p>
+              <p class="micro">
+                <button
+                  class="link-btn"
+                  disabled={busy}
+                  data-testid="see-finished"
+                  onClick={async () => {
+                    setBusy(true);
+                    resetExamState();
+                    await beginFinishedDemo();
+                  }}
+                >
+                  See a finished answer sheet
+                </button>{' '}
+                <span class="muted">· the whole paper fills itself in, in about 20 seconds</span>
               </p>
             </>
           ) : (

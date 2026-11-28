@@ -291,7 +291,8 @@ function drawTags(board: any, scene: Scene, P: (n: string) => any) {
         const a = P(it.from);
         const b = P(it.to);
         if (!a || !b) break;
-        const [mx, my] = [(a.X() + b.X()) / 2, (a.Y() + b.Y()) / 2];
+        // A third of the way along: symbols and labels usually sit at the middle.
+        const [mx, my] = [a.X() + (b.X() - a.X()) * 0.3, a.Y() + (b.Y() - a.Y()) * 0.3];
         const len = Math.hypot(b.X() - a.X(), b.Y() - a.Y()) || 1;
         // On the side opposite to where a label goes first (below or left of the line).
         let n = [-(b.Y() - a.Y()) / len, (b.X() - a.X()) / len];

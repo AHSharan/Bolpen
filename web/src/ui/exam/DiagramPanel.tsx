@@ -25,8 +25,8 @@ export function DiagramPanel({ question, answer, live }: { question: Question; a
   return (
     <div class="board-panel">
       <div class="board-tools no-print">
-        <span class="board-meta">
-          {f.kind === 'grid' ? `Grid A–${COLS[cols - 1]} × 1–${rows}${f.hidden ? ' (hidden)' : ''} · 1 square = 1 cm` : `Axes x ${f.xmin} to ${f.xmax}, y ${f.ymin} to ${f.ymax}`}
+        <span class="board-meta" title='1 square = 1 cm. Say "grid 15 by 15" for a bigger grid.'>
+          {f.kind === 'grid' ? `Grid A–${COLS[cols - 1]} × 1–${rows}${f.hidden ? ' (hidden)' : ''}` : `Axes: x ${f.xmin} to ${f.xmax}, y ${f.ymin} to ${f.ymax}`}
         </span>
         <span class="spacer" />
         <button
@@ -36,7 +36,7 @@ export function DiagramPanel({ question, answer, live }: { question: Question; a
           title='Shape numbers let you say "label line 1 as mirror". Say "hide numbers" or "show numbers".'
           data-testid="toggle-numbers"
         >
-          # Numbers {showShapeNumbers.value ? 'on' : 'off'}
+          {showShapeNumbers.value ? 'Numbers on' : 'Numbers off'}
         </button>
         <button
           class="tool-btn"

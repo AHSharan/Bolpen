@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import type { Answer } from '@shared/answers';
+import script from '../../../docs/DEMO_SCRIPT.md?raw';
 import { navigate, route } from '../router';
 import { answerToSpeech } from './editor';
 import { goToQuestion, session, submitTyped, whenIdle } from './exam';
@@ -220,4 +221,42 @@ export function stepPath(step: GuideStep): string | null {
 
 export function goTo(path: string) {
   navigate(path);
+}
+
+// ---------- "See a finished answer sheet": the whole demo script, played by itself ----------
+
+
+/** Every line of the demo script (docs/DEMO_SCRIPT.md), the same lines the end-to-end test runs. */
+export const DEMO_LINES: string[] = [...script.replace(/\r/g, '').matchAll(/```bolpen\n([\s\S]*?)```/g)].flatMap((m) =>
+  m[1]
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
+/** Progress of the self-playing demo, or null. */
+export const autoplay = signal<{ done: number; total: number } | null>(null);
+let stopRequested = false;
+
+export function stopAutoplay() {
+  stopRequested = true;
+}
+
+/** Fills in the whole demo paper by itself and submits it, so a reviewer sees the finished, signed sheet. */
+export async function playWholeDemo() {
+  // Reading aloud is skipped: it would talk over itself at this speed.
+  const lines = DEMO_LINES.filter((l) => !/^(?:read |describe )/.test(l));
+  stopRequested = false;
+  autoplay.value = { done: 0, total: lines.length };
+  try {
+    for (const line of lines) {
+      if (stopRequested || !session.value || session.value.submitted) break;
+      submitTyped(line, 'guide');
+      await whenIdle();
+      await sleep(90);
+      autoplay.value = { done: autoplay.value!.done + 1, total: lines.length };
+    }
+  } finally {
+    autoplay.value = null;
+  }
 }

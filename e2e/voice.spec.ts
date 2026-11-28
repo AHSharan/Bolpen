@@ -212,7 +212,9 @@ test('voice editing: cursor, insert, numbered choices, select, correct, delete, 
   await say(page, 'go to the end');
   await expect(page.getByTestId('cursor')).toHaveCount(0);
 
-  // "planet" appears twice: numbers appear, the student picks one.
+  // "planet" is in sentences 1 and 3, and the cursor is in sentence 2: numbers appear, the student picks one.
+  await say(page, 'go to sentence 2');
+  await expect(page.getByTestId('cursor')).toBeVisible();
   await say(page, 'select planet');
   await expect(answer.locator('.choice-n')).toHaveCount(2);
   // Bolpen asks "Which one? Say a number" aloud; it listens again once it has finished speaking.

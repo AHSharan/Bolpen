@@ -8,7 +8,7 @@ import { Calibrate } from './ui/screens/Calibrate';
 import { Sheet } from './ui/screens/Sheet';
 import { Verify } from './ui/screens/Verify';
 import { AppHeader } from './ui/components/AppHeader';
-import { Coach } from './ui/components/Coach';
+import { AutoplayBar, Coach } from './ui/components/Coach';
 
 type Screen = { pattern: string; render: (p: Record<string, string>) => preact.JSX.Element };
 
@@ -34,6 +34,7 @@ export function App() {
         <>
           {s.render(params)}
           <Coach />
+          <AutoplayBar />
         </>
       );
   }
