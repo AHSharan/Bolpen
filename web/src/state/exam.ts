@@ -28,14 +28,16 @@ import {
   newParagraph,
   replaceLast,
 } from './editor';
-import { answerSize, focusMode, speechRate } from './prefs';
+import { answerSize, focusMode, showShapeNumbers, speechRate } from './prefs';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
-import { editHandlers, selection } from './exam-edit';
+import { cursor, editHandlers, selection } from './exam-edit';
+import { describeScene } from '../interpreter/diagram/scene-ops';
+
 
 // ---------- state ----------
 
@@ -492,7 +494,20 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       showChip(explanation, 'info');
       void speak(`Question ${q.number}. ${q.text}`, q.lang);
       return;
+    case 'describe_diagram': {
+      await logCommand(id, u);
+      const d = a.blocks.find((b) => b.kind === 'diagram');
+      if (!d || d.kind !== 'diagram' || !d.scene.items.length) return showChip('There is no drawing yet. Say "point A at C3" to start one.', 'hint');
+      showChip(explanation, 'info');
+      void speak(describeScene(d.scene), 'en');
+      return;
+    }
+    case 'shape_numbers':
+      showShapeNumbers.value = args.on === 'yes';
+      showChip(explanation, 'info');
+      return;
     case 'read_answer': {
+      if (s.ui.mode === 'diagram') return runCommand('describe_diagram', {}, u, explanation);
       await logCommand(id, u);
       const text = answerToSpeech(a);
       showChip(explanation, 'info');
@@ -512,6 +527,8 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'delete_sentence':
     case 'delete_word': {
       if (s.ui.mode === 'maths' && id === 'delete_sentence') return mathHandlers.deleteLine(q, u, explanation);
+      // With the cursor in the middle of the answer, "delete last word" means the word just before it.
+      if (id === 'delete_word' && s.ui.mode === 'text' && cursor.value) return editHandlers.run('delete_near', { dir: 'before', n: 1 }, u, explanation);
       const r = id === 'delete_sentence' ? deleteLastSentence(a) : deleteLastWord(a);
       if (r.removed === null) return showChip('There is nothing to delete yet.', 'hint');
       setAnswer(q.id, r.answer);
@@ -552,10 +569,14 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'that_correct':
     case 'that_replace':
     case 'unselect':
+    case 'delete_near':
+    case 'select_near':
+    case 'select_sentence':
       return editHandlers.run(id, args, u, explanation);
     case 'that_delete':
-      // With nothing selected, "delete that" means "scratch that", as in Dragon.
-      if (!selection.value) return runCommand('scratch', {}, u, explanation);
+      // With nothing selected, "delete that" removes only the word just before the cursor,
+      // never a whole sentence ("scratch that" removes everything you last said).
+      if (!selection.value) return editHandlers.run('delete_near', { dir: 'before', n: 1 }, u, explanation);
       return editHandlers.run(id, args, u, explanation);
     case 'new_paragraph':
     case 'new_line': {

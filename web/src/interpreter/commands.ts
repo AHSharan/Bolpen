@@ -1,7 +1,7 @@
 import { commandKey, tokens } from './normalise';
 import { editDistance, phraseMatches, sameWord } from './fuzzy';
 import { phraseToInteger } from './numbers';
-import { editCommand } from './edit-commands';
+import { editCommand, softKey } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
 
 // Global and text commands in English, Hinglish (Latin script) and Hindi (Devanagari).
@@ -19,28 +19,35 @@ interface CommandDef {
 }
 
 const DEFS: CommandDef[] = [
-  { id: 'next', phrases: ['next question', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
-  { id: 'prev', phrases: ['previous question', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
-  { id: 'read_question', phrases: ['read question', 'read the question', 'prashn padho', 'prashna padho', 'sawal padho', 'प्रश्न पढ़ो', 'सवाल पढ़ो'], explain: 'reading the question aloud' },
-  { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
-  { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud' },
-  { id: 'read_equation', phrases: ['read equation', 'read the equation'], explain: 'reading the equation aloud' },
+  { id: 'next', phrases: ['next question', 'move on', 'skip this question', 'skip this one', 'go next', 'go to next', 'go to the next one', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
+  { id: 'prev', phrases: ['previous question', 'go back', 'go to the previous one', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
+  { id: 'read_question', phrases: ['read question', 'read the question', 'repeat the question', 'read the question again', 'say the question again', 'what is the question', "what's the question", 'what was the question', 'prashn padho', 'prashna padho', 'sawal padho', 'प्रश्न पढ़ो', 'सवाल पढ़ो'], explain: 'reading the question aloud' },
+  { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'read it', 'read it to me', 'read what i wrote', 'read back what i wrote', 'read the whole answer', 'read everything', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
+  { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'read what i just wrote', 'read the last line', 'what did i just say', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud' },
+  { id: 'read_equation', phrases: ['read equation', 'read the equation', 'read my equation', 'read the working', 'read my working'], explain: 'reading the equation aloud' },
+  {
+    id: 'describe_diagram',
+    phrases: ['describe the diagram', 'describe the drawing', 'describe my diagram', 'describe my drawing', 'read the diagram', 'read my diagram', 'read the drawing', 'read my drawing', 'what have i drawn', 'describe it', 'read the diagram aloud', 'chitra padho', 'चित्र पढ़ो'],
+    explain: 'reading the drawing aloud',
+  },
+  { id: 'shape_numbers', args: { on: 'no' }, phrases: ['hide numbers', 'hide the numbers', 'hide shape numbers', 'numbers off'], explain: 'hid the shape numbers', modes: ['diagram'] },
+  { id: 'shape_numbers', args: { on: 'yes' }, phrases: ['show numbers', 'show the numbers', 'show shape numbers', 'numbers on'], explain: 'showing the shape numbers', modes: ['diagram'] },
   { id: 'delete_sentence', phrases: ['delete last sentence', 'delete the last sentence', 'aakhri vakya hatao', 'akhri vakya hatao', 'आखिरी वाक्य हटाओ'], explain: 'deleted the last sentence' },
   { id: 'delete_word', phrases: ['delete last word', 'delete the last word', 'aakhri shabd hatao', 'akhri shabd hatao', 'आखिरी शब्द हटाओ'], explain: 'deleted the last word' },
   { id: 'delete_term', phrases: ['delete last term', 'delete the last term'], explain: 'deleted the last term', modes: ['maths'] },
-  { id: 'undo', phrases: ['undo', 'undo that', 'undo the last change', 'go back one step', 'wapas karo', 'vapas karo', 'वापस करो'], explain: 'undid the last change' },
+  { id: 'undo', phrases: ['undo', 'undo that', 'undo it', 'undo the last change', 'go back one step', 'take that back', 'oops', 'oh no undo', 'wapas karo', 'vapas karo', 'वापस करो'], explain: 'undid the last change' },
   { id: 'redo', phrases: ['redo', 'redo that'], explain: 'redid the change' },
-  { id: 'scratch', phrases: ['scratch that'], explain: 'removed what you last said' },
-  { id: 'new_paragraph', phrases: ['new paragraph', 'naya paragraph', 'नया पैराग्राफ', 'नया अनुच्छेद'], explain: 'started a new paragraph' },
-  { id: 'new_line', phrases: ['new line', 'nayi line', 'nai line', 'नई लाइन'], explain: 'started a new line' },
+  { id: 'scratch', phrases: ['scratch that', 'strike that', 'delete what i just said', 'remove what i just said', 'erase what i just said', 'forget that', 'cancel that'], explain: 'removed what you last said' },
+  { id: 'new_paragraph', phrases: ['new paragraph', 'next paragraph', 'new para', 'start a new paragraph', 'naya paragraph', 'नया पैराग्राफ', 'नया अनुच्छेद'], explain: 'started a new paragraph' },
+  { id: 'new_line', phrases: ['new line', 'next line', 'line break', 'start a new line', 'nayi line', 'nai line', 'नई लाइन'], explain: 'started a new line' },
   { id: 'next_step', phrases: ['next step', 'agla step', 'अगला स्टेप'], explain: 'started the next step', modes: ['maths'] },
-  { id: 'time_left', phrases: ['time left', 'how much time is left', 'how much time left', 'kitna samay bacha', 'kitna samay bacha hai', 'कितना समय बचा', 'कितना समय बचा है'], explain: 'telling you the time left' },
-  { id: 'pause', phrases: ['stop listening', 'pause', 'ruko', 'रुको', 'सुनना बंद करो'], explain: 'paused listening. Say "start listening" to continue' },
-  { id: 'resume', phrases: ['start listening', 'resume', 'suno', 'सुनो'], explain: 'listening again' },
-  { id: 'help', phrases: ['help', 'what can i say', 'madad', 'मदद'], explain: 'showing all commands' },
+  { id: 'time_left', phrases: ['time left', 'how much time is left', 'how much time left', 'how much time', 'how much time do i have', 'time remaining', 'how long is left', 'how many minutes left', 'kitna samay bacha', 'kitna samay bacha hai', 'कितना समय बचा', 'कितना समय बचा है'], explain: 'telling you the time left' },
+  { id: 'pause', phrases: ['stop listening', 'pause', 'pause listening', 'hold on', 'mute', 'take a break', 'ruko', 'रुको', 'सुनना बंद करो'], explain: 'paused listening. Say "start listening" to continue' },
+  { id: 'resume', phrases: ['start listening', 'resume', 'carry on', 'unmute', 'listen again', "i'm back", 'i am back', 'suno', 'सुनो'], explain: 'listening again' },
+  { id: 'help', phrases: ['help', 'what can i say', 'show commands', 'show me the commands', 'what can i do', 'madad', 'मदद'], explain: 'showing all commands' },
   { id: 'close_help', phrases: ['close help', 'close', 'band karo', 'बंद करो'], explain: 'closed help' },
-  { id: 'bigger', phrases: ['bigger text', 'bigger', 'bada karo', 'अक्षर बड़ा करो', 'बड़ा करो'], explain: 'made the text bigger' },
-  { id: 'smaller', phrases: ['smaller text', 'smaller', 'chhota karo', 'अक्षर छोटा करो', 'छोटा करो'], explain: 'made the text smaller' },
+  { id: 'bigger', phrases: ['bigger text', 'bigger', 'larger text', 'zoom in', 'make the text bigger', 'increase text size', 'bada karo', 'अक्षर बड़ा करो', 'बड़ा करो'], explain: 'made the text bigger' },
+  { id: 'smaller', phrases: ['smaller text', 'smaller', 'zoom out', 'make the text smaller', 'decrease text size', 'chhota karo', 'अक्षर छोटा करो', 'छोटा करो'], explain: 'made the text smaller' },
   { id: 'slower', phrases: ['speak slower', 'slower', 'dheere bolo', 'धीरे बोलो'], explain: 'Bolpen will speak slower' },
   { id: 'faster', phrases: ['speak faster', 'faster', 'jaldi bolo', 'जल्दी बोलो'], explain: 'Bolpen will speak faster' },
   { id: 'mode', args: { mode: 'maths' }, phrases: ['maths mode', 'math mode', 'mathematics mode', 'ganit mode', 'गणित मोड'], explain: 'switched to maths mode' },
@@ -52,7 +59,7 @@ const DEFS: CommandDef[] = [
   { id: 'end_spell', phrases: ['end spell', 'stop spelling', 'end spelling', 'done spelling'], explain: 'finished spelling' },
   { id: 'check_words', phrases: ['check words', 'check the words', 'shabd jaancho', 'shabd jancho', 'शब्द जांचो'], explain: 'checking the words I was unsure about' },
   { id: 'focus', phrases: ['focus mode', 'focus'], explain: 'toggled focus mode' },
-  { id: 'review', phrases: ['review answers', 'review my answers', 'review'], explain: 'opening the review screen' },
+  { id: 'review', phrases: ['review answers', 'review my answers', 'review', 'finish exam', 'i am done', "i'm done", 'i have finished', 'check my answers'], explain: 'opening the review screen' },
   { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'exam jama karo', 'परीक्षा जमा करो'], explain: 'opening the review screen before you submit', exactOnly: true },
   { id: 'clear', phrases: ['clear answer', 'clear my answer'], explain: 'asking before clearing this answer', exactOnly: true },
   { id: 'clear_diagram', phrases: ['clear diagram', 'clear the diagram'], explain: 'asking before clearing the diagram', exactOnly: true, modes: ['diagram'] },
@@ -93,7 +100,11 @@ function parameterised(key: string, heard: string): Action | null {
     if (n !== null && n > 0) return { type: 'command', id: 'goto', args: { n }, explanation: explain(heard, `moved to question ${n}`) };
   }
   m = /^(?:replace|change) (.+?) (?:with|to|by) (.+)$/.exec(key);
-  if (m && !/^(?:that|it|this|the selection|selection)$/.test(m[1]) && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) return replaceAction(m[1], m[2], heard);
+  if (m && !/^(?:that|it|this|the selection|selection)$/.test(m[1]) && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) {
+    // The new words keep the case they were said in ("Earth", "Rayleigh").
+    const said = softKey(heard).split(' ');
+    return replaceAction(m[1], said.slice(-wordCount(m[2])).join(' '), heard);
+  }
   m = /^(.+?) (?:ki jagah|ke jagah|की जगह) (.+?) (?:likho|लिखो)$/.exec(key);
   if (m && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) return replaceAction(m[1], m[2], heard);
   return null;

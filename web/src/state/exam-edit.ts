@@ -19,16 +19,19 @@ import {
   endPos,
   findPhrase,
   insertAt,
+  nearestHit,
   punctuateAt,
   punctuationOnly,
   rangeText,
   replaceRange,
   sentenceAt,
   sentenceExists,
+  sentenceRange,
   startPos,
   TextPos,
   TextRange,
   wordKey,
+  wordsNear,
 } from './textedit';
 
 // The cursor, the selection and numbered choices, like Dragon and Voice Control.
@@ -74,7 +77,10 @@ function validate() {
   }
 }
 
-/** One phrase, or ask which one when it appears several times. */
+/**
+ * The phrase the student means: the match next to the cursor, else the nearest one in the
+ * cursor's sentence, else the only one. Only when that is still unclear: "Which one? Say a number."
+ */
 async function withTarget(phrase: string, u: Utterance, then: (r: TextRange) => Promise<void>) {
   const hits = findPhrase(answer(), phrase);
   if (!hits.length) {
@@ -82,7 +88,8 @@ async function withTarget(phrase: string, u: Utterance, then: (r: TextRange) => 
     showChip(`I couldn't find "${phrase}" in this answer. Nothing was changed. To write it as words, start with "literally".`, 'hint');
     return;
   }
-  if (hits.length === 1) return then(hits[0]);
+  const pick = nearestHit(answer(), hits, cursor.value);
+  if (pick) return then(pick);
   choice.value = {
     prompt: `"${phrase}" appears ${hits.length} times. Say a number, 1 to ${hits.length}.`,
     ranges: hits,
@@ -133,7 +140,8 @@ async function openCorrection(r: TextRange) {
 
 async function replaceSelection(text: string, u: Utterance, op: string) {
   const q = currentQuestion.value!;
-  const sel = selection.value;
+  // Nothing selected: "that" is the word just before the cursor.
+  const sel = selection.value ?? wordsNear(answer(), cursor.value, 'before', 1);
   if (!sel) return showChip('Select something first, like "select blue".', 'hint');
   const a = answer();
   const before = rangeText(a, sel);
@@ -233,6 +241,14 @@ export const editHandlers = {
           await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: 'move', where: 'start' } });
           return showChip(`${explanation}. What you say next goes here.`, 'info');
         }
+        if (args.where === 'this_sentence') {
+          const at = cursor.value ?? endPos(a);
+          const s = at && allSentences(a).find((x) => x.id === at.sentenceId);
+          if (!s) return showChip('The answer is empty.', 'info');
+          cursor.value = { sentenceId: s.id, offset: args.edge === 'start' ? 0 : s.text.length };
+          await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: 'move', where: 'this_sentence', edge: args.edge } });
+          return showChip(`${explanation}. What you say next goes here.`, 'info');
+        }
         if (args.where === 'sentence') {
           const n = Number(args.n);
           const s = n === -1 ? allSentences(a).at(-1) : sentenceAt(a, n);
@@ -270,6 +286,33 @@ export const editHandlers = {
           showChip(`Deleted "${res.removed}"`, 'ok', true);
         });
 
+      case 'delete_near':
+      case 'select_near': {
+        const n = Number(args.n) || 1;
+        const r = wordsNear(a, cursor.value, args.dir === 'after' ? 'after' : 'before', n);
+        if (!r) return showChip(args.dir === 'after' ? 'There is no word after the cursor.' : 'There is no word before the cursor.', 'hint');
+        if (id === 'select_near') {
+          selection.value = r;
+          await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: 'select_near', dir: args.dir, n } });
+          return showChip(`Selected "${rangeText(a, r)}". Say "delete that", "replace that with …" or "correct that".`, 'info');
+        }
+        const res = deleteRange(a, r);
+        if (!res) return;
+        setAnswer(q.id, res.answer);
+        if (cursor.value) cursor.value = res.cursor;
+        validate();
+        await logEdit({ op: 'delete_near', dir: args.dir, n, removed: res.removed });
+        return showChip(`Deleted "${res.removed}"`, 'ok', true);
+      }
+
+      case 'select_sentence': {
+        const r = sentenceRange(a, Number(args.n));
+        if (!r) return showChip(`There is no sentence ${args.n}. This answer has ${allSentences(a).length}.`, 'hint');
+        selection.value = r;
+        await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: 'select_sentence', n: args.n } });
+        return showChip(`Selected sentence ${Number(args.n) === -1 ? 'last' : args.n}. Say "delete that" or "replace that with …".`, 'info');
+      }
+
       case 'delete_sentence_n':
       case 'read_sentence': {
         const n = Number(args.n);
@@ -298,9 +341,11 @@ export const editHandlers = {
       case 'correct':
         return withTarget(String(args.phrase), u, (r) => openCorrection(r));
 
-      case 'that_correct':
-        if (!selection.value) return showChip('Select a word first, like "select blue", or say "correct blue".', 'hint');
-        return openCorrection(selection.value);
+      case 'that_correct': {
+        const r = selection.value ?? wordsNear(a, cursor.value, 'before', 1);
+        if (!r) return showChip('Select a word first, like "select blue", or say "correct blue".', 'hint');
+        return openCorrection(r);
+      }
 
       case 'that_replace':
         return replaceSelection(String(args.text), u, 'replace_selection');

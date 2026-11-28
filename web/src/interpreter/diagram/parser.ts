@@ -1,7 +1,7 @@
-import type { SymbolKind } from '@shared/scene';
-import type { DiagramOp, Pos } from './ops';
+import { MAX_GRID, MIN_GRID, SymbolKind } from '@shared/scene';
+import type { DiagramOp, Pos, Target } from './ops';
 
-// Diagram commands, a small deterministic grammar over words.
+// Diagram commands, a small deterministic grammar over words (a token cursor, not one big regex).
 // Every command either matches completely or returns a friendly hint. Nothing is guessed.
 
 export type DiagramParse = { ok: true; op: DiagramOp; explanation: string } | { ok: false; hint: string };
@@ -18,7 +18,12 @@ const NUMBERS: Record<string, number> = {
   thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
   sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100,
 };
-const UNITS = new Set(['cm', 'centimetre', 'centimetres', 'centimeter', 'centimeters', 'units', 'unit', 'cms']);
+const ORDINALS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
+// Short words that are never point names, even though they look like "AB" or "ABC".
+const NOT_NAMES = new Set(
+  'as is to of on in at by it an or up so no me my we be do go if us the and for are but not you all any can has its one two six ten was who why how end top mid arc box ray key with from into this that them then than also each side sides long into onto'.split(' '),
+);
+const UNITS = new Set(['cm', 'centimetre', 'centimetres', 'centimeter', 'centimeters', 'units', 'unit', 'cms', 'squares', 'square', 'boxes']);
 
 const SYMBOLS: [string[], SymbolKind, Partial<{ closed: boolean }>?][] = [
   [['convex', 'lens'], 'convex_lens'],
@@ -45,6 +50,15 @@ const SYMBOLS: [string[], SymbolKind, Partial<{ closed: boolean }>?][] = [
   [['voltmeter'], 'voltmeter'],
 ];
 
+// Words a numbered shape is called by ("label line 2 as …", "delete circle 1"), with spoken variants.
+const SHAPE_WORDS: Record<string, string> = {
+  line: 'line', segment: 'line', side: 'line', arrow: 'arrow', ray: 'ray', wire: 'wire', circle: 'circle', oval: 'oval', ellipse: 'oval',
+  arc: 'arc', semicircle: 'semicircle', triangle: 'triangle', rectangle: 'rectangle', square: 'square', quadrilateral: 'quadrilateral',
+  pentagon: 'pentagon', hexagon: 'hexagon', octagon: 'octagon', polygon: 'polygon', shape: 'shape', cell: 'cell', battery: 'battery',
+  resistor: 'resistor', resistance: 'resistor', bulb: 'bulb', lamp: 'bulb', switch: 'switch', key: 'key', ammeter: 'ammeter',
+  voltmeter: 'voltmeter', lens: 'lens', mirror: 'mirror', prism: 'prism',
+};
+
 /** Lower-cased word list plus the original-case words (for label text). */
 function words(text: string): { w: string[]; raw: string[] } {
   const prepared = text
@@ -54,9 +68,10 @@ function words(text: string): { w: string[]; raw: string[] } {
     .replace(/[()]/g, ' ')
     .replace(/−|–/g, '-')
     .replace(/(\d)\s*°/g, '$1 degrees')
+    .replace(/(\d)\s*[x×]\s*(\d)/gi, '$1 by $2')
     .replace(/(^|\s)-(?=\d)/g, '$1minus ')
     .replace(/(\d)(cm)\b/gi, '$1 $2')
-    .replace(/[.?!]+(\s|$)/g, ' ')
+    .replace(/[.?!:;]+(\s|$)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   let raw = prepared ? prepared.split(' ') : [];
@@ -65,51 +80,68 @@ function words(text: string): { w: string[]; raw: string[] } {
   return { w: raw.map((x) => x.toLowerCase()), raw };
 }
 
-// Chrome often hears "A two to B two" as "A22 to B22": "two to" becomes "22". The grid only has rows
-// 1 to 10, so A22 cannot be a square; it is read as A2 followed by "to" (nothing at the very end).
+// Chrome often hears "A two to B two" as "A22 to B22": "two to" becomes "22". The grid has at most
+// 20 rows, so A22 cannot be a square; it is read as A2 followed by "to" (nothing at the very end).
 export function splitDoubledRefs(raw: string[]): string[] {
   return raw.flatMap((tok, k) => {
-    const m = /^([A-Ja-j])([1-9])\2$/.exec(tok);
+    const m = /^([A-Ta-t])([2-9])\2$/.exec(tok);
     if (!m) return [tok];
     const ref = m[1] + m[2];
     return k < raw.length - 1 && !/^(to|till|and)$/i.test(raw[k + 1]) ? [ref, 'to'] : [ref];
   });
 }
 
-// People say "draw a rectangle", "please add the label", "now make a circle".
+// People say "draw a rectangle", "please add the label", "can you make a circle", "I want to draw…".
 // These lead-in words carry no drawing meaning, so they are dropped before matching.
-const POLITE = new Set(['please', 'now', 'okay', 'ok', 'next', 'then', 'and', 'also', 'bolpen']);
-const VERBS = new Set(['draw', 'make', 'add', 'put', 'place', 'create', 'insert', 'show', 'sketch', 'construct', 'mark']);
-const ARTICLES = new Set(['a', 'an', 'the']);
+const LEAD_INS = [
+  'i would like to', "i'd like to", 'i want to', 'go ahead and', 'can you', 'could you', 'would you', 'will you', 'let us', "let's", 'lets',
+  'please', 'kindly', 'just', 'now', 'okay', 'ok', 'next', 'then', 'and', 'also', 'bolpen',
+].map((p) => p.split(' '));
+const VERBS = new Set(['draw', 'make', 'add', 'put', 'place', 'create', 'insert', 'show', 'sketch', 'construct', 'mark', 'give']);
+const ARTICLES = new Set(['a', 'an', 'the', 'me']);
 
 export function dropLeadIn(raw: string[]): string[] {
   let i = 0;
   const lc = (k: number) => raw[k]?.toLowerCase();
-  while (i < raw.length - 1 && POLITE.has(lc(i)!)) i++;
+  for (let again = true; again && i < raw.length - 1; ) {
+    again = false;
+    for (const p of LEAD_INS) {
+      if (i + p.length < raw.length && p.every((w, k) => lc(i + k) === w)) {
+        i += p.length;
+        again = true;
+        break;
+      }
+    }
+  }
   // "mark point 2 comma 0" and "mark 2 comma 0" keep "mark": it has its own meaning.
   if (VERBS.has(lc(i)!) && lc(i) !== 'mark' && i < raw.length - 1) {
     i++;
-    // Drop "a/an/the" only when it is an article, not a point named A ("draw A at C3").
-    if (ARTICLES.has(lc(i)!) && i < raw.length - 1 && !['at', 'to', 'from', 'on'].includes(lc(i + 1)!)) i++;
-    // "construct triangle", "draw axes": the shape word stays.
+    // Drop "a/an/the/me" only when it is an article, not a point named A ("draw A at C3").
+    while (ARTICLES.has(lc(i)!) && i < raw.length - 1 && !['at', 'to', 'from', 'on'].includes(lc(i + 1)!)) i++;
   }
   return raw.slice(i);
 }
 
 // When nothing matched, point at the right form for the shape the student named.
 const SHAPE_HINTS: [RegExp, string][] = [
-  [/\brectangle|square\b/, 'For a rectangle say "rectangle from B2 to F6" (two opposite corners).'],
-  [/\bcircle\b/, 'For a circle say "circle centre O radius 3". Put point O on the grid first.'],
+  [/\b(oval|ellipse)\b/, 'For an oval say "oval from B3 to H7" (the box it fits in), or "oval centre E5 width 6 height 4".'],
+  [/\bsquare\b/, 'For a square say "square at B2 side 4", or "square from B2 to F6".'],
+  [/\brectangle\b/, 'For a rectangle say "rectangle from B2 to F6" (two opposite corners), or "rectangle at B2 width 5 height 3".'],
+  [/\b(semicircle|semi circle|half circle)\b/, 'Say "semicircle centre O radius 3".'],
+  [/\barc\b/, 'Say "arc centre O radius 3 from 0 to 90 degrees".'],
+  [/\b(pentagon|hexagon|octagon)\b/, 'Say "hexagon centre E5 side 2".'],
+  [/\bcircle\b/, 'For a circle say "circle centre E5 radius 3", or "circle centre O radius 3" after putting point O on the grid.'],
   [/\btriangle\b/, 'Say "triangle ABC with sides 5 6 7", or join points with "triangle ABC".'],
-  [/\bline|segment\b/, 'Say "line from A to B", "line AB" or "line AB 5 centimetres".'],
+  [/\bgrid\b/, `Say "grid 15 by 15" (up to ${MAX_GRID}), "bigger grid", or "hide the grid".`],
+  [/\b(line|segment)\b/, 'Say "line from A to B", "line AB" or "line AB 5 centimetres".'],
   [/\barrow\b/, 'Say "arrow from A to B".'],
-  [/\bangle\b/, 'Say "angle ABC 60 degrees".'],
-  [/\blabel\b/, 'Say "label A nucleus" or "label at D4 aorta".'],
-  [/\bpoint\b/, 'Say "point P at C3". Columns are A to J, rows 1 to 10.'],
-  [/\bplot|graph|axes|axis\b/, 'Say "draw axes", then "plot y equals x square minus 4".'],
-  [/\bwire|cell|battery|resistor|bulb|ammeter|voltmeter|switch\b/, 'Say "wire from B3 to I3", or "resistor at E3" to place a symbol.'],
-  [/\blens|mirror|prism\b/, 'Say "convex lens at F5" or "principal axis".'],
-  [/\bbox|diamond|flowchart\b/, 'Say "box A start", then "arrow A to B".'],
+  [/\bangle\b/, 'Say "angle ABC 60 degrees", or "mark angle ABC".'],
+  [/\b(label|write)\b/, 'Say "label A nucleus", "label line 1 as mirror", "label it heart" or "write aorta at D4".'],
+  [/\bpoint\b/, 'Say "point P at C3". Columns are letters, rows are numbers.'],
+  [/\b(plot|graph|axes|axis)\b/, 'Say "draw axes", then "plot y equals x square minus 4".'],
+  [/\b(wire|cell|battery|resistor|bulb|ammeter|voltmeter|switch)\b/, 'Say "wire from B3 to I3", or "resistor at E3" to place a symbol.'],
+  [/\b(lens|mirror|prism)\b/, 'Say "convex lens at F5" or "principal axis".'],
+  [/\b(box|diamond|flowchart)\b/, 'Say "box A start", then "arrow A to B".'],
 ];
 
 function shapeHint(words: string[]): string | null {
@@ -140,6 +172,13 @@ class Cursor {
     }
     return false;
   }
+  /** Looks for one of the words without consuming it. */
+  at(...options: string[]): boolean {
+    const save = this.i;
+    const hit = this.eat(...options);
+    this.i = save;
+    return hit;
+  }
   skip(...options: string[]) {
     while (this.eat(...options));
   }
@@ -161,6 +200,9 @@ class Cursor {
         v += NUMBERS[u];
         this.i++;
       }
+    } else if (t === 'half' || t === 'a' && this.peek(1) === 'half') {
+      this.i += t === 'a' ? 2 : 1;
+      v = 0.5;
     }
     if (v === null) {
       this.i = start;
@@ -175,8 +217,25 @@ class Cursor {
       }
       this.i++;
       v = Number(`${v}.${digit}`);
-    }
+    } else if (this.eat('and a half', 'and half')) v += 0.5;
     return sign * v;
+  }
+  /** A whole number counted in words or digits, including ordinals ("first", "2nd"). */
+  count(): number | null {
+    const t = this.peek();
+    if (t && ORDINALS[t]) {
+      this.i++;
+      return ORDINALS[t];
+    }
+    if (t && /^\d+(st|nd|rd|th)$/.test(t)) {
+      this.i++;
+      return parseInt(t, 10);
+    }
+    const save = this.i;
+    const n = this.num();
+    if (n !== null && Number.isInteger(n) && n > 0) return n;
+    this.i = save;
+    return null;
   }
   /** A single letter name, said as "P", "pee", "point P". */
   letter(): string | null {
@@ -187,11 +246,11 @@ class Cursor {
     }
     return null;
   }
-  /** Several point names: "AB", "A B", "a b c". */
+  /** Several point names: "AB", "A B", "a b c". Ordinary words ("as", "the") are never names. */
   names(count: number): string[] | null {
     const start = this.i;
     const t = this.peek();
-    if (t && new RegExp(`^[a-z]{${count}}$`).test(t)) {
+    if (t && new RegExp(`^[a-z]{${count}}$`).test(t) && !NOT_NAMES.has(t)) {
       this.i++;
       return t.toUpperCase().split('');
     }
@@ -206,27 +265,47 @@ class Cursor {
     }
     return out;
   }
-  /** Grid reference: "c3", "c 3", "see 3", "c three". Columns A–J, rows 1–10. */
+  /** Three to eight point names in one word ("ABCD") or spelled out. */
+  manyNames(min = 3, max = 8): string[] | null {
+    const t = this.peek();
+    // Corner names are different letters ("ABCD"), so words like "centre" never count.
+    if (t && new RegExp(`^[a-z]{${min},${max}}$`).test(t) && new Set(t).size === t.length && !SHAPE_WORDS[t] && !NUMBERS[t] && !NOT_NAMES.has(t)) {
+      this.i++;
+      return t.toUpperCase().split('');
+    }
+    const start = this.i;
+    const out: string[] = [];
+    while (out.length < max) {
+      const t2 = this.peek();
+      if (!t2 || t2.length > 1 || !LETTER[t2]) break;
+      out.push(this.letter()!);
+    }
+    if (out.length >= min) return out;
+    this.i = start;
+    return null;
+  }
+  /** Grid reference: "c3", "c 3", "see 3", "c three". Columns A–T, rows 1–20 (checked against the grid later). */
   ref(): string | null {
     const t = this.peek();
     if (!t) return null;
-    const m = /^([a-j])(10|[1-9])$/.exec(t);
-    if (m) {
+    const m = /^([a-t])(\d{1,2})$/.exec(t);
+    if (m && Number(m[2]) >= 1 && Number(m[2]) <= MAX_GRID) {
       this.i++;
-      return `${m[1].toUpperCase()}${m[2]}`;
+      return `${m[1].toUpperCase()}${Number(m[2])}`;
     }
     const l = LETTER[t];
-    if (l && /[a-j]/.test(l)) {
+    if (l && /[a-t]/.test(l)) {
       const save = this.i;
       this.i++;
       const n = this.num();
-      if (n !== null && Number.isInteger(n) && n >= 1 && n <= 10) return `${l.toUpperCase()}${n}`;
+      if (n !== null && Number.isInteger(n) && n >= 1 && n <= MAX_GRID) return `${l.toUpperCase()}${n}`;
       this.i = save;
     }
     return null;
   }
   /** A position: grid ref, "x comma y" coordinates, or an existing point name. */
   pos(): Pos | null {
+    this.eat('square', 'the square', 'box');
     const r = this.ref();
     if (r) return { ref: r };
     const save = this.i;
@@ -247,34 +326,149 @@ class Cursor {
   }
   /** Optional word between two places: "to", "and", or nothing at all ("from B2 F6"). */
   sep(): void {
-    if (this.eat('up to', 'to', 'and', 'till', 'until', 'through')) return;
+    if (this.eat('up to', 'to', 'and', 'till', 'until', 'through', 'with')) return;
     // "two to" sometimes arrives as a stray "2" before the next grid square.
     const t = this.peek();
     const next = this.w[this.i + 1];
-    if ((t === '2' || t === 'two' || t === 'too') && next && /^[a-j](10|[1-9])?$/.test(next)) this.i++;
+    if ((t === '2' || t === 'two' || t === 'too') && next && /^[a-t](\d{1,2})?$/.test(next)) this.i++;
   }
   unitWord() {
     for (const u of UNITS) if (this.eat(u)) return true;
     return false;
   }
+  /** A length: "3", "3 cm", "3 centimetres long". */
+  length(): number | null {
+    const n = this.num();
+    if (n === null) return null;
+    this.unitWord();
+    this.eat('long', 'wide', 'high', 'tall');
+    return n;
+  }
+  /**
+   * What a label or delete refers to: "it", "line 2", "the resistor", "circle O", "line AB",
+   * "point A", "A", or a grid square.
+   */
+  target(): Target | null {
+    const start = this.i;
+    if (this.eat('it', 'that', 'this', 'the last one', 'last one', 'the last shape', 'last shape', 'the last thing', 'what i just drew')) return { last: true };
+    this.eat('the');
+    // "the first line", "the second circle"
+    const ord = ORDINALS[this.peek() ?? ''];
+    if (ord && SHAPE_WORDS[this.peek(1) ?? '']) {
+      this.i += 2;
+      return { shape: SHAPE_WORDS[this.w[this.i - 1]], n: ord };
+    }
+    const sw = this.peek();
+    if (sw && SHAPE_WORDS[sw]) {
+      this.i++;
+      const word = SHAPE_WORDS[sw];
+      if (['line', 'arrow', 'ray', 'wire'].includes(word)) {
+        const pair = this.names(2);
+        if (pair) return { segment: [pair[0], pair[1]] };
+      }
+      this.eat('number', 'no');
+      const n = this.count();
+      if (n !== null) return { shape: word, n };
+      if (word === 'circle' || word === 'oval' || word === 'arc' || word === 'semicircle') {
+        const save = this.i;
+        this.eat('centre', 'center', 'with centre', 'with center');
+        const l = this.letter();
+        if (l) return { shape: word, center: l };
+        this.i = save;
+      }
+      return { shape: word };
+    }
+    if (this.eat('point')) {
+      const l = this.letter();
+      if (l) return { point: l };
+      this.i = start;
+      return null;
+    }
+    if (this.eat('at', 'on', 'in')) {
+      const p = this.pos();
+      if (p) return p;
+      this.i = start;
+      return null;
+    }
+    const r = this.ref();
+    if (r) return { ref: r };
+    const l = this.letter();
+    if (l) return { point: l };
+    this.i = start;
+    return null;
+  }
   /** Everything left, in the student's own words and case. */
   rest(): string {
     const text = this.raw.slice(this.i).join(' ');
     this.i = this.w.length;
-    return text.trim();
+    return text.replace(/\s*\bcomma\b\s*/g, ', ').trim();
   }
 }
 
 const posText = (p: Pos) => ('ref' in p ? p.ref : 'point' in p ? `point ${p.point}` : `(${p.x}, ${p.y})`);
+export function targetText(t: Target): string {
+  if ('last' in t) return 'what you drew last';
+  if ('segment' in t) return `line ${t.segment.join('')}`;
+  if ('shape' in t) return t.center ? `${t.shape} ${t.center}` : t.n ? `${t.shape} ${t.n}` : `the ${t.shape}`;
+  return posText(t);
+}
 const ok = (op: DiagramOp, explanation: string): DiagramParse => ({ ok: true, op, explanation });
+const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
 type Rule = (c: Cursor) => DiagramParse | null;
 
+/** "centre E5", "centred at O", "at E5", "O": the centre of a round shape. */
+function centre(c: Cursor): Pos | null {
+  const save = c.i;
+  if (c.eat('with centre', 'with center', 'centre at', 'center at', 'centred at', 'centered at', 'centre', 'center', 'centred on', 'centered on', 'at', 'around', 'about')) {
+    c.eat('point');
+    const p = c.pos();
+    if (p) return p;
+    c.i = save;
+    return null;
+  }
+  // "circle O radius 3": a lone letter right after the shape word.
+  const t = c.peek();
+  if (t && t.length === 1 && LETTER[t] && ['radius', 'of', 'with', 'diameter', 'width', 'radii'].includes(c.peek(1) ?? '')) return { point: c.letter()! };
+  return null;
+}
+
+/** "radius 3", "of radius 3", "diameter 6" -> radius. */
+function radius(c: Cursor): number | null {
+  const save = c.i;
+  c.eat('and', 'with', 'of');
+  if (c.eat('radius', 'a radius of', 'radius of', 'radius is')) {
+    const r = c.length();
+    if (r !== null) return r;
+  } else if (c.eat('diameter', 'a diameter of', 'diameter of')) {
+    const d = c.length();
+    if (d !== null) return d / 2;
+  }
+  c.i = save;
+  return null;
+}
+
+/** Centre and radius in either order: "centre O radius 3", "radius 3 centre O", "of radius 3 at E5". */
+function centreAndRadius(c: Cursor): { center: Pos | null; r: number | null } {
+  let center = centre(c);
+  const r = radius(c);
+  c.eat('and', 'with');
+  if (!center) center = centre(c);
+  return { center, r };
+}
+
 const RULES: Rule[] = [
-  // point P at C3 · focus F at H5 · mark point P at 2 comma 0
+  // point P at C3 · focus F at H5 · mark point P at 2 comma 0 · point at C3 · point called P at C3 · mark P at C3
   (c) => {
-    const kind = c.eat('focus') ? 'focus' : c.eat('point', 'mark point', 'put point', 'plot point', 'draw point') ? 'point' : null;
-    if (!kind) return null;
+    const kind = c.eat('focus') ? 'focus' : c.eat('point', 'mark point', 'put point', 'plot point', 'draw point', 'dot', 'mark a point', 'a point') ? 'point' : null;
+    if (!kind) {
+      // "mark P at C3", "P at C3" is too risky on its own; "mark" makes it clear.
+      if (!c.eat('mark', 'plot')) return null;
+      const l = c.letter();
+      if (!l || !c.eat('at', 'on', 'in')) return null;
+      const at = c.pos();
+      return at && c.done ? ok({ op: 'point', name: l, at }, `placed point ${l} at ${posText(at)}`) : null;
+    }
     const save = c.i;
     // "mark point 2 comma 0" (no name)
     const x = c.num();
@@ -283,12 +477,23 @@ const RULES: Rule[] = [
       if (y !== null && c.done) return ok({ op: 'mark', x, y }, `marked the point (${x}, ${y})`);
     }
     c.i = save;
+    // "point at C3": a dot without a letter.
+    if (c.eat('at', 'on', 'in')) {
+      const at = c.pos();
+      if (!at) return { ok: false, hint: 'Use a grid square, like "point at C3", or coordinates like "2 comma 0".' };
+      let name: string | null = null;
+      if (c.eat('called', 'named', 'and call it', 'and name it')) name = c.letter();
+      if (!c.done) return null;
+      if (name) return ok({ op: 'point', name, at }, `placed point ${name} at ${posText(at)}`);
+      return ok({ op: 'point', name: '', at }, `placed a point at ${posText(at)}`);
+    }
+    c.eat('called', 'named');
     const name = c.letter();
-    if (!name) return { ok: false, hint: 'Say a one-letter name, like "point P at C3".' };
+    if (!name) return { ok: false, hint: 'Say a one-letter name, like "point P at C3", or "point at C3".' };
     if (c.done) return { ok: false, hint: `Where should point ${name} go? Say "point ${name} at C3".` };
     if (!c.eat('at', 'on', 'in')) return null;
     const at = c.pos();
-    if (!at || !c.done) return { ok: false, hint: 'Use a grid square from A1 to J10, like C3, or coordinates like "2 comma 0".' };
+    if (!at || !c.done) return { ok: false, hint: 'Use a grid square, like C3 (A1 to J10 unless you change the grid), or coordinates like "2 comma 0".' };
     return ok({ op: 'point', name, at }, `placed point ${name} at ${posText(at)}`);
   },
   (c) => {
@@ -300,14 +505,42 @@ const RULES: Rule[] = [
     return ok({ op: 'mark', x, y }, `marked the point (${x}, ${y})`);
   },
 
+  // grid 15 by 12 · grid size 15 · bigger grid · hide the grid · 15 by 15 grid
+  (c) => {
+    const lead = c.num();
+    if (lead !== null) {
+      if (!c.eat('by')) return null;
+      const r = c.num();
+      if (r === null || !c.eat('grid')) return null;
+      return gridOp(lead, r, c);
+    }
+    if (c.eat('hide grid', 'hide the grid', 'remove the grid', 'remove grid', 'no grid', 'grid off', 'turn off the grid')) return c.done ? ok({ op: 'grid', hidden: true }, 'hid the grid') : null;
+    if (c.eat('show grid', 'show the grid', 'grid on', 'bring back the grid', 'turn on the grid')) return c.done ? ok({ op: 'grid', hidden: false }, 'showed the grid') : null;
+    if (c.eat('bigger grid', 'larger grid', 'more squares', 'a bigger grid', 'a larger grid')) return c.done ? ok({ op: 'grid', change: 'bigger' }, 'made the grid bigger') : null;
+    if (c.eat('smaller grid', 'fewer squares', 'a smaller grid')) return c.done ? ok({ op: 'grid', change: 'smaller' }, 'made the grid smaller') : null;
+    if (!c.eat('grid', 'the grid')) return null;
+    if (c.eat('bigger', 'larger', 'more')) return c.done ? ok({ op: 'grid', change: 'bigger' }, 'made the grid bigger') : null;
+    if (c.eat('smaller', 'less', 'fewer')) return c.done ? ok({ op: 'grid', change: 'smaller' }, 'made the grid smaller') : null;
+    c.eat('size', 'of size', 'to', 'of', 'is', 'should be', 'as');
+    const a = c.num();
+    if (a === null) return { ok: false, hint: `Say "grid 15 by 15", up to ${MAX_GRID} by ${MAX_GRID}.` };
+    c.eat('columns', 'column', 'wide', 'across');
+    c.eat('by', 'and', 'times');
+    const b = c.num();
+    c.eat('rows', 'row', 'high', 'down');
+    return gridOp(a, b ?? a, c);
+  },
+
   // line AB 5 centimetres · line BC 6 centimetres along that ray
   (c) => {
     if (!c.eat('line', 'draw line', 'segment', 'line segment')) return null;
     const pair = c.names(2);
     if (!pair) return null;
+    c.eat('of', 'of length', 'with length', 'length', 'equal to', 'equals', 'is');
     const len = c.num();
     if (len === null) return null;
     c.unitWord();
+    c.eat('long');
     if (c.eat('along that ray', 'along the ray', 'on that ray', 'on the ray')) {
       if (!c.done) return null;
       return ok({ op: 'along_ray', a: pair[0], b: pair[1], length: len }, `drew ${pair.join('')} = ${len} cm along the ray`);
@@ -316,74 +549,216 @@ const RULES: Rule[] = [
     return ok({ op: 'segment_len', a: pair[0], b: pair[1], length: len }, `drew line ${pair.join('')} = ${len} cm`);
   },
 
-  // line from A to B · line AB · arrow from A to B · ray from A to B · wire from B2 to F2 · connect A to B
+  // line from A to B · line AB · arrow from A to B · ray from A to B · wire from B2 to F2 · join A and B · line between A and B · dashed line AB
   (c) => {
-    const style = c.eat('line', 'draw line', 'draw a line', 'segment', 'line segment', 'join')
-      ? 'line'
-      : c.eat('arrow', 'draw arrow', 'draw an arrow')
-        ? 'arrow'
-        : c.eat('ray', 'draw ray', 'light ray')
-          ? 'ray'
-          : c.eat('wire', 'draw wire', 'connect')
-            ? 'wire'
-            : null;
+    const style = c.eat('dashed line', 'dotted line', 'broken line', 'dashed', 'dotted')
+      ? 'dashed'
+      : c.eat('line', 'draw line', 'draw a line', 'segment', 'line segment', 'join', 'a line', 'straight line')
+        ? 'line'
+        : c.eat('arrow', 'draw arrow', 'draw an arrow', 'an arrow')
+          ? 'arrow'
+          : c.eat('ray', 'draw ray', 'light ray', 'a ray')
+            ? 'ray'
+            : c.eat('wire', 'draw wire', 'connect', 'a wire')
+              ? 'wire'
+              : null;
     if (!style) return null;
     const save = c.i;
     const pair = c.names(2);
-    if (pair && c.done) return ok({ op: 'segment', from: { point: pair[0] }, to: { point: pair[1] }, style }, `drew ${style} ${pair.join('')}`);
+    if (pair && c.done) return ok({ op: 'segment', from: { point: pair[0] }, to: { point: pair[1] }, style }, `drew ${style === 'dashed' ? 'dashed line' : style} ${pair.join('')}`);
     c.i = save;
-    c.eat('from');
+    c.eat('from', 'between', 'joining', 'connecting');
     const from = c.pos();
-    if (!from) return { ok: false, hint: `Say "${style} from A to B" or "${style} from C3 to F3".` };
+    if (!from) return { ok: false, hint: `Say "${style === 'dashed' ? 'dashed line' : style} from A to B" or "${style} from C3 to F3".` };
     c.sep();
     const to = c.pos();
     if (!to) return { ok: false, hint: `Say where it ends, like "${style} from ${posText(from)} to F3".` };
     let label: string | undefined;
-    if (c.eat('label', 'labelled', 'labeled', 'saying')) label = c.rest();
+    if (c.eat('label', 'labelled', 'labeled', 'saying', 'and label it', 'labelled as', 'labeled as', 'called')) {
+      c.eat('as');
+      label = c.rest();
+    }
     if (!c.done) return null;
+    const what = style === 'line' ? 'a line' : style === 'dashed' ? 'a dashed line' : `${/^[aeiou]/.test(style) ? 'an' : 'a'} ${style}`;
     // "arrow A to B label yes" between flowchart boxes is decided when applied.
-    return ok({ op: 'segment', from, to, style, label }, `drew ${style === 'line' ? 'a line' : `a ${style}`} from ${posText(from)} to ${posText(to)}`);
+    return ok({ op: 'segment', from, to, style, label }, `drew ${what} from ${posText(from)} to ${posText(to)}`);
   },
 
-  // circle centre O radius 3
+  // circle centre O radius 3 · circle at E5 radius 3 · circle of radius 3 centred at E5 · circle O radius 3 · circle centre E5 diameter 6
   (c) => {
     if (!c.eat('circle', 'draw circle', 'draw a circle')) return null;
     c.eat('with');
-    if (!c.eat('centre', 'center', 'centred at', 'centered at', 'center at', 'centre at')) return { ok: false, hint: 'Say "circle centre O radius 3".' };
-    c.eat('at', 'point');
-    const center = c.pos();
-    if (!center) return { ok: false, hint: 'Name the centre, like "circle centre O radius 3".' };
-    c.eat('and', 'with');
-    if (!c.eat('radius', 'of radius')) return { ok: false, hint: 'Say the radius, like "radius 3".' };
-    const r = c.num();
-    c.unitWord();
-    if (r === null || r <= 0 || !c.done) return { ok: false, hint: 'The radius should be a number, like "radius 3".' };
-    return ok({ op: 'circle', center, radius: r }, `drew a circle, centre ${posText(center)}, radius ${r}`);
+    const { center, r } = centreAndRadius(c);
+    if (!center) return { ok: false, hint: 'Say "circle centre E5 radius 3", or "circle centre O radius 3".' };
+    if (r === null) return { ok: false, hint: 'Say the radius, like "radius 3".' };
+    if (r <= 0 || !c.done) return { ok: false, hint: 'The radius should be a number, like "radius 3".' };
+    return ok({ op: 'circle', center, radius: r }, `drew a circle, centre ${posText(center)}, radius ${fmt(r)}`);
   },
 
-  // rectangle from B2 to F6
+  // oval from B3 to H7 · oval centre E5 width 6 height 4 · ellipse centre O radii 3 and 2
   (c) => {
-    if (!c.eat('rectangle', 'draw rectangle', 'box from', 'square from')) return null;
-    c.eat('from');
+    if (!c.eat('oval', 'ellipse', 'an oval', 'an ellipse')) return null;
+    c.eat('with');
+    if (c.eat('from', 'between', 'inside', 'in the box', 'filling') || /^[a-t]\d/.test(c.peek() ?? '')) {
+      const from = c.pos();
+      if (!from) return { ok: false, hint: 'Say "oval from B3 to H7", the two corners of the box the oval fits in.' };
+      c.sep();
+      const to = c.pos();
+      if (!to || !c.done) return { ok: false, hint: 'Say "oval from B3 to H7", the two corners of the box the oval fits in.' };
+      return ok({ op: 'ellipse', box: [from, to] }, `drew an oval from ${posText(from)} to ${posText(to)}`);
+    }
+    const center = centre(c);
+    if (!center) return null; // "oval A start" is a flowchart box
+    c.eat('and', 'with');
+    let w: number | null = null;
+    let h: number | null = null;
+    if (c.eat('radii', 'radius', 'with radii')) {
+      const a = c.length();
+      c.eat('and', 'by', 'comma');
+      const b = c.length();
+      if (a === null || b === null) return { ok: false, hint: 'Say two radii, like "radii 3 and 2".' };
+      w = a * 2;
+      h = b * 2;
+    } else {
+      for (let k = 0; k < 2; k++) {
+        c.eat('and', 'with', 'comma');
+        if (c.eat('width', 'wide', 'horizontal width', 'length')) w = c.length();
+        else if (c.eat('height', 'high', 'vertical height', 'breadth')) h = c.length();
+        else if (c.eat('horizontal radius')) w = (c.length() ?? NaN) * 2;
+        else if (c.eat('vertical radius')) h = (c.length() ?? NaN) * 2;
+      }
+    }
+    if (w === null || h === null || !(w > 0) || !(h > 0) || !c.done) return { ok: false, hint: 'Say "oval centre E5 width 6 height 4", or "oval from B3 to H7".' };
+    return ok({ op: 'ellipse', center, rx: w / 2, ry: h / 2 }, `drew an oval, centre ${posText(center)}, ${fmt(w)} wide and ${fmt(h)} high`);
+  },
+
+  // semicircle centre O radius 3 (facing down) · arc centre O radius 3 from 0 to 90 degrees
+  (c) => {
+    const semi = c.eat('semicircle', 'semi circle', 'half circle', 'a semicircle');
+    if (!semi && !c.eat('arc', 'an arc')) return null;
+    c.eat('with');
+    const { center, r } = centreAndRadius(c);
+    const word = semi ? 'semicircle' : 'arc';
+    if (!center || r === null || r <= 0) return { ok: false, hint: semi ? 'Say "semicircle centre O radius 3".' : 'Say "arc centre O radius 3 from 0 to 90 degrees".' };
+    if (semi) {
+      let start = 0;
+      if (c.eat('facing down', 'downwards', 'lower half', 'the lower half', 'below', 'bottom half', 'down')) start = 180;
+      else if (c.eat('facing left', 'left half', 'left')) start = 90;
+      else if (c.eat('facing right', 'right half', 'right')) start = 270;
+      else c.eat('facing up', 'upper half', 'upwards', 'up', 'top half');
+      if (!c.done) return null;
+      return ok({ op: 'arc', center, radius: r, start, end: start + 180, semicircle: true }, `drew a semicircle, centre ${posText(center)}, radius ${fmt(r)}`);
+    }
+    c.eat('and');
+    if (!c.eat('from')) return { ok: false, hint: 'Say the angles, like "from 0 to 90 degrees".' };
+    const a = c.num();
+    c.eat('degrees', 'degree');
+    c.sep();
+    const b = c.num();
+    c.eat('degrees', 'degree');
+    if (a === null || b === null || !c.done || a === b) return { ok: false, hint: 'Say the angles, like "from 0 to 90 degrees".' };
+    return ok({ op: 'arc', center, radius: r, start: a, end: b }, `drew an ${word}, centre ${posText(center)}, radius ${fmt(r)}, from ${a}° to ${b}°`);
+  },
+
+  // rectangle from B2 to F6 · rectangle ABCD from B2 to F6 · rectangle at B2 width 5 height 3 · rectangle 5 by 3 at B2
+  // square at B2 side 4 · square from B2 to F6 · square ABCD side 4 at B2
+  (c) => {
+    const square = c.eat('square', 'a square');
+    if (!square && !c.eat('rectangle', 'draw rectangle', 'box from', 'a rectangle')) return null;
+    const word = square ? 'square' : 'rectangle';
+    const names = c.manyNames(4, 4) ?? undefined;
+    c.eat('with');
+    // "rectangle 5 by 3 at B2"
+    const save = c.i;
+    const w0 = c.num();
+    if (w0 !== null && c.eat('by')) {
+      const h0 = c.num();
+      c.unitWord();
+      c.eat('at', 'from', 'starting at', 'with corner at', 'corner');
+      const at = c.pos();
+      if (h0 === null || !at || !c.done) return { ok: false, hint: `Say "${word} 5 by 3 at B2".` };
+      return ok({ op: 'rect_size', at, width: w0, height: h0, names, square: square || undefined }, `drew a ${fmt(w0)} by ${fmt(h0)} ${word} from ${posText(at)}`);
+    }
+    c.i = save;
+    // "square of side 4 at B2"
+    let side: number | null = null;
+    if (c.eat('of side', 'side', 'sides', 'side length', 'of length')) side = c.length();
+    c.eat('from', 'between', 'at', 'starting at', 'with corner at', 'with corners', 'corners', 'with corners at', 'corner', 'on');
     const from = c.pos();
-    if (!from) return { ok: false, hint: 'Say "rectangle from B2 to F6".' };
+    if (!from) return { ok: false, hint: square ? 'Say "square at B2 side 4", or "square from B2 to F6".' : 'Say "rectangle from B2 to F6", or "rectangle at B2 width 5 height 3".' };
+    c.eat('and', 'with', 'comma');
+    if (square && side === null && c.eat('side', 'of side', 'sides', 'side length', 'length')) side = c.length();
+    if (side !== null) {
+      if (!c.done) return null;
+      return ok({ op: 'rect_size', at: from, width: side, height: side, square: true, names }, `drew a square of side ${fmt(side)} from ${posText(from)}`);
+    }
+    if (c.at('width', 'length', 'height', 'breadth', 'wide')) {
+      let w: number | null = null;
+      let h: number | null = null;
+      for (let k = 0; k < 2; k++) {
+        c.eat('and', 'with', 'comma');
+        if (c.eat('width', 'length', 'wide')) w = c.length();
+        else if (c.eat('height', 'breadth', 'high', 'tall')) h = c.length();
+      }
+      if (w === null || h === null || !c.done) return { ok: false, hint: `Say "${word} at B2 width 5 height 3".` };
+      return ok({ op: 'rect_size', at: from, width: w, height: h, square: square || undefined, names }, `drew a ${fmt(w)} by ${fmt(h)} ${word} from ${posText(from)}`);
+    }
     c.sep();
     const to = c.pos();
-    if (!to || !c.done) return { ok: false, hint: 'Say "rectangle from B2 to F6".' };
-    return ok({ op: 'rectangle', from, to }, `drew a rectangle from ${posText(from)} to ${posText(to)}`);
+    if (!to || !c.done) return { ok: false, hint: square ? 'Say "square at B2 side 4", or "square from B2 to F6".' : 'Say "rectangle from B2 to F6".' };
+    return ok({ op: 'rectangle', from, to, square: square || undefined, names }, `drew a ${word} from ${posText(from)} to ${posText(to)}`);
   },
 
-  // triangle ABC with sides 5 6 7 · triangle ABC
+  // hexagon centre E5 side 2 · regular pentagon centre E5 radius 2
   (c) => {
-    if (!c.eat('triangle', 'construct triangle', 'draw triangle')) return null;
+    c.eat('regular', 'a regular');
+    const sides = c.eat('pentagon') ? 5 : c.eat('hexagon') ? 6 : c.eat('octagon') ? 8 : null;
+    if (!sides) return null;
+    const word = sides === 5 ? 'pentagon' : sides === 6 ? 'hexagon' : 'octagon';
+    // "pentagon ABCDE" joins named points.
+    const before = c.i;
+    const names = c.manyNames(sides, sides);
+    if (names && c.done) return ok({ op: 'polygon', names }, `joined ${word} ${names.join('')}`);
+    c.i = before;
+    c.eat('with');
+    const center = centre(c);
+    c.eat('and', 'with');
+    let side: number | undefined;
+    let r: number | undefined;
+    if (c.eat('side', 'of side', 'sides', 'side length')) side = c.length() ?? undefined;
+    else r = radius(c) ?? undefined;
+    if (!center || (side === undefined && r === undefined) || !c.done) return { ok: false, hint: `Say "${word} centre E5 side 2".` };
+    return ok({ op: 'regular', center, sides, side, radius: r }, `drew a regular ${word}, centre ${posText(center)}, ${side !== undefined ? `side ${fmt(side)}` : `radius ${fmt(r!)}`}`);
+  },
+
+  // quadrilateral ABCD · polygon ABCDE · join ABCD
+  (c) => {
+    if (!c.eat('quadrilateral', 'polygon', 'join', 'shape')) return null;
+    const n = c.manyNames(3, 8);
+    if (!n || !c.done) return null;
+    return ok({ op: 'polygon', names: n }, `joined ${n.join('')}`);
+  },
+
+  // triangle ABC with sides 5 6 7 · triangle ABC · equilateral triangle ABC side 5
+  (c) => {
+    const equi = c.eat('equilateral triangle', 'an equilateral triangle');
+    if (!equi && !c.eat('triangle', 'construct triangle', 'draw triangle', 'a triangle')) return null;
     const n = c.names(3);
     if (!n) return { ok: false, hint: 'Name the triangle with three letters, like "triangle ABC".' };
-    if (c.done) return ok({ op: 'polygon', names: n }, `joined triangle ${n.join('')}`);
+    if (c.done && !equi) return ok({ op: 'polygon', names: n }, `joined triangle ${n.join('')}`);
     c.eat('with');
+    if (equi) {
+      c.eat('side', 'sides', 'of side', 'side length', 'each side');
+      const s = c.length();
+      if (s === null || !c.done) return { ok: false, hint: 'Say "equilateral triangle ABC side 5".' };
+      return ok({ op: 'triangle_sss', names: [n[0], n[1], n[2]], sides: [s, s, s] }, `constructed equilateral triangle ${n.join('')} with sides ${fmt(s)}`);
+    }
     if (!c.eat('sides', 'side lengths', 'sides of')) return null;
     const a = c.num();
+    c.unitWord();
     c.eat('comma', 'and');
     const b = c.num();
+    c.unitWord();
     c.eat('comma', 'and');
     const d = c.num();
     c.unitWord();
@@ -391,12 +766,20 @@ const RULES: Rule[] = [
     return ok({ op: 'triangle_sss', names: [n[0], n[1], n[2]], sides: [a, b, d] }, `constructed triangle ${n.join('')} with ${n[0]}${n[1]} = ${a}, ${n[1]}${n[2]} = ${b}, ${n[2]}${n[0]} = ${d}`);
   },
 
+  // mark angle ABC · mark the right angle ABC
+  (c) => {
+    if (!c.eat('mark angle', 'mark the angle', 'mark right angle', 'mark the right angle', 'mark a right angle', 'show angle', 'measure angle')) return null;
+    const n = c.names(3);
+    if (!n || !c.done) return { ok: false, hint: 'Say "mark angle ABC".' };
+    return ok({ op: 'mark_angle', a: n[0], b: n[1], c: n[2] }, `marked angle ${n.join('')}`);
+  },
+
   // angle ABC 60 degrees
   (c) => {
-    if (!c.eat('angle', 'construct angle', 'draw angle')) return null;
+    if (!c.eat('angle', 'construct angle', 'draw angle', 'an angle')) return null;
     const n = c.names(3);
     if (!n) return { ok: false, hint: 'Name the angle with three letters, like "angle ABC 60 degrees".' };
-    c.eat('of', 'equals', 'equal to', 'is');
+    c.eat('of', 'equals', 'equal to', 'is', 'as');
     const d = c.num();
     c.eat('degrees', 'degree');
     if (d === null || !c.done || d <= 0 || d >= 180) return { ok: false, hint: 'Say the angle in degrees, like "angle ABC 60 degrees".' };
@@ -405,7 +788,7 @@ const RULES: Rule[] = [
 
   // perpendicular from P to AB · parallel to AB through C · bisect AB · tangent from P to circle O
   (c) => {
-    if (!c.eat('perpendicular from', 'draw perpendicular from', 'drop perpendicular from', 'drop a perpendicular from')) return null;
+    if (!c.eat('perpendicular from', 'draw perpendicular from', 'drop perpendicular from', 'drop a perpendicular from', 'a perpendicular from')) return null;
     const p = c.letter();
     if (!p || !c.eat('to', 'on', 'onto')) return { ok: false, hint: 'Say "perpendicular from P to AB".' };
     c.eat('line');
@@ -423,14 +806,14 @@ const RULES: Rule[] = [
     return ok({ op: 'parallel', line: [l[0], l[1]], through: p }, `drew a line through ${p} parallel to ${l.join('')}`);
   },
   (c) => {
-    if (!c.eat('bisect', 'perpendicular bisector of', 'draw perpendicular bisector of', 'bisector of')) return null;
+    if (!c.eat('bisect', 'perpendicular bisector of', 'draw perpendicular bisector of', 'bisector of', 'the perpendicular bisector of')) return null;
     c.eat('line');
     const l = c.names(2);
     if (!l || !c.done) return { ok: false, hint: 'Say "bisect AB".' };
     return ok({ op: 'bisect', line: [l[0], l[1]] }, `drew the perpendicular bisector of ${l.join('')}`);
   },
   (c) => {
-    if (!c.eat('tangent from', 'tangents from', 'draw tangent from', 'draw tangents from')) return null;
+    if (!c.eat('tangent from', 'tangents from', 'draw tangent from', 'draw tangents from', 'a tangent from')) return null;
     const p = c.letter();
     if (!p || !c.eat('to')) return { ok: false, hint: 'Say "tangent from P to circle O".' };
     c.eat('circle', 'the circle');
@@ -440,97 +823,108 @@ const RULES: Rule[] = [
     return ok({ op: 'tangent', from: p, circle: o }, `drew the tangents from ${p} to circle ${o}`);
   },
 
-  // label A nucleus · label at D4 aorta · label line AB 5 cm
+  // label all parts · label everything
+  (c) =>
+    c.eat('label all parts', 'label all the parts', 'label everything', 'label all components', 'label all the components', 'label all', 'label the parts', 'name all parts') && c.done
+      ? ok({ op: 'label_all' }, 'labelled every part with its name')
+      : null,
+
+  // label A nucleus · label line 1 as mirror · label it heart · label the resistor R · label at D4 aorta
   (c) => {
-    if (!c.eat('label', 'write label', 'name')) return null;
-    if (c.eat('line', 'segment', 'side')) {
-      const l = c.names(2);
-      if (!l) return { ok: false, hint: 'Say "label line AB 5 cm".' };
-      c.eat('as');
-      const text = c.rest();
-      if (!text) return { ok: false, hint: 'Say the label text after the line name.' };
-      return ok({ op: 'label', target: { segment: [l[0], l[1]] }, text }, `labelled line ${l.join('')} "${text}"`);
-    }
-    if (c.eat('at', 'on')) {
-      const at = c.pos();
-      if (!at) return { ok: false, hint: 'Say "label at D4 aorta".' };
-      c.eat('as');
-      const text = c.rest();
-      if (!text) return { ok: false, hint: 'Say the label text, like "label at D4 aorta".' };
-      return ok({ op: 'label', target: at, text }, `labelled ${posText(at)} "${text}"`);
-    }
-    c.eat('point');
+    if (!c.eat('label', 'write label', 'name', 'call', 'mark label', 'a label')) return null;
+    c.eat('for', 'on');
     const save = c.i;
-    const name = c.letter();
-    if (name && !c.done) {
-      c.eat('as');
+    const t = c.target();
+    if (t) {
+      c.eat('as', 'with', 'saying', 'to', 'is', 'comma');
       const text = c.rest();
-      return ok({ op: 'label', target: { point: name }, text }, `labelled point ${name} "${text}"`);
+      if (text) return ok({ op: 'label', target: t, text }, `labelled ${targetText(t)} "${text}"`);
+      if ('point' in t || 'ref' in t) return { ok: false, hint: 'Say the label text too, like "label A nucleus".' };
+      return { ok: false, hint: `Say the label text, like "label ${targetText(t).replace(/^the /, '')} as …".` };
     }
     c.i = save;
-    return { ok: false, hint: 'Say "label A nucleus" or "label at D4 aorta".' };
+    return placedText(c) ?? { ok: false, hint: 'Say "label A nucleus", "label line 1 as mirror", or "write aorta at D4".' };
+  },
+
+  // write aorta at D4 · write nucleus next to A · write 5 cm on line 1
+  (c) => {
+    if (!c.eat('write', 'type', 'put the words', 'put the word', 'put text', 'text')) return null;
+    return placedText(c);
   },
 
   // draw axes · x from minus 5 to 5 · plot y equals x square minus 4
-  (c) => (c.eat('draw axes', 'draw the axes', 'axes', 'draw axis', 'axis') && c.done ? ok({ op: 'axes' }, 'drew the x and y axes') : null),
+  (c) => (c.eat('draw axes', 'draw the axes', 'axes', 'draw axis', 'axis', 'the axes', 'x and y axes', 'x y axes') && c.done ? ok({ op: 'axes' }, 'drew the x and y axes') : null),
   (c) => {
     const axis = c.eat('x', 'x axis', 'ex') ? 'x' : c.eat('y', 'y axis', 'why') ? 'y' : null;
     if (!axis) return null;
-    if (!c.eat('from', 'goes from', 'range from')) return null;
+    if (!c.eat('from', 'goes from', 'range from', 'runs from')) return null;
     const min = c.num();
-    if (min === null || !c.eat('to', 'till')) return { ok: false, hint: `Say "${axis} from minus 5 to 5".` };
+    if (min === null || !c.eat('to', 'till', 'until')) return { ok: false, hint: `Say "${axis} from minus 5 to 5".` };
     const max = c.num();
     if (max === null || max <= min || !c.done) return { ok: false, hint: `Say "${axis} from minus 5 to 5", smaller number first.` };
     return ok({ op: 'range', axis, min, max }, `${axis} axis now runs from ${min} to ${max}`);
   },
   (c) => {
-    if (!c.eat('plot', 'draw graph of', 'graph of', 'draw the graph of', 'plot the graph of', 'plot graph of')) return null;
+    if (!c.eat('plot', 'draw graph of', 'graph of', 'draw the graph of', 'plot the graph of', 'plot graph of', 'graph', 'the graph of')) return null;
     const rest = c.rest();
     if (!rest) return { ok: false, hint: 'Say "plot y equals x square minus 4".' };
     return ok({ op: 'plot', words: rest }, `plotted ${rest}`);
   },
 
-  // delete line AB · delete point P · delete circle O · delete plot · delete label nucleus
+  // delete line AB · delete line 2 · delete point P · delete circle O · delete the oval · delete it · delete label nucleus
   (c) => {
-    if (!c.eat('delete', 'remove', 'erase')) return null;
+    if (!c.eat('delete', 'remove', 'erase', 'rub out', 'get rid of', 'take away', 'clear')) return null;
+    c.eat('the');
     if (c.eat('line', 'segment', 'arrow', 'ray', 'wire')) {
+      const save = c.i;
       const l = c.names(2);
-      return l && c.done ? ok({ op: 'delete', kind: 'segment', names: l }, `deleted line ${l.join('')}`) : { ok: false, hint: 'Say "delete line AB".' };
+      if (l && c.done) return ok({ op: 'delete', kind: 'segment', names: l }, `deleted line ${l.join('')}`);
+      c.i = save - 1;
     }
     if (c.eat('point')) {
       const n = c.letter();
       return n && c.done ? ok({ op: 'delete', kind: 'point', names: [n] }, `deleted point ${n}`) : { ok: false, hint: 'Say "delete point P".' };
     }
-    if (c.eat('circle')) {
-      c.eat('centre', 'center');
-      const n = c.letter();
-      return n && c.done ? ok({ op: 'delete', kind: 'circle', names: [n] }, `deleted circle ${n}`) : { ok: false, hint: 'Say "delete circle O".' };
+    if (c.at('circle') && c.peek(1) && LETTER[c.peek(1)!] && c.peek(1)!.length === 1 && c.peek(2) === undefined) {
+      c.eat('circle');
+      const n = c.letter()!;
+      return ok({ op: 'delete', kind: 'circle', names: [n] }, `deleted circle ${n}`);
     }
     if (c.eat('angle')) {
       const n = c.names(3);
       return n && c.done ? ok({ op: 'delete', kind: 'angle', names: n }, `deleted angle ${n.join('')}`) : { ok: false, hint: 'Say "delete angle ABC".' };
     }
-    if (c.eat('plot', 'graph', 'the graph', 'curve')) return c.done ? ok({ op: 'delete', kind: 'plot', names: [] }, 'deleted the graph') : null;
+    if (c.eat('plot', 'graph', 'curve')) return c.done ? ok({ op: 'delete', kind: 'plot', names: [] }, 'deleted the graph') : null;
     if (c.eat('box')) {
       const n = c.letter();
       return n && c.done ? ok({ op: 'delete', kind: 'box', names: [n] }, `deleted box ${n}`) : { ok: false, hint: 'Say "delete box A".' };
     }
-    if (c.eat('label')) {
+    if (c.eat('label', 'the label')) {
       const text = c.rest();
       return text ? ok({ op: 'delete', kind: 'label', names: [text] }, `deleted label "${text}"`) : { ok: false, hint: 'Say "delete label" and its text.' };
     }
-    for (const [ws, sym] of SYMBOLS) {
-      if (c.eat(ws.join(' '))) return c.done ? ok({ op: 'delete', kind: 'symbol', names: [sym] }, `deleted the ${ws.join(' ')}`) : null;
-    }
-    return { ok: false, hint: 'Say what to delete, like "delete line AB" or "delete point P".' };
+    const t = c.target();
+    if (t && !('point' in t) && !('ref' in t) && !('x' in t) && c.done) return ok({ op: 'delete_shape', target: t }, `deleted ${targetText(t)}`);
+    return { ok: false, hint: 'Say what to delete, like "delete line 2", "delete point P" or "delete it".' };
   },
 
-  // move P to D5
+  // move P to D5 · move label nucleus to D4
   (c) => {
-    if (!c.eat('move', 'shift')) return null;
+    if (!c.eat('move', 'shift', 'drag')) return null;
+    c.eat('the');
+    if (c.eat('label', 'the label', 'text')) {
+      // Everything up to the last "to" is the label text.
+      const toAt = c.w.lastIndexOf('to');
+      if (toAt <= c.i) return { ok: false, hint: 'Say "move label nucleus to D4".' };
+      const text = c.raw.slice(c.i, toAt).join(' ');
+      c.i = toAt + 1;
+      const to = c.pos();
+      if (!to || !c.done || !text) return { ok: false, hint: 'Say "move label nucleus to D4".' };
+      return ok({ op: 'move_label', text, to }, `moved the label "${text}" to ${posText(to)}`);
+    }
     c.eat('point');
     const n = c.letter();
-    if (!n) return { ok: false, hint: 'Say "move P to D5".' };
+    if (!n) return { ok: false, hint: 'Say "move P to D5", or "move label nucleus to D4".' };
     c.sep();
     const to = c.pos();
     if (!to || !c.done) return { ok: false, hint: 'Say "move P to D5".' };
@@ -539,7 +933,7 @@ const RULES: Rule[] = [
 
   // principal axis
   (c) => {
-    if (!c.eat('principal axis', 'draw principal axis', 'draw the principal axis')) return null;
+    if (!c.eat('principal axis', 'draw principal axis', 'draw the principal axis', 'the principal axis')) return null;
     let row: number | undefined;
     if (c.eat('at row', 'on row', 'at')) row = c.num() ?? undefined;
     if (!c.done) return null;
@@ -552,6 +946,7 @@ const RULES: Rule[] = [
     if (!shape) return null;
     const name = c.letter();
     if (!name) return { ok: false, hint: `Give the ${shape} a one-letter name, like "box A start".` };
+    c.eat('as', 'saying', 'with');
     const text = c.rest();
     if (!text) return { ok: false, hint: `Say what box ${name} says, like "box ${name} read number".` };
     return ok({ op: 'box', name, shape, text }, `added ${shape === 'diamond' ? 'decision' : shape === 'round' ? 'start/end' : ''} box ${name}: "${text}"`.replace('  ', ' '));
@@ -580,6 +975,32 @@ const RULES: Rule[] = [
   },
 ];
 
+function gridOp(cols: number, rows: number, c: Cursor): DiagramParse {
+  if (!c.done) return { ok: false, hint: `Say "grid 15 by 15", up to ${MAX_GRID} by ${MAX_GRID}.` };
+  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < MIN_GRID || rows < MIN_GRID || cols > MAX_GRID || rows > MAX_GRID)
+    return { ok: false, hint: `The grid can be from ${MIN_GRID} to ${MAX_GRID} squares each way, like "grid 15 by 12".` };
+  return ok({ op: 'grid', cols, rows }, `the grid is now ${cols} by ${rows}`);
+}
+
+/** "aorta at D4", "nucleus next to A", "5 cm on line 1": the text, then where it goes. */
+function placedText(c: Cursor): DiagramParse | null {
+  const PREPS = ['next to', 'beside', 'near', 'by', 'at', 'on', 'for', 'over', 'above', 'below', 'under'];
+  for (let k = c.w.length - 1; k > c.i; k--) {
+    for (const p of PREPS) {
+      const parts = p.split(' ');
+      if (!parts.every((pw, j) => c.w[k + j] === pw)) continue;
+      const probe = new Cursor(c.w, c.raw);
+      probe.i = k + parts.length;
+      const t = probe.target();
+      if (!t || !probe.done) continue;
+      const text = c.raw.slice(c.i, k).join(' ').replace(/^(?:the (?:word|words|label|text) )/i, '');
+      if (!text) continue;
+      return ok({ op: 'label', target: t, text }, `labelled ${targetText(t)} "${text}"`);
+    }
+  }
+  return null;
+}
+
 export function parseDiagramCommand(text: string): DiagramParse {
   const { w, raw } = words(text);
   if (!w.length) return { ok: false, hint: 'Say a drawing command, like "point A at C3".' };
@@ -593,6 +1014,6 @@ export function parseDiagramCommand(text: string): DiagramParse {
   }
   return {
     ok: false,
-    hint: firstHint ?? shapeHint(w) ?? 'That is not a drawing command. Try "point A at C3", "line from A to B" or "circle centre O radius 3". Say "text mode" to write words.',
+    hint: firstHint ?? shapeHint(w) ?? 'That is not a drawing command. Try "point A at C3", "line from A to B" or "circle centre E5 radius 3". Say "text mode" to write words.',
   };
 }

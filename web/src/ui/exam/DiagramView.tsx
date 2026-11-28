@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DiagramBlock } from '@shared/answers';
-import type { Scene, SceneItem } from '@shared/scene';
+import { gridSize, Scene, SceneItem, shapeTag, shapeWord } from '@shared/scene';
 import { COLS } from '../../interpreter/diagram/grid';
+import { describeScene } from '../../interpreter/diagram/scene-ops';
 import { drawSymbol } from './symbols';
 import { OUTLINES } from './outlines';
+import { showShapeNumbers } from '../../state/prefs';
 
 // Renders the scene graph with JSXGraph (loaded on demand). The scene is the single
 // source of truth: the board is rebuilt from it after every command.
 
-const INK = '#1b1b1f';
-const FAINT = '#d9d6cc';
-const ACCENT = '#3b3bd1';
+const INK = '#17191c';
+const FAINT = '#e3e0d6';
+const GRID_TEXT = '#6e747b';
+const ACCENT = '#0e6e6b';
 
 let libs: Promise<{ JXG: any; math: any }> | null = null;
 function loadLibs() {
@@ -71,32 +74,30 @@ function Board({ scene, live }: { scene: Scene; live: boolean }) {
           }
         });
     };
-  }, [JSON.stringify(scene), live]);
+  }, [JSON.stringify(scene), live, live && showShapeNumbers.value]);
 
+  const { cols, rows } = gridSize(scene.frame);
+  const ratio = scene.frame.kind === 'grid' ? `${cols + 1} / ${rows + 1}` : undefined;
   return (
     <>
-      <div id={id} ref={ref} class="board jxgbox" style={live ? undefined : { maxWidth: '420px' }} aria-label={describeScene(scene)} role="img" data-testid="board" />
+      <div
+        id={id}
+        ref={ref}
+        class="board jxgbox"
+        style={{ ...(live ? {} : { maxWidth: '420px' }), ...(ratio ? { aspectRatio: ratio } : {}) }}
+        aria-label={describeScene(scene)}
+        role="img"
+        data-testid="board"
+      />
       {error && <p class="notice error small">The diagram could not be drawn: {error}</p>}
     </>
   );
 }
 
-/** A text description for screen readers. */
-export function describeScene(s: Scene): string {
-  const pts = s.items.filter((i) => i.kind === 'point' && !i.hidden).map((i) => (i as any).name);
-  const segs = s.items.filter((i) => i.kind === 'segment').length;
-  const syms = s.items.filter((i) => i.kind === 'symbol').map((i) => (i as any).symbol.replace('_', ' '));
-  const parts = [`Diagram on a ${s.frame.kind === 'axes' ? 'pair of axes' : 'grid'}`];
-  if (pts.length) parts.push(`points ${pts.join(', ')}`);
-  if (segs) parts.push(`${segs} lines`);
-  if (syms.length) parts.push(`symbols: ${syms.join(', ')}`);
-  if (s.items.some((i) => i.kind === 'plot')) parts.push('a graph');
-  return parts.join('; ');
-}
-
 function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string> | null): any {
   const f = scene.frame;
-  const bbox = f.kind === 'grid' ? [0, 11, 11, 0] : [f.xmin - 0.6, f.ymax + 0.6, f.xmax + 0.6, f.ymin - 0.6];
+  const { cols, rows } = gridSize(f);
+  const bbox = f.kind === 'grid' ? [0, rows + 1, cols + 1, 0] : [f.xmin - 0.6, f.ymax + 0.6, f.xmax + 0.6, f.ymin - 0.6];
   const board = JXG.JSXGraph.initBoard(id, {
     boundingbox: bbox,
     keepaspectratio: f.kind === 'grid',
@@ -118,11 +119,16 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
   }
 
   if (f.kind === 'grid') {
-    for (let k = 1; k <= 10; k++) {
-      board.create('segment', [[k, 0.6], [k, 10.4]], { ...fixed, strokeColor: FAINT, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } });
-      board.create('segment', [[0.6, k], [10.4, k]], { ...fixed, strokeColor: FAINT, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } });
-      board.create('text', [k, 0.25, COLS[k - 1]], { ...fixed, anchorX: 'middle', fontSize: 12, strokeColor: '#8a8a94' });
-      board.create('text', [0.2, k, String(k)], { ...fixed, anchorY: 'middle', fontSize: 12, strokeColor: '#8a8a94' });
+    const small = Math.max(cols, rows) > 12 ? 10 : 12;
+    if (!f.hidden) {
+      for (let k = 1; k <= cols; k++) {
+        board.create('segment', [[k, 0.6], [k, rows + 0.4]], { ...fixed, strokeColor: FAINT, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } });
+        board.create('text', [k, 0.25, COLS[k - 1]], { ...fixed, anchorX: 'middle', fontSize: small, strokeColor: GRID_TEXT });
+      }
+      for (let k = 1; k <= rows; k++) {
+        board.create('segment', [[0.6, k], [cols + 0.4, k]], { ...fixed, strokeColor: FAINT, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } });
+        board.create('text', [0.2, k, String(k)], { ...fixed, anchorY: 'middle', fontSize: small, strokeColor: GRID_TEXT });
+      }
     }
   } else {
     board.create('axis', [[0, 0], [1, 0]], { ticks: { insertTicks: false, ticksDistance: 1, minorTicks: 0, label: { fontSize: 11 } }, strokeColor: INK, highlight: false, name: 'x', withLabel: true, label: { position: 'rt', offset: [-12, 12] } });
@@ -136,7 +142,7 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
     if (it.kind !== 'point') continue;
     const p = board.create('point', [it.x, it.y], {
       ...fixed,
-      name: it.hidden ? '' : it.name,
+      name: it.hidden || it.name.startsWith('_') ? '' : it.name,
       visible: !it.hidden,
       size: 3,
       strokeColor: INK,
@@ -159,6 +165,7 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
         if (it.style === 'arrow') els.push(board.create('arrow', [a, b], { ...common, strokeColor: INK, strokeWidth: 2 }));
         else if (it.style === 'construction') els.push(board.create('segment', [a, b], { ...common, strokeColor: '#9a98a6', strokeWidth: 1.2, dash: 2 }));
         else if (it.style === 'wire') els.push(board.create('segment', [a, b], { ...common, strokeColor: INK, strokeWidth: 2.5 }));
+        else if (it.style === 'dashed') els.push(board.create('segment', [a, b], { ...common, strokeColor: INK, strokeWidth: 2, dash: 3 }));
         else els.push(board.create('segment', [a, b], { ...common, strokeColor: INK, strokeWidth: 2 }));
         if (it.style === 'ray') {
           // Examiners require a direction arrow on every ray: put one at the middle.
@@ -172,8 +179,31 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
         if (c) els.push(board.create('circle', [c, it.radius], { ...fixed, strokeColor: INK, strokeWidth: 2 }));
         break;
       }
+      case 'ellipse': {
+        const c = P(it.center);
+        if (c) {
+          const [cx, cy, rx, ry] = [c.X(), c.Y(), it.rx, it.ry];
+          els.push(board.create('curve', [(t: number) => cx + rx * Math.cos(t), (t: number) => cy + ry * Math.sin(t), 0, 2 * Math.PI], { ...fixed, strokeColor: INK, strokeWidth: 2, numberPointsHigh: 400 }));
+        }
+        break;
+      }
+      case 'arc': {
+        const c = P(it.center);
+        if (c) {
+          const [cx, cy, r] = [c.X(), c.Y(), it.radius];
+          const a0 = (it.start * Math.PI) / 180;
+          const a1 = (it.end * Math.PI) / 180;
+          els.push(board.create('curve', [(t: number) => cx + r * Math.cos(t), (t: number) => cy + r * Math.sin(t), Math.min(a0, a1), Math.max(a0, a1)], { ...fixed, strokeColor: INK, strokeWidth: 2 }));
+          if (it.semicircle)
+            els.push(
+              board.create('segment', [[cx + r * Math.cos(a0), cy + r * Math.sin(a0)], [cx + r * Math.cos(a1), cy + r * Math.sin(a1)]], { ...fixed, strokeColor: INK, strokeWidth: 2, point1: { visible: false }, point2: { visible: false } }),
+            );
+        }
+        break;
+      }
       case 'polygon': {
         const vs = it.vertices.map(P).filter(Boolean);
+        if (it.bare) break;
         if (vs.length >= 3) els.push(board.create('polygon', vs, { ...fixed, fillOpacity: 0, borders: { strokeColor: INK, strokeWidth: 2, ...fixed }, vertices: { visible: false } }));
         break;
       }
@@ -190,7 +220,11 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
           els.push(board.create('segment', [[it.target.x, it.target.y], [it.x, it.y]], { ...fixed, strokeColor: INK, strokeWidth: 1, point1: { visible: false }, point2: { visible: false } }));
           els.push(board.create('point', [it.target.x, it.target.y], { ...fixed, size: 2, name: '', strokeColor: INK, fillColor: INK }));
         }
-        els.push(board.create('text', [it.align === 'right' ? it.x - 0.1 : it.x + 0.1, it.y, it.text], { ...fixed, fontSize: 15, strokeColor: INK, anchorY: 'middle', anchorX: it.align === 'right' ? 'right' : 'left' }));
+        const ax = it.align === 'right' ? 'right' : it.align === 'center' ? 'middle' : 'left';
+        const ay = it.valign === 'top' ? 'top' : it.valign === 'bottom' ? 'bottom' : 'middle';
+        // Older labels (with a leader line) sat a little to the side of their anchor.
+        const x = it.target ? (it.align === 'right' ? it.x - 0.1 : it.x + 0.1) : it.x;
+        els.push(board.create('text', [x, it.y, it.text], { ...fixed, fontSize: 15, strokeColor: INK, anchorY: ay, anchorX: ax, cssClass: 'board-label', highlightCssClass: 'board-label' }));
         break;
       }
       case 'plot': {
@@ -216,6 +250,7 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
     }
     if (els.length) created.push({ item: it, els });
   }
+  if (seen && showShapeNumbers.value) drawTags(board, scene, P);
   board.unsuspendUpdate();
 
   // New strokes draw in (CSS respects prefers-reduced-motion).
@@ -240,6 +275,55 @@ function render(JXG: any, math: any, id: string, scene: Scene, seen: Set<string>
     }
   }
   return board;
+}
+
+/** Small numbered tags ("line 1", "circle 2") next to each shape while drawing. Never on the answer sheet. */
+function drawTags(board: any, scene: Scene, P: (n: string) => any) {
+  const count = (w: string) => scene.items.filter((i) => shapeWord(i) === w).length;
+  const style = { fixed: true, highlight: false, fontSize: 11, strokeColor: ACCENT, cssClass: 'shape-tag', highlightCssClass: 'shape-tag' };
+  for (const it of scene.items) {
+    const tag = shapeTag(it);
+    if (!tag) continue;
+    let at: [number, number] | null = null;
+    let anchorX = 'middle';
+    switch (it.kind) {
+      case 'segment': {
+        const a = P(it.from);
+        const b = P(it.to);
+        if (!a || !b) break;
+        const [mx, my] = [(a.X() + b.X()) / 2, (a.Y() + b.Y()) / 2];
+        const len = Math.hypot(b.X() - a.X(), b.Y() - a.Y()) || 1;
+        // On the side opposite to where a label goes first (below or left of the line).
+        let n = [-(b.Y() - a.Y()) / len, (b.X() - a.X()) / len];
+        if (n[1] > 0 || (n[1] === 0 && n[0] > 0)) n = [-n[0], -n[1]];
+        at = [mx + n[0] * 0.32, my + n[1] * 0.32];
+        break;
+      }
+      case 'circle':
+      case 'ellipse':
+      case 'arc': {
+        const c = P(it.center);
+        if (!c) break;
+        const rx = it.kind === 'ellipse' ? it.rx : it.radius;
+        const ry = it.kind === 'ellipse' ? it.ry : it.radius;
+        const t = it.kind === 'arc' ? ((it.start + it.end) / 2) * (Math.PI / 180) : -Math.PI / 4;
+        at = [c.X() + rx * Math.cos(t) * 0.78, c.Y() + ry * Math.sin(t) * 0.78];
+        break;
+      }
+      case 'polygon': {
+        const vs = it.vertices.map(P).filter(Boolean);
+        if (!vs.length) break;
+        at = [vs.reduce((t: number, v: any) => t + v.X(), 0) / vs.length, vs.reduce((t: number, v: any) => t + v.Y(), 0) / vs.length - 0.35];
+        break;
+      }
+      case 'symbol':
+        if (count(shapeWord(it)!) < 2) break;
+        at = [it.x + (it.vertical ? -0.75 : 0), it.y + (it.vertical ? 0 : -0.7)];
+        anchorX = it.vertical ? 'right' : 'middle';
+        break;
+    }
+    if (at) board.create('text', [at[0], at[1], tag], { ...style, anchorX, anchorY: 'middle' });
+  }
 }
 
 let mermaidLib: Promise<any> | null = null;

@@ -1,3 +1,4 @@
+import { describeScene } from '../interpreter/diagram/scene-ops';
 import type { Answer, Block, DiagramBlock, MathBlock, MathLine, Paragraph, Sentence, TextBlock } from '@shared/answers';
 import { emptyScene, Scene } from '@shared/scene';
 
@@ -293,7 +294,7 @@ export function answerToSpeech(a: Answer): string {
   for (const b of a.blocks) {
     if (b.kind === 'text') parts.push(b.paragraphs.map((p) => p.sentences.map((s) => s.text).join(' ')).join(' '));
     else if (b.kind === 'math') parts.push(b.lines.map((l) => (l.ok ? l.spoken : l.words)).join('. '));
-    else if (b.scene.items.length) parts.push(`A diagram with ${b.steps.length} drawing steps.`);
+    else if (b.scene.items.length) parts.push(describeScene(b.scene));
   }
   return parts.join(' ').trim();
 }

@@ -53,6 +53,8 @@ export type CommandId =
   | 'confirm_no'
   | 'focus'
   | 'review'
+  | 'describe_diagram'
+  | 'shape_numbers'
   // editing anywhere (text mode)
   | 'move'
   | 'insert'
@@ -64,7 +66,10 @@ export type CommandId =
   | 'that_delete'
   | 'that_replace'
   | 'that_correct'
-  | 'unselect';
+  | 'unselect'
+  | 'delete_near'
+  | 'select_near'
+  | 'select_sentence';
 
 export type Action =
   | { type: 'command'; id: CommandId; args?: Record<string, string | number>; explanation: string }

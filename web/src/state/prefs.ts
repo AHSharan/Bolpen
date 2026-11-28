@@ -43,3 +43,6 @@ export function cycleTheme() {
   const order: Theme[] = ['auto', 'light', 'dark', 'contrast'];
   theme.value = order[(order.indexOf(theme.value) + 1) % order.length];
 }
+
+/** Shape numbers ("line 1") on the live board, so the student can refer to them. "hide numbers" turns them off. */
+export const showShapeNumbers = signal(true);

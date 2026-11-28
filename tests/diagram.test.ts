@@ -179,10 +179,11 @@ describe('scene operations', () => {
     expect(s.items.filter((i) => i.kind === 'point').length).toBe(2);
   });
 
-  it('labels with leader lines', () => {
+  it('a label at a grid square sits exactly there', () => {
     const s = draw('label at D4 aorta');
     const l = s.items.find((i) => i.kind === 'label');
-    expect(l && l.kind === 'label' && l.target).toEqual({ x: 4, y: 4 });
+    expect(l).toMatchObject({ x: 4, y: 4, align: 'center', valign: 'middle' });
+    expect(l && l.kind === 'label' && l.target).toBeUndefined();
   });
 
   it('flowchart arrows between boxes', () => {

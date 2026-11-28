@@ -138,7 +138,7 @@ describe('parameterised commands and numbers', () => {
 
   it('replace X with Y', () => {
     expect(args('replace blue with violet')).toEqual({ from: 'blue', to: 'violet' });
-    expect(args('change scattering to Rayleigh scattering')).toEqual({ from: 'scattering', to: 'rayleigh scattering' });
+    expect(args('change scattering to Rayleigh scattering')).toEqual({ from: 'scattering', to: 'Rayleigh scattering' });
     expect(args('neela ki jagah laal likho')).toEqual({ from: 'neela', to: 'laal' });
     expect(args('नीला की जगह लाल लिखो')).toEqual({ from: 'नीला', to: 'लाल' });
   });

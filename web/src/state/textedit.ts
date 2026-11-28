@@ -231,3 +231,59 @@ export function startPos(a: Answer): TextPos | null {
   const first = allSentences(a)[0];
   return first ? { sentenceId: first.id, offset: 0 } : null;
 }
+
+/** Where the student is writing: the cursor, or the end of the answer. */
+function here(a: Answer, cursor: TextPos | null): TextPos | null {
+  return cursor && locate(a, cursor.sentenceId) ? cursor : endPos(a);
+}
+
+/**
+ * Picks the match the student most likely means, with the least friction and the least risk:
+ * a match right next to the cursor first, then the nearest one in the cursor's sentence,
+ * then the only match anywhere. Otherwise null: ask which one (numbered, in reading order).
+ */
+export function nearestHit(a: Answer, hits: TextRange[], cursor: TextPos | null): TextRange | null {
+  if (hits.length === 1) return hits[0];
+  const at = here(a, cursor);
+  if (!at) return null;
+  const s = locate(a, at.sentenceId)?.s;
+  if (!s) return null;
+  const mine = hits.filter((h) => h.sentenceId === at.sentenceId);
+  const gap = (h: TextRange) => (h.end <= at.offset ? s.text.slice(h.end, at.offset) : h.start >= at.offset ? s.text.slice(at.offset, h.start) : '');
+  const adjacent = mine.filter((h) => /^[\s,.;:!?।]*$/.test(gap(h)));
+  const byDistance = (list: TextRange[]) =>
+    [...list].sort((x, y) => {
+      const dx = x.end <= at.offset ? at.offset - x.end : Math.max(0, x.start - at.offset);
+      const dy = y.end <= at.offset ? at.offset - y.end : Math.max(0, y.start - at.offset);
+      return dx - dy || x.start - y.start;
+    })[0];
+  if (adjacent.length) return adjacent.find((h) => h.end <= at.offset) ?? adjacent[0];
+  if (mine.length === 1) return mine[0];
+  if (mine.length > 1) return byDistance(mine);
+  return null;
+}
+
+/** The n words just before (or after) a position, as one range in that sentence. */
+export function wordsNear(a: Answer, cursor: TextPos | null, dir: 'before' | 'after', n = 1): TextRange | null {
+  const at = here(a, cursor);
+  if (!at) return null;
+  const all = allSentences(a);
+  let idx = all.findIndex((x) => x.id === at.sentenceId);
+  let offset = at.offset;
+  // At the very start or end of a sentence, step into the neighbouring one.
+  for (let tries = 0; tries < 2 && idx >= 0 && idx < all.length; tries++) {
+    const s = all[idx];
+    const sp = spans(s.text);
+    const pick = dir === 'before' ? sp.filter((w) => w.end <= offset).slice(-n) : sp.filter((w) => w.start >= offset).slice(0, n);
+    if (pick.length) return { sentenceId: s.id, start: pick[0].start, end: pick[pick.length - 1].end };
+    idx += dir === 'before' ? -1 : 1;
+    offset = dir === 'before' ? (all[idx]?.text.length ?? 0) : 0;
+  }
+  return null;
+}
+
+/** A whole sentence as a range (for "select sentence 2"). */
+export function sentenceRange(a: Answer, n: number): TextRange | null {
+  const s = n === -1 ? allSentences(a).at(-1) : sentenceAt(a, n);
+  return s ? { sentenceId: s.id, start: 0, end: s.text.length } : null;
+}
