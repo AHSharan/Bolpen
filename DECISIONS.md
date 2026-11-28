@@ -1,20 +1,74 @@
 # Decisions
 
-Choices made while building Bolpen, with the reason for each. Newest at the bottom of each section.
+Choices made while building Bolpen, with the reason for each.
 
 ## Repository and build
 
-- **One `package.json` at the root, no workspaces.** `shared/`, `server/` and `web/` are folders in one TypeScript project. This keeps one lockfile, one `npm ci` in Docker, and one test runner.
-- **The server is bundled with esbuild** into `dist/server/index.mjs`, with npm packages kept external. The runtime image only needs `express` and `@noble/ed25519` (`npm prune --omit=dev`). All browser libraries are dev dependencies because Vite bundles them.
-- **The web app is built by Vite into `dist/web`** and served by Express on the same port (3000), with every non-API path falling back to `index.html`.
-- **The maths grammar is generated at build time** (`npm run gen`, Peggy) and not committed. `build`, `test` and `typecheck` all generate it first.
-- **Latest stable versions** of every library at the time of writing (Vite 8, Vitest 5, Preact 11, TypeScript 6, Express 5). The lockfile is committed and includes the Linux (glibc and musl) native binaries, so `npm ci` works in `node:22-alpine`.
+- **One `package.json` at the root, no workspaces.** `shared/`, `server/` and `web/` are folders in one TypeScript project. One lockfile, one `npm ci` in Docker, one test runner.
+- **The server is bundled with esbuild** into `dist/server/index.mjs`, with npm packages kept external. The runtime image only keeps `express` and `@noble/ed25519` (`npm prune --omit=dev`); every browser library is a dev dependency because Vite bundles it.
+- **The web app is built by Vite into `dist/web`** and served by Express on the same port (3000). Every non-API path falls back to `index.html`.
+- **The maths parser is generated at build time** (`npm run gen`, Peggy) and not committed. `build`, `test` and `typecheck` generate it first.
+- **Latest stable library versions** (Vite 8, Vitest 5, Preact 11, TypeScript 6, Express 5). The lockfile includes the Linux glibc and musl native binaries, so `npm ci` works in `node:22-alpine`.
+- **Heavy libraries load on demand.** JSXGraph, math.js and Mermaid are only fetched when a diagram appears, so the exam screen starts fast.
+- **JSXGraph's stylesheet is not exported by the package**, so the few rules Bolpen needs are in `styles.css`.
+
+## Speech
+
+- **Each Chrome final result is one utterance**, logged before it is interpreted.
+- **Bolpen stops listening while it speaks** (abort, then restart after a 300 ms tail) and also ignores any result that arrives in that window. Belt and braces against transcribing itself.
+- **One microphone stream**: recognition gets the track through `start(track)` where supported. Older Chrome ignores the argument and opens the mic itself, which desktop Chrome allows alongside our capture.
+- **Audio per utterance** is cut from an AudioWorklet ring buffer, 350 ms after the final result arrives, so the 300 ms tail is already captured.
+- **Typed lines** are exact, so they never carry uncertain words. They are logged as `typed_input` (not `utterance`) and counted on the cover sheet.
+- **The text merge window** comes from calibration (demo calibration uses 1000 ms). Commands flush pending text first, so order is always kept.
+- **Variables are lower case.** Chrome capitalises the first word of a result, which would turn the same `x` into `X` at random, so maths keeps every letter lower case. Proper nouns from the paper's `vocab:` (for example "Rayleigh") keep their capitals in text.
+
+## Interpreter
+
+- **Order:** exact commands, then the cheating-request detector, then fuzzy commands, then content. Without this order, "write the answer" could be fuzzily read as "read the answer".
+- **Fuzzy matching:** one-word commands must match exactly ("cause" never pauses); two-word commands allow a one-letter slip in words of four letters or more ("next questions"); phrases of three or more words allow one word of difference. Destructive commands (submit, clear) are exact only and always confirmed.
+- **"literally …"** writes the rest as text, so a student can dictate the words "next question" or "full stop".
+- **"change X to Y"** is a replace command, as the brief lists it. If X is not in the answer, nothing changes and the chip says so.
+- **"new line"** in text mode starts a new paragraph without a gap; in maths mode it means "next step".
+- **"submit exam"** opens the review screen first, then asks for "yes submit".
+- **Hindi numbers in Latin script** ("ek", "do", "teen") are accepted where a number is expected.
+
+## Maths
+
+- **The lexer translates words to canonical tokens; the Peggy grammar only sees tokens.** Synonyms, Hindi words and Chrome's symbols live in one table; the grammar stays small.
+- **"whole square" and "all over"** apply to everything since the start of the current side (or the last "equals"). This gives `(a+b)^2` and the quadratic formula as spoken.
+- **"fraction A by B end fraction"** is rewritten by the lexer into invisible groups, so the grammar stays a simple PEG.
+- **"a by b" binds neighbouring atoms** ("2 a by b" is 2·a/b); use "all over" or "fraction … end fraction" for bigger fractions.
+- **Each utterance continues the current line until "next step".** Partial lines are kept, shown in amber with a hint, so "… under root b square minus 4 a c" can be finished by "end root all over 2 a". The "next step" flag lives in the answer, so undo restores it.
+- **Chemistry is detected** by an arrow word (gives, yields, forms, produces, arrow, reversible arrow) and parsed with element symbols, subscripts and states.
+
+## Diagrams
+
+- **Grid references are intersections:** column A–J is x = 1–10, row 1–10 is y = 1–10, 1 unit = 1 cm.
+- **With axes drawn, positions are coordinates** ("mark point 2 comma 0"); grid references are refused with a hint.
+- **Constructions create helper points** (hidden) and name new visible points with the next free letter (M for a foot or midpoint, T and U for tangent points). The chip says which letter was used.
+- **"angle ABC 60 degrees"** draws a dashed construction ray from B and places C on it; "line BC 6 centimetres along that ray" moves C to exactly 6 cm. The ray opens upward when possible.
+- **Bolpen does not add length labels by itself.** The student says "label line AB 5 cm" if they want one, following the scribe rule "I can only draw exactly what you tell me". Angle arcs show their value because the student said it.
+- **Symbols sit on wires** and turn vertical automatically on a vertical wire.
+- **"arrow A to B"** is a flowchart arrow when A and B are flowchart boxes, otherwise a geometric arrow.
+- **The answer sheet re-renders diagrams from the scene graph** with JSXGraph, instead of storing SVG snapshots. The scene is the signed source of truth.
 
 ## Trust layer
 
-- **SHA-256 uses WebCrypto (`crypto.subtle`)** in both the browser and Node 22, so the exact same `shared/` code hashes on both sides.
-- **The server signs with Node `crypto` (Ed25519); everyone verifies with `@noble/ed25519`.** Browser support for Ed25519 in WebCrypto varies, so a small audited pure-JS verifier keeps the in-browser verify page working everywhere.
-- **`chainHead` in the signed payload is the genesis hash** (the SHA-256 of the session header). The signature therefore binds the session header, the final event hash, the submission id and the submission time.
-- **The answers are bound to the chain through the `submit` event**, which records `answersHash = SHA-256(canonicalJSON(answers))`. Changing the answers after submission breaks verification even if the events are left alone.
-- **The paper is bound through `header.paperHash`.**
-- **Storage is plain files** under `DATA_DIR/submissions/<id>/` with no database. A re-upload of the same session (same final hash) returns the existing submission instead of creating a duplicate.
+- **SHA-256 uses WebCrypto** in both the browser and Node 22, so the same `shared/` code hashes on both sides.
+- **The server signs with Node `crypto` (Ed25519); verification uses `@noble/ed25519`** in both places, because browser support for Ed25519 in WebCrypto varies.
+- **`chainHead` in the signed payload is the genesis hash.** The signature binds the session header, final hash, submission id and time.
+- **The answers are bound through the `submit` event**, which records `answersHash`. The paper is bound through `header.paperHash`.
+- **Plain files, no database.** Re-uploading the same session (same final hash) returns the existing submission.
+- **The tamper test changes one character** in both the logged event and the visible answer, the way a forger would, so the chain breaks at that event.
+- **If the upload fails**, the answers are still locked locally and the sheet offers "Try again".
+
+## Calibration
+
+- **Prompts are tested once in their natural language**; replaying through other English recognisers (en-US, en-GB) only happens when the browser takes an audio track. If a replay comes back empty where live speech had words, the browser ignored the track and replay is skipped.
+- **The pause window comes from the speaking rate**: about 2.6 words a second gives 900 ms, slower speech gives up to 2500 ms.
+- **Corrections are only learned** for words the maths grammar does not already understand, and only apply in maths mode and to commands.
+
+## Testing and environment
+
+- **Docker was not available on the build machine**, so the Docker files were written to the brief and the app was proven with `npm ci && npm run build && npm start` from a clean clone. Judges' `docker compose up` uses the same commands inside `node:22-alpine`.
+- **The end-to-end test reads its phrases from `docs/DEMO_SCRIPT.md`**, so the demo script and the test cannot drift apart. It can run in an installed Edge or Chrome (`PW_CHANNEL`) to avoid downloading a browser.

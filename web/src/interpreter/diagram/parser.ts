@@ -156,7 +156,7 @@ class Cursor {
   ref(): string | null {
     const t = this.peek();
     if (!t) return null;
-    let m = /^([a-j])(10|[1-9])$/.exec(t);
+    const m = /^([a-j])(10|[1-9])$/.exec(t);
     if (m) {
       this.i++;
       return `${m[1].toUpperCase()}${m[2]}`;
@@ -169,7 +169,6 @@ class Cursor {
       if (n !== null && Number.isInteger(n) && n >= 1 && n <= 10) return `${l.toUpperCase()}${n}`;
       this.i = save;
     }
-    m = null;
     return null;
   }
   /** A position: grid ref, "x comma y" coordinates, or an existing point name. */

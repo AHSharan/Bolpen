@@ -82,7 +82,7 @@ describe('diagram parser: constructions, symbols, flowcharts', () => {
     ['ammeter at E2 vertical', { op: 'symbol', symbol: 'ammeter', at: { ref: 'E2' }, vertical: true }],
     ['principal axis', { op: 'principal_axis' }],
     ['box A start', { op: 'box', name: 'A', shape: 'box', text: 'start' }],
-    ['diamond C is it even', { op: 'diamond' === 'diamond' ? 'box' : '', name: 'C', shape: 'diamond', text: 'is it even' }],
+    ['diamond C is it even', { op: 'box', name: 'C', shape: 'diamond', text: 'is it even' }],
     ['arrow C to D label yes', { op: 'segment', from: { point: 'C' }, to: { point: 'D' }, style: 'arrow', label: 'yes' }],
   ])('"%s"', (t, expected) => expect(op(t)).toEqual(expected));
 

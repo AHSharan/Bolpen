@@ -19,7 +19,7 @@ interface Result {
 }
 
 async function check(bundle: Bundle, label: string, original?: Bundle | null): Promise<Result> {
-  let trustedKey: string | null = null;
+  let trustedKey: string | null;
   try {
     trustedKey = (await api.centreKey()).publicKeyHex;
   } catch {

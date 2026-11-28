@@ -15,7 +15,7 @@ export function tamperOneCharacter(original: Bundle): { bundle: Bundle; descript
     return { bundle: b, description: 'changed one character of the final fingerprint' };
   }
   const before = ev.data.text as string;
-  const i = Math.max(0, before.search(/[a-zA-Zऀ-ॿ]/));
+  const i = Math.max(0, before.search(/\p{L}/u));
   const ch = before[i];
   const swap = ch === 'e' ? 'a' : ch === 'a' ? 'e' : ch === 'E' ? 'A' : /[A-Z]/.test(ch) ? 'X' : /[a-z]/.test(ch) ? 'x' : 'क';
   const after = before.slice(0, i) + swap + before.slice(i + 1);

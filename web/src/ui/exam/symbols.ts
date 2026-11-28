@@ -175,7 +175,7 @@ export function drawSymbol(board: any, s: Symbol): any[] {
 
 /** Optics shapes use (along the lens = up, across = right). */
 function curveUpright(board: any, s: Symbol, pts: [number, number][], els: any[], closed = true) {
-  const xs = pts.map(([u, v]) => s.x + v);
+  const xs = pts.map(([, v]) => s.x + v);
   const ys = pts.map(([u]) => s.y + u);
   if (closed) {
     xs.push(xs[0]);

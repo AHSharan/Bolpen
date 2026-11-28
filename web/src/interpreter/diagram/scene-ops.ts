@@ -269,7 +269,12 @@ export function applyOp(scene: Scene, op: DiagramOp): ApplyResult {
       if (op.axis === 'x') {
         s.frame.xmin = op.min;
         s.frame.xmax = op.max;
-        for (const i of s.items) if (i.kind === 'plot') (i.xmin = op.min), (i.xmax = op.max);
+        for (const i of s.items) {
+          if (i.kind === 'plot') {
+            i.xmin = op.min;
+            i.xmax = op.max;
+          }
+        }
       } else {
         s.frame.ymin = op.min;
         s.frame.ymax = op.max;

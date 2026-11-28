@@ -14,7 +14,9 @@ const blocks = [...script.matchAll(/```bolpen\n([\s\S]*?)```/g)].map((m) =>
 );
 const IMG = path.join('docs', 'img');
 fs.mkdirSync(IMG, { recursive: true });
-const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ path: path.join(IMG, name), fullPage });
+async function shot(page: Page, name: string, fullPage = false): Promise<void> {
+  await page.screenshot({ path: path.join(IMG, name), fullPage });
+}
 
 async function say(page: Page, line: string) {
   const input = page.getByTestId('type-input');
