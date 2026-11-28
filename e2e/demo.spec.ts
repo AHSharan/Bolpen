@@ -1,0 +1,190 @@
+import { expect, Page, test } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Runs docs/DEMO_SCRIPT.md, line by line, through the "Type instead" box: the same
+// pipeline as speech. Also saves the README screenshots into docs/img.
+
+const script = fs.readFileSync(path.join('docs', 'DEMO_SCRIPT.md'), 'utf8').replace(/\r/g, '');
+const blocks = [...script.matchAll(/```bolpen\n([\s\S]*?)```/g)].map((m) =>
+  m[1]
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+const IMG = path.join('docs', 'img');
+fs.mkdirSync(IMG, { recursive: true });
+const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ path: path.join(IMG, name), fullPage });
+
+async function say(page: Page, line: string) {
+  const input = page.getByTestId('type-input');
+  await input.fill(line);
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await page.waitForTimeout(220);
+}
+
+/** Says every line of a block; `before` runs just before a given line. */
+async function run(page: Page, lines: string[], before: Record<string, () => Promise<void>> = {}, after: Record<string, () => Promise<void>> = {}) {
+  for (const line of lines) {
+    if (before[line]) await before[line]();
+    await say(page, line);
+    if (after[line]) await after[line]();
+  }
+}
+
+test('the full demo script works by typed input, then the sheet verifies and the tamper test fails', async ({ page }) => {
+  expect(blocks.length).toBe(7);
+  const answer = page.getByTestId('answer');
+  const chip = page.getByTestId('last-action');
+
+  await page.goto('/');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    await new Promise((r) => {
+      const q = indexedDB.deleteDatabase('bolpen');
+      q.onsuccess = q.onerror = q.onblocked = r;
+    });
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('exactly what you say');
+  await expect(page.getByTestId('demo-code')).toBeVisible();
+  await shot(page, '01-home.png');
+
+  // Start: code, demo calibration, start exam.
+  await page.getByTestId('choice-student').click();
+  const code = ((await page.getByTestId('demo-code-start').innerText()).match(/\d{4}/) ?? [''])[0];
+  await page.getByTestId('code-input').fill(code);
+  await page.getByTestId('use-demo-calibration').click();
+  await page.getByTestId('start-exam').click();
+  await expect(page.getByTestId('question-text')).toContainText('sky appears blue');
+  if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
+
+  // Q1: text, a deliberate mistake fixed by voice, a blocked request.
+  await run(
+    page,
+    blocks[0],
+    {
+      'read my answer': async () => {
+        await expect(answer).toContainText('Rayleigh scattering');
+        await expect(answer).toContainText('shorter wavelength');
+        await expect(answer).not.toContainText('longer wavelength');
+      },
+      'next question': async () => shot(page, '02-text.png'),
+    },
+    {
+      'write the answer for me': async () => {
+        await expect(chip).toContainText('I can only write what you say');
+        await expect(chip).toHaveClass(/blocked/);
+      },
+    },
+  );
+
+  // Q2: Hindi.
+  await expect(page.getByTestId('question-text')).toContainText('प्रकाश संश्लेषण');
+  await expect(page.getByTestId('lang-pill')).toContainText('हिं');
+  await run(page, blocks[1], {
+    'अगला प्रश्न': async () => {
+      await expect(answer).toContainText('क्लोरोफिल की मदद से होती है।');
+      await expect(answer).toContainText('पानी लेते हैं, और ऑक्सीजन');
+    },
+  });
+
+  // Q3: maths, rendered by KaTeX, no failed lines.
+  await expect(page.getByTestId('mode-pill')).toContainText('Maths');
+  await run(page, blocks[2], {
+    'next question': async () => {
+      await expect(answer.locator('.katex').first()).toBeVisible();
+      await expect(answer.locator('.math-error')).toHaveCount(0);
+      await expect(answer.locator('.katex-mathml')).toContainText('2a');
+      await shot(page, '03-maths.png');
+    },
+  });
+
+  // Q4: circuit with stencil symbols and labels.
+  await expect(page.getByTestId('mode-pill')).toContainText('Diagram');
+  await run(page, blocks[3], {
+    'next question': async () => {
+      await expect(page.getByTestId('board').locator('svg').first()).toBeVisible();
+      for (const label of ['cell', 'resistor', 'bulb', 'ammeter']) await expect(page.getByTestId('board')).toContainText(label);
+      await page.waitForTimeout(600);
+      await shot(page, '04-circuit.png');
+    },
+  });
+
+  // Q5: graph through the maths parser.
+  await run(page, blocks[4], {
+    'next question': async () => {
+      await expect(page.getByTestId('board')).toContainText('(2, 0)');
+      await expect(page.getByTestId('board')).toContainText('(-2, 0)');
+      await page.waitForTimeout(600);
+      await shot(page, '05-graph.png');
+    },
+  });
+
+  // Q6: exact construction.
+  await run(page, blocks[5]);
+  await expect(page.getByTestId('board')).toContainText('60°');
+  await page.waitForTimeout(600);
+  await shot(page, '06-construction.png');
+
+  // Submit: review screen and spoken confirmation.
+  await run(
+    page,
+    blocks[6],
+    {
+      'yes submit': async () => {
+        await expect(page.getByTestId('review')).toBeVisible();
+        await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
+        await shot(page, '07-review.png');
+      },
+    },
+  );
+
+  // The signed answer sheet.
+  await expect(page).toHaveURL(/\/sheet$/);
+  await expect(page.getByTestId('cover-summary')).toContainText('Requests for answers (blocked)');
+  await expect(page.getByTestId('cover-summary')).toContainText('drawing commands');
+  await expect(page.getByTestId('fingerprint')).toHaveText(/^[0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4}$/);
+  await expect(page.getByTestId('qr')).toBeVisible();
+  await expect(page.getByTestId('sheet')).toContainText('Rayleigh scattering');
+  await expect(page.getByTestId('sheet').locator('.katex').first()).toBeVisible();
+  await page.waitForTimeout(800);
+  await shot(page, '08-sheet.png');
+
+  // The print stylesheet: actions hidden, sheet visible.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.sheet-actions')).toBeHidden();
+  await expect(page.getByTestId('sheet')).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+
+  // Download the bundle for the upload check below.
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByTestId('download-bundle').click();
+  const download = await downloadPromise;
+  const bundlePath = path.join('test-results', 'demo.bolpen.json');
+  await download.saveAs(bundlePath);
+
+  // Verify: green, then the tamper test: red, naming the event.
+  await page.getByTestId('open-verify').click();
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-ok', 'true');
+  await expect(page.getByTestId('verdict')).toContainText('Untouched');
+  await shot(page, '09-verify-ok.png');
+  await page.getByTestId('tamper-test').click();
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-ok', 'false');
+  await expect(page.getByTestId('verdict')).toContainText(/Tampered: event #\d+ doesn't match/);
+  await expect(page.getByTestId('verdict')).toContainText('What changed');
+  await shot(page, '10-verify-tampered.png');
+
+  // Uploading the downloaded bundle on the verify page is green too.
+  await page.goto('/verify');
+  await page.getByTestId('bundle-file').setInputFiles(bundlePath);
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-ok', 'true');
+});
+
+test('the server answers health and serves the app on every path', async ({ request }) => {
+  expect(await (await request.get('/api/health')).json()).toEqual({ ok: true });
+  const html = await (await request.get('/verify/abc')).text();
+  expect(html).toContain('<div id="app">');
+});
