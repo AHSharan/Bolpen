@@ -125,21 +125,34 @@ function SentenceView({ s, n, fresh, onPlay, marks }: { s: Sentence; n: number; 
 export function MathBlockView({ block, onPlay }: { block: MathBlock; onPlay?: (ids: string[]) => void }) {
   if (!block.lines.length) return null;
   const okLines = block.lines.filter((l) => l.ok);
-  // Steps line up on "=" in an aligned block, like working on paper.
-  const aligned = okLines.length
-    ? `\\begin{aligned}${okLines.map((l) => (l.latex.includes('=') ? l.latex.replace('=', '&=') : `&${l.latex}`)).join('\\\\')}\\end{aligned}`
-    : '';
+  // Runs of pure maths line up on "=" like working on paper; lines with words read like a proof.
+  const groups: { key: string; lines: typeof block.lines; kind: 'maths' | 'words' | 'error' }[] = [];
+  for (const l of block.lines) {
+    const kind = !l.ok ? 'error' : l.parts ? 'words' : 'maths';
+    const last = groups[groups.length - 1];
+    if (last && last.kind === kind && kind === 'maths') last.lines.push(l);
+    else groups.push({ key: l.id, lines: [l], kind });
+  }
+  const aligned = (lines: typeof block.lines) =>
+    lines.length === 1 ? lines[0].latex : `\\begin{aligned}${lines.map((l) => (l.latex.includes('=') ? l.latex.replace('=', '&=') : `&${l.latex}`)).join('\\\\')}\\end{aligned}`;
   return (
     <div class="mathblock" data-testid="math-block">
-      {aligned && <div class="math-line" dangerouslySetInnerHTML={{ __html: renderLatex(aligned) }} />}
-      {block.lines
-        .filter((l) => !l.ok)
-        .map((l) => (
-          <div class="math-error" key={l.id}>
-            <span class="words">{l.words}</span>
+      {groups.map((g) =>
+        g.kind === 'maths' ? (
+          <div class="math-line" key={g.key} dangerouslySetInnerHTML={{ __html: renderLatex(aligned(g.lines)) }} />
+        ) : g.kind === 'words' ? (
+          <p class="math-words" key={g.key} data-testid="math-words">
+            {g.lines[0].parts!.map((p, i) =>
+              p.t === 'text' ? <span key={i}>{`${i && !/^[,.;:!?)]/.test(p.text) ? ' ' : ''}${p.text}`}</span> : <span key={i} class="inline-math" dangerouslySetInnerHTML={{ __html: `${i ? ' ' : ''}${renderLatex(p.latex, false)}` }} />,
+            )}
+          </p>
+        ) : (
+          <div class="math-error" key={g.key}>
+            <span class="words">{g.lines[0].words}</span>
             <br />I couldn't build an equation from that. Try "end root", or say "scratch that".
           </div>
-        ))}
+        ),
+      )}
       {onPlay && okLines.length > 0 && (
         <div class="row no-print" style={{ gap: '6px' }}>
           {okLines.map((l, i) => (

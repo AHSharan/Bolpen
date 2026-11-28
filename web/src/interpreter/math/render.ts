@@ -17,8 +17,8 @@ const GREEK_TEX: Record<string, string> = {
   phi: '\\phi',
 };
 const FN_TEX: Record<string, string> = { sin: '\\sin', cos: '\\cos', tan: '\\tan', cot: '\\cot', sec: '\\sec', cosec: '\\csc', log: '\\log', ln: '\\ln' };
-const REL_TEX: Record<string, string> = { '=': '=', '≠': '\\neq ', '<': '<', '>': '>', '≤': '\\leq ', '≥': '\\geq ' };
-const UNIT_TEX: Record<string, string> = { 'm/s^2': '\\mathrm{m/s^{2}}', 'Ω': '\\Omega', 'km/h': '\\mathrm{km/h}' };
+const REL_TEX: Record<string, string> = { '=': '=', '≠': '\\neq ', '<': '<', '>': '>', '≤': '\\leq ', '≥': '\\geq ', '∝': '\\propto ', '≈': '\\approx ' };
+const UNIT_TEX: Record<string, string> = { 'm/s^2': '\\mathrm{m/s^{2}}', 'Ω': '\\Omega', 'km/h': '\\mathrm{km/h}', '°C': '^{\\circ}\\mathrm{C}' };
 
 /** Joins two LaTeX pieces, adding a space only where a command name would run into a letter. */
 function join(a: string, b: string): string {
@@ -91,6 +91,8 @@ export function toLatex(n: MathNode): string {
       return `\\lim_{${n.v}\\to ${toLatex(n.to)}} ${toLatex(n.e)}`;
     case 'chain':
       return n.parts.map((p, i) => (i ? REL_TEX[n.ops[i - 1]] : '') + toLatex(p)).join('');
+    case 'prefix':
+      return `${n.op === '∠' ? '\\angle ' : '\\triangle '}${toLatex(n.e)}`;
   }
 }
 
@@ -98,8 +100,17 @@ export function toLatex(n: MathNode): string {
 
 const GREEK_WORD: Record<string, string> = { pi: 'pi' };
 const FN_WORD: Record<string, string> = { sin: 'sine', cos: 'cos', tan: 'tan', cot: 'cot', sec: 'sec', cosec: 'cosec', log: 'log', ln: 'natural log' };
-const REL_WORD: Record<string, string> = { '=': 'equals', '≠': 'is not equal to', '<': 'is less than', '>': 'is greater than', '≤': 'is less than or equal to', '≥': 'is greater than or equal to' };
-const UNIT_WORD: Record<string, string> = { 'm/s': 'metres per second', 'm/s^2': 'metres per second squared', m: 'metres', cm: 'centimetres', kg: 'kilograms', s: 'seconds', N: 'newtons', J: 'joules', W: 'watts', V: 'volts', A: 'amperes', 'Ω': 'ohms', K: 'kelvin', 'km/h': 'kilometres per hour' };
+const REL_WORD: Record<string, string> = {
+  '=': 'equals',
+  '≠': 'is not equal to',
+  '<': 'is less than',
+  '>': 'is greater than',
+  '≤': 'is less than or equal to',
+  '≥': 'is greater than or equal to',
+  '∝': 'is proportional to',
+  '≈': 'is approximately',
+};
+const UNIT_WORD: Record<string, string> = { nm: 'nanometres', mm: 'millimetres', km: 'kilometres', Hz: 'hertz', '°C': 'degrees Celsius', mol: 'moles', g: 'grams', L: 'litres', 'm/s': 'metres per second', 'm/s^2': 'metres per second squared', m: 'metres', cm: 'centimetres', kg: 'kilograms', s: 'seconds', N: 'newtons', J: 'joules', W: 'watts', V: 'volts', A: 'amperes', 'Ω': 'ohms', K: 'kelvin', 'km/h': 'kilometres per hour' };
 
 export function toSpoken(n: MathNode): string {
   switch (n.t) {
@@ -154,6 +165,81 @@ export function toSpoken(n: MathNode): string {
       return `the limit as ${n.v} tends to ${toSpoken(n.to)} of ${toSpoken(n.e)}`;
     case 'chain':
       return n.parts.map((p, i) => (i ? `${REL_WORD[n.ops[i - 1]]} ` : '') + toSpoken(p)).join(' ');
+    case 'prefix':
+      return `${n.op === '∠' ? 'angle' : 'triangle'} ${toSpoken(n.e)}`;
+  }
+}
+
+// ---------- plain text (for science inside written answers) ----------
+
+const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '⁺', n: 'ⁿ', x: 'ˣ', y: 'ʸ', i: 'ⁱ', a: 'ᵃ', b: 'ᵇ', m: 'ᵐ', k: 'ᵏ', t: 'ᵗ' };
+const SUB_CH: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '-': '₋', '+': '₊', a: 'ₐ', e: 'ₑ', o: 'ₒ', x: 'ₓ', i: 'ᵢ', n: 'ₙ', m: 'ₘ', t: 'ₜ', r: 'ᵣ' };
+const GREEK_CH: Record<string, string> = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'Δ', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', sigma: 'σ', omega: 'ω', phi: 'φ' };
+const UNIT_CH: Record<string, string> = { 'm/s^2': 'm/s²', 'Ω': 'Ω' };
+
+const mapAll = (s: string, table: Record<string, string>) => ([...s].every((c) => table[c]) ? [...s].map((c) => table[c]).join('') : null);
+
+/** AST -> plain Unicode ("I ∝ 1/λ⁴", "c = 3 × 10⁸ m/s"), so science can sit inside an ordinary sentence. */
+export function toUnicode(n: MathNode): string {
+  const atomic = (x: MathNode) => x.t === 'num' || x.t === 'var' || x.t === 'pow' || x.t === 'sqrt' || x.t === 'fn' || (x.t === 'group' && !x.hidden);
+  const wrap = (x: MathNode) => (atomic(x) || (x.t === 'bin' && x.op === 'impl') ? toUnicode(x) : `(${toUnicode(x)})`);
+  switch (n.t) {
+    case 'num':
+      return n.v;
+    case 'var':
+      return n.greek ? (GREEK_CH[n.name] ?? n.name) : n.name;
+    case 'bin': {
+      if (n.op === 'impl') {
+        const l = toUnicode(n.l);
+        const r = toUnicode(n.r);
+        return /\d$/.test(l) && /^\d/.test(r) ? `${l}·${r}` : l + r;
+      }
+      const op = { '+': ' + ', '-': ' − ', '±': ' ± ', '*': ' × ', '/': ' ÷ ' }[n.op];
+      return toUnicode(n.l) + op + toUnicode(n.r);
+    }
+    case 'neg':
+      return `−${toUnicode(n.e)}`;
+    case 'pm':
+      return `±${toUnicode(n.e)}`;
+    case 'pow': {
+      const e = unwrap(n.exp);
+      const raw = e.t === 'neg' && e.e.t === 'num' ? `-${e.e.v}` : e.t === 'num' ? e.v : e.t === 'var' && !e.greek ? e.name : null;
+      const sup = raw !== null ? mapAll(raw, SUP) : null;
+      const base = n.base.t === 'group' ? `(${toUnicode(n.base.e)})` : wrap(n.base);
+      return sup ? base + sup : `${base}^(${toUnicode(e)})`;
+    }
+    case 'sqrt':
+      return `${n.n === 3 ? '∛' : '√'}${atomic(unwrap(n.e)) ? toUnicode(unwrap(n.e)) : `(${toUnicode(unwrap(n.e))})`}`;
+    case 'frac':
+      return `${wrap(unwrap(n.num))}/${wrap(unwrap(n.den))}`;
+    case 'group':
+      return n.hidden ? toUnicode(n.e) : `(${toUnicode(n.e)})`;
+    case 'fn': {
+      const p = n.inv ? '⁻¹' : n.power ? (mapAll(toUnicode(n.power), SUP) ?? `^${toUnicode(n.power)}`) : '';
+      return `${n.name}${p} ${toUnicode(n.arg)}`;
+    }
+    case 'sub': {
+      const s = toUnicode(unwrap(n.sub));
+      return toUnicode(n.base) + (mapAll(s, SUB_CH) ?? `_${s}`);
+    }
+    case 'deg':
+      return `${toUnicode(n.e)}°`;
+    case 'pct':
+      return `${toUnicode(n.e)}%`;
+    case 'fact':
+      return `${toUnicode(n.e)}!`;
+    case 'unit':
+      return n.unit === '°C' ? `${toUnicode(n.e)} °C` : `${toUnicode(n.e)} ${UNIT_CH[n.unit] ?? n.unit}`;
+    case 'int':
+      return `∫ ${toUnicode(n.e)} d${n.v}`;
+    case 'deriv':
+      return `d/d${n.v} (${toUnicode(n.e)})`;
+    case 'lim':
+      return `lim ${n.v}→${toUnicode(n.to)} ${toUnicode(n.e)}`;
+    case 'chain':
+      return n.parts.map((p, i) => (i ? ` ${n.ops[i - 1]} ` : '') + toUnicode(p)).join('');
+    case 'prefix':
+      return n.op + toUnicode(n.e);
   }
 }
 

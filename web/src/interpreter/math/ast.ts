@@ -18,4 +18,6 @@ export type MathNode =
   | { t: 'int'; e: MathNode; v: string }
   | { t: 'deriv'; v: string; e: MathNode }
   | { t: 'lim'; v: string; to: MathNode; e: MathNode }
-  | { t: 'chain'; parts: MathNode[]; ops: string[] };
+  | { t: 'chain'; parts: MathNode[]; ops: string[] }
+  /** "angle B" -> ∠B, "triangle ABC" -> △ABC */
+  | { t: 'prefix'; op: '∠' | '△'; e: MathNode };

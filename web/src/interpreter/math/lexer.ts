@@ -19,6 +19,23 @@ export interface LexResult {
 
 // Multi-word phrases first (longest match wins). Values are token strings (space separated allowed).
 const PHRASES: [string, string][] = [
+  // proportional / approximately (science)
+  ['is directly proportional to', 'PROP'],
+  ['directly proportional to', 'PROP'],
+  ['is proportional to', 'PROP'],
+  ['proportional to', 'PROP'],
+  ['varies as', 'PROP'],
+  ['is inversely proportional to', 'PROP #1 BY'],
+  ['inversely proportional to', 'PROP #1 BY'],
+  ['is approximately equal to', 'APPROX'],
+  ['approximately equal to', 'APPROX'],
+  ['is approximately', 'APPROX'],
+  ['approximately', 'APPROX'],
+  ['is nearly', 'APPROX'],
+  ['is about', 'APPROX'],
+  // geometry
+  ['angle', 'ANG'],
+  ['triangle', 'TRI'],
   // relations
   ['is not equal to', 'NE'],
   ['not equal to', 'NE'],
@@ -167,8 +184,36 @@ const PHRASES: [string, string][] = [
   ['meter per second', 'U:m/s'],
   ['metres per second', 'U:m/s'],
   ['meters per second', 'U:m/s'],
+  ['metres per second squared', 'U:m/s^2'],
+  ['meters per second squared', 'U:m/s^2'],
+  ['metres per second square', 'U:m/s^2'],
   ['kilometre per hour', 'U:km/h'],
   ['kilometer per hour', 'U:km/h'],
+  ['kilometres per hour', 'U:km/h'],
+  ['nanometres', 'U:nm'],
+  ['nanometre', 'U:nm'],
+  ['nanometers', 'U:nm'],
+  ['nanometer', 'U:nm'],
+  ['nm', 'U:nm'],
+  ['millimetres', 'U:mm'],
+  ['millimetre', 'U:mm'],
+  ['millimeters', 'U:mm'],
+  ['mm', 'U:mm'],
+  ['kilometres', 'U:km'],
+  ['kilometre', 'U:km'],
+  ['kilometers', 'U:km'],
+  ['km', 'U:km'],
+  ['cm', 'U:cm'],
+  ['kg', 'U:kg'],
+  ['hertz', 'U:Hz'],
+  ['degrees celsius', 'U:°C'],
+  ['degree celsius', 'U:°C'],
+  ['moles', 'U:mol'],
+  ['mole', 'U:mol'],
+  ['grams', 'U:g'],
+  ['gram', 'U:g'],
+  ['litres', 'U:L'],
+  ['litre', 'U:L'],
   ['centimetres', 'U:cm'],
   ['centimetre', 'U:cm'],
   ['centimeters', 'U:cm'],
@@ -239,9 +284,44 @@ const FILLER = new Set(['the', 'of', 'then', 'is']);
 const PHRASE_TABLE = PHRASES.map(([p, t]) => ({ words: p.split(' '), tok: t })).sort((a, b) => b.words.length - a.words.length);
 const KNOWN_WORDS = new Set(PHRASES.flatMap(([p]) => p.split(' ')));
 
+// Common short English words: in "strict" lexing (finding maths inside a sentence) they are
+// words, not products of variables ("so" is not s × o).
+const ENGLISH_SHORT = new Set(
+  'so in on at it as an and are for but not all any can our out who why how was has had his her its use way may say see get got let put set new now old own too few far yes yet air sun sky red day big low top end per via lab gas ice oil sea dry wet hot ray map key box cut eye fly fun job law lie lot man men mix net nor off pay run saw son sit tax tea try war win won ago age aid aim arm art ask bad bag bed bit boy bus buy car cat cow cry cup dog ear eat egg fat fit fix gap hat hit leg lip mad mud nut odd pen pet pig pin pot raw rod row rub sad sap shy sip ski sky sow spy sty tie tin tip toe ton toy tub van vet wax web wig yak zip we he me my by do go no or to up us'.split(' '),
+);
+
+/** Capitals for point and side names ("AC", "ABC", "B") survive lower-casing as §a §c. */
+function markCapitals(input: string, mode: 'all' | 'notFirst'): string {
+  let first = true;
+  return input
+    .split(/(\s+)/)
+    .map((tok) => {
+      if (!tok.trim()) return tok;
+      const m = /^([A-Z]{1,3})([²³]?)([,.;:!?]*)$/.exec(tok);
+      const isFirst = first;
+      first = false;
+      if (!m || (m[1].length === 1 && isFirst && mode === 'notFirst')) return tok;
+      return `${m[1]
+        .split('')
+        .map((c) => `§${c}`)
+        .join(' ')}${m[2]}${m[3]}`;
+    })
+    .join('');
+}
+
 /** Puts spaces around symbols Chrome may output directly, and splits "2x" into "2 x". */
-export function preclean(input: string): string {
-  let t = input.normalize('NFC').toLowerCase();
+export function preclean(input: string, mark?: 'all' | 'notFirst'): string {
+  let t = input.normalize('NFC');
+  if (mark) t = markCapitals(t, mark);
+  t = t.toLowerCase();
+  t = t
+    .replace(/∝/g, ' proportional to ')
+    .replace(/≈/g, ' approximately ')
+    .replace(/λ/g, ' lambda ')
+    .replace(/μ/g, ' mu ')
+    .replace(/[Δδ]/g, ' delta ')
+    .replace(/ω/g, ' omega ')
+    .replace(/Ω/g, ' ohms ');
   t = t.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
   const sym: [RegExp, string][] = [
     [/≤|<=/g, ' less than or equal to '],
@@ -281,8 +361,15 @@ export function preclean(input: string): string {
   return t.replace(/\s+/g, ' ').trim();
 }
 
-export function lexMath(input: string, corrections: Record<string, string> = {}): LexResult {
-  let words = preclean(input).split(' ').filter(Boolean);
+export interface LexOptions {
+  /** Keep capital point names ("AC", "ABC"); 'notFirst' lower-cases a lone first letter (Chrome capitalises it). */
+  mark?: 'all' | 'notFirst';
+  /** Finding maths inside a sentence: short English words are words, and no sound-alike letters. */
+  strict?: boolean;
+}
+
+export function lexMath(input: string, corrections: Record<string, string> = {}, opts: LexOptions = {}): LexResult {
+  let words = preclean(input, opts.mark).split(' ').filter(Boolean);
   // Personal corrections from calibration (maths mode only), e.g. "data" -> "theta".
   words = words.flatMap((w) => (corrections[w] ? corrections[w].split(' ') : [w]));
   const tokens: Token[] = [];
@@ -324,7 +411,13 @@ export function lexMath(input: string, corrections: Record<string, string> = {})
       i++;
       continue;
     }
-    if (SOUNDALIKE[w]) {
+    // A capital letter the student said as a name: "AC", "angle B".
+    if (/^§[a-z]$/.test(w)) {
+      tokens.push({ tok: `$${w[1].toUpperCase()}`, src: w[1].toUpperCase() });
+      i++;
+      continue;
+    }
+    if (SOUNDALIKE[w] && !opts.strict) {
       tokens.push({ tok: `$${SOUNDALIKE[w]}`, src: w });
       i++;
       continue;
@@ -335,7 +428,7 @@ export function lexMath(input: string, corrections: Record<string, string> = {})
       continue;
     }
     // Short unknown letter runs are products of variables: "ac" -> a c, "xy" -> x y.
-    if (/^[a-z]{2,3}$/.test(w) && !KNOWN_WORDS.has(w)) {
+    if (/^[a-z]{2,3}$/.test(w) && !KNOWN_WORDS.has(w) && !(opts.strict && ENGLISH_SHORT.has(w))) {
       for (const ch of w) tokens.push({ tok: `$${ch}`, src: ch });
       i++;
       continue;

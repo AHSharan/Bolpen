@@ -33,6 +33,8 @@ export interface MathLine {
   spoken: string;
   utteranceIds: string[];
   ok: boolean;
+  /** A line that mixes words and maths ("By Pythagoras theorem, AC² = AB² + BC²"), in order. */
+  parts?: ({ t: 'text'; text: string } | { t: 'math'; latex: string })[];
 }
 
 export interface MathBlock {

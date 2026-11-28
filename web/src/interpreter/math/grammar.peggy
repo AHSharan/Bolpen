@@ -28,6 +28,8 @@ RelOp
   / GE { return '≥'; }
   / LT { return '<'; }
   / GT { return '>'; }
+  / PROP { return '∝'; }
+  / APPROX { return '≈'; }
 
 // A side of an equation. "whole square" and "all over" apply to everything since
 // the start of this side (or since the last "equals").
@@ -106,6 +108,12 @@ Atom
   / Integral
   / Derivative
   / Limit
+  / Prefixed
+
+// "angle B", "triangle ABC"
+Prefixed
+  = ANG e:Power { return { t: 'prefix', op: '∠', e }; }
+  / TRI e:Power { return { t: 'prefix', op: '△', e }; }
 
 Group
   = LP e:Side RP { return { t: 'group', e }; }
@@ -148,7 +156,7 @@ Limit
 // ---------- tokens ----------
 
 Number = "#" v:$([0-9]+ ("." [0-9]+)?) End { return { t: 'num', v }; }
-Variable = "$" n:$([a-z]) End { return { t: 'var', name: n }; }
+Variable = "$" n:$([a-zA-Z]) End { return { t: 'var', name: n }; }
 Greek = "@" n:$([a-z]+) End { return { t: 'var', name: n, greek: true }; }
 FN = "F:" n:$([a-z]+) End { return n; }
 UNIT = "U:" u:$([^ ]+) End { return u; }
@@ -189,6 +197,10 @@ FACT = "FACT" End
 INT = "INT" End
 LIM = "LIM" End
 TENDS = "TENDS" End
+PROP = "PROP" End
+APPROX = "APPROX" End
+ANG = "ANG" End
+TRI = "TRI" End
 
 End = !WordChar _
 WordChar = [^ ]

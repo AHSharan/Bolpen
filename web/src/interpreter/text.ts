@@ -1,4 +1,5 @@
 import type { Lang } from '@shared/paper';
+import { chemistryInText, splitMaths } from './math/mixed';
 
 // Text formatter: spoken punctuation to symbols, capitals after a sentence end,
 // no double punctuation. It never changes, adds or removes a content word.
@@ -55,10 +56,26 @@ export interface FormatOptions {
   keepCase?: string[];
   /** The text came from the middle of an utterance ("replace that with Earth"), so its capitals are real. */
   keepFirstCase?: boolean;
+  /** Write science as science: "lambda to the power 4" -> λ⁴, "I is proportional to …" -> I ∝ …, CO2 -> CO₂. */
+  science?: boolean;
 }
 
+/** Maths pieces are held as placeholders while punctuation and capitals are fixed, so λ never becomes Λ. */
+const HOLD = (k: number) => `\u0001${k}\u0001`;
+
 export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Formatted {
-  const words = raw.normalize('NFC').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  let words = raw.normalize('NFC').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const held: string[] = [];
+  if (opts.science) {
+    words = chemistryInText(words);
+    if (lang === 'en' || !/[ऀ-ॿ]/.test(raw)) {
+      words = splitMaths(words.join(' '), 'text').flatMap((p) => {
+        if (p.t === 'text') return p.text.split(' ');
+        held.push(p.unicode);
+        return [HOLD(held.length - 1)];
+      });
+    }
+  }
   const out: string[] = [];
   let pendingOpen = ''; // an opening bracket or quote waiting for the next word
   let joinNext = false;
@@ -119,6 +136,7 @@ export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Form
 
   let text = out.join(' ').replace(/\s+([,.?!।:;”)])/g, '$1');
   if (lang === 'en' || !/[ऀ-ॿ]/.test(text)) text = fixCase(text, opts);
+  if (held.length) text = text.replace(/\u0001(\d+)\u0001/g, (_, k) => held[Number(k)]);
   return { text, endsSentence: TERMINAL.test(text.replace(/[”)]+$/, '')) };
 }
 

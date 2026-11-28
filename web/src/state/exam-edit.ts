@@ -58,7 +58,7 @@ const vocab = (q: Question) => q.vocab;
 
 /** keepFirstCase: text spoken inside a command ("insert X after Y") keeps its capitals. */
 function format(text: string, capital: boolean, q: Question, keepFirstCase = false): string {
-  return formatSpoken(text, session.value!.ui.lang, { capitalizeFirst: capital, keepCase: vocab(q), keepFirstCase }).text;
+  return formatSpoken(text, session.value!.ui.lang, { capitalizeFirst: capital, keepCase: vocab(q), keepFirstCase, science: true }).text;
 }
 
 /** Keeps cursor and selection valid after undo, deletes and question changes. */

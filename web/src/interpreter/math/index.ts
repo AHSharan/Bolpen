@@ -1,7 +1,9 @@
 import type { MathNode } from './ast';
 import { looksLikeChemistry, parseChemistry } from './chem';
 import { parse } from './grammar.generated.js';
-import { lexMath, Token } from './lexer';
+import { lexMath, LexOptions, Token } from './lexer';
+import { splitMaths } from './mixed';
+import { formatSpoken } from '../text';
 import { toLatex, toMathJs, toSpoken } from './render';
 
 export type MathParse =
@@ -14,13 +16,13 @@ const DEFAULT_HINT = "I couldn't build an equation from that. Try 'end root', or
  * Spoken maths -> LaTeX + spoken read-back + math.js expression.
  * Never guesses: anything that does not fit the grammar is reported, not fixed.
  */
-export function parseSpokenMath(words: string, corrections: Record<string, string> = {}): MathParse {
+export function parseSpokenMath(words: string, corrections: Record<string, string> = {}, opts: LexOptions = {}): MathParse {
   if (!words.trim()) return { ok: false, hint: 'Say an equation.' };
   if (looksLikeChemistry(words)) {
     const c = parseChemistry(words);
     return c.ok ? { ok: true, latex: c.latex, spoken: c.spoken, mathjs: null, ast: null, chemistry: true } : { ok: false, hint: c.hint };
   }
-  const { tokens, unknown } = lexMath(words, corrections);
+  const { tokens, unknown } = lexMath(words, corrections, opts);
   if (unknown.length) return { ok: false, hint: `I don't know the word "${unknown[0]}" in maths mode. Say it another way, or say "scratch that".` };
   if (!tokens.length) return { ok: false, hint: 'Say an equation.' };
   try {
@@ -71,4 +73,52 @@ export function plotExpression(words: string): { mathjs: string; latex: string }
   const js = toMathJs(ast);
   if (!js) return { error: 'That expression cannot be plotted.' };
   return { mathjs: js, latex: r.ast.t === 'chain' ? toLatex(r.ast) : `y=${toLatex(ast)}` };
+}
+
+/** A piece of a maths line: words as said, or typeset maths. */
+export type LinePart = { t: 'text'; text: string } | { t: 'math'; latex: string };
+
+export type LineParse =
+  | { ok: true; latex: string; spoken: string; parts?: LinePart[] }
+  | { ok: false; hint: string };
+
+// Words that mean the student was trying to say maths (so a line that fails is an error, not prose).
+const MATHS_WORDS = /\b(?:equals?|plus|minus|squared?|cubed?|root|times|divided|multiplied|power|fraction|all over)\b/i;
+
+const escText = (t: string) =>
+  t
+    .replace(/\\/g, '\\textbackslash ')
+    .replace(/([#$%&_{}])/g, '\\$1')
+    .replace(/~/g, '\\textasciitilde ')
+    .replace(/\^/g, '\\textasciicircum ');
+
+/**
+ * One line of maths working, which may mix words and maths: "By Pythagoras theorem, AC² = AB² + BC²".
+ * Whole-line maths first; then maths pieces inside the words; plain words are fine ("Hence proved").
+ */
+export function parseMathLine(words: string, corrections: Record<string, string> = {}): LineParse {
+  if (!words.trim()) return { ok: false, hint: 'Say an equation.' };
+  const whole = parseSpokenMath(words, corrections, { strict: true, mark: 'notFirst' });
+  if (whole.ok) return { ok: true, latex: whole.latex, spoken: whole.spoken };
+  const pieces = splitMaths(words, 'maths', corrections);
+  if (pieces.some((p) => p.t === 'math')) {
+    // Format the words once, with the maths held in placeholders, so "comma" after a piece of maths still attaches.
+    const joined = pieces.map((p, k) => (p.t === 'math' ? `\u0001${k}\u0001` : p.text)).join(' ');
+    const formatted = formatSpoken(joined, 'en', { capitalizeFirst: true }).text;
+    const parts: LinePart[] = [];
+    for (const chunk of formatted.split(/(\u0001\d+\u0001)/)) {
+      const ph = /^\u0001(\d+)\u0001$/.exec(chunk);
+      if (ph) parts.push({ t: 'math', latex: (pieces[Number(ph[1])] as { latex: string }).latex });
+      else if (chunk.trim()) parts.push({ t: 'text', text: chunk.trim() });
+    }
+    const latex = parts.map((p) => (p.t === 'text' ? `\\text{${escText(p.text)} }` : p.latex)).join('');
+    const spoken = pieces.map((p) => (p.t === 'text' ? p.text : p.spoken)).join(' ');
+    return { ok: true, latex, spoken, parts };
+  }
+  // The old, looser reading (e.g. "4 ac") before giving up.
+  const loose = parseSpokenMath(words, corrections);
+  if (loose.ok) return { ok: true, latex: loose.latex, spoken: loose.spoken };
+  if (MATHS_WORDS.test(words)) return { ok: false, hint: loose.hint };
+  const text = formatSpoken(words, 'en', { capitalizeFirst: true }).text;
+  return { ok: true, latex: `\\text{${escText(text)}}`, spoken: words, parts: [{ t: 'text', text }] };
 }

@@ -1,6 +1,6 @@
 import type { MathLine } from '@shared/answers';
 import type { Question } from '@shared/paper';
-import { dropLastTerm, parseSpokenMath } from '../interpreter/math';
+import { dropLastTerm, parseMathLine } from '../interpreter/math';
 import { earcon } from '../speech/earcons';
 import { speak } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
@@ -13,8 +13,10 @@ function corrections() {
 }
 
 function buildLine(id: string, words: string, utteranceIds: string[]): MathLine {
-  const r = parseSpokenMath(words, corrections());
-  return { id, words, latex: r.ok ? r.latex : '', spoken: r.ok ? r.spoken : '', utteranceIds, ok: r.ok };
+  const r = parseMathLine(words, corrections());
+  const line: MathLine = { id, words, latex: r.ok ? r.latex : '', spoken: r.ok ? r.spoken : '', utteranceIds, ok: r.ok };
+  if (r.ok && r.parts) line.parts = r.parts;
+  return line;
 }
 
 export const mathHandlers = {
@@ -25,14 +27,14 @@ export const mathHandlers = {
     const combined = continuing ? `${last!.words} ${words}` : words;
     const line = buildLine(continuing ? last!.id : newId('ml'), combined, continuing ? [...last!.utteranceIds, u.id] : [u.id]);
     setAnswer(q.id, setMathLine(a, line, !continuing), 'content');
-    const r = parseSpokenMath(combined, corrections());
+    const r = parseMathLine(combined, corrections());
     await log({
       type: 'math_append',
       questionId: q.id,
       utteranceId: u.id,
       data: { heard: words, line: combined, lineId: line.id, newLine: !continuing, ok: line.ok, latex: line.latex },
     });
-    if (r.ok) showChip(`Heard "${words}" → ${r.spoken}`, 'ok', true);
+    if (r.ok) showChip(`Heard "${words}" → ${r.parts ? (r.parts.some((p) => p.t === 'math') ? 'wrote words and maths' : 'wrote it as words') : r.spoken}`, 'ok', true);
     else showChip(`Heard "${words}" → ${r.hint}`, 'hint', true);
   },
 
