@@ -13,6 +13,21 @@ export interface CentreKeyInfo {
   centreName: string;
 }
 
+// A dropped connection or a gateway error (a tunnel or proxy reconnecting) is tried again
+// twice. Every call is safe to repeat: the server stores a submission once per final hash.
+const RETRY_STATUS = new Set([502, 503, 504, 520, 521, 522, 523, 524, 530]);
+async function request(url: string, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (!RETRY_STATUS.has(res.status) || attempt >= 2) return res;
+    } catch (err) {
+      if (attempt >= 2) throw err;
+    }
+    await new Promise((r) => setTimeout(r, attempt ? 2000 : 800));
+  }
+}
+
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(body.error || `Request failed (${res.status})`), { body });
@@ -20,12 +35,12 @@ async function json<T>(res: Response): Promise<T> {
 }
 
 export const api = {
-  config: () => fetch('/api/config').then((r) => json<ServerConfig>(r)),
-  centreKey: () => fetch('/api/centre-key').then((r) => json<CentreKeyInfo>(r)),
-  submission: (id: string) => fetch(`/api/submissions/${encodeURIComponent(id)}`).then((r) => json<any>(r)),
+  config: () => request('/api/config').then((r) => json<ServerConfig>(r)),
+  centreKey: () => request('/api/centre-key').then((r) => json<CentreKeyInfo>(r)),
+  submission: (id: string) => request(`/api/submissions/${encodeURIComponent(id)}`).then((r) => json<any>(r)),
   submit: (body: unknown) =>
-    fetch('/api/submissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => json<any>(r)),
+    request('/api/submissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => json<any>(r)),
   verify: (bundle: unknown) =>
-    fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bundle }) }).then((r) => json<any>(r)),
+    request('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bundle }) }).then((r) => json<any>(r)),
   audioUrl: (id: string, sha: string) => `/api/submissions/${encodeURIComponent(id)}/audio/${sha}`,
 };

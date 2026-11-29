@@ -184,6 +184,8 @@ docker compose up
 
 Open **http://localhost:3000** in **Chrome or Edge** on a computer. The microphone works on `http://localhost` because browsers treat it as a secure context.
 
+A phone works too (Chrome on Android), but it needs an `https://` address. A phone gives the microphone to one listener at a time, so there the microphone goes only to speech recognition: there is no level bar, and the sheet keeps the words but not the voice clips.
+
 No keys, no `.env` and no internet are needed to run it, except Chrome's cloud speech. To try it without a microphone, use the guided demo's **Show me**, or **Type instead** with [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
 ### Demo mode and exam mode

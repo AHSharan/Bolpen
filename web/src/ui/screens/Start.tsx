@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { extractDigits } from '../../interpreter/numbers';
 import { navigate } from '../../router';
 import { listenOnce } from '../../speech/engine';
-import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
+import { hasRecognition, recognitionSharesMic, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { compensatoryMinutes, loadSetup, serverConfig } from '../../state/setup';
 import { mic } from '../../state/exam';
 import { beginExam } from '../begin';
@@ -66,6 +66,8 @@ export function Start() {
     setMicState('asking');
     try {
       await mic.open();
+      // A phone: permission is granted now; release the microphone for speech recognition.
+      if (!recognitionSharesMic()) mic.close();
       setMicState('ok');
     } catch (e: any) {
       setMicState(e?.name === 'NotFoundError' ? 'none' : 'denied');
@@ -129,7 +131,9 @@ export function Start() {
             <strong>Microphone</strong>
             <div class="small muted">
               {micState === 'ok'
-                ? 'Working. Speak and watch the bar move.'
+                ? recognitionSharesMic()
+                  ? 'Working. Speak and watch the bar move.'
+                  : 'Allowed. On a phone the microphone goes straight to speech recognition, so there is no level bar.'
                 : micState === 'denied'
                   ? 'Blocked. Allow it from the lock icon in the address bar, or type your answers instead.'
                   : micState === 'none'
@@ -138,7 +142,7 @@ export function Start() {
                       ? 'Choose Allow in the browser prompt.'
                       : 'Speech is turned into text by your browser. Nothing else leaves this exam.'}
             </div>
-            {micState === 'ok' && (
+            {micState === 'ok' && recognitionSharesMic() && (
               <div style={{ marginTop: '8px' }}>
                 <MicMeter />
               </div>

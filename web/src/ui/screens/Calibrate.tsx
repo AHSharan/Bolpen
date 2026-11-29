@@ -5,7 +5,7 @@ import { navigate } from '../../router';
 import { rms } from '../../speech/audio';
 import { listenOnce } from '../../speech/engine';
 import { hasHindiVoice, voicesReady } from '../../speech/speaker';
-import { getRecognitionCtor } from '../../speech/support';
+import { getRecognitionCtor, recognitionSharesMic } from '../../speech/support';
 import { deriveCorrections, mathsWer, pauseWindow, PROMPTS, snrDb, wer, wordsOf } from '../../state/calibration';
 import { CalibrationProfile, saveCalibration } from '../../state/calibration-types';
 import { calibration, mic } from '../../state/exam';
@@ -128,17 +128,25 @@ export function Calibrate() {
 
   async function run() {
     stop.current = false;
-    try {
-      await mic.open();
-    } catch {
-      setNotes(['The microphone is not available, so calibration cannot run. You can skip it.']);
-      return;
-    }
+    // A phone gives the microphone to one listener, so there only the recogniser listens:
+    // no noise floor, no speaking speed and no replay with other settings.
+    const shared = recognitionSharesMic();
+    if (shared) {
+      try {
+        await mic.open();
+      } catch {
+        setNotes(['The microphone is not available, so calibration cannot run. You can skip it.']);
+        return;
+      }
+    } else mic.close();
     const rate = mic.sampleRate;
     // 1. Two seconds of quiet for the noise floor.
-    setPhase('noise');
-    const quiet = await recordWhile(() => sleep(2000));
-    const noise = rms(quiet.pcm);
+    let noise = 0;
+    if (shared) {
+      setPhase('noise');
+      const quiet = await recordWhile(() => sleep(2000));
+      noise = rms(quiet.pcm);
+    }
 
     // 2. The five prompts, each in its natural language.
     const takes: Take[] = [];
@@ -202,7 +210,8 @@ export function Calibrate() {
       learnedWords: vocab.filter((v) => wordsOf(takes[2].heard).includes(wordsOf(v)[0])),
     };
     const n: string[] = [];
-    if (!replayWorks) n.push('This browser could not compare speech settings, so each prompt was tested once in its own language.');
+    if (!shared) n.push('On a phone, Bolpen measured only how well each line was understood, not the microphone level or your speaking speed.');
+    else if (!replayWorks) n.push('This browser could not compare speech settings, so each prompt was tested once in its own language.');
     if (p.snrDb !== null && p.snrDb < 10) n.push('The room is noisy for the microphone. Move closer to it or reduce background noise.');
     if (!p.hindiVoice) n.push('This computer has no Hindi voice. Bolpen will show Hindi on screen and play a tone instead of speaking it.');
     setNotes(n);
@@ -243,7 +252,7 @@ export function Calibrate() {
             Bolpen learns which speech setting understands you best and how long to wait when you pause. It also learns how you say maths words, but
             only for maths and commands, never for your answer text.
           </p>
-          <MicMeter />
+          {recognitionSharesMic() && <MicMeter />}
           <div>
             <button class="btn primary big" onClick={run} data-testid="calibration-begin">
               Begin
@@ -260,7 +269,7 @@ export function Calibrate() {
         <section class="card stack" style={{ textAlign: 'center' }}>
           <h1>Stay quiet for two seconds</h1>
           <p class="muted">Measuring the background noise.</p>
-          <MicMeter />
+          {recognitionSharesMic() && <MicMeter />}
         </section>
       )}
       {phase === 'prompt' && (
@@ -275,7 +284,7 @@ export function Calibrate() {
             {prompts[index].text}
             {'roman' in prompts[index] && <span class="roman">{(prompts[index] as any).roman}</span>}
           </div>
-          <MicMeter />
+          {recognitionSharesMic() && <MicMeter />}
           <p class="small" aria-live="polite">
             {heard || 'Listening…'}
           </p>

@@ -246,6 +246,45 @@ test('voice editing: cursor, insert, numbered choices, select, correct, delete, 
   await expect(answer).toContainText('The sky is blue because');
 });
 
+test.describe('on a phone', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36' });
+
+  test('voice on Android: recognition gets the microphone to itself, one utterance per session, repeats dropped', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.__tracks = [];
+      const md = navigator.mediaDevices;
+      const orig = md.getUserMedia.bind(md);
+      md.getUserMedia = async (c: MediaStreamConstraints) => {
+        const s = await orig(c);
+        w.__tracks.push(...s.getTracks());
+        return s;
+      };
+    });
+    await freshDemo(page);
+    const answer = page.getByTestId('answer');
+
+    // No microphone stream is held while recognition listens, and continuous mode is off.
+    expect(await page.evaluate(() => (window as any).__tracks.filter((t: MediaStreamTrack) => t.readyState === 'live').length)).toBe(0);
+    expect(await page.evaluate(() => (window as any).__fake.active.continuous)).toBe(false);
+
+    // Chrome on Android sends the same final twice: it is written once.
+    await say(page, 'the sky is blue full stop');
+    await say(page, 'the sky is blue full stop');
+    await expect(answer).toContainText('The sky is blue.');
+    await page.waitForTimeout(1500);
+    expect((await answer.innerText()).match(/The sky is blue\./g)?.length).toBe(1);
+
+    // The session ends after the utterance; the next one starts by itself and is written.
+    const before = await starts(page);
+    await page.evaluate(() => (window as any).__endSession());
+    await expect.poll(() => starts(page)).toBeGreaterThan(before);
+    await expect.poll(() => active(page)).toBe(true);
+    await say(page, 'blue light scatters most full stop');
+    await expect(answer).toContainText('Blue light scatters most.');
+  });
+});
+
 test('voice: no microphone permission switches calmly to typing', async ({ page }) => {
   await freshDemo(page);
   await page.evaluate(() => (window as any).__error('not-allowed'));

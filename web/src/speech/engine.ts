@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { getRecognitionCtor } from './support';
+import { getRecognitionCtor, isMobileBrowser } from './support';
 
 export type EngineState = 'off' | 'starting' | 'listening' | 'hearing' | 'speaking' | 'error';
 
@@ -151,7 +151,11 @@ export class SpeechEngine {
 
     const Ctor = getRecognitionCtor()!;
     const rec = new Ctor();
-    rec.continuous = true;
+    // Chrome on Android repeats results in continuous mode. There, each session takes one
+    // utterance and ends, and onend starts the next one straight away.
+    const mobile = isMobileBrowser();
+    rec.continuous = !mobile;
+    rec.__finals = new Set<string>();
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.lang = this.lang;
@@ -205,7 +209,7 @@ export class SpeechEngine {
     try {
       // Newer Chrome accepts an audio track, so one microphone stream feeds recognition,
       // the level meter and the audio capture. Older versions ignore the argument.
-      if (this.track && this.track.readyState === 'live') rec.start(this.track);
+      if (this.track && this.track.readyState === 'live' && !mobile) rec.start(this.track);
       else rec.start();
     } catch {
       try {
@@ -232,6 +236,9 @@ export class SpeechEngine {
         const alternatives: string[] = [];
         for (let k = 0; k < r.length; k++) alternatives.push(String(r[k].transcript).trim());
         const transcript = alternatives[0] ?? '';
+        // A phone session holds one utterance, so the same words again are a repeat, not speech.
+        if (!rec.continuous && rec.__finals.has(transcript)) continue;
+        rec.__finals.add(transcript);
         const end = performance.now();
         const start = this.utterStart ?? end - Math.max(800, transcript.length * 60);
         this.utterStart = null;

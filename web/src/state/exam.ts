@@ -11,6 +11,7 @@ import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
 import { SpeechEngine } from '../speech/engine';
+import { recognitionSharesMic } from '../speech/support';
 import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
 import { clearSession, loadSession, putAudio, saveSession, StoredSession } from '../trust/db';
@@ -298,12 +299,14 @@ export async function startListening() {
   engine.preferOnDevice = setup?.preferOnDevice ?? false;
   // Only the result of a check the user asked for (see Start.tsx); never probed automatically.
   onDeviceStatus.value = setup?.onDeviceStatus ?? 'unknown';
-  try {
-    await mic.open();
-  } catch {
-    /* recognition may still work with its own mic access */
-  }
-  engine.start(mic.track);
+  if (recognitionSharesMic()) {
+    try {
+      await mic.open();
+    } catch {
+      /* recognition may still work with its own mic access */
+    }
+  } else mic.close(); // a phone: recognition needs the microphone to itself
+  engine.start(recognitionSharesMic() ? mic.track : null);
   earcon('on');
 }
 
