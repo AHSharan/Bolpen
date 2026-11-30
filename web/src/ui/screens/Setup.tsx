@@ -99,7 +99,7 @@ export function Setup() {
               Load demo paper
             </button>
             <span class="muted small" data-testid="paper-summary">
-              {parsed.paper.questions.length} questions, {parsed.paper.questions.reduce((n, q) => n + q.marks, 0)} marks
+              {parsed.paper.questions.length} {parsed.paper.questions.length === 1 ? 'question' : 'questions'}, {parsed.paper.questions.reduce((n, q) => n + q.marks, 0)} marks
               {pictures ? `, ${pictures} with pictures` : ''}
             </span>
           </div>

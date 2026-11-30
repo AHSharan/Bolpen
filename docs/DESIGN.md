@@ -51,7 +51,7 @@ Technology was on show everywhere: cloud vs on-device, calibration options, "typ
 
 ## The home illustration
 
-A small SVG, drawn by hand: a voice waveform, and a pencil that writes exactly what was said: a sentence, an equation, then an exact 60° construction, with the pencil tip following each stroke. It is pure SVG + CSS, with no SVG filters (the pencil animates every frame), and with reduced motion it shows the finished page and a resting pencil.
+A small SVG, drawn by hand: a student speaks (the mouth moves while a line is said and rests in a smile between lines), a word leaves the speech bubble and lands on the paper, and a pencil writes exactly what was said: a sentence, an equation, then an exact 60° construction, with the pencil tip following each stroke. It is pure SVG + CSS on one 10-second loop, with no SVG filters (the pencil animates every frame), and with reduced motion it shows the finished page, a smiling student and the first thing they said.
 
 ## Sound
 

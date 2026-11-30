@@ -222,7 +222,9 @@ function ExamRunning() {
             <div style={{ flex: 1 }}>
               <div class="meta">
                 <span>Question {q.number}</span>
-                <span>{q.marks} marks</span>
+                <span>
+                  {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
+                </span>
                 <span class="tag" data-testid="mode-pill">
                   {q.mode === 'mcq' ? 'Multiple choice' : MODE_NAME[mode]}
                 </span>

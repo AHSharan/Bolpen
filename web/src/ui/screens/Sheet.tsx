@@ -230,7 +230,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
           return (
             <section class="q" key={q.id}>
               <h2>
-                Q{q.number} <span style={{ fontWeight: 400, fontSize: '13px' }}>[{q.marks} marks]</span>
+                Q{q.number} <span style={{ fontWeight: 400, fontSize: '13px' }}>[{q.marks} {q.marks === 1 ? 'mark' : 'marks'}]</span>
               </h2>
               <div class="q-text" lang={q.lang}>
                 {q.text}

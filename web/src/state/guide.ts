@@ -1,7 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import type { Answer } from '@shared/answers';
 import script from '../../../docs/DEMO_SCRIPT.md?raw';
-import { navigate, route } from '../router';
 import { answerToSpeech } from './editor';
 import { goToQuestion, lastHeard, session, submitTyped, whenIdle } from './exam';
 import { matchLine } from './saymatch';
@@ -237,18 +236,6 @@ export async function showMe() {
     guideInterim.value = '';
     guidePlaying.value = false;
   }
-}
-
-/** Where the step happens, so the coach can offer to go back there. */
-export function stepPath(step: GuideStep): string | null {
-  const here = route.value.split('#')[0];
-  if (step.page === 'exam') return here.startsWith('/exam') || here.startsWith('/review') ? null : '/exam';
-  if (step.page === 'sheet') return here.startsWith('/sheet') ? null : '/sheet';
-  return here.startsWith('/verify') ? null : null;
-}
-
-export function goTo(path: string) {
-  navigate(path);
 }
 
 // ---------- "See a finished answer sheet": the whole demo script, played by itself ----------

@@ -106,7 +106,8 @@ One journey, one main button per screen:
 | **4. A signed answer sheet.** A print-ready A4 sheet with a cover summary, a fingerprint, the centre's Ed25519 signature and a QR code. Click any sentence to hear the student say it. | ![sheet](docs/img/08-sheet.png) |
 | **5. Verify.** Green if untouched. Red if even one character was changed, naming the exact event. | ![verify](docs/img/10-verify-tampered.png) |
 
-Everything secondary (type instead, keyboard edit, focus mode, text size, theme, on-device speech, calibration) is one quiet menu away. See [docs/DESIGN.md](docs/DESIGN.md) for the audit and the HCI principles behind it.
+Everything secondary (type instead, keyboard edit, focus mode, text size, theme, paper colour, on-device speech, calibration) is one quiet menu away, and most of it can also be said ("bigger text", "dark mode", "peach paper"). See [docs/DESIGN.md](docs/DESIGN.md) for the audit and the HCI principles behind it.
+
 ## How voice works
 
 - **Engines.** Chrome and Edge's built-in speech recognition. By default this is a cloud service (your voice goes to the browser's speech provider), and the status bar says so ("Cloud speech"). Where Chrome offers **on-device recognition** (Chrome 139+, `processLocally`), Bolpen offers a private, offline toggle.
