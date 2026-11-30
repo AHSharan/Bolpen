@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+
+// The paper builder: a photo of a printed paper becomes questions with pictures, and the
+// student sees the picture beside the question's words.
+
+test('a question paper made from a photo: cut out a question, start the session, the student sees it', async ({ page }) => {
+  page.on('console', (m) => m.type() === 'error' && console.log('console error:', m.text()));
+  page.on('pageerror', (e) => console.log('page error:', e.message));
+  await page.goto('/');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    await new Promise((r) => {
+      const q = indexedDB.deleteDatabase('bolpen');
+      q.onsuccess = q.onerror = q.onblocked = r;
+    });
+  });
+  // A stand-in for a photo of a printed page.
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 1600;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#000';
+    g.font = '48px serif';
+    g.fillText('Q1. State Ohm’s law. [2 marks]', 80, 160);
+    g.fillText('Q2. Draw a circuit with a cell and a bulb.', 80, 400);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.goto('/setup');
+  await page.getByTestId('builder-files').setInputFiles({ name: 'page1.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  const stage = page.getByTestId('builder-stage');
+  await expect(stage).toBeVisible();
+  await stage.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const box = (await stage.boundingBox())!;
+  // Drag a box around the first question.
+  await page.mouse.move(box.x + box.width * 0.04, box.y + box.height * 0.05);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.13, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByTestId('builder-question')).toHaveCount(1);
+  await page.getByTestId('builder-question').locator('textarea').fill('State Ohm’s law.');
+  await page.getByTestId('builder-apply').click();
+  await expect(page.getByTestId('paper-summary')).toContainText('1 with pictures');
+
+  await page.getByTestId('start-session').click();
+  const code = (await page.getByTestId('start-code').innerText()).trim();
+  await page.getByRole('button', { name: 'Hand over to the student' }).click();
+  await page.getByTestId('code-input').fill(code);
+  await page.getByTestId('begin-exam').click();
+  await expect(page.getByTestId('question-text')).toContainText('State Ohm’s law.');
+  const img = page.getByTestId('question-image');
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth > 100 && el.src.startsWith('data:image/jpeg'))).toBe(true);
+});

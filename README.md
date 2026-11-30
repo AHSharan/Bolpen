@@ -219,6 +219,17 @@ No keys, no `.env` and no internet are needed to run it, except Chrome's cloud s
 | Tamper test button | Shown on the verify page | Hidden |
 | Signing key | The demo centre's own key, made on first start | The centre's key (also made on first start, kept in the data volume) |
 
+### Making a question paper
+
+In **Invigilator setup**, either type the paper (one line per question: `Q1 [3 marks] [lang: en] [mode: text|maths|diagram]: question`), or make it from photos:
+
+1. **Add pages**: photos or scans of the printed paper (JPG or PNG; save PDF pages as pictures first).
+2. **Draw a box** around each question. That piece of the page becomes the question's picture, shown to the student exactly as printed, and printed on the answer sheet.
+3. **Type or paste the question's words**, so Bolpen can read it aloud, and choose the marks, language and how it is answered (writing, maths working or drawing).
+4. **Use these questions**, then start the session.
+
+Bolpen does not read the pictures itself: there is no OCR and no AI, so the paper is exactly what the invigilator checked. The pictures are part of the paper, so the paper's fingerprint in the signed record covers them too.
+
 Without Docker:
 
 ```bash

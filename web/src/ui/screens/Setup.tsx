@@ -2,8 +2,9 @@ import { useMemo, useState } from 'preact/hooks';
 import { parsePaper } from '../../paper/parse';
 import { SAMPLE_PAPER_TEXT } from '../../paper/sample';
 import { navigate } from '../../router';
-import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig } from '../../state/setup';
+import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig, withImages } from '../../state/setup';
 import { AppHeader } from '../components/AppHeader';
+import { PaperBuilder } from '../components/PaperBuilder';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -15,15 +16,19 @@ export function Setup() {
   const [name, setName] = useState(initial.candidateName);
   const [roll, setRoll] = useState(initial.roll);
   const [started, setStarted] = useState<SetupConfig | null>(null);
+  const [images, setImages] = useState<Record<string, string>>(initial.images ?? {});
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const parsed = useMemo(() => parsePaper(paperText), [paperText]);
   const compMin = compensatoryMinutes(duration, comp);
   const canStart = parsed.errors.length === 0 && name.trim() && roll.trim() && duration > 0;
+  const pictures = parsed.paper.questions.filter((q) => images[q.id]).length;
 
   function start() {
     const s: SetupConfig = {
       paperText,
-      paper: parsed.paper,
+      paper: withImages(parsed.paper, images),
+      images,
       durationMin: duration,
       compensatory: comp,
       candidateName: name.trim(),
@@ -32,7 +37,13 @@ export function Setup() {
       createdAt: new Date().toISOString(),
       preferOnDevice: false,
     };
-    saveSetup(s);
+    try {
+      saveSetup(s);
+    } catch (e: any) {
+      setSaveError(e.message);
+      return;
+    }
+    setSaveError(null);
     setStarted(s);
   }
 
@@ -78,11 +89,18 @@ export function Setup() {
             <textarea {...noAssist} value={paperText} onInput={(e) => setPaperText(e.currentTarget.value)} aria-label="Question paper text" />
           </label>
           <div class="row">
-            <button class="btn" onClick={() => setPaperText(SAMPLE_PAPER_TEXT)}>
+            <button
+              class="btn"
+              onClick={() => {
+                setPaperText(SAMPLE_PAPER_TEXT);
+                setImages({});
+              }}
+            >
               Load demo paper
             </button>
-            <span class="muted small">
+            <span class="muted small" data-testid="paper-summary">
               {parsed.paper.questions.length} questions, {parsed.paper.questions.reduce((n, q) => n + q.marks, 0)} marks
+              {pictures ? `, ${pictures} with pictures` : ''}
             </span>
           </div>
           {parsed.errors.length > 0 && (
@@ -118,11 +136,22 @@ export function Setup() {
               </li>
             ))}
           </ol>
+          {saveError && (
+            <p class="notice error" role="alert">
+              {saveError}
+            </p>
+          )}
           <button class="btn primary big" disabled={!canStart} onClick={start} data-testid="start-session">
             Start session
           </button>
         </section>
       </div>
+      <PaperBuilder
+        onApply={(text, imgs) => {
+          setPaperText(text);
+          setImages(imgs);
+        }}
+      />
     </main>
   );
 }

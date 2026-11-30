@@ -234,6 +234,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               <div class="q-text" lang={q.lang}>
                 {q.text}
               </div>
+              {q.image && <img class="q-image" src={q.image} alt={`Question ${q.number} as printed on the paper`} />}
               <div class="ans">{a && isAnswered(a) ? <AnswerView answer={a} onPlay={play} /> : <em>No answer.</em>}</div>
             </section>
           );

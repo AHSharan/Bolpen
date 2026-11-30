@@ -231,6 +231,7 @@ function ExamRunning() {
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">
                 {q.text}
               </div>
+              {q.image && <img class="qimage" src={q.image} alt={`Question ${q.number} as printed on the paper`} data-testid="question-image" />}
             </div>
             <button class="icon-btn" onClick={() => speak(`Question ${q.number}. ${q.text}`, q.lang)} aria-label="Read the question aloud" title="Read the question aloud">
               <Icon name="speaker" />

@@ -35,6 +35,7 @@ npm run e2e     # Playwright: the whole demo script through the typed box
 | Science never fires on prose | `tests/science-prose.test.ts` | 29 ordinary Class X sentences stay exactly as said; clear formulas (V = IR, 1/f = 1/v − 1/u, g ≈ 9.8 m/s²) are converted without dropping a word |
 | Speed | `tests/perf.test.ts` | a long dictated sentence, a long maths line and a diagram command are each processed in a few milliseconds (the test checks the median of 25 runs against generous limits, so a busy CI machine cannot fail it) |
 | Accessibility | `e2e/a11y.spec.ts` | axe-core WCAG 2.1 A/AA checks on home, the exam (text, maths, diagram, help, with the guide), review, answer sheet and verify; colour contrast in the dark and high-contrast themes and on every paper colour (cream, peach, yellow) |
+| Paper builder | `e2e/builder.spec.ts` | a photo of a page is uploaded, a box is drawn around a question, its words are typed, the session starts, and the student sees the question's picture |
 | Layout | `e2e/layout.spec.ts` | no sideways scrolling at 390 px and 768 px; the main button, Finish and Show me stay on screen |
 
 ## Manual checklist (a real microphone)

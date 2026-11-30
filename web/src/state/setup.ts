@@ -17,6 +17,14 @@ export interface SetupConfig {
   preferOnDevice: boolean;
   /** Result of the optional on-device speech check (only run when someone asks for it). */
   onDeviceStatus?: string;
+  /** Pictures of the printed questions, by question id ("Q1"), from the paper builder. */
+  images?: Record<string, string>;
+}
+
+/** The paper with each question's picture attached. */
+export function withImages(paper: Paper, images: Record<string, string> | undefined): Paper {
+  if (!images || !Object.keys(images).length) return paper;
+  return { ...paper, questions: paper.questions.map((q) => (images[q.id] ? { ...q, image: images[q.id] } : q)) };
 }
 
 const KEY = 'bolpen.setup';
@@ -66,7 +74,11 @@ export function loadSetup(): SetupConfig | null {
 }
 
 export function saveSetup(s: SetupConfig) {
-  localStorage.setItem(KEY, JSON.stringify(s));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    throw new Error('This browser has no room to save the paper. Use fewer pages, or smaller boxes around each question.');
+  }
 }
 
 /** In demo mode there is always a ready session so judges can start straight away. */

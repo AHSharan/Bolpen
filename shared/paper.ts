@@ -11,6 +11,8 @@ export interface Question {
   vocab: string[];
   /** Optional blank outline the student labels (e.g. "heart"). Never an answer diagram. */
   outline?: string;
+  /** Optional picture of the question as printed (a JPEG data URL cut from a photo or scan of the paper). */
+  image?: string;
 }
 
 export interface Paper {
