@@ -1886,6 +1886,98 @@ select:focus {
   margin: 6px 0 10px;
 }
 
+/* ---------- multiple choice ---------- */
+.mcq {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.mcq-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 2px solid var(--hair-2);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mcq-option:hover {
+  border-color: var(--accent);
+}
+
+.mcq-option.on {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.mcq-letter {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.mcq-option.on .mcq-letter {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.rough-label {
+  margin-bottom: 6px;
+  font-family: var(--sans);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sheet .sheet-mcq {
+  list-style: none;
+  margin: 6px 0 10px;
+  padding: 0;
+}
+
+.sheet .sheet-mcq li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.sheet .sheet-mcq li.on {
+  font-weight: 700;
+}
+
+.sheet .sheet-mcq .mcq-letter {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.sheet .sheet-mcq li.on .mcq-letter {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 /* ---------- paper builder (invigilator setup) ---------- */
 .builder {
   margin-top: 18px;

@@ -53,6 +53,8 @@ The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRI
 - **Maths by voice**, with words and maths on the same line for proofs ("In △ABC, ∠B = 90°").
 - **Exact diagrams by voice**: points, lines, circles, ovals, squares, polygons, arcs, angles, constructions, graphs, circuits, optics and flowcharts. Every shape is numbered, so "label line 2 as mirror" works; labels sit right next to what they name; the grid can be resized; "describe the diagram" reads the drawing aloud.
 - **Editing anywhere by voice**, like Dragon or Voice Control: move the cursor, insert, select, replace, correct from the engine's other guesses. Deleting only ever touches the words next to the cursor, or asks which one.
+- **Multiple choice**: "option B" or "the answer is C" ticks an option; anything else said is rough work.
+- **Question papers from photos**: the invigilator draws a box around each printed question, and the student sees it exactly as printed. No OCR and no AI.
 - **No AI writes anything.** No LLM APIs at all. Requests for answers are refused, said aloud, and recorded.
 - **A signed, tamper-evident record**: every utterance, command and edit in a hash chain, the student's own voice for each sentence, an Ed25519 signature, a cover summary like the UK scribe form, and a verify page that names the exact event that changed.
 - **Accessible by design**: one main action per screen, everything by voice (no mouse needed), large text, light, dark and high-contrast themes, a choice of paper colour (cream by default, or peach, yellow or white: warm tints read fastest in a study of 341 readers, 89 with dyslexia, and the British Dyslexia Association advises against pure white), all set by voice ("peach paper", "dark mode", "speak slower"), a screen-reader live region, compensatory time, and calm recovery when there is no microphone.
@@ -229,6 +231,10 @@ In **Invigilator setup**, either type the paper (one line per question: `Q1 [3 m
 4. **Use these questions**, then start the session.
 
 Bolpen does not read the pictures itself: there is no OCR and no AI, so the paper is exactly what the invigilator checked. The pictures are part of the paper, so the paper's fingerprint in the signed record covers them too.
+
+### Multiple choice
+
+A question with `[mode: mcq]` and an `options: A) volt | B) ohm | C) ampere | D) watt` line (or **Multiple choice** in the photo builder) shows its options as large buttons. The student says `option B`, `the answer is C`, `tick A`, just `B`, or `option 2`, and `clear my choice` to untick; clicking works too and is recorded as typed. Anything else they say is **rough work**, written below and marked "not marked" on the sheet. A number on its own ("the answer is 4") is never read as an option, and an option that does not exist ticks nothing. The options are read aloud with the question, and the sheet shows the ticked one.
 
 Without Docker:
 

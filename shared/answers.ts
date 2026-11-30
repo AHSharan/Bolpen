@@ -62,6 +62,8 @@ export type Block = TextBlock | MathBlock | DiagramBlock;
 export interface Answer {
   questionId: string;
   blocks: Block[];
+  /** Multiple choice: the ticked option's letter ("B"). Text blocks are the rough work. */
+  choice?: string;
 }
 
 export type Answers = Record<string, Answer>;

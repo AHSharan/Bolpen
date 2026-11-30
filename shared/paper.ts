@@ -1,4 +1,7 @@
-export type QuestionMode = 'text' | 'maths' | 'diagram';
+export type QuestionMode = 'text' | 'maths' | 'diagram' | 'mcq';
+
+/** Option letters for multiple-choice questions. */
+export const OPTION_LETTERS = 'ABCDEFGH';
 export type Lang = 'en' | 'hi';
 
 export interface Question {
@@ -13,6 +16,8 @@ export interface Question {
   outline?: string;
   /** Optional picture of the question as printed (a JPEG data URL cut from a photo or scan of the paper). */
   image?: string;
+  /** Multiple choice: the options, in order (A, B, C …). The student ticks one; spoken working is rough work. */
+  options?: string[];
 }
 
 export interface Paper {

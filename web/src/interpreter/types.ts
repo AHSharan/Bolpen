@@ -12,9 +12,13 @@ export interface Ctx {
   spelling: boolean;
   /** Personal corrections from calibration, used only in maths mode. */
   mathCorrections?: Record<string, string>;
+  /** A multiple-choice question: how many options it has (A, B, C …). */
+  options?: number;
 }
 
 export type CommandId =
+  | 'choose'
+  | 'clear_choice'
   | 'next'
   | 'prev'
   | 'goto'

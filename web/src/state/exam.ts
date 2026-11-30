@@ -10,6 +10,7 @@ import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
 import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
+import { questionToSpeech } from '../paper/speech';
 import { SpeechEngine } from '../speech/engine';
 import { recognitionSharesMic } from '../speech/support';
 import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
@@ -200,7 +201,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     answers: Object.fromEntries(paper.questions.map((q) => [q.id, emptyAnswer(q.id)])),
     undo: {},
     redo: {},
-    ui: { current: 0, mode: first.mode, lang: first.lang, modeByQuestion: {} },
+    ui: { current: 0, mode: first.mode === 'mcq' ? 'text' : first.mode, lang: first.lang, modeByQuestion: {} },
     startedAtMs: Date.now(),
     endsAtMs: Date.now() + (setup.durationMin + compMin) * 60_000,
     submitted: false,
@@ -392,6 +393,7 @@ export function ctx() {
     awaiting: confirmPrompt.value?.kind ?? null,
     spelling: spelling.value !== null,
     mathCorrections: calibration.value?.corrections,
+    options: currentQuestion.value?.mode === 'mcq' ? (currentQuestion.value.options?.length ?? 0) : 0,
   };
 }
 
@@ -477,7 +479,8 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   }
   await flushPending();
   const q = s.paper.questions[index];
-  s.ui = { ...s.ui, current: index, mode: s.ui.modeByQuestion[q.id] ?? q.mode, lang: q.lang };
+  // A multiple-choice question is answered by ticking; anything else said is rough work, as text.
+  s.ui = { ...s.ui, current: index, mode: s.ui.modeByQuestion[q.id] ?? (q.mode === 'mcq' ? 'text' : q.mode), lang: q.lang };
   session.value = { ...s };
   engine.setLang(recogniserLang(q.lang));
   editHandlers.reset();
@@ -503,8 +506,22 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'read_question':
       await logCommand(id, u);
       showChip(explanation, 'info');
-      void speak(`Question ${q.number}. ${q.text}`, q.lang);
+      void speak(questionToSpeech(q), q.lang);
       return;
+    case 'choose':
+    case 'clear_choice': {
+      const letter = id === 'choose' ? String(args.option) : undefined;
+      if (letter === a.choice) return showChip(letter ? `Option ${letter} is already ticked.` : 'No option is ticked.', 'hint');
+      const next = { ...a };
+      if (letter) next.choice = letter;
+      else delete next.choice;
+      setAnswer(q.id, next);
+      await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: id, option: letter ?? null, before: a.choice ?? null } });
+      earcon('recognised');
+      showChip(explanation, 'ok', true);
+      if (letter) void speak(`Option ${letter} ticked.`, 'en');
+      return;
+    }
     case 'describe_diagram': {
       await logCommand(id, u);
       const d = a.blocks.find((b) => b.kind === 'diagram');
@@ -520,7 +537,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'read_answer': {
       if (s.ui.mode === 'diagram') return runCommand('describe_diagram', {}, u, explanation);
       await logCommand(id, u);
-      const text = answerToSpeech(a);
+      const text = `${a.choice ? `You ticked option ${a.choice}. ` : ''}${answerToSpeech(a)}`.trim();
       showChip(explanation, 'info');
       void speak(text || 'Your answer is empty.', /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
       return;

@@ -1,4 +1,5 @@
 import { BLOCKED_MESSAGE, isCheatRequest } from './cheat';
+import { matchChoice } from './choice';
 import { explain, matchCommand } from './commands';
 import { parseDiagramCommand } from './diagram/parser';
 import { commandKey, normaliseContent, removeFillers } from './normalise';
@@ -30,6 +31,12 @@ export function interpret(text: string, ctx: Ctx): Action {
     if (cmd && cmd.type === 'command' && ['end_spell', 'undo', 'pause', 'help'].includes(cmd.id)) return cmd;
     const letters = lettersFromSpeech(raw);
     return { type: 'spell_letters', letters, explanation: explain(raw, `letters "${letters.toUpperCase()}"`) };
+  }
+
+  // A multiple-choice question: "option B" ticks B before anything else can read it.
+  if (!ctx.paused && !ctx.awaiting) {
+    const pick = matchChoice(key, raw, ctx);
+    if (pick) return pick;
   }
 
   // Exact commands, then the cheating detector, then fuzzy commands, so that

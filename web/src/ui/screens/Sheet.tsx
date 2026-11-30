@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
+import { OPTION_LETTERS } from '@shared/paper';
 import { coverSummary } from '@shared/cover';
 import { shortFingerprint } from '@shared/hash';
 import { api } from '../../api';
@@ -235,7 +236,30 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                 {q.text}
               </div>
               {q.image && <img class="q-image" src={q.image} alt={`Question ${q.number} as printed on the paper`} />}
-              <div class="ans">{a && isAnswered(a) ? <AnswerView answer={a} onPlay={play} /> : <em>No answer.</em>}</div>
+              {q.mode === 'mcq' && q.options?.length ? (
+                <>
+                  <ol class="sheet-mcq" data-testid="sheet-mcq">
+                    {q.options.map((o, i) => {
+                      const on = a?.choice === OPTION_LETTERS[i];
+                      return (
+                        <li key={i} class={on ? 'on' : ''}>
+                          <span class="mcq-letter">{OPTION_LETTERS[i]}</span> {o}
+                          {on && <b class="sheet-tick"> ✓ ticked</b>}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {!a?.choice && <em>No option ticked.</em>}
+                  {a && a.blocks.some((b) => b.kind !== 'text' || b.paragraphs.some((p) => p.sentences.some((s) => s.text.trim()))) && (
+                    <div class="ans">
+                      <div class="rough-label">Rough work (not marked)</div>
+                      <AnswerView answer={a} onPlay={play} />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div class="ans">{a && isAnswered(a) ? <AnswerView answer={a} onPlay={play} /> : <em>No answer.</em>}</div>
+              )}
             </section>
           );
         })}

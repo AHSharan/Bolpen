@@ -84,8 +84,8 @@ export function Setup() {
         <section class="card stack">
           <h2>Question paper</h2>
           <label class="field">
-            One question per line: <span class="mono">Q1 [3 marks] [lang: en] [mode: text|maths|diagram]: question</span>, optionally followed by{' '}
-            <span class="mono">vocab: word, word</span>
+            One question per line: <span class="mono">Q1 [3 marks] [lang: en] [mode: text|maths|diagram|mcq]: question</span>, optionally followed by{' '}
+            <span class="mono">vocab: word, word</span>, or for multiple choice <span class="mono">options: A) … | B) … | C) …</span>
             <textarea {...noAssist} value={paperText} onInput={(e) => setPaperText(e.currentTarget.value)} aria-label="Question paper text" />
           </label>
           <div class="row">

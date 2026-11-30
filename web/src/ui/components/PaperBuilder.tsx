@@ -13,6 +13,8 @@ export interface BuiltQuestion {
   marks: number;
   mode: QuestionMode;
   lang: Lang;
+  /** Multiple choice: one option per line. */
+  options?: string;
 }
 
 interface Page {
@@ -54,6 +56,11 @@ export function questionsToPaperText(title: string, qs: BuiltQuestion[]): string
   qs.forEach((q, i) => {
     const words = q.text.replace(/\s+/g, ' ').trim() || `Question ${i + 1}: see the picture of the question.`;
     lines.push(`Q${i + 1} [${q.marks} marks] [lang: ${q.lang}] [mode: ${q.mode}]: ${words}`);
+    const options = (q.options ?? '')
+      .split(/\r?\n/)
+      .map((o) => o.replace(/\|/g, '/').trim())
+      .filter(Boolean);
+    if (q.mode === 'mcq') lines.push(`options: ${options.join(' | ')}`);
   });
   return lines.join('\n');
 }
@@ -262,6 +269,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                       <option value="text">Writing</option>
                       <option value="maths">Maths working</option>
                       <option value="diagram">Drawing</option>
+                      <option value="mcq">Multiple choice</option>
                     </select>
                   </label>
                   <label class="field">
@@ -272,6 +280,12 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                     </select>
                   </label>
                 </div>
+                {q.mode === 'mcq' && (
+                  <label class="field">
+                    Options, one per line (A, B, C … in this order)
+                    <textarea rows={4} value={q.options ?? ''} placeholder={'2 ohm\n4 ohm\n6 ohm\n8 ohm'} onInput={(e) => update(q.key, { options: e.currentTarget.value })} />
+                  </label>
+                )}
               </li>
             ))}
           </ol>

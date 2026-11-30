@@ -1,5 +1,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { OPTION_LETTERS } from '@shared/paper';
+import { questionToSpeech } from '../../paper/speech';
 import { isAnswered } from '../../state/editor';
 import {
   announce,
@@ -222,7 +224,7 @@ function ExamRunning() {
                 <span>Question {q.number}</span>
                 <span>{q.marks} marks</span>
                 <span class="tag" data-testid="mode-pill">
-                  {MODE_NAME[mode]}
+                  {q.mode === 'mcq' ? 'Multiple choice' : MODE_NAME[mode]}
                 </span>
                 <span class="tag" data-testid="lang-pill" lang={s.ui.lang === 'hi' ? 'hi' : 'en'}>
                   {s.ui.lang === 'hi' ? 'हिंदी' : 'English'}
@@ -232,12 +234,34 @@ function ExamRunning() {
                 {q.text}
               </div>
               {q.image && <img class="qimage" src={q.image} alt={`Question ${q.number} as printed on the paper`} data-testid="question-image" />}
+              {q.mode === 'mcq' && q.options?.length ? (
+                <ol class="mcq" aria-label="Options. Say the letter, for example “option B”." data-testid="mcq">
+                  {q.options.map((o, i) => {
+                    const letter = OPTION_LETTERS[i];
+                    const on = a.choice === letter;
+                    return (
+                      <li key={letter}>
+                        <button
+                          class={`mcq-option${on ? ' on' : ''}`}
+                          aria-pressed={on}
+                          onClick={() => submitTyped(on ? 'clear my choice' : `option ${letter}`)}
+                          data-testid={`option-${letter}`}
+                        >
+                          <span class="mcq-letter">{on ? <Icon name="check" size={16} /> : letter}</span>
+                          <span lang={q.lang}>{o}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : null}
             </div>
-            <button class="icon-btn" onClick={() => speak(`Question ${q.number}. ${q.text}`, q.lang)} aria-label="Read the question aloud" title="Read the question aloud">
+            <button class="icon-btn" onClick={() => speak(questionToSpeech(q), q.lang)} aria-label="Read the question aloud" title="Read the question aloud">
               <Icon name="speaker" />
             </button>
           </header>
-          <section class="answer" aria-label={`Your answer to question ${q.number}`} data-testid="answer">
+          <section class="answer" aria-label={q.mode === 'mcq' ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`} data-testid="answer">
+            {q.mode === 'mcq' && <div class="rough-label">Rough work (not marked)</div>}
             {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? <DiagramPanel question={q} answer={a} live={mode === 'diagram'} /> : null}
             <AnswerView
               answer={{ ...a, blocks: a.blocks.filter((b) => b.kind !== 'diagram') }}
@@ -366,7 +390,9 @@ export function Dock() {
             ? 'spelling'
             : paused.value
               ? 'paused'
-              : s.ui.mode;
+              : currentQuestion.value?.mode === 'mcq' && s.ui.mode === 'text'
+                ? 'mcq'
+                : s.ui.mode;
   const pinned = !!(choice.value || selection.value);
 
   async function onOrb() {
