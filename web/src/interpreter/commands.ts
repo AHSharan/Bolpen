@@ -3,6 +3,7 @@ import { editDistance, phraseMatches, sameWord } from './fuzzy';
 import { phraseToInteger } from './numbers';
 import { editCommand, softKey } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
+import { hasDevanagari, ordinalQuestion, romanCommandKey } from './hinglish';
 
 // Global and text commands in English, Hinglish (Latin script) and Hindi (Devanagari).
 // Commands match the WHOLE utterance only, so words inside longer content never trigger them.
@@ -130,8 +131,16 @@ const wordCount = (s: string) => s.split(' ').length;
  * `heard` is the original text, used in the explanation.
  */
 export function matchCommand(text: string, ctx: Ctx, opts: { fuzzy: boolean } = { fuzzy: true }): Action | null {
+  const direct = matchKey(text, stripPrefix(commandKey(text)), ctx, opts);
+  if (!hasDevanagari(text) || (direct && direct.type !== 'ignored')) return direct;
+  // On a Hindi question, English commands arrive in Devanagari: try them read back as English.
+  const roman = stripPrefix(romanCommandKey(commandKey(text)));
+  const again = roman !== stripPrefix(commandKey(text)) ? matchKey(text, roman, ctx, opts) : null;
+  return again && again.type === 'command' ? again : direct;
+}
+
+function matchKey(text: string, key: string, ctx: Ctx, opts: { fuzzy: boolean }): Action | null {
   const heard = text.trim();
-  const key = stripPrefix(commandKey(text));
   if (!key) return null;
   const toks = tokens(key);
 
@@ -150,6 +159,8 @@ export function matchCommand(text: string, ctx: Ctx, opts: { fuzzy: boolean } = 
     return hit ? make(RESUME, heard) : { type: 'ignored', reason: 'paused', explanation: explain(heard, 'ignored while paused. Say "start listening"') };
   }
 
+  const nth = ordinalQuestion(key);
+  if (nth !== null) return { type: 'command', id: 'goto', args: { n: nth }, explanation: explain(heard, `moved to question ${nth}`) };
   const param = parameterised(key, heard, ctx);
   if (param) return param;
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { navigate, route } from '../../router';
 import { hasRecognition } from '../../speech/support';
-import { engine, resetExamState } from '../../state/exam';
+import { engine, resetExamState, session } from '../../state/exam';
+import { SAMPLE_PAPER } from '../../paper/sample';
 import { autoplay, endGuide, guideInterim, guidePlaying, guideStep, sayState, setGuideStep, showMe, STEPS, stopAutoplay } from '../../state/guide';
 import { beginExam } from '../begin';
 import { Icon } from './Icon';
@@ -17,7 +18,8 @@ const click = (testid: string) => document.querySelector<HTMLElement>(`[data-tes
 export function Coach() {
   const n = guideStep.value;
   const [open, setOpen] = useState(true);
-  const active = n !== null && TOUR_PAGES.test(route.value);
+  // The guide belongs to the demo paper only: on any other paper it stays out of the way.
+  const active = n !== null && TOUR_PAGES.test(route.value) && session.value?.paper.title === SAMPLE_PAPER.title;
   // Room for the coach beside the page on wide screens.
   useEffect(() => {
     document.body.classList.toggle('guided', active && open);

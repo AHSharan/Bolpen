@@ -1,0 +1,9 @@
+title: Practice Quiz · Electricity (Class X Physics)
+Q1 [2 marks] [lang: en] [mode: text]: How does the resistance of a wire depend on its length? State the relation.
+vocab: resistance, proportional, length, resistivity
+Q2 [1 mark] [lang: en] [mode: mcq]: The SI unit of electrical resistance is:
+options: A) volt | B) ampere | C) ohm | D) watt
+Q3 [2 marks] [lang: en] [mode: maths]: A 12 V battery drives a current of 2 A through a resistor. Use Ohm's law to find its resistance.
+vocab: Ohm, volts, amperes
+Q4 [3 marks] [lang: en] [mode: diagram]: Draw a circuit with a cell, a resistor and an ammeter in series. Label all the parts.
+vocab: cell, resistor, ammeter
