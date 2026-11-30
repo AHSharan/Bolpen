@@ -6,6 +6,8 @@
 
 A voice-first exam scribe for students who cannot hold a pen: a scribe that never adds a word, never forgets one, treats every student the same, and proves it.
 
+**Try it live: https://bolpen.onrender.com** (in Chrome or Edge on a computer; press Start the guided demo, then say each line or press Show me). It is a free server, so the first visit after a quiet spell takes about a minute to wake up.
+
 Demo video: [YouTube link]
 
 Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, theme: inclusive education.
@@ -238,6 +240,8 @@ Bolpen does not read the pictures itself: there is no OCR and no AI, so the pape
 A question with `[mode: mcq]` and an `options: A) volt | B) ohm | C) ampere | D) watt` line (or **Multiple choice** in the photo builder) shows its options as large buttons. The student says `option B`, `the answer is C`, `tick A`, just `B`, or `option 2`, and `clear my choice` to untick; clicking works too and is recorded as typed. Anything else they say is **rough work**, written below and marked "not marked" on the sheet. A number on its own ("the answer is 4") is never read as an option, and an option that does not exist ticks nothing. The options are read aloud with the question, and the sheet shows the ticked one.
 
 ### A public demo on Render
+
+The public demo runs at **https://bolpen.onrender.com**. To run your own copy:
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AHSharan/Bolpen)
 
