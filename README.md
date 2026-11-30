@@ -237,6 +237,12 @@ Bolpen does not read the pictures itself: there is no OCR and no AI, so the pape
 
 A question with `[mode: mcq]` and an `options: A) volt | B) ohm | C) ampere | D) watt` line (or **Multiple choice** in the photo builder) shows its options as large buttons. The student says `option B`, `the answer is C`, `tick A`, just `B`, or `option 2`, and `clear my choice` to untick; clicking works too and is recorded as typed. Anything else they say is **rough work**, written below and marked "not marked" on the sheet. A number on its own ("the answer is 4") is never read as an option, and an option that does not exist ticks nothing. The options are read aloud with the question, and the sheet shows the ticked one.
 
+### A public demo on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AHSharan/Bolpen)
+
+The repository includes a [render.yaml](render.yaml) Blueprint: one free web service built from the Dockerfile, in Singapore, with a health check, deployed only after the GitHub checks pass. The button creates a copy in the Render account of whoever clicks it; it gives no access to anyone else's. The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute to wake it) and keeps no files across restarts, so demo sheets and the demo signing key are temporary. A real exam runs on the exam centre's own computer.
+
 Without Docker:
 
 ```bash
@@ -286,7 +292,7 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DESIGN.md](docs/DESI
 | Chrome/Edge speech recognition | Free, built into the browser | Switch to on-device mode where available, then typed input. Round 3: a self-hosted open-source speech model. |
 | Browser text-to-speech | Free | Bolpen shows the text on screen and plays a tone instead. |
 | Open-source libraries | Free (MIT, Apache-2.0, ISC, OFL, LGPL/MIT) | Bundled at build time; nothing loads from a CDN at runtime. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). |
-| Hosting | None needed | One Docker container on the exam centre's own computer. |
+| Hosting | None needed | One Docker container on the exam centre's own computer. A public demo can run on Render's free plan ([render.yaml](render.yaml)). |
 
 No paid APIs, no keys and no external hosting.
 

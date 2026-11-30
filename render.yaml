@@ -1,0 +1,23 @@
+# Render Blueprint: a public demo of Bolpen from this repository's Dockerfile.
+# No secrets: every value below is an ordinary setting, and the app starts without a .env file.
+# The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute)
+# and keeps no files across restarts, so submitted demo sheets and the demo signing key are
+# temporary. A real exam runs on the exam centre's own computer instead (docker compose up).
+services:
+  - type: web
+    name: bolpen
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    # Deploy a new commit only after the GitHub checks (tests and docker compose) pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: DEMO_MODE
+        value: "true"
+      - key: CENTRE_NAME
+        value: Bolpen public demo
