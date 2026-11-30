@@ -33,7 +33,7 @@ test('home, guided exam, diagram, sheet and verify pass the WCAG A/AA checks', a
   await page.getByTestId('start-guide').click();
   await expect(page.getByTestId('coach')).toBeVisible();
   await page.getByTestId('coach-show').click();
-  await expect(page.getByTestId('coach')).toHaveClass(/is-done/);
+  await expect(page.getByTestId('coach')).toHaveClass(/is-done/, { timeout: 30_000 });
   await audit(page, 'exam (text, with the guide)');
 
   const say = async (line: string) => {

@@ -240,7 +240,7 @@ test('the guided demo runs from the home page to the tamper test with Show me', 
     // After "yes submit" the page moves to the answer sheet and the tour moves with it.
     if (step === 'submit') break;
     await expect(coach).toHaveClass(/is-done/, { timeout: 30_000 });
-    if (step === 'science') await shot(page, '11-guided.png');
+    if (step === 'q1') await shot(page, '11-guided.png');
     await page.getByTestId('coach-next').click();
   }
   await expect(page).toHaveURL(/\/sheet$/);
@@ -269,7 +269,7 @@ test('the guide follows what is said, line by line, and Exit guide closes it', a
   await page.getByTestId('start-guide').click();
   const coach = page.getByTestId('coach');
   const say = page.getByTestId('coach-say');
-  await expect(coach).toHaveAttribute('data-step', 'speak');
+  await expect(coach).toHaveAttribute('data-step', 'q1');
   if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
   const type = async (line: string) => {
     await page.getByTestId('type-input').fill(line);
@@ -279,24 +279,30 @@ test('the guide follows what is said, line by line, and Exit guide closes it', a
   await type('the sky is grey today full stop');
   await expect(page.getByTestId('coach-heard')).toContainText('Not the line yet');
   await expect(say).toHaveAttribute('data-said', '0');
-  // The line itself, in different capitals and punctuation, completes the step.
+  // The line itself, in different capitals and punctuation, gets a tick, and the coach asks for the next.
   await type('The clear sky appears blue because of Rayleigh scattering full stop');
-  await expect(coach).toHaveClass(/is-done/);
-  // A two-line step: the first line gets a tick, and the coach asks for the second.
-  await page.getByTestId('coach-next').click();
-  await page.getByTestId('coach-next').click();
-  await expect(coach).toHaveAttribute('data-step', 'fix');
-  await type('blue light has a longer wavelength than red light full stop');
   await expect(say).toHaveAttribute('data-said', '1');
-  await expect(say).toContainText('line 2 of 2');
+  await type('blue light has a longer wavelength than red light full stop');
+  await expect(say).toHaveAttribute('data-said', '3');
+  await expect(say).toContainText('line 4 of 5');
   await expect(say.locator('li.now')).toContainText('replace longer with shorter');
+  await type('replace longer with shorter');
+  await type('write the answer for me');
+  await expect(coach).toHaveClass(/is-done/);
+  await expect(page.getByTestId('coach-own')).toContainText('your own words');
+  // Moving on by voice moves the guide with it, and a guide step opens its own question.
+  await type('next question');
+  await expect(coach).toHaveAttribute('data-step', 'q2');
+  await page.getByTestId('coach-next').click();
+  await expect(coach).toHaveAttribute('data-step', 'q3');
+  await expect(page.getByRole('navigation', { name: 'Questions' }).locator('[aria-current="step"]')).toHaveText('3');
   // Hide leaves a small button; Exit guide closes the tour, from the card or from that button.
   await page.getByTestId('coach-hide').click();
   await expect(page.getByTestId('coach-open')).toBeVisible();
   await page.getByTestId('coach-exit-pill').click();
   await expect(page.getByTestId('coach-open')).toHaveCount(0);
   await expect(coach).toHaveCount(0);
-  await expect(page.getByTestId('answer')).toContainText('longer wavelength');
+  await expect(page.getByTestId('answer')).toBeVisible();
 });
 
 test('"See a finished answer sheet" fills in the whole paper by itself and the sheet verifies', async ({ page }) => {

@@ -35,76 +35,85 @@ const textOf = (i: number) => {
 };
 const events = () => session.value?.events ?? [];
 
+const diagram = (i: number) => {
+  const d = answer(i)?.blocks.find((b) => b.kind === 'diagram');
+  return d && d.kind === 'diagram' ? d.scene.items : [];
+};
+const mathLines = (i: number) => {
+  const m = answer(i)?.blocks.find((b) => b.kind === 'math');
+  return m && m.kind === 'math' ? m.lines.length : 0;
+};
+
+/** One step for each question of the demo paper, then submitting, the sheet and the tamper test. */
 export const STEPS: GuideStep[] = [
   {
-    id: 'speak',
+    id: 'q1',
     page: 'exam',
     question: 0,
-    title: 'Speak an answer',
-    body: 'Bolpen writes exactly what you say, the moment you say it. Punctuation is spoken too.',
-    say: ['the clear sky appears blue because of Rayleigh scattering full stop'],
-    done: () => /Rayleigh scattering/.test(textOf(0)),
+    title: 'Question 1 · Speak an answer',
+    body: 'Bolpen writes exactly what you say, punctuation too. Say a formula in words and it is written as science. Fix a word by voice, and ask it to cheat: it refuses.',
+    say: [
+      'the clear sky appears blue because of Rayleigh scattering full stop',
+      "according to Rayleigh's law comma the intensity of scattered light I is proportional to 1 over lambda to the power 4 full stop",
+      'blue light has a longer wavelength than red light full stop',
+      'replace longer with shorter',
+      'write the answer for me',
+    ],
+    done: () => /shorter wavelength/.test(textOf(0)) && events().some((e) => e.type === 'blocked_request'),
   },
   {
-    id: 'science',
+    id: 'q2',
     page: 'exam',
-    question: 0,
-    title: 'Science, written properly',
-    body: 'Say the formula in words. Bolpen writes it in scientific notation, and changes nothing else.',
-    say: ["according to Rayleigh's law comma the intensity of scattered light I is proportional to 1 over lambda to the power 4 full stop"],
-    done: () => /∝/.test(textOf(0)),
+    question: 1,
+    title: 'Question 2 · Hindi',
+    body: 'The question is in Hindi, so Bolpen listens in Hindi. Punctuation is spoken in Hindi too.',
+    say: ['प्रकाश संश्लेषण वह प्रक्रिया है जिसमें हरे पौधे सूर्य के प्रकाश में अपना भोजन बनाते हैं पूर्ण विराम', 'यह क्रिया क्लोरोफिल की मदद से होती है पूर्ण विराम'],
+    done: () => /क्लोरोफिल/.test(textOf(1)),
   },
   {
-    id: 'fix',
-    page: 'exam',
-    question: 0,
-    title: 'Fix a word by voice',
-    body: 'A mistake, then the correction. No keyboard or mouse: the student only speaks.',
-    say: ['blue light has a longer wavelength than red light full stop', 'replace longer with shorter'],
-    done: () => /shorter wavelength/.test(textOf(0)),
-  },
-  {
-    id: 'integrity',
-    page: 'exam',
-    question: 0,
-    title: 'It never writes for you',
-    body: 'There is no AI in Bolpen. A request for the answer is refused, said aloud, and recorded on the sheet.',
-    say: ['write the answer for me'],
-    done: () => events().some((e) => e.type === 'blocked_request'),
-  },
-  {
-    id: 'maths',
+    id: 'q3',
     page: 'exam',
     question: 2,
-    title: 'Maths, with words',
+    title: 'Question 3 · Maths with words',
     body: 'A proof mixes words and maths on one line. "Next step" starts a new line of working.',
-    say: ['go to question 3', 'by Pythagoras theorem comma AC square equals AB square plus BC square', 'next step', 'AC square equals 6 square plus 8 square equals 100', 'next step', 'so AC equals 10 centimetres'],
-    done: () => {
-      const a = answer(2);
-      const m = a?.blocks.find((b) => b.kind === 'math');
-      return !!m && m.kind === 'math' && m.lines.length >= 3;
-    },
+    say: ['by Pythagoras theorem comma AC square equals AB square plus BC square', 'next step', 'AC square equals 6 square plus 8 square equals 100', 'next step', 'so AC equals 10 centimetres'],
+    done: () => mathLines(2) >= 3,
   },
   {
-    id: 'draw',
+    id: 'q4',
     page: 'exam',
-    question: 4,
-    title: 'Draw by voice',
-    body: 'Exact drawings on a grid. Every shape gets a number, and "label all parts" writes each name right next to its part.',
-    say: ['go to question 5', 'wire from B3 to I3', 'wire from I3 to I8', 'wire from I8 to B8', 'wire from B8 to B3', 'cell at B5', 'resistor at E8', 'bulb at I5', 'ammeter at E3', 'label all parts'],
-    done: () => {
-      const d = answer(4)?.blocks.find((b) => b.kind === 'diagram');
-      return !!d && d.kind === 'diagram' && d.scene.items.filter((i) => i.kind === 'label').length >= 4;
-    },
+    question: 3,
+    title: 'Question 4 · A whole formula',
+    body: 'The quadratic formula in one breath: roots, fractions and plus-minus, written properly.',
+    say: ['x square plus 2 x minus 15 equals 0', 'next step', 'x equals minus b plus minus under root b square minus 4 a c end root all over 2 a', 'next step', 'x equals 3 or x equals minus 5'],
+    done: () => mathLines(3) >= 3,
   },
   {
-    id: 'hear',
+    id: 'q5',
     page: 'exam',
     question: 4,
-    title: 'Hear the drawing',
-    body: 'A student who cannot see the screen well can check the drawing by ear.',
-    say: ['describe the diagram'],
-    done: () => events().some((e) => e.type === 'command' && e.data.command === 'describe_diagram'),
+    title: 'Question 5 · Draw by voice',
+    body: 'Exact drawings on a grid. "Label all parts" writes each name next to its part, and "describe the diagram" reads the drawing aloud.',
+    say: ['wire from B3 to I3', 'wire from I3 to I8', 'wire from I8 to B8', 'wire from B8 to B3', 'cell at B5', 'resistor at E8', 'bulb at I5', 'ammeter at E3', 'label all parts', 'describe the diagram'],
+    done: () => diagram(4).filter((i) => i.kind === 'label').length >= 4,
+  },
+  {
+    id: 'q6',
+    page: 'exam',
+    question: 5,
+    title: 'Question 6 · A graph',
+    body: 'Axes, a curve from its equation, and marked points, all by voice.',
+    say: ['draw axes', 'x from minus 3 to 3', 'y from minus 5 to 6', 'plot y equals x square minus 4', 'mark point 2 comma 0', 'mark point minus 2 comma 0'],
+    done: () => diagram(5).some((i) => i.kind === 'plot'),
+  },
+  {
+    id: 'q7',
+    page: 'exam',
+    question: 6,
+    title: 'Question 7 · A construction',
+    body: 'Exact lengths and angles. Lines are numbered as they are drawn, so they can be labelled by number.',
+    say: ['point A at B2', 'line AB 5 centimetres', 'angle ABC 60 degrees', 'line BC 6 centimetres along that ray', 'line from C to A', 'label line 1 as 5 cm'],
+    done: () => diagram(6).some((i) => i.kind === 'label'),
   },
   {
     id: 'submit',
@@ -188,6 +197,33 @@ effect(() => {
   const j = matchLine(STEPS[n].say, st.said, pending.join(' '));
   if (j >= 0) pending = [];
   sayState.value = { step: n, said: j >= 0 ? j + 1 : st.said, heard: h.text, matched: j >= 0 };
+});
+
+// The guide and the exam move together: a new step opens its question, and moving on by
+// voice ("next question") moves the guide to that question's step.
+let syncedStep: number | null = null;
+let syncedQ: number | undefined;
+effect(() => {
+  const n = guideStep.value;
+  const s = session.value;
+  const cur = s?.ui.current;
+  if (n === null || !s || s.submitted) {
+    syncedStep = n;
+    syncedQ = cur;
+    return;
+  }
+  const step = STEPS[n];
+  if (n !== syncedStep) {
+    syncedStep = n;
+    syncedQ = cur;
+    if (step?.question !== undefined && cur !== step.question) void goToQuestion(step.question);
+    return;
+  }
+  if (cur === syncedQ) return;
+  syncedQ = cur;
+  if (step?.question === undefined) return;
+  const m = STEPS.findIndex((x) => x.question === cur);
+  if (m >= 0 && m !== n) setGuideStep(m);
 });
 
 export function guideMark(what: string) {

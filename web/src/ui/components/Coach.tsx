@@ -122,6 +122,12 @@ export function Coach() {
       <p class="coach-body">{step.body}</p>
 
       {step.say.length > 0 && <SayBox n={n} done={done} />}
+      {done && step.question !== undefined && (
+        <p class="coach-own" data-testid="coach-own">
+          <strong>Now try your own words.</strong> Say anything for this question: Bolpen writes it exactly.{' '}
+          {STEPS[n + 1]?.question !== undefined ? 'Say “next question” when you are ready, and the guide moves with you.' : 'Press Next step when you are ready.'}
+        </p>
+      )}
 
       {wrongPage && step.page === 'exam' ? (
         <div class="coach-actions">
@@ -149,7 +155,7 @@ export function Coach() {
             </button>
           )}
           <button class={`btn${done ? ' primary' : ' quiet'}`} onClick={() => setGuideStep(n + 1)} disabled={playing} data-testid="coach-next">
-            {n + 1 === total ? 'Finish' : done ? 'Next step' : 'Skip'}
+            {n + 1 === total ? 'Finish' : done ? (step.question !== undefined && STEPS[n + 1]?.question !== undefined ? 'Next question' : 'Next step') : 'Skip'}
             <Icon name="arrow" />
           </button>
           {n > 0 && (

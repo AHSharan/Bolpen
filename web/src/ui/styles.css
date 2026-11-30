@@ -3497,3 +3497,13 @@ mark.choice {
     padding: 6px 10px;
   }
 }
+
+.coach-own {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-2, transparent);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
