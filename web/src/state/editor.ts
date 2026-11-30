@@ -234,6 +234,21 @@ export function setMathLine(a0: Answer, line: MathLine, newLine: boolean): Answe
 }
 
 /** "next step": the next maths utterance starts a new line. Lives in the answer so undo restores it. */
+/** Replaces one line of working (by id), wherever it is; "next step" stays as it was. */
+export function replaceMathLine(a0: Answer, line: MathLine): Answer {
+  const a = clone(a0);
+  const mb = lastBlock(a, 'math');
+  const i = mb ? mb.lines.findIndex((l) => l.id === line.id) : -1;
+  if (!mb || i < 0) return a0;
+  mb.lines[i] = line;
+  return a;
+}
+
+/** Every line of working in the answer's maths block. */
+export function mathLines(a: Answer): MathLine[] {
+  return lastBlock(a, 'math')?.lines ?? [];
+}
+
 export function markNextMathLine(a0: Answer): Answer {
   const mb = lastBlock(a0, 'math');
   if (!mb || !mb.lines.length) return a0;

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { navigate } from '../../router';
-import { cycleTheme, theme } from '../../state/prefs';
+import { cyclePaper, cycleTheme, paper, PAPER_NAME, theme } from '../../state/prefs';
 import { resetDemo } from '../../state/reset';
 import { serverConfig } from '../../state/setup';
 import { Menu, MenuItem } from './Menu';
@@ -16,6 +16,7 @@ export function AppHeader({ children }: { children?: ComponentChildren }) {
     { text: 'Verify an answer sheet', icon: 'shield', onSelect: () => navigate('/verify'), testid: 'menu-verify' },
     { kind: 'sep' },
     { text: 'Theme', icon: 'theme', meta: THEME_NAME[theme.value], onSelect: cycleTheme },
+    { text: 'Paper colour', icon: 'theme', meta: PAPER_NAME[paper.value], onSelect: cyclePaper },
   ];
   if (serverConfig.value.demoMode)
     items.push({

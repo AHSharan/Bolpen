@@ -118,6 +118,34 @@
   --shadow-3: none;
 }
 
+/* Paper colours for the light theme (set by prefs.ts only when the light theme is showing).
+   Warm, not white: cream by default, peach and yellow for readers who prefer a stronger tint. */
+:root[data-paper='cream'] {
+  --bg: #f3efe4;
+  --surface: #fffcf4;
+  --surface-2: #fbf7ec;
+  --hair: #e5dfd0;
+  --hair-2: #d2cab8;
+}
+
+:root[data-paper='peach'] {
+  --bg: #f2e2cf;
+  --surface: #fcf0e3;
+  --surface-2: #f8e9da;
+  --hair: #e6d3bd;
+  --hair-2: #d3bea5;
+  --accent-tint: #f1e6d8;
+}
+
+:root[data-paper='yellow'] {
+  --bg: #f1eecb;
+  --surface: #fdfbdf;
+  --surface-2: #f8f5d5;
+  --hair: #e2deb8;
+  --hair-2: #cfca9f;
+  --accent-tint: #eef0d8;
+}
+
 /* ---------- base ---------- */
 *,
 *::before,
@@ -2250,31 +2278,127 @@ mark.choice {
   margin-bottom: 12px;
 }
 
+.coach-say-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .coach-say-label {
-  display: block;
-  font-size: 0.58rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
-  margin-bottom: 4px;
+}
+
+.coach-say-count {
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--ink-2);
 }
 
 .coach-say ol {
+  list-style: none;
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
   font-family: var(--serif);
-  font-size: 0.74rem;
+}
+
+.coach-say li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: 0.68rem;
+  color: var(--ink-2);
+}
+
+.coach-say li.said svg {
+  color: var(--green);
+  flex: none;
+  align-self: center;
+}
+
+/* The line to say now: large, on its own card. */
+.coach-say li.now {
+  margin: 4px 0;
+  padding: 8px 12px;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+}
+
+.coach.is-done .coach-say li.said {
   color: var(--ink);
 }
 
-.coach-say ol.compact {
-  font-size: 0.66rem;
-  columns: 1;
+.coach-say-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: 0.6rem;
+  color: var(--ink-2);
 }
 
-.coach-say li + li {
-  margin-top: 2px;
+.coach-say-fold svg {
+  color: var(--green);
+}
+
+.coach-heard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--hair);
+  font-size: 0.64rem;
+  color: var(--ink-2);
+}
+
+.coach-heard.ok {
+  border-left-color: var(--green);
+}
+
+.coach-heard.miss {
+  border-left-color: var(--amber);
+  color: var(--ink);
+}
+
+.coach-heard.live {
+  border-left-color: var(--accent);
+  color: var(--ink);
+}
+
+.coach-heard-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  animation: coach-pulse 1s ease-in-out infinite;
+}
+
+@keyframes coach-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-heard-dot {
+    animation: none;
+  }
 }
 
 .coach-actions {
@@ -2300,21 +2424,58 @@ mark.choice {
   color: var(--ink-2);
 }
 
+.coach-kicker,
+.coach-head-btn {
+  white-space: nowrap;
+}
+
+.coach-head-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coach-head-btn:hover {
+  background: var(--accent-tint);
+}
+
 .coach-pill {
   position: fixed;
   top: 80px;
   right: 18px;
   z-index: 40;
-  border: 0;
+  display: flex;
   border-radius: 999px;
-  padding: 10px 16px;
   background: var(--accent);
+  box-shadow: var(--shadow-3);
+}
+
+.coach-pill button {
+  border: 0;
+  background: transparent;
   color: var(--accent-ink);
   font: inherit;
   font-size: 0.66rem;
   font-weight: 700;
-  box-shadow: var(--shadow-3);
   cursor: pointer;
+}
+
+.coach-pill-open {
+  padding: 10px 6px 10px 16px;
+}
+
+.coach-pill-exit {
+  min-width: 40px;
+  padding: 10px 14px 10px 8px;
+  font-size: 0.9rem !important;
+  line-height: 1;
 }
 
 /* Room for the coach beside the paper on wide screens. */
@@ -2471,5 +2632,31 @@ mark.choice {
     max-height: 40vh;
     font-size: 0.68rem;
     padding: 12px 14px;
+  }
+}
+
+/* On a phone the coach keeps only what is needed, so the answer stays in view. */
+@media (max-width: 600px) {
+  .coach-body,
+  .coach-foot {
+    display: none;
+  }
+  .coach {
+    max-height: 46vh;
+  }
+  .coach-progress {
+    margin: 6px 0 8px;
+  }
+  .coach-title {
+    font-size: 0.86rem;
+    margin-bottom: 4px;
+  }
+  .coach-say {
+    margin-bottom: 8px;
+    padding: 8px 10px;
+  }
+  .coach-say li.now {
+    font-size: 0.82rem;
+    padding: 6px 10px;
   }
 }

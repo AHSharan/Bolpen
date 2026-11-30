@@ -1,9 +1,10 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import type { Answer } from '@shared/answers';
 import script from '../../../docs/DEMO_SCRIPT.md?raw';
 import { navigate, route } from '../router';
 import { answerToSpeech } from './editor';
-import { goToQuestion, session, submitTyped, whenIdle } from './exam';
+import { goToQuestion, lastHeard, session, submitTyped, whenIdle } from './exam';
+import { matchLine } from './saymatch';
 
 // The guided demo: a short tour for someone seeing Bolpen for the first time (a judge, a
 // teacher). Each step shows the exact words to say; "Show me" types them into the same
@@ -162,6 +163,33 @@ export function setGuideStep(n: number | null) {
   guideStep.value = n;
   save(n);
 }
+
+// ---------- which line to say next ----------
+
+/** Progress through the current step's lines, and what was heard last. */
+export const sayState = signal<{ step: number; said: number; heard: string; matched: boolean }>({ step: -1, said: 0, heard: '', matched: false });
+
+let seenAt = 0;
+let pending: string[] = [];
+effect(() => {
+  const n = guideStep.value;
+  const h = lastHeard.value;
+  const st = sayState.peek();
+  if (n === null || !STEPS[n]) return;
+  if (st.step !== n) {
+    pending = [];
+    sayState.value = { step: n, said: 0, heard: '', matched: false };
+    seenAt = h?.at ?? 0;
+    return;
+  }
+  if (!h || h.at <= seenAt) return;
+  seenAt = h.at;
+  // A line said with a pause in the middle arrives in parts: match the last few together.
+  pending = [...pending, h.text].slice(-3);
+  const j = matchLine(STEPS[n].say, st.said, pending.join(' '));
+  if (j >= 0) pending = [];
+  sayState.value = { step: n, said: j >= 0 ? j + 1 : st.said, heard: h.text, matched: j >= 0 };
+});
 
 export function guideMark(what: string) {
   if (guideStep.value === null || guideMarks.value.includes(what)) return;

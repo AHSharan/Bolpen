@@ -4,10 +4,21 @@ import { dropLastTerm, parseMathLine } from '../interpreter/math';
 import { earcon } from '../speech/earcons';
 import { speak } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
-import { deleteLastMathLine, lastMathLine, markNextMathLine, newId, setMathLine, wantsNewMathLine } from './editor';
+import { deleteLastMathLine, lastMathLine, markNextMathLine, mathLines, newId, replaceMathLine, setMathLine, wantsNewMathLine } from './editor';
 import { calibration, log, session, setAnswer, showChip } from './exam';
 
 // Maths mode: each utterance continues the current line until "next step" / "new line".
+
+/** Words compared the way they are spoken: lower case, "5x" as "5 x", no punctuation. */
+const spaced = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/(\d)([a-z])/g, '$1 $2')
+    .replace(/([a-z])(\d)/g, '$1 $2')
+    .replace(/[,.;:!?"“”]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 function corrections() {
   return calibration.value?.corrections ?? {};
 }
@@ -63,6 +74,29 @@ export const mathHandlers = {
     setAnswer(q.id, setMathLine(a, buildLine(last.id, shorter, last.utteranceIds), false));
     await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'delete_term', before: last.words, after: shorter } });
     showChip(`${explanation}: now "${shorter}"`, 'ok', true);
+  },
+
+  /** "replace 5x with 6x", "change 3 to 4": in the newest line of working that has those words. */
+  async replace(q: Question, u: Utterance, fromSaid: string, toSaid: string) {
+    // "change the plus to a minus": the articles are not part of the maths.
+    const bareWords = (s: string) => s.replace(/^(?:the|a|an)\s+/i, '');
+    const from = bareWords(fromSaid);
+    const to = bareWords(toSaid);
+    const a = session.value!.answers[q.id];
+    const want = ` ${spaced(from)} `;
+    const lines = mathLines(a);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i];
+      const have = ` ${spaced(line.words)} `;
+      const at = have.lastIndexOf(want);
+      if (at < 0) continue;
+      const words = `${have.slice(0, at)} ${spaced(to)} ${have.slice(at + want.length)}`.replace(/\s+/g, ' ').trim();
+      setAnswer(q.id, replaceMathLine(a, buildLine(line.id, words, [...line.utteranceIds, u.id])));
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'replace_math', lineId: line.id, from, to, before: line.words, after: words } });
+      const which = i === lines.length - 1 ? 'the last line' : `line ${i + 1}`;
+      return showChip(`Heard "${u.transcript}" → changed ${which}: now "${words}"`, 'ok', true);
+    }
+    showChip(`I couldn't find "${from}" in the working. Nothing was changed.`, 'hint');
   },
 
   async nextStep(q: Question, u: Utterance, explanation: string) {

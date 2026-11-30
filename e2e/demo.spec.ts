@@ -255,6 +255,50 @@ test('the guided demo runs from the home page to the tamper test with Show me', 
   await expect(coach).toContainText('That is Bolpen');
 });
 
+test('the guide follows what is said, line by line, and Exit guide closes it', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    await new Promise((r) => {
+      const q = indexedDB.deleteDatabase('bolpen');
+      q.onsuccess = q.onerror = q.onblocked = r;
+    });
+  });
+  await page.reload();
+  await page.getByTestId('start-guide').click();
+  const coach = page.getByTestId('coach');
+  const say = page.getByTestId('coach-say');
+  await expect(coach).toHaveAttribute('data-step', 'speak');
+  if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
+  const type = async (line: string) => {
+    await page.getByTestId('type-input').fill(line);
+    await page.getByTestId('type-input').press('Enter');
+  };
+  // Something else is heard: the coach says so, and the step waits.
+  await type('the sky is grey today full stop');
+  await expect(page.getByTestId('coach-heard')).toContainText('Not the line yet');
+  await expect(say).toHaveAttribute('data-said', '0');
+  // The line itself, in different capitals and punctuation, completes the step.
+  await type('The clear sky appears blue because of Rayleigh scattering full stop');
+  await expect(coach).toHaveClass(/is-done/);
+  // A two-line step: the first line gets a tick, and the coach asks for the second.
+  await page.getByTestId('coach-next').click();
+  await page.getByTestId('coach-next').click();
+  await expect(coach).toHaveAttribute('data-step', 'fix');
+  await type('blue light has a longer wavelength than red light full stop');
+  await expect(say).toHaveAttribute('data-said', '1');
+  await expect(say).toContainText('line 2 of 2');
+  await expect(say.locator('li.now')).toContainText('replace longer with shorter');
+  // Hide leaves a small button; Exit guide closes the tour, from the card or from that button.
+  await page.getByTestId('coach-hide').click();
+  await expect(page.getByTestId('coach-open')).toBeVisible();
+  await page.getByTestId('coach-exit-pill').click();
+  await expect(page.getByTestId('coach-open')).toHaveCount(0);
+  await expect(coach).toHaveCount(0);
+  await expect(page.getByTestId('answer')).toContainText('longer wavelength');
+});
+
 test('"See a finished answer sheet" fills in the whole paper by itself and the sheet verifies', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(async () => {

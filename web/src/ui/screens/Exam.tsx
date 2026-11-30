@@ -28,7 +28,7 @@ import {
 } from '../../state/exam';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
-import { answerSize, cycleTheme, focusMode, theme } from '../../state/prefs';
+import { answerSize, cyclePaper, cycleTheme, focusMode, paper, PAPER_NAME, theme } from '../../state/prefs';
 import { navigate } from '../../router';
 import { earcon } from '../../speech/earcons';
 import { onDeviceAvailability } from '../../speech/engine';
@@ -155,6 +155,7 @@ function ExamRunning() {
     { text: 'Bigger text', icon: 'textSize', meta: `${answerSize.value}px`, onSelect: () => (answerSize.value = Math.min(40, answerSize.value + 3)) },
     { text: 'Smaller text', icon: 'textSize', onSelect: () => (answerSize.value = Math.max(18, answerSize.value - 3)) },
     { text: 'Theme', icon: 'theme', meta: THEME_NAME[theme.value], onSelect: cycleTheme },
+    { text: 'Paper colour', icon: 'theme', meta: PAPER_NAME[paper.value], onSelect: cyclePaper, testid: 'menu-paper' },
     { kind: 'label', text: 'Speech' },
     onDeviceStatus.value === 'available'
       ? { text: engine.usingOnDevice.value ? 'Use cloud speech' : 'Use on-device speech', icon: 'chip', meta: 'private', onSelect: toggleOnDevice }

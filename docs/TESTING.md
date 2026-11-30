@@ -27,12 +27,14 @@ npm run e2e     # Playwright: the whole demo script through the typed box
 | Editing, natural words | `tests/edit-nlp.test.ts` | delete the word before/after, nearest match to the cursor, asking only when unclear, inverted inserts, "change X to Y", ordinary sentences staying dictation, single words never commands |
 | Science | `tests/science.test.ts`, `tests/readme-examples.test.ts` | I ∝ 1/λ⁴, λ ≈ 450 nm, 10⁻⁹ m, c = 3 × 10⁸ m/s, chemical formulas and equations in text; ordinary sentences untouched; words and maths on one line (Pythagoras, △ABC, ∠B), errors still reported; the README's examples |
 | End to end | `e2e/demo.spec.ts` | `docs/DEMO_SCRIPT.md` across all 7 questions (science notation, Pythagoras, label all parts, numbered lines), blocked request, KaTeX, diagrams, submit, cover summary, fingerprint, QR, print CSS, verify green, tamper red, bundle upload |
-| Guided demo | `e2e/demo.spec.ts` | Start the guided demo, Show me through every step, the sheet says which lines the tour played, verify, tamper test, the final card |
+| Guided demo | `e2e/demo.spec.ts` | Start the guided demo, Show me through every step, the sheet says which lines the tour played, verify, tamper test, the final card; the coach ticks each line as it is said, says when something else was heard, and Hide / Exit guide work |
+| Guide line tracking | `tests/saymatch.test.ts` | a line matches whatever the punctuation, capitals and number style; misheard words allowed, other sentences not; repeated lines ("next step") counted in order; grid points must match |
+| Maths as students say it | `tests/maths-voice.test.ts` | a plain "bracket" opens or closes, (x+5)(x−3) = 0, a worked quadratic, "delete last term" keeps words, unknown instructions are not written into the working, "literally" still writes them |
 | Finished sheet | `e2e/demo.spec.ts` | "See a finished answer sheet" fills in all 7 questions by itself, the sheet is signed and verifies |
 | Phrasing as Chrome writes it | `tests/phrasing.test.ts` | capitals, full stops, "=", "°", commas; exam wording ("triangle ABC with AB = 5 cm, BC = 6 cm and AC = 7 cm", "line segment AB of length 5 cm", "label the cell", "delete the last line"); consistent capitals in maths lines |
 | Science never fires on prose | `tests/science-prose.test.ts` | 29 ordinary Class X sentences stay exactly as said; clear formulas (V = IR, 1/f = 1/v − 1/u, g ≈ 9.8 m/s²) are converted without dropping a word |
 | Speed | `tests/perf.test.ts` | a long dictated sentence, a long maths line and a diagram command are each processed in a few milliseconds (the test checks the median of 25 runs against generous limits, so a busy CI machine cannot fail it) |
-| Accessibility | `e2e/a11y.spec.ts` | axe-core WCAG 2.1 A/AA checks on home, the exam (text, maths, diagram, help, with the guide), review, answer sheet and verify; colour contrast in the dark and high-contrast themes |
+| Accessibility | `e2e/a11y.spec.ts` | axe-core WCAG 2.1 A/AA checks on home, the exam (text, maths, diagram, help, with the guide), review, answer sheet and verify; colour contrast in the dark and high-contrast themes and on every paper colour (cream, peach, yellow) |
 | Layout | `e2e/layout.spec.ts` | no sideways scrolling at 390 px and 768 px; the main button, Finish and Show me stay on screen |
 
 ## Manual checklist (a real microphone)

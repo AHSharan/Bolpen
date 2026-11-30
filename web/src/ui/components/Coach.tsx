@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { navigate, route } from '../../router';
-import { resetExamState } from '../../state/exam';
-import { autoplay, endGuide, guidePlaying, guideStep, setGuideStep, showMe, STEPS, stopAutoplay } from '../../state/guide';
+import { engine, resetExamState } from '../../state/exam';
+import { autoplay, endGuide, guideInterim, guidePlaying, guideStep, sayState, setGuideStep, showMe, STEPS, stopAutoplay } from '../../state/guide';
 import { beginExam } from '../begin';
 import { Icon } from './Icon';
 
@@ -33,8 +33,9 @@ export function Coach() {
       <aside class="coach" aria-label="Guided demo" data-testid="coach">
         <div class="coach-head">
           <span class="coach-kicker">Guided demo · done</span>
-          <button class="icon-btn small" onClick={endGuide} aria-label="Close the guided demo">
-            ×
+          <span class="spacer" />
+          <button class="coach-head-btn" onClick={endGuide} data-testid="coach-exit">
+            Exit guide
           </button>
         </div>
         <h2 class="coach-title">That is Bolpen</h2>
@@ -79,23 +80,28 @@ export function Coach() {
 
   if (!open)
     return (
-      <button class="coach-pill" onClick={() => setOpen(true)} data-testid="coach-open">
-        Guided demo · step {n + 1} of {total}
-      </button>
+      <div class="coach-pill">
+        <button class="coach-pill-open" onClick={() => setOpen(true)} data-testid="coach-open">
+          Guided demo · step {n + 1} of {total}
+        </button>
+        <button class="coach-pill-exit" onClick={endGuide} aria-label="Exit the guided demo" title="Exit the guided demo" data-testid="coach-exit-pill">
+          ×
+        </button>
+      </div>
     );
 
   return (
     <aside class={`coach${done ? ' is-done' : ''}`} aria-label="Guided demo" aria-live="polite" data-testid="coach" data-step={step.id}>
       <div class="coach-head">
         <span class="coach-kicker">
-          Guided demo · step {n + 1} of {total}
+          Guide · step {n + 1} of {total}
         </span>
         <span class="spacer" />
-        <button class="icon-btn small" onClick={() => setOpen(false)} aria-label="Hide the guide for now" title="Hide for now">
-          –
+        <button class="coach-head-btn" onClick={() => setOpen(false)} data-testid="coach-hide">
+          Hide
         </button>
-        <button class="icon-btn small" onClick={endGuide} aria-label="End the guided demo" title="End the tour">
-          ×
+        <button class="coach-head-btn" onClick={endGuide} data-testid="coach-exit">
+          Exit guide
         </button>
       </div>
       <div class="coach-progress" aria-hidden="true">
@@ -113,16 +119,7 @@ export function Coach() {
       </h2>
       <p class="coach-body">{step.body}</p>
 
-      {step.say.length > 0 && (
-        <div class="coach-say">
-          <span class="coach-say-label">Say{step.say.length > 1 ? ', one line at a time' : ''}:</span>
-          <ol class={step.say.length > 4 ? 'compact' : ''}>
-            {step.say.map((line) => (
-              <li key={line}>“{line}”</li>
-            ))}
-          </ol>
-        </div>
-      )}
+      {step.say.length > 0 && <SayBox n={n} done={done} />}
 
       {wrongPage && step.page === 'exam' ? (
         <div class="coach-actions">
@@ -162,6 +159,67 @@ export function Coach() {
       )}
       {step.page === 'exam' && !done && <p class="coach-foot">Have a microphone? Just say the line. Bolpen is listening.</p>}
     </aside>
+  );
+}
+
+/**
+ * The words to say: the line to say now stands out, lines already said get a tick, and
+ * what Bolpen is hearing shows underneath, so the student knows at once that it is listening.
+ */
+function SayBox({ n, done }: { n: number; done: boolean }) {
+  const lines = STEPS[n].say;
+  const st = sayState.value;
+  const said = done ? lines.length : st.step === n ? Math.min(st.said, lines.length) : 0;
+  const live = guideInterim.value || engine.interim.value;
+  // Long lists stay short: earlier lines fold into one row, and only the next few are shown.
+  // On a phone, only the line to say and the next one, so the answer stays in view.
+  const phone = typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
+  const from = done ? Math.max(0, lines.length - (phone ? 1 : 3)) : Math.max(0, said - (phone ? 0 : 1));
+  const to = done ? lines.length : Math.min(lines.length, said + (phone ? 2 : 3));
+  const many = lines.length > 1;
+  return (
+    <div class="coach-say" data-testid="coach-say" data-said={said}>
+      <div class="coach-say-head">
+        <span class="coach-say-label">
+          <Icon name="mic" size={14} />
+          {done ? 'Said' : 'Say this'}
+        </span>
+        {many && !done && (
+          <span class="coach-say-count">
+            line {said + 1} of {lines.length}
+          </span>
+        )}
+      </div>
+      {from > 0 && (
+        <p class="coach-say-fold">
+          <Icon name="check" size={13} /> {from} {from === 1 ? 'line' : 'lines'} said
+        </p>
+      )}
+      <ol>
+        {lines.slice(from, to).map((line, k) => {
+          const i = from + k;
+          const cls = i < said ? 'said' : i === said ? 'now' : 'next';
+          return (
+            <li key={i} class={cls} aria-current={cls === 'now' ? 'step' : undefined}>
+              {cls === 'said' && <Icon name="check" size={13} />}
+              <span>“{line}”</span>
+            </li>
+          );
+        })}
+      </ol>
+      {to < lines.length && <p class="coach-say-fold">then {lines.length - to} more</p>}
+      {!done &&
+        (live ? (
+          <p class="coach-heard live" aria-hidden="true">
+            <span class="coach-heard-dot" />
+            Hearing: {live}
+          </p>
+        ) : st.step === n && st.heard ? (
+          <p class={`coach-heard ${st.matched ? 'ok' : 'miss'}`} data-testid="coach-heard">
+            Heard: “{st.heard}”{st.matched ? '' : '. Not the line yet: say it again, or press Show me.'}
+          </p>
+        ) : null)}
+    </div>
   );
 }
 

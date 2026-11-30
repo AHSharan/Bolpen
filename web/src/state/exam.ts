@@ -29,7 +29,8 @@ import {
   newParagraph,
   replaceLast,
 } from './editor';
-import { answerSize, focusMode, showShapeNumbers, speechRate } from './prefs';
+import { answerSize, cyclePaper, focusMode, paper, PAPER_NAME, showShapeNumbers, speechRate, theme } from './prefs';
+import type { Paper } from './prefs';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
@@ -366,8 +367,12 @@ export function submitTyped(text: string, via?: 'guide') {
   enqueue(u);
 }
 
+/** The latest line heard (spoken, typed or played by the guide), for the guided demo's coach. */
+export const lastHeard = signal<{ text: string; at: number } | null>(null);
+
 let queue: Promise<void> = Promise.resolve();
 function enqueue(u: Utterance) {
+  lastHeard.value = { text: u.transcript, at: performance.now() };
   queue = queue.then(() => handleUtterance(u)).catch((err) => {
     console.error(err);
     showChip('Something went wrong with that. Nothing was changed.', 'hint');
@@ -562,7 +567,8 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       return;
     }
     case 'replace':
-      if (s.ui.mode !== 'text' && !replaceLast(a, String(args.from), String(args.to)).found) return showChip(`I couldn't find "${args.from}" in this answer. Nothing was changed.`, 'hint');
+      if (s.ui.mode === 'maths') return mathHandlers.replace(q, u, String(args.from), String(args.to));
+      if (s.ui.mode !== 'text' &&!replaceLast(a, String(args.from), String(args.to)).found) return showChip(`I couldn't find "${args.from}" in this answer. Nothing was changed.`, 'hint');
       return editHandlers.run('replace', args, u, explanation);
     // Editing anywhere in the text (cursor, insert, select, correct).
     case 'move':
@@ -629,6 +635,17 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'bigger':
     case 'smaller':
       answerSize.value = Math.max(18, Math.min(40, answerSize.value + (id === 'bigger' ? 3 : -3)));
+      showChip(explanation, 'info');
+      return;
+    case 'paper':
+      if (args.paper === 'next') cyclePaper();
+      else paper.value = String(args.paper) as Paper;
+      // The paper colour shows in the light theme, so switch to it if needed.
+      if (theme.value === 'dark' || theme.value === 'contrast' || (theme.value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) theme.value = 'light';
+      showChip(args.paper === 'next' ? `${explanation}: ${PAPER_NAME[paper.value].toLowerCase()}` : explanation, 'info');
+      return;
+    case 'theme':
+      theme.value = String(args.theme) as typeof theme.value;
       showChip(explanation, 'info');
       return;
     case 'slower':

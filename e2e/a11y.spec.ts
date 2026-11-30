@@ -67,10 +67,14 @@ test('home, guided exam, diagram, sheet and verify pass the WCAG A/AA checks', a
   await audit(page, 'verify');
 });
 
-test('dark and high-contrast themes pass the colour-contrast check on the exam screen', async ({ page }) => {
-  for (const theme of ['dark', 'contrast']) {
+test('dark, high-contrast and every paper colour pass the colour-contrast check on the exam screen', async ({ page }) => {
+  for (const theme of ['dark', 'contrast', 'light:cream', 'light:peach', 'light:yellow']) {
     await fresh(page);
-    await page.evaluate((t) => localStorage.setItem('bolpen.theme', JSON.stringify(t)), theme);
+    const [t, paper] = theme.split(':');
+    await page.evaluate(([t, p]) => {
+      localStorage.setItem('bolpen.theme', JSON.stringify(t));
+      if (p) localStorage.setItem('bolpen.paper', JSON.stringify(p));
+    }, [t, paper] as const);
     await page.reload();
     await page.getByTestId('try-demo').click();
     await expect(page.getByTestId('question-text')).toBeVisible();

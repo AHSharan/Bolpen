@@ -137,6 +137,8 @@ const PHRASES: [string, string][] = [
   ['bracket close', 'RP'],
   ['close parenthesis', 'RP'],
   ['close brackets', 'RP'],
+  ['end bracket', 'RP'],
+  ['bracket end', 'RP'],
   // functions
   ['sine', 'F:sin'],
   ['sin', 'F:sin'],
@@ -423,6 +425,14 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
       i++;
       continue;
     }
+    // A plain "bracket", as many students say it: it opens one, or closes the one still open.
+    // "bracket x plus 5 bracket" and "bracket x plus 5 close bracket bracket x minus 3 close bracket".
+    if (w === 'bracket' || w === 'brackets') {
+      const open = tokens.filter((t) => t.tok === 'LP').length - tokens.filter((t) => t.tok === 'RP').length;
+      tokens.push({ tok: open > 0 ? 'RP' : 'LP', src: w });
+      i++;
+      continue;
+    }
     // A capital letter the student said as a name: "AC", "angle B".
     if (/^[§¤][a-z]$/.test(w)) {
       const letter = w[0] === '§' || singlesUpper ? w[1].toUpperCase() : w[1];
@@ -442,7 +452,8 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
     }
     // Short unknown letter runs are products of variables: "ac" -> a c, "xy" -> x y.
     if (/^[a-z]{2,3}$/.test(w) && !KNOWN_WORDS.has(w) && !(opts.strict && ENGLISH_SHORT.has(w))) {
-      for (const ch of w) tokens.push({ tok: `$${ch}`, src: ch });
+      // The word stays whole in src, so "delete last term" gives back "so", not "s o".
+      [...w].forEach((ch, k) => tokens.push({ tok: `$${ch}`, src: k ? '' : w }));
       i++;
       continue;
     }

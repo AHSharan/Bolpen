@@ -39,6 +39,33 @@ effect(() => {
 
 effect(() => write('bolpen.speechRate', speechRate.value));
 
+/**
+ * The colour of the "paper" in the light theme. Warm tints read fastest: in a study of 341
+ * readers, 89 with dyslexia, peach, orange and yellow beat white-ish and cool backgrounds
+ * (Rello and Bigham, ASSETS 2017), and the British Dyslexia Association advises a light
+ * background that is not white. Cream is the default; each reader can pick their own.
+ */
+export type Paper = 'cream' | 'peach' | 'yellow' | 'white';
+export const PAPER_NAME: Record<Paper, string> = { cream: 'Cream', peach: 'Peach', yellow: 'Yellow', white: 'White' };
+export const paper = signal<Paper>(read('bolpen.paper', 'cream'));
+const darkSystem = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+const systemDark = signal(!!darkSystem?.matches);
+darkSystem?.addEventListener?.('change', (e) => (systemDark.value = e.matches));
+
+effect(() => {
+  const t = theme.value;
+  const light = t === 'light' || (t === 'auto' && !systemDark.value);
+  // Tints apply to the light theme only; dark and high contrast keep their own colours.
+  if (light) document.documentElement.dataset.paper = paper.value;
+  else delete document.documentElement.dataset.paper;
+  write('bolpen.paper', paper.value);
+});
+
+export function cyclePaper() {
+  const order: Paper[] = ['cream', 'peach', 'yellow', 'white'];
+  paper.value = order[(order.indexOf(paper.value) + 1) % order.length];
+}
+
 export function cycleTheme() {
   const order: Theme[] = ['auto', 'light', 'dark', 'contrast'];
   theme.value = order[(order.indexOf(theme.value) + 1) % order.length];

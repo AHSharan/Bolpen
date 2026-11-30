@@ -55,7 +55,7 @@ The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRI
 - **Editing anywhere by voice**, like Dragon or Voice Control: move the cursor, insert, select, replace, correct from the engine's other guesses. Deleting only ever touches the words next to the cursor, or asks which one.
 - **No AI writes anything.** No LLM APIs at all. Requests for answers are refused, said aloud, and recorded.
 - **A signed, tamper-evident record**: every utterance, command and edit in a hash chain, the student's own voice for each sentence, an Ed25519 signature, a cover summary like the UK scribe form, and a verify page that names the exact event that changed.
-- **Accessible by design**: one main action per screen, everything by voice (no mouse needed), large text, light, dark and high-contrast themes, a screen-reader live region, compensatory time, and calm recovery when there is no microphone.
+- **Accessible by design**: one main action per screen, everything by voice (no mouse needed), large text, light, dark and high-contrast themes, a choice of paper colour (cream by default, or peach, yellow or white: warm tints read fastest in a study of 341 readers, 89 with dyslexia, and the British Dyslexia Association advises against pure white), all set by voice ("peach paper", "dark mode", "speak slower"), a screen-reader live region, compensatory time, and calm recovery when there is no microphone.
 
 ## Why
 
@@ -126,6 +126,7 @@ Bolpen understands maths the way Indians say it, in English, Hinglish and basic 
 | x **square** plus 2 x minus 15 equals 0 | $x^{2}+2x-15=0$ |
 | x equals minus b **plus minus under root** b square minus 4 a c **end root all over** 2 a | $x=\frac{-b\pm\sqrt{b^{2}-4ac}}{2a}$ |
 | a plus b **whole square** equals a square plus 2 a b plus b square | $(a+b)^{2}=a^{2}+2ab+b^{2}$ |
+| **bracket** x plus 5 **close bracket bracket** x minus 3 **bracket** equals 0 | $(x+5)(x-3)=0$ |
 | sin **square** theta plus cos square theta equals 1 | $\sin^{2}\theta+\cos^{2}\theta=1$ |
 | a **by** b · 1 **upon** 2 · **fraction** a plus b **by** 2 **end fraction** | $\frac{a}{b}$ · $\frac{1}{2}$ · $\frac{a+b}{2}$ |
 | x **raise to** n · sin **inverse** x · x **sub** 1 | $x^{n}$ · $\sin^{-1}x$ · $x_{1}$ |
@@ -140,6 +141,8 @@ Bolpen understands maths the way Indians say it, in English, Hinglish and basic 
 **Science inside written answers.** In text mode the same grammar finds clear science inside a sentence (a relation such as =, ∝ or ≈, an explicit power, a root, or "1 over λ") and writes it in scientific notation: "I is proportional to 1 over lambda to the power 4" → I ∝ 1/λ⁴, "10 to the power minus 9 metres" → 10⁻⁹ m. Chemical formulas get subscripts (CO₂, C₆H₁₂O₆), and between formulas "plus" and "gives" become + and →. "Speed equals distance over time" stays words: only symbols become symbols.
 
 Each utterance continues the current line until "next step". Steps line up on "=". "read equation" reads the line back in a canonical form ("x squared plus two x minus fifteen equals zero"). The same parse feeds math.js for plotting graphs.
+
+**Fixing working by voice.** `replace 2x with 4x` or `change 3 to 4` changes the newest line that has those words, even an earlier step. `delete last term`, `scratch that` and `delete last line` remove the end. A line that starts like an instruction Bolpen does not know ("go to the first equation") is not written into the working; Bolpen says which commands it knows, and `literally …` writes the words anyway.
 
 ![maths](docs/img/03-maths.png)
 

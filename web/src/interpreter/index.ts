@@ -22,7 +22,7 @@ export function interpret(text: string, ctx: Ctx): Action {
   // "literally ..." writes the words even if they look like a command.
   if (/^literally\s/.test(key) && !ctx.paused && !ctx.awaiting) {
     const rest = raw.replace(/^\s*literally\s+/i, '');
-    return content(rest, ctx, raw);
+    return content(rest, ctx, raw, true);
   }
 
   if (ctx.spelling && !ctx.paused && !ctx.awaiting) {
@@ -48,8 +48,16 @@ export function interpret(text: string, ctx: Ctx): Action {
   return content(raw, ctx, raw);
 }
 
-function content(textIn: string, ctx: Ctx, heard: string): Action {
-  if (ctx.mode === 'maths') return { type: 'content_math', words: textIn, explanation: explain(heard, 'added to the equation') };
+// In maths mode, a line that starts like an instruction ("go to the first equation", "make x
+// square into x cube") is a command Bolpen does not know, not working: it is not written.
+const MATHS_INSTRUCTION = /^(?:go to|goto|go back|edit|change|replace|select|move|delete|remove|erase|correct|make\b.*\b(?:into|in to|in|as|to)\b)\s/;
+export const MATHS_INSTRUCTION_HINT = 'nothing written: that sounds like an instruction. Say "replace 5x with 6x", "delete last term", "scratch that" or "next step". To write these words, start with "literally".';
+
+function content(textIn: string, ctx: Ctx, heard: string, literal = false): Action {
+  if (ctx.mode === 'maths') {
+    if (!literal && MATHS_INSTRUCTION.test(commandKey(textIn) + ' ')) return { type: 'ignored', reason: 'maths-instruction', explanation: explain(heard, MATHS_INSTRUCTION_HINT) };
+    return { type: 'content_math', words: textIn, explanation: explain(heard, 'added to the equation') };
+  }
   if (ctx.mode === 'diagram') {
     const r = parseDiagramCommand(textIn);
     if (r.ok) return { type: 'diagram', op: r.op, explanation: explain(heard, r.explanation) };

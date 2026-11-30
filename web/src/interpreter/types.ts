@@ -41,6 +41,8 @@ export type CommandId =
   | 'smaller'
   | 'slower'
   | 'faster'
+  | 'paper'
+  | 'theme'
   | 'mode'
   | 'language'
   | 'spell'
