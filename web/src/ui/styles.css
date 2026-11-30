@@ -774,7 +774,7 @@ select:focus {
   flex-wrap: wrap;
   gap: 8px;
   padding: 0;
-  margin: 22px 0 0;
+  margin: 14px 0 4px;
 }
 
 .trust-row li {
@@ -1946,6 +1946,26 @@ select:focus {
 /* ---------- paper builder (invigilator setup) ---------- */
 .builder {
   margin-top: 18px;
+}
+
+/* Question words and options are ordinary text, not the monospace paper format. */
+.builder textarea {
+  min-height: 72px;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.format-example {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-s);
+  background: var(--surface-2);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.6rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: pre-wrap;
 }
 
 .builder-upload {

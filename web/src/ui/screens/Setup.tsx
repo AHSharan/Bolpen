@@ -79,15 +79,23 @@ export function Setup() {
       <AppHeader />
       <span class="eyebrow">For invigilators</span>
       <h1 style={{ marginTop: '8px' }}>Set up an exam</h1>
-      <p class="muted">The demo paper is already loaded. You can paste your own questions instead.</p>
+      <p class="muted">
+        The demo paper is already loaded. Type or paste your own questions instead, or{' '}
+        <button class="link-btn" onClick={() => document.querySelector('[data-testid=paper-builder]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          make the paper from photos of the printed pages
+        </button>
+        .
+      </p>
       <div class="grid-2">
         <section class="card stack">
           <h2>Question paper</h2>
-          <label class="field">
-            One question per line: <span class="mono">Q1 [3 marks] [lang: en] [mode: text|maths|diagram|mcq]: question</span>, optionally followed by{' '}
-            <span class="mono">vocab: word, word</span>, or for multiple choice <span class="mono">options: A) … | B) … | C) …</span>
-            <textarea {...noAssist} value={paperText} onInput={(e) => setPaperText(e.currentTarget.value)} aria-label="Question paper text" />
-          </label>
+          <div class="small muted">
+            One question per line. Modes: <b>text</b>, <b>maths</b>, <b>diagram</b> or <b>mcq</b> (multiple choice).
+            <pre class="format-example">
+              {'Q1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …'}
+            </pre>
+          </div>
+          <textarea class="paper-text" {...noAssist} value={paperText} onInput={(e) => setPaperText(e.currentTarget.value)} aria-label="Question paper text" />
           <div class="row">
             <button
               class="btn"

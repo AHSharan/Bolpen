@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { navigate, route } from '../../router';
+import { hasRecognition } from '../../speech/support';
 import { engine, resetExamState } from '../../state/exam';
 import { autoplay, endGuide, guideInterim, guidePlaying, guideStep, sayState, setGuideStep, showMe, STEPS, stopAutoplay } from '../../state/guide';
 import { beginExam } from '../begin';
@@ -9,6 +10,7 @@ import { Icon } from './Icon';
 // words to say, and "Show me" for anyone without a microphone.
 
 const TOUR_PAGES = /^\/(exam|review|sheet|verify)/;
+const NO_MIC = ['not-allowed', 'service-not-allowed', 'audio-capture', 'unsupported'];
 
 const click = (testid: string) => document.querySelector<HTMLElement>(`[data-testid="${testid}"]`)?.click();
 
@@ -157,7 +159,13 @@ export function Coach() {
           )}
         </div>
       )}
-      {step.page === 'exam' && !done && <p class="coach-foot">Have a microphone? Just say the line. Bolpen is listening.</p>}
+      {step.page === 'exam' && !done && (
+        <p class="coach-foot">
+          {NO_MIC.includes(engine.errorKind.value ?? '') || !hasRecognition
+            ? 'No microphone here: press Show me, or type the line in the box below.'
+            : 'Have a microphone? Just say the line. Bolpen is listening.'}
+        </p>
+      )}
     </aside>
   );
 }

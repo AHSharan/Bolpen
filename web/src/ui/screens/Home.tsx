@@ -87,6 +87,20 @@ export function Home() {
               <p class="micro">
                 About 5 minutes, step by step. Say each line, or press <b>Show me</b> if you have no microphone.
               </p>
+              <ul class="trust-row" aria-label="What Bolpen promises">
+                <li>
+                  <Icon name="shield" size={16} /> No AI writes anything
+                </li>
+                <li>
+                  <Icon name="check" size={16} /> Every word signed
+                </li>
+                <li>
+                  <Icon name="mic" size={16} /> English and Hindi
+                </li>
+                <li>
+                  <Icon name="pencil" size={16} /> Free and open source
+                </li>
+              </ul>
               <p class="micro">
                 <button class="link-btn" onClick={own} disabled={busy} data-testid="try-demo">
                   {inProgress ? 'Continue your exam' : 'Or try the demo exam on your own'}
@@ -116,6 +130,20 @@ export function Home() {
                 <Icon name="arrow" />
               </button>
               <p class="micro">{inProgress ? 'Your answers are saved. You will carry on where you stopped.' : 'You will need the start code from your invigilator.'}</p>
+              <ul class="trust-row" aria-label="What Bolpen promises">
+                <li>
+                  <Icon name="shield" size={16} /> No AI writes anything
+                </li>
+                <li>
+                  <Icon name="check" size={16} /> Every word signed
+                </li>
+                <li>
+                  <Icon name="mic" size={16} /> English and Hindi
+                </li>
+                <li>
+                  <Icon name="pencil" size={16} /> Free and open source
+                </li>
+              </ul>
             </>
           )}
           {!hasRecognition && (
@@ -123,20 +151,6 @@ export function Home() {
               {UNSUPPORTED_MESSAGE}
             </p>
           )}
-          <ul class="trust-row" aria-label="What Bolpen promises">
-            <li>
-              <Icon name="shield" size={16} /> No AI writes anything
-            </li>
-            <li>
-              <Icon name="check" size={16} /> Every word signed
-            </li>
-            <li>
-              <Icon name="mic" size={16} /> English and Hindi
-            </li>
-            <li>
-              <Icon name="pencil" size={16} /> Free and open source
-            </li>
-          </ul>
         </div>
         <HeroArt />
       </section>
