@@ -8,7 +8,7 @@ A voice-first exam scribe for students who cannot hold a pen: a scribe that neve
 
 **Try it live: https://bolpen.onrender.com** (in Chrome or Edge on a computer; press Start the guided demo, then say each line or press Show me). It is a free server, so the first visit after a quiet spell takes about a minute to wake up.
 
-Demo video: [YouTube link]
+Demo video: https://youtu.be/dGN1C73D59Y
 
 Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, theme: inclusive education.
 
