@@ -4,7 +4,7 @@
 
 ## Use it
 
-**From a photo:** [electricity-quiz.png](electricity-quiz.png) is the same paper as a printed page. Open **Set up an exam**, go to **Make a paper from photos**, upload the image, drag a box around each question, set Q2 to multiple choice (options: volt, ampere, ohm, watt) and Q4 to diagram, then apply.
+**From a photo:** [electricity-quiz.png](electricity-quiz.png) is the same paper as a printed page. Open **Set up an exam**, scroll to **Make the paper from photos**, upload the image, drag a box around each question, set Q2 to multiple choice (options: volt, ampere, ohm, watt) and Q4 to diagram, then apply.
 
 **From text:**
 
