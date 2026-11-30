@@ -285,6 +285,21 @@ test.describe('on a phone', () => {
   });
 });
 
+test('voice: the speech service failing again and again opens typing, while listening keeps trying', async ({ page }) => {
+  await freshDemo(page);
+  for (let k = 0; k < 3; k++) {
+    await expect.poll(() => active(page), { timeout: 10_000 }).toBe(true);
+    await page.evaluate(() => (window as any).__error('network'));
+  }
+  await expect(page.getByTestId('type-input')).toBeVisible();
+  await expect(page.getByTestId('status-line')).toContainText('Type below while it keeps trying');
+  // It recovers by itself: the next result clears the warning.
+  await expect.poll(() => active(page), { timeout: 10_000 }).toBe(true);
+  await say(page, 'the sky is blue full stop');
+  await expect(page.getByTestId('answer')).toContainText('The sky is blue.');
+  await expect(page.getByTestId('status-line')).not.toContainText('keeps trying');
+});
+
 test('voice: no microphone permission switches calmly to typing', async ({ page }) => {
   await freshDemo(page);
   await page.evaluate(() => (window as any).__error('not-allowed'));

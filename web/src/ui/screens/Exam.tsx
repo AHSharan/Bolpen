@@ -335,13 +335,16 @@ export function Dock() {
     return () => clearInterval(t);
   }, []);
 
-  // No microphone: open the typing box and put the cursor in it.
+  // No microphone, or the speech service failing again and again (offline, or a browser such
+  // as Brave that blocks it): open the typing box and put the cursor in it. Listening keeps
+  // retrying in the background.
   const missing = noMic();
+  const offline = engine.networkFails.value >= 3;
   useEffect(() => {
-    if (!missing) return;
+    if (!missing && !offline) return;
     typingOpen.value = true;
     setTimeout(() => inputRef.current?.focus(), 50);
-  }, [missing]);
+  }, [missing, offline]);
 
   // Undo stays on the chip for 4 seconds.
   useEffect(() => {
@@ -378,7 +381,13 @@ export function Dock() {
 
   const c = chip.value;
   const statusText =
-    (missing ? 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.' : engine.error.value) ??
+    (missing
+      ? typeof isSecureContext === 'boolean' && !isSecureContext
+        ? 'No microphone, so voice is off: browsers allow it only on https:// or localhost. Type exactly what you would say below. It works the same way.'
+        : 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.'
+      : offline
+        ? `${engine.error.value ?? 'Speech service unreachable.'} Type below while it keeps trying.`
+        : engine.error.value) ??
     (checkWords.current.value
       ? `Checking word ${checkWords.current.value.n} of ${checkWords.current.value.total}: "${checkWords.current.value.word}"`
       : paused.value

@@ -75,6 +75,23 @@ Sharan, a B.Tech student at SIT Pune, has arthritis. He got the idea while writi
 
 Bolpen is **built to meet these rules, so colleges and boards can approve it, starting with college internal exams.** It is not yet approved by any board.
 
+## How Bolpen compares
+
+Voice typing and maths dictation are good everyday tools. They were not made to prove, to an examiner, that nobody added a word.
+
+| | **Bolpen** | A human scribe | Voice typing (Google Docs, Windows Voice Access) | Maths dictation ([EquatIO](https://support.texthelp.com/help/speech-input-commands-for-equatio)) | AI chatbots |
+|---|---|---|---|---|---|
+| Writes only the student's words | **Yes** | Depends on the scribe | Yes | Yes | No, it writes its own |
+| Maths as Indian students say it ("x square", "under root", "whole square") | **Yes** | Yes | No maths | Not in its command list | Not for exams |
+| Diagrams by voice: circuits, graphs, constructions | **Yes** | The scribe draws | No | No | Not for exams |
+| Fix any word by voice | **Yes** | By asking the scribe | Yes | No edit commands listed | Not for exams |
+| Refuses "write the answer for me" | **Yes, and records it** | Should refuse | Types it as words | No | Writes the answer |
+| A signed, tamper-evident record of every word | **Yes** | No | No | No | No |
+| Each sentence playable in the student's own voice | **Yes** | No | No | No | No |
+| Cost | **Free, open source** | A trained person per student | Free | Commercial | Free or paid |
+
+From each product's public documentation, November 2026. EquatIO's speech commands list "open bracket" and "fraction" but not "under root" or "whole square". The same comparison is on the home page.
+
 ## What it does
 
 One journey, one main button per screen:
@@ -257,7 +274,9 @@ No paid APIs, no keys and no external hosting.
 
 ## Honest limitations
 
-- Voice works in Chrome and Edge only (other browsers can use Type instead).
+- Voice works in Chrome and Edge on a computer, and Chrome on Android over `https://`. Other browsers (Firefox, and Safari on many versions) have no speech recognition, so Bolpen offers Type instead.
+- On phones the answer sheet keeps the words but not the voice clips, because a phone gives the microphone to one listener at a time.
+- Languages: English and Hindi (with Hinglish commands). Other Indian languages are on the roadmap.
 - Audio goes to the browser's cloud speech service by default.
 - Accuracy depends on the speech engine and the student's voice and room.
 - Freehand biology drawing is limited to labelling outlines.

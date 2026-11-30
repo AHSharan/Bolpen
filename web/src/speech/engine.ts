@@ -31,6 +31,8 @@ export class SpeechEngine {
   error = signal<string | null>(null);
   errorKind = signal<string | null>(null);
   usingOnDevice = signal(false);
+  /** Network errors in a row (offline, or a browser that blocks the speech service). */
+  networkFails = signal(0);
   onFinal: (r: FinalResult) => void = () => {};
 
   lang = 'en-IN';
@@ -229,6 +231,7 @@ export class SpeechEngine {
       return;
     }
     this.backoff = 250;
+    if (this.networkFails.peek()) this.networkFails.value = 0;
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
@@ -267,6 +270,7 @@ export class SpeechEngine {
       this.fail(kind, ERRORS[kind]);
       return;
     }
+    if (kind === 'network') this.networkFails.value++;
     this.errorKind.value = kind;
     this.error.value = ERRORS[kind] ?? `Speech stopped (${kind}). Trying again.`;
     this.bumpBackoff();

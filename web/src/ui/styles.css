@@ -767,6 +767,328 @@ select:focus {
   }
 }
 
+/* Promises under the main button. */
+.trust-row {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 22px 0 0;
+}
+
+.trust-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.trust-row svg {
+  color: var(--accent);
+}
+
+/* The sections below the first screen. */
+.home-section {
+  padding: 36px 0 8px;
+}
+
+.home-section h2 {
+  font-size: clamp(1.25rem, 2.6vw, 1.7rem);
+  line-height: 1.15;
+  margin: 8px 0 18px;
+  max-width: 28ch;
+}
+
+.section-lede {
+  max-width: 62ch;
+  margin: -6px 0 18px;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.say-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.say-card,
+.why-card {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-m);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-1);
+}
+
+.say-kind {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.say-said {
+  margin: 6px 0 10px;
+  font-size: 0.68rem;
+  color: var(--ink-2);
+  font-style: italic;
+}
+
+.say-wrote {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--hair-2);
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+.say-wrote svg {
+  flex: none;
+  color: var(--accent);
+  align-self: center;
+}
+
+.say-wrote.math span {
+  font-family: var(--serif);
+  font-size: 0.95rem;
+}
+
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.why-card b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+
+.why-card p {
+  margin: 0 0 8px;
+  font-size: 0.7rem;
+  color: var(--ink-2);
+}
+
+.why-card .src {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* The comparison table scrolls sideways inside its own box on small screens. */
+.compare-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+
+.compare-wrap:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.compare {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+  font-size: 0.64rem;
+}
+
+.compare th,
+.compare td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hair);
+}
+
+.compare thead th {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--surface-2);
+}
+
+.compare tbody th {
+  font-weight: 600;
+  color: var(--ink);
+  width: 26%;
+}
+
+/* The feature names stay in view while the table scrolls sideways. */
+.compare tbody th,
+.compare thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--hair);
+}
+
+.compare thead th:first-child {
+  background: var(--surface-2);
+}
+
+.compare tr:last-child th,
+.compare tr:last-child td {
+  border-bottom: 0;
+}
+
+.compare .ours {
+  background: var(--accent-tint);
+}
+
+.compare thead th.ours {
+  color: var(--ink);
+}
+
+.compare td {
+  color: var(--ink-2);
+}
+
+.compare .mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 99px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  vertical-align: -3px;
+}
+
+.compare td.yes .mark {
+  background: var(--green-tint);
+  color: var(--green);
+}
+
+.compare td.no .mark {
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.compare td.part .mark {
+  background: var(--amber-tint);
+  color: var(--amber);
+}
+
+.compare td.na .mark {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
+.compare-note {
+  margin-top: 8px;
+}
+
+.chip-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+
+.chip-list li {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  font-size: 0.66rem;
+  color: var(--ink);
+}
+
+.home-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 40px 0 28px;
+  padding: 24px 28px;
+  border-radius: var(--r-l);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.home-cta h2 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+  color: var(--accent-ink);
+}
+
+.home-cta p {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 0.72rem;
+  color: var(--accent-ink);
+}
+
+.home-cta code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-ink) 16%, transparent);
+  color: var(--accent-ink);
+}
+
+.home-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.home-cta .btn.primary {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+
+.home-cta .btn:not(.primary) {
+  background: transparent;
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent-ink) 55%, transparent);
+}
+
+@media (max-width: 1000px) {
+  .say-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .why-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .say-grid {
+    grid-template-columns: 1fr;
+  }
+  .home-cta {
+    padding: 20px;
+  }
+}
+
 .home-foot {
   display: flex;
   flex-wrap: wrap;
