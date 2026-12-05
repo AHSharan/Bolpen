@@ -1,5 +1,5 @@
 import katex from 'katex';
-import type { Answer, MathBlock, Sentence } from '@shared/answers';
+import type { Answer, MathBlock, MathLine, Sentence } from '@shared/answers';
 import type { TextPos, TextRange } from '../../state/textedit';
 import { DiagramView } from './DiagramView';
 
@@ -44,8 +44,17 @@ function Words({ text, unsure }: { text: string; unsure: Set<string> }) {
   );
 }
 
+/** Words still being heard, drawn where they will be written. Hidden from screen readers. */
+function Interim({ words }: { words: string }) {
+  return (
+    <span class="interim" aria-hidden="true" data-testid="interim">
+      {words}
+    </span>
+  );
+}
+
 /** A sentence with the cursor, selection and numbered matches drawn inside it. */
-function MarkedText({ s, marks }: { s: Sentence; marks: EditMarks }) {
+function MarkedText({ s, marks, interim }: { s: Sentence; marks: EditMarks; interim?: string }) {
   const unsure = new Set(s.uncertain.map(clean));
   const ranges = [
     ...(marks.selection?.sentenceId === s.id ? [{ ...marks.selection, cls: 'sel', n: 0 }] : []),
@@ -56,7 +65,13 @@ function MarkedText({ s, marks }: { s: Sentence; marks: EditMarks }) {
   const out: preact.JSX.Element[] = [];
   for (let k = 0; k < cuts.length; k++) {
     const at = cuts[k];
-    if (caret === at) out.push(<span class="caret" key={`c${at}`} data-testid="cursor" />);
+    if (caret === at) {
+      // Words being heard go in at the cursor, where they will be written.
+      if (interim) out.push(<span key={`i${at}`}>{at > 0 && !/\s$/.test(s.text.slice(0, at)) ? ' ' : ''}<Interim words={interim} /></span>);
+      out.push(<span class="caret" key={`c${at}`} data-testid="cursor" />);
+      // The cursor sits right after the words being heard, with a space before the rest.
+      if (interim && at < s.text.length && !/^\s/.test(s.text.slice(at))) out.push(<span key={`s${at}`}> </span>);
+    }
     for (const r of ranges) if (r.start === at && r.n) out.push(<sup class="choice-n" key={`n${r.n}`}>{r.n}</sup>);
     const next = cuts[k + 1];
     if (next === undefined) break;
@@ -75,7 +90,21 @@ function MarkedText({ s, marks }: { s: Sentence; marks: EditMarks }) {
   return <>{out}</>;
 }
 
-function SentenceView({ s, n, fresh, onPlay, marks }: { s: Sentence; n: number; fresh: boolean; onPlay?: (s: Sentence) => void; marks?: EditMarks }) {
+function SentenceView({
+  s,
+  n,
+  fresh,
+  onPlay,
+  marks,
+  interim,
+}: {
+  s: Sentence;
+  n: number;
+  fresh: boolean;
+  onPlay?: (s: Sentence) => void;
+  marks?: EditMarks;
+  interim?: string;
+}) {
   const unsure = new Set(s.uncertain.map(clean));
   const words = s.text.split(' ');
   const cls = `sentence${fresh ? ' fresh' : ''}${onPlay ? ' playable' : ''}`;
@@ -87,7 +116,7 @@ function SentenceView({ s, n, fresh, onPlay, marks }: { s: Sentence; n: number; 
             {n}
           </span>
         )}
-        <MarkedText s={s} marks={marks} />{' '}
+        <MarkedText s={s} marks={marks} interim={marks.cursor?.sentenceId === s.id ? interim : undefined} />{' '}
       </span>
     );
   const props = onPlay
@@ -122,12 +151,30 @@ function SentenceView({ s, n, fresh, onPlay, marks }: { s: Sentence; n: number; 
   );
 }
 
-export function MathBlockView({ block, onPlay }: { block: MathBlock; onPlay?: (ids: string[]) => void }) {
+/** One line of working still being heard, drawn like the line it will become. */
+function MathPreviewLine({ line }: { line: MathLine }) {
+  return line.parts ? (
+    <p class="math-words math-interim" aria-hidden="true" data-testid="math-preview">
+      {line.parts.map((p, i) =>
+        p.t === 'text' ? <span key={i}>{`${i && !/^[,.;:!?)]/.test(p.text) ? ' ' : ''}${p.text}`}</span> : <span key={i} class="inline-math" dangerouslySetInnerHTML={{ __html: `${i ? ' ' : ''}${renderLatex(p.latex, false)}` }} />,
+      )}
+    </p>
+  ) : (
+    <div class="math-line math-interim" aria-hidden="true" data-testid="math-preview" dangerouslySetInnerHTML={{ __html: renderLatex(line.latex) }} />
+  );
+}
+
+export function MathBlockView({ block, onPlay, preview }: { block: MathBlock; onPlay?: (ids: string[]) => void; preview?: { lineId: string | null; line: MathLine } | null }) {
   if (!block.lines.length) return null;
   const okLines = block.lines.filter((l) => l.ok);
   // Runs of pure maths line up on "=" like working on paper; lines with words read like a proof.
-  const groups: { key: string; lines: typeof block.lines; kind: 'maths' | 'words' | 'error' }[] = [];
+  // The line being continued by speech is drawn on its own, as it will be once the words are confirmed.
+  const groups: { key: string; lines: typeof block.lines; kind: 'maths' | 'words' | 'error' | 'preview' }[] = [];
   for (const l of block.lines) {
+    if (preview?.lineId === l.id) {
+      groups.push({ key: `${l.id}-preview`, lines: [preview.line], kind: 'preview' });
+      continue;
+    }
     const kind = !l.ok ? 'error' : l.parts ? 'words' : 'maths';
     const last = groups[groups.length - 1];
     if (last && last.kind === kind && kind === 'maths') last.lines.push(l);
@@ -138,7 +185,9 @@ export function MathBlockView({ block, onPlay }: { block: MathBlock; onPlay?: (i
   return (
     <div class="mathblock" data-testid="math-block">
       {groups.map((g) =>
-        g.kind === 'maths' ? (
+        g.kind === 'preview' ? (
+          <MathPreviewLine key={g.key} line={g.lines[0]} />
+        ) : g.kind === 'maths' ? (
           <div class="math-line" key={g.key} dangerouslySetInnerHTML={{ __html: renderLatex(aligned(g.lines)) }} />
         ) : g.kind === 'words' ? (
           <p class="math-words" key={g.key} data-testid="math-words">
@@ -175,6 +224,7 @@ export function AnswerView({
   diagramLive = false,
   mode = 'text',
   marks,
+  mathPreview,
 }: {
   answer: Answer;
   interim?: string;
@@ -185,9 +235,28 @@ export function AnswerView({
   mode?: 'text' | 'maths' | 'diagram';
   /** Cursor, selection and numbered matches (exam screen, text mode). */
   marks?: EditMarks;
+  /** Maths mode: the line of working the words being heard would make. */
+  mathPreview?: { lineId: string | null; line: MathLine } | null;
 }) {
   const empty = !answer.blocks.length;
   let n = 0;
+  const last = answer.blocks[answer.blocks.length - 1];
+  // Where the words being heard are drawn: at the cursor if there is one; in text mode at the end
+  // of the last paragraph, as the next words of the answer; otherwise on a line of their own.
+  const atCursor = !!marks?.cursor;
+  const inline = live && mode === 'text' && !atCursor && last?.kind === 'text' && last.paragraphs.length > 0;
+  const mathInBlock = !!mathPreview?.lineId && answer.blocks.some((b) => b.kind === 'math' && b.lines.some((l) => l.id === mathPreview.lineId));
+  const tail = (
+    <>
+      {interim && !atCursor && !(mode === 'maths' && mathPreview) ? (
+        <>
+          {inline ? ' ' : ''}
+          <Interim words={interim} />
+        </>
+      ) : null}
+      {!atCursor && <span class="caret" />}
+    </>
+  );
   return (
     <div class="answer-body">
       {empty && !interim && live && mode !== 'diagram' && (
@@ -199,23 +268,32 @@ export function AnswerView({
         if (b.kind === 'text') {
           return (
             <div key={b.id}>
-              {b.paragraphs.map((p) => (
+              {b.paragraphs.map((p, pi) => (
                 <p key={p.id} style={p.line ? { marginTop: '-0.5em' } : undefined}>
                   {p.sentences.map((s) => (
-                    <SentenceView key={s.id} s={s} n={++n} fresh={s.id === freshId} marks={marks} onPlay={onPlay ? () => onPlay(s.utteranceIds) : undefined} />
+                    <SentenceView
+                      key={s.id}
+                      s={s}
+                      n={++n}
+                      fresh={s.id === freshId}
+                      marks={marks}
+                      interim={atCursor ? interim : undefined}
+                      onPlay={onPlay ? () => onPlay(s.utteranceIds) : undefined}
+                    />
                   ))}
+                  {inline && b === last && pi === b.paragraphs.length - 1 ? tail : null}
                 </p>
               ))}
             </div>
           );
         }
-        if (b.kind === 'math') return <MathBlockView key={b.id} block={b} onPlay={onPlay} />;
+        if (b.kind === 'math') return <MathBlockView key={b.id} block={b} onPlay={onPlay} preview={mathInBlock ? mathPreview : null} />;
         return <DiagramView key={b.id} block={b} live={diagramLive} onPlay={onPlay} />;
       })}
-      {live && (
-        <p aria-hidden="true">
-          {interim ? <span class="interim">{interim}</span> : null}
-          {!marks?.cursor && <span class="caret" />}
+      {live && mode === 'maths' && mathPreview && !mathInBlock && <MathPreviewLine line={mathPreview.line} />}
+      {live && !inline && (
+        <p aria-hidden="true" class="answer-tail">
+          {tail}
         </p>
       )}
     </div>

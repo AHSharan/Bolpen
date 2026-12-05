@@ -1,4 +1,4 @@
-import { emptyScene } from '@shared/scene';
+import { emptyScene, Scene } from '@shared/scene';
 import type { Question } from '@shared/paper';
 import type { DiagramOp } from '../interpreter/diagram/ops';
 import { applyOp, toFlowArrow } from '../interpreter/diagram/scene-ops';
@@ -6,6 +6,21 @@ import { earcon } from '../speech/earcons';
 import type { Utterance } from '../speech/types';
 import { diagramBlock, setScene } from './editor';
 import { log, session, setAnswer, showChip } from './exam';
+
+/**
+ * The shapes a diagram command still being said would add or change, for the live ghost.
+ * Pure: the answer is not touched. Null when the command would not draw anything yet.
+ */
+export function previewDiagram(q: Question, op: DiagramOp): { scene: Scene; ids: string[] } | null {
+  const a = session.value?.answers[q.id];
+  if (!a) return null;
+  const scene = diagramBlock(a)?.scene ?? emptyScene(q.outline);
+  const r = applyOp(scene, toFlowArrow(scene, op));
+  if (!r.ok) return null;
+  const before = new Map(scene.items.map((i) => [i.id, JSON.stringify(i)]));
+  const ids = r.scene.items.filter((i) => before.get(i.id) !== JSON.stringify(i)).map((i) => i.id);
+  return ids.length ? { scene: r.scene, ids } : null;
+}
 
 // Diagram mode: every command is applied to the scene graph, explained and logged.
 export const diagramHandlers = {

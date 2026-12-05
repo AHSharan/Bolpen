@@ -61,6 +61,15 @@ const FAKE = () => {
     r.onspeechend?.({});
     return true;
   };
+  // Words still being heard: an interim result with no final yet.
+  w.__hear = (text: string) => {
+    const r = fake.active;
+    if (!r || !r.interimResults) return false;
+    const interim: any = [{ transcript: text, confidence: 0 }];
+    interim.isFinal = false;
+    r.onresult?.({ resultIndex: r.results.length, results: [...r.results, interim] });
+    return true;
+  };
   w.__endSession = () => fake.active?.finish();
   w.__error = (kind: string) => {
     const r = fake.active;
@@ -202,6 +211,53 @@ test("voice: Bolpen's own time for each line is shown in milliseconds", async ({
   // Logging, interpreting and drawing a line must stay well under the speech engine's own delay.
   expect(ms).toBeLessThan(250);
   await expect(speed).toHaveAttribute('title', /over 3 lines/);
+});
+
+const hear = (page: Page, text: string) => page.evaluate((t) => (window as any).__hear(t), text);
+
+test('voice: words being heard appear where they will be written, in text, maths and diagrams', async ({ page }) => {
+  await freshDemo(page);
+  const answer = page.getByTestId('answer');
+  const interim = page.getByTestId('interim');
+
+  // Text: the live words continue the last paragraph, then settle into it.
+  expect(await say(page, 'the sky is blue full stop')).toBe(true);
+  await expect(answer).toContainText('The sky is blue.');
+  expect(await hear(page, 'light scatters')).toBe(true);
+  await expect(interim).toHaveText('light scatters');
+  await expect(answer.locator('p', { has: interim })).toContainText('The sky is blue.');
+  expect(await say(page, 'light scatters in the air full stop')).toBe(true);
+  await expect(interim).toHaveCount(0);
+  await expect(answer).toContainText('Light scatters in the air.');
+
+  // With a cursor in the middle, the live words appear at the cursor.
+  expect(await say(page, 'move after sky')).toBe(true);
+  await expect(page.getByTestId('cursor')).toHaveCount(1);
+  expect(await hear(page, 'clear')).toBe(true);
+  await expect(answer.locator('[data-sentence]', { has: interim })).toContainText('The sky');
+  expect(await say(page, 'go to the end')).toBe(true);
+
+  // Maths: the line of working is drawn as it will be written, while it is still being said.
+  expect(await say(page, 'go to question 3')).toBe(true);
+  expect(await hear(page, 'x square plus 2 x')).toBe(true);
+  await expect(page.getByTestId('math-preview')).toBeVisible();
+  await expect(page.getByTestId('math-preview').locator('.katex')).toHaveCount(1);
+  // Half a formula does not parse yet, so the words are shown instead.
+  expect(await hear(page, 'x square plus')).toBe(true);
+  await expect(page.getByTestId('math-preview')).toHaveCount(0);
+  await expect(interim).toHaveText('x square plus');
+  expect(await say(page, 'x square plus 2 x equals 0')).toBe(true);
+  await expect(page.getByTestId('math-preview')).toHaveCount(0);
+  await expect(page.getByTestId('math-block')).toBeVisible();
+
+  // Diagrams: the shape appears as a dashed ghost on the board, then is drawn for real.
+  expect(await say(page, 'go to question 5')).toBe(true);
+  await expect(page.getByTestId('board')).toBeVisible();
+  expect(await hear(page, 'circle centre E5 radius 3')).toBe(true);
+  await expect(page.getByTestId('ghost').locator('circle')).toHaveCount(1);
+  expect(await say(page, 'circle centre E5 radius 3')).toBe(true);
+  await expect(page.getByTestId('ghost')).toHaveCount(0);
+  await expect(page.getByTestId('last-action')).toContainText('circle');
 });
 
 test('voice editing: cursor, insert, numbered choices, select, correct, delete, fillers', async ({ page }) => {

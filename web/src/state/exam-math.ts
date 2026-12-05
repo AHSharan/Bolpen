@@ -30,6 +30,20 @@ function buildLine(id: string, words: string, utteranceIds: string[]): MathLine 
   return line;
 }
 
+/**
+ * What the working would look like if the words being heard now were confirmed: the current line
+ * continued, or a new line. Pure: nothing is written or logged. `lineId` is the line it would
+ * replace, or null for a new line.
+ */
+export function previewMath(q: Question, words: string): { lineId: string | null; line: MathLine } | null {
+  const a = session.value?.answers[q.id];
+  if (!a || !words.trim()) return null;
+  const last = lastMathLine(a);
+  const continuing = !!last && !wantsNewMathLine(a);
+  const combined = continuing ? `${last!.words} ${words}` : words;
+  return { lineId: continuing ? last!.id : null, line: buildLine(continuing ? last!.id : 'preview', combined, []) };
+}
+
 export const mathHandlers = {
   async content(q: Question, words: string, u: Utterance, _explanation: string) {
     const a = session.value!.answers[q.id];

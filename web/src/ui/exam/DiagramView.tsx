@@ -4,6 +4,7 @@ import { gridSize, Scene, SceneItem, shapeTag, shapeWord } from '@shared/scene';
 import { COLS } from '../../interpreter/diagram/grid';
 import { describeScene } from '../../interpreter/diagram/scene-ops';
 import { drawSymbol } from './symbols';
+import { GhostLayer } from './GhostLayer';
 import { OUTLINES } from './outlines';
 import { showShapeNumbers } from '../../state/prefs';
 
@@ -23,13 +24,24 @@ function loadLibs() {
 
 let boardSeq = 0;
 
-export function DiagramView({ block, live = false, onPlay }: { block: DiagramBlock; live?: boolean; onPlay?: (ids: string[]) => void }) {
+export function DiagramView({
+  block,
+  live = false,
+  onPlay,
+  ghost,
+}: {
+  block: DiagramBlock;
+  live?: boolean;
+  onPlay?: (ids: string[]) => void;
+  /** Shapes a command still being said would add (exam screen only). */
+  ghost?: { scene: Scene; ids: string[] } | null;
+}) {
   const scene = block.scene;
   const hasFlow = scene.items.some((i) => i.kind === 'fnode');
   const hasGeometry = scene.items.some((i) => i.kind !== 'fnode' && i.kind !== 'fedge') || scene.frame.kind === 'axes' || !!scene.outline || live;
   return (
     <div class="diagram-wrap" data-testid="diagram">
-      {hasGeometry && <Board scene={scene} live={live} />}
+      {hasGeometry && <Board scene={scene} live={live} ghost={live ? ghost : null} />}
       {hasFlow && <Flowchart scene={scene} />}
       {onPlay && block.steps.length > 0 && (
         <ol class="small" style={{ margin: '4px 0 0', paddingLeft: '20px' }}>
@@ -46,7 +58,7 @@ export function DiagramView({ block, live = false, onPlay }: { block: DiagramBlo
   );
 }
 
-function Board({ scene, live }: { scene: Scene; live: boolean }) {
+function Board({ scene, live, ghost }: { scene: Scene; live: boolean; ghost?: { scene: Scene; ids: string[] } | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string>>(new Set());
   const [id] = useState(() => `jxg-board-${++boardSeq}`);
@@ -78,17 +90,28 @@ function Board({ scene, live }: { scene: Scene; live: boolean }) {
 
   const { cols, rows } = gridSize(scene.frame);
   const ratio = scene.frame.kind === 'grid' ? `${cols + 1} / ${rows + 1}` : undefined;
+  const board = (
+    <div
+      id={id}
+      ref={ref}
+      class="board jxgbox"
+      style={{ ...(live ? {} : { maxWidth: '420px' }), ...(ratio ? { aspectRatio: ratio } : {}) }}
+      aria-label={describeScene(scene)}
+      role="img"
+      data-testid="board"
+    />
+  );
   return (
     <>
-      <div
-        id={id}
-        ref={ref}
-        class="board jxgbox"
-        style={{ ...(live ? {} : { maxWidth: '420px' }), ...(ratio ? { aspectRatio: ratio } : {}) }}
-        aria-label={describeScene(scene)}
-        role="img"
-        data-testid="board"
-      />
+      {live ? (
+        // On the exam screen the board sits in a positioned box, so the live ghost can lie over it.
+        <div class="board-wrap" style={ratio ? { aspectRatio: ratio } : undefined}>
+          {board}
+          {ghost && <GhostLayer scene={ghost.scene} ids={ghost.ids} />}
+        </div>
+      ) : (
+        board
+      )}
       {error && <p class="notice error small">The diagram could not be drawn: {error}</p>}
     </>
   );

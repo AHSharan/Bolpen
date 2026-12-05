@@ -2249,6 +2249,74 @@ mark.choice {
   margin: 0 auto;
 }
 
+/* The live board's box: the same size as the board, so the ghost overlay lines up with it. */
+.board-wrap {
+  position: relative;
+  width: 100%;
+  max-width: min(580px, calc(100vh - 360px));
+  min-width: 260px;
+  margin: 0 auto;
+}
+
+.board-wrap > .board {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+
+/* A diagram command still being said: dashed shapes in the accent colour, over the board. */
+.ghost-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ghost-layer line,
+.ghost-layer circle,
+.ghost-layer ellipse,
+.ghost-layer path,
+.ghost-layer polygon,
+.ghost-layer rect {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.07;
+  stroke-dasharray: 0.22 0.16;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.ghost-layer circle.dot {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.ghost-layer text {
+  fill: var(--accent);
+  font-size: 0.45px;
+  font-weight: 600;
+}
+
+/* A line of working still being heard, drawn as it will be written. */
+.math-interim {
+  color: var(--accent);
+  background: var(--accent-tint);
+  border-radius: 8px;
+  padding: 2px 8px;
+  /* It changes with every word heard: no entrance animation. */
+  animation: none;
+}
+
+.math-interim .katex-display {
+  margin: 0.25em 0;
+  text-align: left;
+}
+
+.math-interim .katex-display > .katex {
+  text-align: left;
+}
+
 .board-thumb {
   max-width: 220px;
   border: 1px solid var(--hair);
@@ -2949,13 +3017,14 @@ mark.choice {
   }
 }
 
+/* Confirmed words settle from the live colour into ink, in place: no blank frame between the
+   live words disappearing and the written ones appearing. */
 @keyframes ink-in {
   from {
-    opacity: 0;
+    color: var(--accent);
     background: var(--accent-tint);
   }
   to {
-    opacity: 1;
     background: transparent;
   }
 }

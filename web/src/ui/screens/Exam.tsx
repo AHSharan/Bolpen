@@ -38,11 +38,12 @@ import { lastSpoken, speak, speaking } from '../../speech/speaker';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { loadSetup, saveSetup } from '../../state/setup';
 import { enterFullscreen } from '../begin';
-import { guideInterim, guideStep } from '../../state/guide';
+import { guideStep } from '../../state/guide';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { Menu, MenuItem } from '../components/Menu';
 import { SpeedPill } from '../components/SpeedPill';
+import { livePreview } from '../../state/preview';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
 import { DiagramPanel } from '../exam/DiagramPanel';
@@ -266,10 +267,13 @@ function ExamRunning() {
           </header>
           <section class="answer" aria-label={q.mode === 'mcq' ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`} data-testid="answer">
             {q.mode === 'mcq' && <div class="rough-label">Rough work (not marked)</div>}
-            {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? <DiagramPanel question={q} answer={a} live={mode === 'diagram'} /> : null}
+            {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? (
+              <DiagramPanel question={q} answer={a} live={mode === 'diagram'} ghost={mode === 'diagram' ? livePreview.value?.ghost : null} />
+            ) : null}
             <AnswerView
               answer={{ ...a, blocks: a.blocks.filter((b) => b.kind !== 'diagram') }}
-              interim={engine.interim.value || guideInterim.value}
+              interim={livePreview.value?.words}
+              mathPreview={mode === 'maths' ? livePreview.value?.math : null}
               freshId={lastSentenceId}
               live
               mode={mode}

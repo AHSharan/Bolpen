@@ -1,6 +1,6 @@
 import type { Answer, DiagramBlock } from '@shared/answers';
 import type { Question } from '@shared/paper';
-import { emptyScene, gridSize } from '@shared/scene';
+import { emptyScene, gridSize, Scene } from '@shared/scene';
 import { describeScene } from '../../interpreter/diagram/scene-ops';
 import { COLS } from '../../interpreter/diagram/grid';
 import { speak } from '../../speech/speaker';
@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon';
 import { DiagramView } from './DiagramView';
 
 // The diagram canvas in diagram mode (with the grid), a small thumbnail otherwise.
-export function DiagramPanel({ question, answer, live }: { question: Question; answer: Answer; live: boolean }) {
+export function DiagramPanel({ question, answer, live, ghost }: { question: Question; answer: Answer; live: boolean; ghost?: { scene: Scene; ids: string[] } | null }) {
   const block: DiagramBlock = diagramBlock(answer) ?? { kind: 'diagram', id: 'empty', scene: emptyScene(question.outline), steps: [] };
   if (!live) {
     if (!diagramBlock(answer)) return null;
@@ -47,7 +47,7 @@ export function DiagramPanel({ question, answer, live }: { question: Question; a
           <Icon name="speaker" /> Read aloud
         </button>
       </div>
-      <DiagramView block={block} live />
+      <DiagramView block={block} live ghost={ghost} />
     </div>
   );
 }
