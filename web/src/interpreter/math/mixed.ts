@@ -24,7 +24,8 @@ function qualifies(tokens: Token[], mode: 'text' | 'maths'): boolean {
   const rel = has(RELATIONS);
   if (toks.length < 2 || operands < 1) return false;
   if (mode === 'maths') {
-    return rel || has(STRONG) || toks.some((t) => t.startsWith('F:') || t.startsWith('DDX:')) || (has(BINARY) && operands >= 2) || (toks.some((t) => t.startsWith('U:')) && toks.some((t) => t.startsWith('#')));
+    // "50 percent" on a line of working is maths (50%), even with words around it.
+    return rel || has(STRONG) || toks.includes('PCT') || toks.some((t) => t.startsWith('F:') || t.startsWith('DDX:')) || (has(BINARY) && operands >= 2) || (toks.some((t) => t.startsWith('U:')) && toks.some((t) => t.startsWith('#')));
   }
   // Inside a sentence: a relation (=, ∝, ≈, <, >), an explicit power, a root, or "1 over λ".
   const greekOrNumber = toks.some((t) => t.startsWith('@') || t.startsWith('#'));

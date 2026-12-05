@@ -100,6 +100,16 @@ export function parseMathLine(words: string, corrections: Record<string, string>
   if (!words.trim()) return { ok: false, hint: 'Say an equation.' };
   const whole = parseSpokenMath(words, corrections, { strict: true, mark: 'notFirst' });
   if (whole.ok) return { ok: true, latex: whole.latex, spoken: whole.spoken };
+  // A quantity named in words, then its value: "area equals pi r square" -> Area = πr².
+  const named = /^((?:[a-z]{3,} )*[a-z]{3,}) (?:equals|is equal to|is equals to|equal to|barabar) (.+)$/i.exec(words.trim());
+  // Only when the name is not maths itself ("theta equals …" is θ = …).
+  if (named && !MATHS_WORDS.test(named[1]) && !parseSpokenMath(named[1], corrections, { strict: true }).ok) {
+    const value = parseSpokenMath(named[2], corrections, { strict: true, mark: 'notFirst' });
+    if (value.ok) {
+      const name = formatSpoken(named[1], 'en', { capitalizeFirst: true }).text;
+      return { ok: true, latex: `\\text{${escText(name)}}=${value.latex}`, spoken: `${named[1]} equals ${value.spoken}`, parts: [{ t: 'text', text: name }, { t: 'math', latex: `=${value.latex}` }] };
+    }
+  }
   const pieces = splitMaths(words, 'maths', corrections);
   if (pieces.some((p) => p.t === 'math')) {
     // Format the words once, with the maths held in placeholders, so "comma" after a piece of maths still attaches.

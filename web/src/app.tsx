@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { matchRoute, navigate, route } from './router';
 import { Home } from './ui/screens/Home';
 import { Start } from './ui/screens/Start';
-import { Calibrate, Exam, NotebookPrint, Review, Setup, Sheet, StudentHome, TeacherHome, Verify } from './ui/screens/lazy';
+import { Accuracy, Calibrate, Exam, NotebookPrint, Review, Setup, Sheet, StudentHome, TeacherHome, Verify } from './ui/screens/lazy';
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
 import { ScreenVoice } from './ui/components/ScreenVoice';
@@ -10,9 +10,9 @@ import { ScreenVoice } from './ui/components/ScreenVoice';
 type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Element };
 
 // Screens that handle speech themselves: the writing screens, the ones with their own voice
-// commands, and calibration (which listens on its own). Every other screen gets the commands all
+// commands, and calibration and the accuracy test (which listen on their own). Every other screen gets the commands all
 // screens share, so the microphone never goes quiet after moving, whether by voice or Back.
-const OWN_VOICE = /^\/(?:|student|start|notebook|notebook\/print|calibrate|exam|review)\/?$/;
+const OWN_VOICE = /^\/(?:|student|start|notebook|notebook\/print|calibrate|exam|review|accuracy)\/?$/;
 
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
@@ -29,6 +29,7 @@ const screens: Screen[] = [
   { pattern: '/sheet/:id', render: (p) => <Sheet id={p.id} /> },
   { pattern: '/verify', render: () => <Verify /> },
   { pattern: '/verify/:id', render: (p) => <Verify id={p.id} /> },
+  { pattern: '/accuracy', render: () => <Accuracy /> },
 ];
 
 export function App() {

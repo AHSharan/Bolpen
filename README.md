@@ -304,9 +304,9 @@ No paid APIs, no keys and no external hosting.
 
 - Voice works in Chrome and Edge on a computer, and Chrome on Android over `https://`. Other browsers (Firefox, and Safari on many versions) have no speech recognition, so Bolpen offers Type instead.
 - On phones the answer sheet keeps the words but not the voice clips, because a phone gives the microphone to one listener at a time.
-- Languages: English and Hindi (with Hinglish commands). Other Indian languages are on the roadmap.
+- Languages: English and Hindi (with Hinglish commands). Marathi and Telugu are built and pass the automated tests, but have not yet been tried by native speakers. Chrome has no Telugu reading-aloud voice on most computers, so Telugu questions are shown instead of read.
 - Audio goes to the browser's cloud speech service by default.
-- Accuracy depends on the speech engine and the student's voice and room.
+- Accuracy depends on the speech engine and the student's voice and room. The Accuracy page (`/accuracy`) shows both numbers: Bolpen's score on 150 phrases as Chrome writes speech (each with the right result worked out by hand; the tests fail below 95%), and an end-to-end score anyone can run with their own voice. Saved real-voice sessions in `tests/accuracy/recordings` are replayed on every change.
 - Freehand biology drawing is limited to labelling outlines.
 - A single capital letter at the very start of a maths line is written in lower case, because Chrome capitalises the first word of every result. Point and side names (AB, AC, ABC, "angle B") keep their capitals.
 - Science inside written answers is converted only when it is clearly maths (a relation, a power, a root, "1 over λ"); other phrasing stays as words.

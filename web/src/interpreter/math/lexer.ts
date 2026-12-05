@@ -420,6 +420,13 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
       i += hit.words.length;
       continue;
     }
+    // "50 percent of 80": here "of" means something and must be written, so the line is read as
+    // maths and words ("50% of 80 = 40") instead of losing it.
+    if (w === 'of' && tokens[tokens.length - 1]?.tok === 'PCT') {
+      unknown.push(w);
+      i++;
+      continue;
+    }
     if (FILLER.has(w)) {
       skipped++;
       i++;

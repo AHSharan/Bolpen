@@ -93,6 +93,7 @@ export function Home() {
     { say: ['student', "i'm a student", 'i am a student', 'student space'], hint: 'Student', run: () => navigate('/student') },
     { say: ['teacher', "i'm a teacher", 'i am a teacher', 'teacher space', 'invigilator'], hint: 'Teacher', run: () => navigate('/teacher') },
     { say: ['check a sheet', 'check an answer sheet', 'check a answer sheet', 'verify a sheet'], hint: 'Check a sheet', run: () => navigate('/verify') },
+    { say: ['accuracy', 'show accuracy', 'accuracy check', 'how accurate is it'], run: () => navigate('/accuracy') },
   ];
 
   return (
@@ -366,6 +367,9 @@ export function Home() {
         </button>
         <button class="link-btn" onClick={() => navigate('/verify')} data-testid="choice-verify">
           Verify an answer sheet
+        </button>
+        <button class="link-btn" onClick={() => navigate('/accuracy')} data-testid="choice-accuracy">
+          Accuracy
         </button>
         <span class="spacer" />
         <span>{demo ? 'This is the demo mode: sample paper, demo centre key. ' : ''}Chrome or Edge on a computer, or Chrome on Android.</span>
