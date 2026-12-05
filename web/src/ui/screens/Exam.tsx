@@ -4,6 +4,7 @@ import { OPTION_LETTERS } from '@shared/paper';
 import { questionToSpeech } from '../../paper/speech';
 import { isAnswered } from '../../state/editor';
 import {
+  addPage,
   announce,
   chip,
   confirmPrompt,
@@ -19,6 +20,7 @@ import {
   openReview,
   paused,
   remainingMs,
+  renamePage,
   resumeSession,
   session,
   showChip,
@@ -28,6 +30,7 @@ import {
   toggleOnDevice,
   undoFromChip,
 } from '../../state/exam';
+import { closeNotebook } from '../../state/notebooks';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
 import { answerSize, cyclePaper, cycleTheme, focusMode, paper, PAPER_NAME, theme } from '../../state/prefs';
@@ -76,28 +79,30 @@ export function Exam() {
     })();
   }, [phase]);
 
-  useIntegrityWatch(phase === 'running');
+  const notebook = session.value?.header.kind === 'notebook';
+  // Leaving the window and pasting matter in an exam, not in a student's own notebook.
+  useIntegrityWatch(phase === 'running' && !notebook);
 
   if (phase === 'loading') return <main class="screen">Loading…</main>;
   if (phase === 'resume') {
     return (
       <main class="screen narrow">
-        <AppHeader />
+        <AppHeader space={notebook ? 'student' : undefined} />
         <div class="card stack start-card" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <h1>Your exam is saved</h1>
-          <p class="muted">Nothing was lost. Continue to carry on from where you stopped.</p>
+          <h1>{notebook ? session.value!.paper.title : 'Your exam is saved'}</h1>
+          <p class="muted">{notebook ? 'Your notebook is ready. Start writing to turn on the microphone.' : 'Nothing was lost. Continue to carry on from where you stopped.'}</p>
           {!hasRecognition && <p class="notice warn">{UNSUPPORTED_MESSAGE}</p>}
           <button
             class="btn primary big"
-            data-testid="continue-exam"
+            data-testid={notebook ? 'start-writing' : 'continue-exam'}
             autoFocus
             onClick={async () => {
-              enterFullscreen();
+              if (!notebook) enterFullscreen();
               setPhase('running');
               if (hasRecognition) await startListening();
             }}
           >
-            Continue exam
+            {notebook ? 'Start writing' : 'Continue exam'}
             <Icon name="arrow" />
           </button>
         </div>
@@ -147,8 +152,28 @@ function ExamRunning() {
   const mode = s.ui.mode;
   const left = remainingMs.value;
   const lastSentenceId = useLastSentenceId(a);
+  // A student's notebook uses this same screen: pages instead of questions, no timer, nothing to submit.
+  const notebook = s.header.kind === 'notebook';
+  const thing = notebook ? 'Page' : 'Question';
 
   const menu: MenuItem[] = [
+    ...(notebook
+      ? ([
+          { kind: 'label', text: 'Notebook' },
+          { text: 'New page', icon: 'pencil', meta: 'say "new page"', onSelect: () => void addPage(), testid: 'menu-new-page' },
+          {
+            text: 'Rename this page',
+            icon: 'pencil',
+            meta: 'say "rename page to …"',
+            onSelect: () => {
+              const t = prompt('Name this page', q.text);
+              if (t) void renamePage(t);
+            },
+            testid: 'menu-rename-page',
+          },
+          { text: 'Print or save as PDF', icon: 'print', meta: 'say "export"', onSelect: () => navigate('/notebook/print'), testid: 'menu-export' },
+        ] as MenuItem[])
+      : []),
     { kind: 'label', text: 'Writing' },
     { text: typingOpen.value ? 'Hide typing' : 'Type instead', icon: 'keyboard', meta: 'same as speaking', onSelect: () => (typingOpen.value = !typingOpen.value) },
     ...(mode === 'text'
@@ -183,18 +208,28 @@ function ExamRunning() {
     <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`}>
       <header class="topbar">
         <Wordmark small />
-        <nav class="navdots" aria-label="Questions">
+        {notebook && (
+          <span class="nb-title" title={s.paper.title} data-testid="notebook-title">
+            {s.paper.title}
+          </span>
+        )}
+        <nav class="navdots" aria-label={notebook ? 'Pages' : 'Questions'}>
           {s.paper.questions.map((x, i) => (
             <button
               key={x.id}
               class={`${i === s.ui.current ? 'current' : ''} ${isAnswered(s.answers[x.id]) ? 'answered' : ''}`}
-              aria-label={`Question ${x.number}${isAnswered(s.answers[x.id]) ? ', answered' : ', no answer yet'}`}
+              aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : `Question ${x.number}${isAnswered(s.answers[x.id]) ? ', answered' : ', no answer yet'}`}
               aria-current={i === s.ui.current ? 'step' : undefined}
               onClick={() => goToQuestion(i)}
             >
               {x.number}
             </button>
           ))}
+          {notebook && (
+            <button class="nav-add" onClick={() => void addPage()} aria-label="New page" title="New page (say &quot;new page&quot;)" data-testid="new-page">
+              +
+            </button>
+          )}
         </nav>
         <span class="spacer" />
         <span class={`engine-status ${status.cls}`} title={status.title} data-testid="engine-pill">
@@ -202,16 +237,24 @@ function ExamRunning() {
           {status.text}
         </span>
         <SpeedPill />
-        <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={`Time left ${fmtTime(left)}`} data-testid="timer">
-          {fmtTime(left)}
-        </span>
+        {!notebook && (
+          <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={`Time left ${fmtTime(left)}`} data-testid="timer">
+            {fmtTime(left)}
+          </span>
+        )}
         <button class="icon-btn" onClick={() => (helpOpen.value = true)} aria-label="What can I say?" title="What can I say?">
           <Icon name="help" />
         </button>
         <Menu items={menu} label="More options" testid="exam-menu" />
-        <button class="btn" onClick={() => openReview(false)} data-testid="finish">
-          Finish
-        </button>
+        {notebook ? (
+          <button class="btn" onClick={() => void closeNotebook()} data-testid="close-notebook">
+            Close notebook
+          </button>
+        ) : (
+          <button class="btn" onClick={() => openReview(false)} data-testid="finish">
+            Finish
+          </button>
+        )}
       </header>
 
       <main class="exam-main" id="main">
@@ -224,10 +267,15 @@ function ExamRunning() {
           <header class="paper-head">
             <div style={{ flex: 1 }}>
               <div class="meta">
-                <span>Question {q.number}</span>
                 <span>
-                  {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
+                  {thing} {q.number}
+                  {notebook ? ` of ${s.paper.questions.length}` : ''}
                 </span>
+                {!notebook && (
+                  <span>
+                    {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
+                  </span>
+                )}
                 <span class="tag" data-testid="mode-pill">
                   {q.mode === 'mcq' ? 'Multiple choice' : MODE_NAME[mode]}
                 </span>
@@ -261,11 +309,17 @@ function ExamRunning() {
                 </ol>
               ) : null}
             </div>
-            <button class="icon-btn" onClick={() => speak(questionToSpeech(q), q.lang)} aria-label="Read the question aloud" title="Read the question aloud">
-              <Icon name="speaker" />
-            </button>
+            {!notebook && (
+              <button class="icon-btn" onClick={() => speak(questionToSpeech(q), q.lang)} aria-label="Read the question aloud" title="Read the question aloud">
+                <Icon name="speaker" />
+              </button>
+            )}
           </header>
-          <section class="answer" aria-label={q.mode === 'mcq' ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`} data-testid="answer">
+          <section
+            class="answer"
+            aria-label={notebook ? `${q.text}, page ${q.number}` : q.mode === 'mcq' ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`}
+            data-testid="answer"
+          >
             {q.mode === 'mcq' && <div class="rough-label">Rough work (not marked)</div>}
             {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? (
               <DiagramPanel question={q} answer={a} live={mode === 'diagram'} ghost={mode === 'diagram' ? livePreview.value?.ghost : null} />

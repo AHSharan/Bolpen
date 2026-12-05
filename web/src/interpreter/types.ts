@@ -59,6 +59,11 @@ export type CommandId =
   | 'confirm_no'
   | 'focus'
   | 'review'
+  // notebooks
+  | 'new_page'
+  | 'rename_page'
+  | 'close_notebook'
+  | 'export_notebook'
   | 'describe_diagram'
   | 'shape_numbers'
   // editing anywhere (text mode)

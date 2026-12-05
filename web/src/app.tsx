@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { matchRoute, navigate, route } from './router';
 import { Home } from './ui/screens/Home';
 import { Start } from './ui/screens/Start';
-import { Calibrate, Exam, Review, Setup, Sheet, Verify } from './ui/screens/lazy';
+import { Calibrate, Exam, NotebookPrint, Review, Setup, Sheet, StudentHome, TeacherHome, Verify } from './ui/screens/lazy';
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
 
@@ -10,6 +10,10 @@ type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Elem
 
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
+  { pattern: '/student', render: () => <StudentHome /> },
+  { pattern: '/teacher', render: () => <TeacherHome /> },
+  { pattern: '/notebook', render: () => <Exam /> },
+  { pattern: '/notebook/print', render: () => <NotebookPrint /> },
   { pattern: '/setup', render: () => <Setup /> },
   { pattern: '/start', render: () => <Start /> },
   { pattern: '/calibrate', render: () => <Calibrate /> },

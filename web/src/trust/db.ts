@@ -39,16 +39,50 @@ export interface StoredAudio {
   wav: Blob;
 }
 
+/** A student's notebook: its pages are the "questions" of a session that has no timer and is never submitted. */
+export interface StoredNotebook {
+  id: string;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+  session: StoredSession;
+}
+
 let dbp: Promise<IDBPDatabase> | null = null;
 
 function db() {
-  dbp ??= openDB('bolpen', 1, {
-    upgrade(d) {
-      d.createObjectStore('session');
-      d.createObjectStore('audio', { keyPath: 'sha256' });
+  dbp ??= openDB('bolpen', 2, {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
+        d.createObjectStore('session');
+        d.createObjectStore('audio', { keyPath: 'sha256' });
+      }
+      // Version 2 adds notebooks; an exam saved under version 1 is kept as it is.
+      if (!d.objectStoreNames.contains('notebooks')) d.createObjectStore('notebooks', { keyPath: 'id' });
     },
   });
   return dbp;
+}
+
+export async function listNotebooks(): Promise<StoredNotebook[]> {
+  try {
+    const all = (await (await db()).getAll('notebooks')) as StoredNotebook[];
+    return all.sort((a, b) => b.updatedAt - a.updatedAt);
+  } catch {
+    return [];
+  }
+}
+
+export async function getNotebook(id: string): Promise<StoredNotebook | undefined> {
+  return (await db()).get('notebooks', id);
+}
+
+export async function putNotebook(nb: StoredNotebook) {
+  await (await db()).put('notebooks', nb);
+}
+
+export async function deleteNotebook(id: string) {
+  await (await db()).delete('notebooks', id);
 }
 
 export async function loadSession(): Promise<StoredSession | null> {

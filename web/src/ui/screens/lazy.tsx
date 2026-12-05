@@ -28,6 +28,9 @@ export const Sheet = lazy<{ id?: string }>(() => import('./Sheet').then((m) => m
 export const Verify = lazy<{ id?: string }>(() => import('./Verify').then((m) => m.Verify));
 export const Setup = lazy(() => import('./Setup').then((m) => m.Setup));
 export const Calibrate = lazy(() => import('./Calibrate').then((m) => m.Calibrate));
+export const StudentHome = lazy(() => import('./StudentHome').then((m) => m.StudentHome));
+export const TeacherHome = lazy(() => import('./TeacherHome').then((m) => m.TeacherHome));
+export const NotebookPrint = lazy(() => import('./NotebookPrint').then((m) => m.NotebookPrint));
 
 /** Fetches the exam screen while the student reads the home page. */
 export function preloadExam() {

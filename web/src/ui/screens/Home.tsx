@@ -81,12 +81,24 @@ export function Home() {
           {demo ? (
             <>
               <button class="btn primary cta" onClick={guided} disabled={busy} data-testid="start-guide">
-                Start the guided demo
+                Try it now
                 <Icon name="arrow" />
               </button>
               <p class="micro">
-                About 5 minutes, step by step. Say each line, or press <b>Show me</b> if you have no microphone.
+                A sample exam with a step-by-step guide, about 5 minutes. Say each line, or press <b>Show me</b> if you have no microphone.
               </p>
+              <div class="role-pills" role="group" aria-label="Or go to your space">
+                <span class="muted">Or go to</span>
+                <button class="btn small" onClick={() => navigate('/student')} data-testid="pill-student">
+                  Student
+                </button>
+                <button class="btn small" onClick={() => navigate('/teacher')} data-testid="pill-teacher">
+                  Teacher
+                </button>
+                <button class="btn small" onClick={() => navigate('/verify')} data-testid="pill-check">
+                  Check a sheet
+                </button>
+              </div>
               <ul class="trust-row" aria-label="What Bolpen promises">
                 <li>
                   <Icon name="shield" size={16} /> No AI writes anything
@@ -103,15 +115,14 @@ export function Home() {
               </ul>
               <p class="micro">
                 <button class="link-btn" onClick={own} disabled={busy} data-testid="try-demo">
-                  {inProgress ? 'Continue your exam' : 'Or try the demo exam on your own'}
-                </button>{' '}
-                <span class="muted">· 7 questions · 15 minutes</span>
-              </p>
-              <p class="micro">
+                  {inProgress ? 'Continue your exam' : 'Try the sample exam on your own'}
+                </button>
+                <span class="muted"> · </span>
                 <button
                   class="link-btn"
                   disabled={busy}
                   data-testid="see-finished"
+                  title="The whole paper fills itself in, in about 20 seconds"
                   onClick={async () => {
                     setBusy(true);
                     resetExamState();
@@ -119,8 +130,7 @@ export function Home() {
                   }}
                 >
                   See a finished answer sheet
-                </button>{' '}
-                <span class="muted">· the whole paper fills itself in, in about 20 seconds</span>
+                </button>
               </p>
             </>
           ) : (
@@ -153,6 +163,27 @@ export function Home() {
           )}
         </div>
         <HeroArt />
+      </section>
+
+      <section class="roles" aria-labelledby="roles-h">
+        <h2 id="roles-h">Or choose how you use Bolpen</h2>
+        <div class="role-grid">
+          <button class="card role-card" onClick={() => navigate('/student')} data-testid="role-student">
+            <span class="role-title">I'm a student</span>
+            <span class="muted">Notebooks for notes, rough work and essays, and joining an exam. Everything by voice.</span>
+            <Icon name="arrow" />
+          </button>
+          <button class="card role-card" onClick={() => navigate('/teacher')} data-testid="role-teacher">
+            <span class="role-title">I'm a teacher or invigilator</span>
+            <span class="muted">Make a question paper from photos, set each student's allowances, and start the exam.</span>
+            <Icon name="arrow" />
+          </button>
+          <button class="card role-card" onClick={() => navigate('/verify')} data-testid="role-check">
+            <span class="role-title">Check an answer sheet</span>
+            <span class="muted">Play any sentence in the student's own voice, and verify that nothing was changed.</span>
+            <Icon name="arrow" />
+          </button>
+        </div>
       </section>
 
       <section class="steps" aria-label="How it works">

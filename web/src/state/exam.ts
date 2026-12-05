@@ -89,6 +89,14 @@ export function showChip(text: string, kind: Chip['kind'] = 'ok', undoable = fal
 
 let tail: Promise<unknown> = Promise.resolve();
 
+/** Called after every save (a notebook keeps its stored copy up to date this way). */
+export const afterSave: ((s: StoredSession) => void)[] = [];
+
+async function save(s: StoredSession) {
+  await saveSession(s);
+  for (const f of afterSave) f(s);
+}
+
 /** Appends one event to the hash chain, in order, and autosaves. */
 export function log(input: EventInput) {
   const p = tail.then(async () => {
@@ -99,7 +107,7 @@ export function log(input: EventInput) {
     const cur = session.value!;
     cur.events.push(ev);
     session.value = { ...cur };
-    await saveSession(session.value);
+    await save(session.value);
     return ev;
   });
   tail = p.catch(() => {});
@@ -112,8 +120,14 @@ export function flushLog() {
 
 function persist() {
   const s = session.value;
-  if (s) void saveSession(s);
+  if (s) void save(s);
 }
+
+/** The open session is a student's notebook, not an exam: pages instead of questions, no timer, nothing to submit. */
+export const isNotebook = computed(() => session.value?.header.kind === 'notebook');
+
+/** Set by state/notebooks.ts, which imports this module (closing saves the notebook first). */
+export const notebookActions: { close?: () => void } = {};
 
 // ---------- answers and undo ----------
 
@@ -273,7 +287,7 @@ function startClock() {
 function tick() {
   now.value = Date.now();
   const s = session.value;
-  if (!s || s.submitted) return;
+  if (!s || s.submitted || s.header.kind === 'notebook') return;
   const left = s.endsAtMs - now.value;
   for (const min of [10, 5]) {
     if (left <= min * 60_000 && left > 0 && !s.warned.includes(min)) {
@@ -481,8 +495,10 @@ async function logCommand(id: CommandId, u: Utterance, extra: Record<string, unk
 
 export async function goToQuestion(index: number, u?: Utterance, explanation?: string) {
   const s = session.value!;
+  const notebook = s.header.kind === 'notebook';
   if (index < 0 || index >= s.paper.questions.length) {
-    showChip(index < 0 ? 'This is the first question.' : `There is no question ${index + 1}. This paper has ${s.paper.questions.length}.`, 'hint');
+    if (notebook) showChip(index < 0 ? 'This is the first page.' : `There is no page ${index + 1} yet. Say "new page" to add one.`, 'hint');
+    else showChip(index < 0 ? 'This is the first question.' : `There is no question ${index + 1}. This paper has ${s.paper.questions.length}.`, 'hint');
     return;
   }
   await flushPending();
@@ -494,7 +510,36 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   editHandlers.reset();
   await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'goto', question: q.id, via: u ? 'voice' : 'click' } });
   earcon('recognised');
-  showChip(explanation ?? `Question ${q.number}`, 'info');
+  showChip(explanation ?? (notebook ? q.text : `Question ${q.number}`), 'info');
+}
+
+// ---------- notebook pages ----------
+
+/** Adds an empty page at the end of the open notebook and moves to it. */
+export async function addPage(u?: Utterance) {
+  const s = session.value;
+  if (!s || s.header.kind !== 'notebook') return;
+  const n = s.paper.questions.length + 1;
+  const q: Question = { id: `P${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, number: n, marks: 0, lang: s.ui.lang, mode: 'text', text: `Page ${n}`, vocab: [] };
+  s.paper = { ...s.paper, questions: [...s.paper.questions, q] };
+  s.answers = { ...s.answers, [q.id]: emptyAnswer(q.id) };
+  session.value = { ...s };
+  await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'new_page', page: n, via: u ? 'voice' : 'click' } });
+  await goToQuestion(n - 1, undefined, `Added page ${n}. Speak to write on it.`);
+}
+
+/** Gives the current page a name ("rename page to photosynthesis"). */
+export async function renamePage(title: string, u?: Utterance) {
+  const s = session.value;
+  const q = currentQuestion.value;
+  if (!s || !q || s.header.kind !== 'notebook') return;
+  const name = title.trim().replace(/[.!?]+$/, '');
+  if (!name) return;
+  const named = name.charAt(0).toUpperCase() + name.slice(1);
+  s.paper = { ...s.paper, questions: s.paper.questions.map((x) => (x.id === q.id ? { ...x, text: named } : x)) };
+  session.value = { ...s };
+  await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'rename_page', title: named, via: u ? 'voice' : 'click' } });
+  showChip(`This page is now called "${named}".`, 'ok');
 }
 
 async function runCommand(id: CommandId, args: Record<string, string | number>, u: Utterance, explanation: string) {
@@ -502,8 +547,35 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
   const q = currentQuestion.value!;
   const a = s.answers[q.id];
   const say = (text: string) => void speak(text, s.ui.lang === 'hi' && /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
+  const notebook = s.header.kind === 'notebook';
+
+  // Commands that only make sense in a notebook, and exam commands a notebook does not have.
+  if (['new_page', 'rename_page', 'close_notebook', 'export_notebook'].includes(id) && !notebook) {
+    await logCommand(id, u);
+    return showChip('That works in a notebook. This is an exam: say "next question" to move on.', 'hint');
+  }
+  if (notebook && (id === 'submit' || id === 'review' || id === 'time_left')) {
+    await logCommand(id, u);
+    return showChip(
+      id === 'time_left' ? 'A notebook has no time limit.' : 'A notebook has nothing to submit: every page is saved as you speak. Say "close notebook" when you are done.',
+      'info',
+    );
+  }
 
   switch (id) {
+    case 'new_page':
+      return addPage(u);
+    case 'rename_page':
+      return renamePage(String(args.title ?? ''), u);
+    case 'close_notebook':
+      await logCommand(id, u);
+      notebookActions.close?.();
+      return;
+    case 'export_notebook':
+      await logCommand(id, u);
+      showChip(explanation, 'info');
+      navigate('/notebook/print');
+      return;
     case 'next':
       return goToQuestion(s.ui.current + 1, u, explanation);
     case 'prev':

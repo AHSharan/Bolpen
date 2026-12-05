@@ -35,6 +35,8 @@ export interface SessionHeader {
   durationMin: number;
   compensatoryMin: number;
   calibrationHash: string | null;
+  /** Only a student's notebook sets this; an exam's header has no `kind`, so exam records are unchanged. */
+  kind?: 'notebook';
 }
 
 export interface BolpenEvent {

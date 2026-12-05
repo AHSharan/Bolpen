@@ -20,8 +20,8 @@ interface CommandDef {
 }
 
 const DEFS: CommandDef[] = [
-  { id: 'next', phrases: ['next question', 'move on', 'skip this question', 'skip this one', 'go next', 'go to next', 'go to the next one', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
-  { id: 'prev', phrases: ['previous question', 'go back', 'go to the previous one', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
+  { id: 'next', phrases: ['next question', 'move on', 'skip this question', 'skip this one', 'go next', 'go to next', 'go to the next one', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'next page', 'go to the next page', 'turn the page', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
+  { id: 'prev', phrases: ['previous question', 'go back', 'go to the previous one', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'previous page', 'go to the previous page', 'go back a page', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
   { id: 'read_question', phrases: ['read question', 'read the question', 'repeat the question', 'read the question again', 'say the question again', 'what is the question', "what's the question", 'what was the question', 'prashn padho', 'prashna padho', 'sawal padho', 'प्रश्न पढ़ो', 'सवाल पढ़ो'], explain: 'reading the question aloud' },
   { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'read it', 'read it to me', 'read what i wrote', 'read back what i wrote', 'read the whole answer', 'read everything', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
   { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'read what i just wrote', 'read the last line', 'what did i just say', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud', modes: ['text', 'maths'] },
@@ -68,6 +68,9 @@ const DEFS: CommandDef[] = [
   { id: 'end_spell', phrases: ['end spell', 'stop spelling', 'end spelling', 'done spelling'], explain: 'finished spelling' },
   { id: 'check_words', phrases: ['check words', 'check the words', 'shabd jaancho', 'shabd jancho', 'शब्द जांचो'], explain: 'checking the words I was unsure about' },
   { id: 'focus', phrases: ['focus mode', 'focus'], explain: 'toggled focus mode' },
+  { id: 'new_page', phrases: ['new page', 'add a page', 'add page', 'add a new page', 'start a new page', 'make a new page', 'naya page', 'नया पेज'], explain: 'added a new page', exactOnly: true },
+  { id: 'close_notebook', phrases: ['close notebook', 'close the notebook', 'close this notebook', 'back to notebooks', 'back to my notebooks', 'my notebooks'], explain: 'closed the notebook', exactOnly: true },
+  { id: 'export_notebook', phrases: ['export', 'export notebook', 'export the notebook', 'export this notebook', 'print notebook', 'print this notebook', 'print the notebook', 'save as pdf', 'save it as pdf'], explain: 'opening the notebook to print or save as PDF', exactOnly: true },
   { id: 'review', phrases: ['review answers', 'review my answers', 'review', 'finish exam', 'i am done', "i'm done", 'i have finished', 'check my answers'], explain: 'opening the review screen' },
   { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'exam jama karo', 'परीक्षा जमा करो'], explain: 'opening the review screen before you submit', exactOnly: true },
   { id: 'clear', phrases: ['clear answer', 'clear my answer'], explain: 'asking before clearing this answer', exactOnly: true },
@@ -103,10 +106,17 @@ export function explain(heard: string, what: string): string {
 
 /** Commands with parameters: go to question N, replace X with Y. */
 function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
-  let m = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |prashn |prashna |sawal |प्रश्न |सवाल )(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ)?$/.exec(key);
+  let m = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |page number |page |prashn |prashna |sawal |प्रश्न |सवाल )(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ)?$/.exec(key);
   if (m) {
     const n = phraseToInteger(m[1], true);
-    if (n !== null && n > 0) return { type: 'command', id: 'goto', args: { n }, explanation: explain(heard, `moved to question ${n}`) };
+    const what = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?page /.test(key) ? 'page' : 'question';
+    if (n !== null && n > 0) return { type: 'command', id: 'goto', args: { n }, explanation: explain(heard, `moved to ${what} ${n}`) };
+  }
+  // Notebooks: "rename page to photosynthesis", "call this page light".
+  m = /^(?:rename (?:this |the )?page(?: to| as)?|call this page|name this page|page title) (.+)$/.exec(key);
+  if (m && wordCount(m[1]) <= 8) {
+    const title = softKey(heard).split(' ').slice(-wordCount(m[1])).join(' ');
+    return { type: 'command', id: 'rename_page', args: { title }, explanation: explain(heard, `named this page "${title}"`) };
   }
   if (ctx.mode === 'diagram') return null;
   m = /^(?:replace|change) (.+?) (?:with|to|by) (.+)$/.exec(key);

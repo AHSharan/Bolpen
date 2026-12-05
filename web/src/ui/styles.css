@@ -3641,3 +3641,273 @@ mark.choice {
     max-width: min(640px, calc(100vh - 380px));
   }
 }
+
+/* ---------- the student and teacher spaces ---------- */
+
+/* The navigation bar: the role, then its places as plain words (each is also a voice command). */
+.spacenav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+  flex-wrap: wrap;
+}
+
+.spacenav-role {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-right: 6px;
+}
+
+.spacenav-link {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.spacenav-link:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.spacenav-link.current {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.space-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 12px 0 20px;
+}
+
+.space-head h1 {
+  margin: 0 0 6px;
+}
+
+.space-head p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+/* Role cards: on the home page and in the teacher's space. */
+.roles {
+  padding: 28px 0 8px;
+}
+
+.roles h2 {
+  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+  margin: 0 0 14px;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  padding: 20px 22px;
+  cursor: pointer;
+  border: 1px solid var(--hair);
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+.role-card:hover,
+.role-card:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-2);
+}
+
+.role-card .role-title {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.role-card .muted {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.role-card svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--accent);
+  margin-top: auto;
+}
+
+.roles .role-card {
+  padding: 16px 18px;
+}
+
+/* Notebooks */
+.notebook-grid {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.notebook-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--accent);
+}
+
+.notebook-open {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+
+.notebook-title {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.new-notebook {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.new-notebook .field {
+  flex: 1;
+  min-width: 220px;
+}
+
+.empty-state {
+  margin-bottom: 24px;
+}
+
+.join-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.join-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.join-card p {
+  margin: 0;
+}
+
+.exam-lock {
+  margin: 8px 0 16px;
+}
+
+/* In a notebook, the top bar shows the notebook's name and a "+" for a new page. */
+.nb-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+
+.navdots .nav-add {
+  color: var(--accent);
+  border: 1px dashed var(--accent);
+  font-size: 0.9rem;
+}
+
+/* Printing a notebook */
+.notebook-page {
+  margin-bottom: 18px;
+}
+
+.notebook-page h2 {
+  font-size: 1.05rem;
+  margin: 0 0 10px;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  .print-only {
+    display: block;
+  }
+  .notebook-page {
+    break-after: page;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+/* Home: the hero no longer fills the whole screen, so the role cards show on the first screen. */
+.home .hero {
+  flex: none;
+  padding-bottom: 8px;
+}
+
+.home .roles {
+  padding-top: 8px;
+}
+
+.role-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 4px;
+  font-size: 0.75rem;
+}
+
+.role-pills .btn {
+  padding: 6px 14px;
+  min-height: 0;
+  font-size: 0.75rem;
+}
