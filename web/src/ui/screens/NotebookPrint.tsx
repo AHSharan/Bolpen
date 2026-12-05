@@ -4,6 +4,8 @@ import { resumeSession, session } from '../../state/exam';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { AnswerView } from '../exam/AnswerView';
+import { useVoiceNav } from '../../state/voice-nav';
+import { VoiceBar } from '../components/VoiceBar';
 
 /** The whole notebook as pages to print, or to save as a PDF from the print dialog. */
 export function NotebookPrint() {
@@ -12,6 +14,17 @@ export function NotebookPrint() {
     if (session.value) return;
     void resumeSession().then(() => setReady(true));
   }, []);
+  useVoiceNav([
+    {
+      say: ['print', 'print this', 'print it', 'print or save as pdf', 'save as pdf', 'save it as pdf'],
+      hint: 'Print or save as PDF',
+      run: () => {
+        setTimeout(() => print(), 50);
+        return 'Opening the print dialog. Choose "Save as PDF" there to keep a file.';
+      },
+    },
+    { say: ['back to the notebook', 'back to notebook', 'open the notebook'], hint: 'Back to the notebook', run: () => navigate('/notebook') },
+  ]);
   if (!ready) return <main class="screen">Loading…</main>;
   const s = session.value;
   if (!s || s.header.kind !== 'notebook') {
@@ -26,7 +39,7 @@ export function NotebookPrint() {
     );
   }
   return (
-    <main class="screen notebook-print">
+    <main class="screen notebook-print has-voicebar">
       <AppHeader space="student" />
       <div class="space-head no-print">
         <div>
@@ -51,6 +64,7 @@ export function NotebookPrint() {
           {s.answers[q.id]?.blocks.length ? <AnswerView answer={s.answers[q.id]} /> : <p class="muted">This page is empty.</p>}
         </article>
       ))}
+      <VoiceBar />
     </main>
   );
 }

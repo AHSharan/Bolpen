@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { navigate } from '../../router';
 import { resetExamState, session } from '../../state/exam';
-import { createNotebook, deleteNotebook, examInProgress, notebooks, openNotebook, refreshNotebooks } from '../../state/notebooks';
+import { createNotebook, deleteNotebook, examInProgress, notebooks, openNotebook, refreshNotebooks, renameNotebook } from '../../state/notebooks';
+import { findByName, navConfirm, useVoiceNav } from '../../state/voice-nav';
+import { VoiceBar } from '../components/VoiceBar';
 import { serverConfig } from '../../state/setup';
 import { clearSession } from '../../trust/db';
 import { AppHeader } from '../components/AppHeader';
@@ -44,8 +46,90 @@ export function StudentHome() {
     if (r === 'locked') setLocked(true);
   }
 
+  const LOCKED = 'An exam is in progress on this laptop, so notebooks are closed until it is submitted.';
+  // Speech comes in lower case: a spoken name starts with a capital, like a written one.
+  const nice = (said: string) => said.charAt(0).toUpperCase() + said.slice(1);
+  const named = (said: string) => findByName(notebooks.value, (n) => n.title, said);
+  const which = (many: { title: string }[]) => `Which one: ${many.map((n) => `"${n.title}"`).join(' or ')}? Say the full name.`;
+
+  // Everything on this screen can be done by voice, in the words on its buttons.
+  useVoiceNav(
+    [
+      {
+        say: ['new notebook', 'create a notebook', 'create notebook', 'make a new notebook', 'add a notebook'],
+        sayWith: ['new notebook called', 'new notebook named', 'new notebook', 'create a notebook called', 'create a notebook', 'make a notebook called'],
+        hint: 'New notebook …',
+        run: async (rest) => {
+          if (locked) return LOCKED;
+          if (!rest) {
+            setNaming(true);
+            return 'What should it be called? Say "call it" and a name, for example "call it Physics".';
+          }
+          const r = await createNotebook(nice(rest));
+          return r === 'locked' ? LOCKED : `Created "${nice(rest)}".`;
+        },
+      },
+      {
+        sayWith: ['call it', 'name it', 'called'],
+        run: async (rest) => {
+          if (!naming) return 'Say "new notebook" first.';
+          const r = await createNotebook(nice(rest));
+          return r === 'locked' ? LOCKED : `Created "${nice(rest)}".`;
+        },
+      },
+      {
+        sayWith: ['open notebook', 'open the notebook', 'open', 'go to'],
+        hint: 'Open …',
+        run: async (rest) => {
+          if (locked) return LOCKED;
+          const f = named(rest);
+          if (f.item) {
+            await open(f.item.id);
+            return `Opening "${f.item.title}".`;
+          }
+          return f.many ? which(f.many) : `There is no notebook called "${rest}".`;
+        },
+      },
+      // A notebook's name on its own opens it: its card shows the name.
+      ...notebooks.value.map((n) => ({
+        say: [n.title],
+        run: async () => {
+          if (locked) return LOCKED;
+          await open(n.id);
+          return `Opening "${n.title}".`;
+        },
+      })),
+      {
+        sayWith: ['delete notebook', 'delete the notebook', 'delete', 'remove'],
+        hint: 'Delete …',
+        run: (rest) => {
+          const f = named(rest);
+          if (!f.item) return f.many ? which(f.many) : `There is no notebook called "${rest}".`;
+          const nb = f.item;
+          navConfirm.value = { text: `Delete "${nb.title}"? This cannot be undone. Say "yes delete" or "no".`, yesWords: ['yes delete', 'delete it'], yes: () => deleteNotebook(nb.id) };
+          return navConfirm.value.text;
+        },
+      },
+      {
+        sayWith: ['rename notebook', 'rename'],
+        hint: 'Rename … to …',
+        run: async (rest) => {
+          const m = /^(.+?) (?:to|as) (.+)$/.exec(rest);
+          if (!m) return 'Say "rename", the name, "to" and the new name: "rename physics to optics".';
+          const f = named(m[1]);
+          if (!f.item) return f.many ? which(f.many) : `There is no notebook called "${m[1]}".`;
+          await renameNotebook(f.item.id, nice(m[2]));
+          return `Renamed to "${nice(m[2])}".`;
+        },
+      },
+      { say: ['join an exam', 'join exam', 'join the exam', 'start an exam'], hint: 'Join an exam', run: () => (locked ? LOCKED : navigate('/start')) },
+      { say: ['cancel'], run: () => void setNaming(false) },
+    ],
+    [notebooks.value, naming, locked],
+  );
+
   return (
-    <main class="screen student-home">
+    <main class="screen student-home has-voicebar">
       <AppHeader space="student" />
       {locked && (
         <div class="notice warn exam-lock" role="status" data-testid="exam-lock">
@@ -148,6 +232,7 @@ export function StudentHome() {
           <Icon name="arrow" />
         </button>
       </section>
+      <VoiceBar />
     </main>
   );
 }

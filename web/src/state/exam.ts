@@ -41,6 +41,7 @@ import { checkWords } from './exam-check';
 import { cursor, editHandlers, selection } from './exam-edit';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import { measureFrom, resetSpeed } from './speed';
+import { handleNavSoon } from './voice-nav';
 
 
 // ---------- state ----------
@@ -59,6 +60,8 @@ export const chip = signal<Chip | null>(null);
 export const confirmPrompt = signal<{ kind: Exclude<Awaiting, null>; text: string } | null>(null);
 export const paused = signal(false);
 export const helpOpen = signal(false);
+/** One help section to show on its own ("help drawing"), or null for all of them. */
+export const helpTopic = signal<string | null>(null);
 /** Letters collected in spelling mode; null when not spelling. */
 export const spelling = signal<string | null>(null);
 /** Dictated text waiting for the pause window before it is formatted. */
@@ -352,7 +355,17 @@ speechHooks.after = () => engine.releaseAfterSpeech();
 
 // ---------- utterances ----------
 
+/** The screens where speech writes: the exam, its review, and a notebook page. */
+const WRITING_SCREENS = /^\/(?:exam|review|notebook)\/?$/;
+
 engine.onFinal = (r) => {
+  // Anywhere else, speech moves around the app: it is never written into a notebook or an
+  // answer, and is not part of any record. Decided by the screen shown, so words said just
+  // after leaving a notebook can never land in it.
+  if (!WRITING_SCREENS.test(route.value.split('#')[0])) {
+    void handleNavSoon(r.transcript, r.alternatives);
+    return;
+  }
   const id = newId('u');
   // Chrome only confirms words after a short silence, so the speech is already in the ring buffer:
   // cut the clip straight away instead of waiting (the clip ends at the newest captured sample).
@@ -721,12 +734,20 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       showChip(explanation, 'info');
       return;
     case 'help':
+      helpTopic.value = null;
       helpOpen.value = true;
       await logCommand(id, u);
       showChip(explanation, 'info');
       return;
+    case 'help_topic':
+      helpTopic.value = String(args.topic);
+      helpOpen.value = true;
+      await logCommand(id, u, { topic: args.topic });
+      showChip(explanation, 'info');
+      return;
     case 'close_help':
       helpOpen.value = false;
+      helpTopic.value = null;
       showChip(explanation, 'info');
       return;
     case 'bigger':
@@ -863,9 +884,12 @@ export async function doSubmit(auto: boolean, u?: Utterance) {
   }
 }
 
-export function resetExamState() {
-  engine.stop();
-  mic.close();
+export function resetExamState(opts: { keepListening?: boolean } = {}) {
+  // Moving between notebooks by voice keeps the microphone on.
+  if (!opts.keepListening) {
+    engine.stop();
+    mic.close();
+  }
   session.value = null;
   paused.value = false;
   confirmPrompt.value = null;

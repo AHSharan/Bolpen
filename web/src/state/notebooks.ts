@@ -5,7 +5,7 @@ import { navigate } from '../router';
 import { clearSession, deleteNotebook as removeStored, getNotebook, listNotebooks, loadSession, putNotebook, saveSession, StoredNotebook, StoredSession } from '../trust/db';
 import { emptyAnswer } from './editor';
 import { hasRecognition } from '../speech/support';
-import { afterSave, flushLog, log, notebookActions, resetExamState, session, startListening } from './exam';
+import { afterSave, engine, flushLog, log, notebookActions, resetExamState, session, startListening } from './exam';
 import { resetSpeed } from './speed';
 import { serverConfig } from './setup';
 
@@ -95,13 +95,13 @@ export async function openNotebook(id: string): Promise<OpenResult> {
 
 async function enter(nb: StoredNotebook, created: boolean) {
   await flushNotebook();
-  resetExamState();
+  resetExamState({ keepListening: true });
   resetSpeed();
   session.value = nb.session;
   await saveSession(nb.session);
   await log({ type: created ? 'session_start' : 'session_resumed', questionId: null, data: { notebook: nb.title } });
   // Opened from a click, so the microphone may start straight away: the notebook opens ready to write.
-  if (hasRecognition) {
+  if (hasRecognition && engine.state.value === 'off') {
     try {
       await startListening();
     } catch {
@@ -122,7 +122,8 @@ notebookActions.close = () => void closeNotebook();
 export async function deleteNotebook(id: string) {
   if (session.value?.id === id) {
     pending = null;
-    resetExamState();
+    // Deleting by voice must not turn the microphone off.
+    resetExamState({ keepListening: true });
     await clearSession();
   }
   await removeStored(id);

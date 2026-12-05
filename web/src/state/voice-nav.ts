@@ -1,0 +1,116 @@
+import { signal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
+import { findByName, matchNav, navKey, NavCommand } from './voice-match';
+import { navigate } from '../router';
+import { earcon } from '../speech/earcons';
+
+export { findByName, matchNav };
+export type { NavCommand };
+
+// Voice navigation on the student screens that are not for writing (the notebook list, the
+// print view). Each screen says what can be said on it, in the same words as its buttons, so a
+// student can do everything by voice ("say what you see", WCAG 2.5.3 Label in Name). While a
+// screen has commands here, speech goes to them instead of into an answer.
+
+
+/** The current screen's commands; null on the writing screens (speech then goes to the answer). */
+export const navCommands = signal<NavCommand[] | null>(null);
+/** The last thing heard on a navigation screen, and what it did. */
+export const navMessage = signal<{ heard: string; text: string; ok: boolean; at: number } | null>(null);
+export const navPaused = signal(false);
+export const navHelpOpen = signal(false);
+/** A question waiting for "yes" or "no" (deleting a notebook). */
+export const navConfirm = signal<{ text: string; yes: () => void | Promise<void>; yesWords: string[] } | null>(null);
+
+const key = navKey;
+
+const YES = ['yes', 'yes please', 'haan', 'हाँ'];
+const NO = ['no', 'cancel', 'no thanks', 'nahin', 'नहीं'];
+
+/** Commands every student screen has. */
+export function globalCommands(): NavCommand[] {
+  return [
+    { say: ['what can i say', 'help', 'show commands', 'show me the commands'], hint: 'What can I say', run: () => void (navHelpOpen.value = true) },
+    { say: ['close help', 'close'], run: () => void (navHelpOpen.value = false) },
+    { say: ['notebooks', 'my notebooks', 'show my notebooks', 'show notebooks'], hint: 'Notebooks', run: () => navigate('/student') },
+    { say: ['home', 'go home', 'home page'], hint: 'Home', run: () => navigate('/') },
+    { say: ['go back', 'back'], run: () => history.back() },
+    {
+      say: ['stop listening', 'pause', 'pause listening'],
+      hint: 'Stop listening',
+      run: () => {
+        navPaused.value = true;
+        return 'Paused. Say "start listening" to carry on.';
+      },
+    },
+  ];
+}
+
+/** Handles one final result on a navigation screen. */
+export async function handleNav(transcript: string, alternatives: string[] = []) {
+  const cmds = navCommands.value;
+  if (!cmds) return;
+  const heard = transcript.trim();
+  if (!heard) return;
+  const k = key(heard);
+  const show = (text: string, ok: boolean) => {
+    navMessage.value = { heard, text, ok, at: Date.now() };
+    earcon(ok ? 'recognised' : 'error');
+  };
+
+  if (navPaused.value) {
+    if (['start listening', 'resume', 'listen again', 'carry on'].includes(k)) {
+      navPaused.value = false;
+      show('Listening again.', true);
+    }
+    return;
+  }
+
+  const pending = navConfirm.value;
+  if (pending) {
+    if (pending.yesWords.includes(k) || YES.includes(k)) {
+      navConfirm.value = null;
+      await pending.yes();
+      return show('Done.', true);
+    }
+    if (NO.includes(k)) {
+      navConfirm.value = null;
+      return show('Cancelled. Nothing was changed.', true);
+    }
+    return show(`${pending.text}`, false);
+  }
+
+  for (const t of [heard, ...alternatives.filter((a) => a && a !== heard)]) {
+    const m = matchNav(cmds, t);
+    if (!m) continue;
+    const r = await m.cmd.run(m.rest);
+    return show(typeof r === 'string' ? r : `Heard "${t}"`, true);
+  }
+  show('That is not a command on this screen. Say "what can I say" to see them.', false);
+}
+
+/**
+ * Handles speech heard outside the writing screens. A screen that has just opened registers
+ * its commands a moment after it appears, so this waits briefly for them; a screen with no voice
+ * commands ignores speech.
+ */
+export async function handleNavSoon(transcript: string, alternatives: string[] = []) {
+  for (let waited = 0; !navCommands.value && waited < 1500; waited += 50) await new Promise((r) => setTimeout(r, 50));
+  if (navCommands.value) await handleNav(transcript, alternatives);
+}
+
+/** Gives a screen its voice commands while it is shown. */
+export function useVoiceNav(commands: NavCommand[], deps: unknown[] = []) {
+  useEffect(() => {
+    navCommands.value = [...commands, ...globalCommands()];
+  }, deps);
+  // Only leaving the screen clears these: a refreshed list must not drop a pending question.
+  useEffect(
+    () => () => {
+      navCommands.value = null;
+      navHelpOpen.value = false;
+      navConfirm.value = null;
+    },
+    [],
+  );
+}

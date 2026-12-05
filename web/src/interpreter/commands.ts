@@ -112,6 +112,15 @@ function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
     const what = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?page /.test(key) ? 'page' : 'question';
     if (n !== null && n > 0) return { type: 'command', id: 'goto', args: { n }, explanation: explain(heard, `moved to ${what} ${n}`) };
   }
+  // Help on one topic: "help drawing", "help with maths", "how do I draw", "notebook help".
+  // Only short requests: a longer sentence that happens to contain "help" is part of an answer.
+  m = wordCount(key) <= 6 ? /^(?:(?:help|show help|open help|help me)(?: (?:with|for|on|about))?(?: the)? (.+)|how (?:do|can|should) i (.+)|(.+?) help)$/.exec(key) : null;
+  if (m) {
+    const words = (m[1] ?? m[2] ?? m[3]).split(' ');
+    const topic = words.map(helpTopicFor).find(Boolean);
+    if (topic) return { type: 'command', id: 'help_topic', args: { topic }, explanation: explain(heard, `showing help on ${topic.toLowerCase()}`) };
+    if (m[1]) return { type: 'command', id: 'help', explanation: explain(heard, 'showing all commands') };
+  }
   // Notebooks: "rename page to photosynthesis", "call this page light".
   m = /^(?:rename (?:this |the )?page(?: to| as)?|call this page|name this page|page title) (.+)$/.exec(key);
   if (m && wordCount(m[1]) <= 8) {
@@ -128,6 +137,23 @@ function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
   m = /^(.+?) (?:ki jagah|ke jagah|की जगह) (.+?) (?:likho|लिखो)$/.exec(key);
   if (m && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) return replaceAction(m[1], m[2], heard);
   return null;
+}
+
+/** The help section a spoken word asks about ("drawing" → Diagrams), if any. */
+const HELP_TOPICS: [RegExp, string][] = [
+  [/^(?:draw|drawing|drawings|diagram|diagrams|circuit|circuits|graph|graphs|construct|construction|constructions|shape|shapes|label|labels|labelling)$/, 'Diagrams'],
+  [/^(?:maths|math|mathematics|equation|equations|formula|formulas|formulae|algebra|working)$/, 'Maths'],
+  [/^(?:fix|fixing|mistake|mistakes|correct|correcting|correction|corrections|undo|delete|deleting)$/, 'Fixing'],
+  [/^(?:edit|editing|cursor|insert|inserting|move|moving)$/, 'Editing anywhere'],
+  [/^(?:write|writing|punctuation|sentences|paragraphs|spell|spelling)$/, 'Writing'],
+  [/^(?:navigation|navigate|questions|question)$/, 'Moving around'],
+  [/^(?:notebook|notebooks|notes|page|pages|export|print)$/, 'Notebooks'],
+  [/^(?:reading|read|listening|listen|time)$/, 'Listening and reading'],
+  [/^(?:modes|mode|display|screen|size)$/, 'Modes and display'],
+];
+
+export function helpTopicFor(word: string): string | undefined {
+  return HELP_TOPICS.find(([re]) => re.test(word))?.[1];
 }
 
 function replaceAction(from: string, to: string, heard: string): Action {

@@ -3911,3 +3911,107 @@ mark.choice {
   min-height: 0;
   font-size: 0.75rem;
 }
+
+/* ---------- the voice bar on the student screens ---------- */
+.has-voicebar {
+  padding-bottom: 150px;
+}
+
+.voicebar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(860px, calc(100% - 32px));
+  z-index: 30;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  box-shadow: var(--shadow-3);
+  padding: 10px 14px;
+}
+
+.voicebar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.voicebar-mid {
+  flex: 1;
+  min-width: 0;
+}
+
+.voicebar-mid p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.voicebar-mid .hints {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: var(--ink-3);
+}
+
+.voice-miss {
+  color: var(--ink-2);
+}
+
+.voice-ask {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.voice-orb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+  box-shadow: 0 0 0 4px var(--accent-tint);
+}
+
+.voice-orb.paused {
+  background: var(--ink-3);
+  box-shadow: none;
+}
+
+.voicebar-type {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.voicebar-type input {
+  flex: 1;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.nav-help-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.nav-help-list .alt {
+  color: var(--ink-3);
+}
+
+/* Help on one topic: a single, wider column. */
+.help-grid.one {
+  grid-template-columns: 1fr;
+}

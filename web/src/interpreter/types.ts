@@ -40,6 +40,7 @@ export type CommandId =
   | 'pause'
   | 'resume'
   | 'help'
+  | 'help_topic'
   | 'close_help'
   | 'bigger'
   | 'smaller'
