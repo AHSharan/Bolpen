@@ -15,6 +15,8 @@ export type { NavCommand };
 
 /** The current screen's commands; null on the writing screens (speech then goes to the answer). */
 export const navCommands = signal<NavCommand[] | null>(null);
+/** The screen (path) the commands belong to, so speech just after moving waits for the new screen's. */
+let navPath: string | null = null;
 /** The last thing heard on a navigation screen, and what it did. */
 export const navMessage = signal<{ heard: string; text: string; ok: boolean; at: number } | null>(null);
 export const navPaused = signal(false);
@@ -97,6 +99,11 @@ export async function handleNav(transcript: string, alternatives: string[] = [])
     const r = await m.cmd.run(m.rest);
     return show(typeof r === 'string' ? r : `Heard "${t}"`, true);
   }
+  const said = [heard, ...alternatives.filter((a) => a && a !== heard)];
+  for (const c of cmds) {
+    const r = c.listen?.(said);
+    if (r) return show(r.text, r.ok);
+  }
   show('That is not a command on this screen. Say "what can I say" to see them.', false);
 }
 
@@ -106,7 +113,8 @@ export async function handleNav(transcript: string, alternatives: string[] = [])
  * commands ignores speech.
  */
 export async function handleNavSoon(transcript: string, alternatives: string[] = []) {
-  for (let waited = 0; !navCommands.value && waited < 1500; waited += 50) await new Promise((r) => setTimeout(r, 50));
+  const ready = () => navCommands.value && navPath === location.pathname;
+  for (let waited = 0; !ready() && waited < 1500; waited += 50) await new Promise((r) => setTimeout(r, 50));
   if (navCommands.value) await handleNav(transcript, alternatives);
 }
 
@@ -114,6 +122,7 @@ export async function handleNavSoon(transcript: string, alternatives: string[] =
 export function useVoiceNav(commands: NavCommand[], deps: unknown[] = []) {
   useEffect(() => {
     navCommands.value = [...commands, ...globalCommands()];
+    navPath = location.pathname;
   }, deps);
   // Only leaving the screen clears these: a refreshed list must not drop a pending question.
   useEffect(

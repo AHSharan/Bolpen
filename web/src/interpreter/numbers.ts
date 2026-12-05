@@ -53,6 +53,10 @@ export function phraseToInteger(phrase: string, allowHomophones = false): number
 }
 
 /** Pulls digits out of speech such as "code four seven one nine" or "47 19" or "चार सात एक नौ". */
+/** How digits are often misheard when said one at a time (only for codes and roll numbers). */
+const CODE_SOUNDALIKES: Record<string, number> = { oh: 0, o: 0, tree: 3, free: 3, fore: 4, fife: 5, sex: 6, sax: 6, sicks: 6, nein: 9, nain: 9 };
+
+/** The digits said in a sentence: "seven two six eight" → "7268", "double seven" → "77". */
 export function extractDigits(text: string): string {
   const toks = text
     .toLowerCase()
@@ -69,7 +73,7 @@ export function extractDigits(text: string): string {
       out += t.length === 1 ? t.repeat(repeat) : t;
       repeat = 1;
     } else {
-      const v = UNITS[t] ?? HINDI[t] ?? HOMOPHONES[t];
+      const v = UNITS[t] ?? HINDI[t] ?? HOMOPHONES[t] ?? CODE_SOUNDALIKES[t];
       if (v !== undefined && v < 10) {
         out += String(v).repeat(repeat);
         repeat = 1;

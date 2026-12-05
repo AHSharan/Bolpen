@@ -2,6 +2,9 @@ import { useMemo, useState } from 'preact/hooks';
 import { parsePaper } from '../../paper/parse';
 import { SAMPLE_PAPER_TEXT } from '../../paper/sample';
 import { navigate } from '../../router';
+import { hasRecognition } from '../../speech/support';
+import { startListening } from '../../state/exam';
+import { enterFullscreen } from '../begin';
 import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig, withImages } from '../../state/setup';
 import { AppHeader } from '../components/AppHeader';
 import { PaperBuilder } from '../components/PaperBuilder';
@@ -62,7 +65,16 @@ export function Setup() {
             {compMin ? ` + ${compMin} min compensatory time` : ''}
           </p>
           <div class="row" style={{ justifyContent: 'center' }}>
-            <button class="btn primary big" onClick={() => navigate('/start')}>
+            <button
+              class="btn primary big"
+              onClick={() => {
+                // The last click on this laptop: full screen, and listening, so the student
+                // joins by voice alone.
+                enterFullscreen();
+                if (hasRecognition) void startListening();
+                navigate('/start');
+              }}
+            >
               Hand over to the student
             </button>
             <button class="btn" onClick={() => setStarted(null)}>

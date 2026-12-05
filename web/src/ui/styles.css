@@ -1642,6 +1642,24 @@ select:focus {
   color: var(--green);
 }
 
+/* Joining an exam: the step to say now stands out. */
+.join-step .dot {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.join-step.now {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+.join-step.now .dot {
+  background: var(--accent);
+  color: #fff;
+}
+.join-details {
+  font-size: 1.1rem;
+  margin: 4px 0 2px;
+}
+
 .check-row .dot svg {
   width: 16px;
   height: 16px;

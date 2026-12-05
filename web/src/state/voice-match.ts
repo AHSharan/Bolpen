@@ -1,6 +1,7 @@
 import { stripPrefix } from '../interpreter/commands';
 import { phraseMatches } from '../interpreter/fuzzy';
 import { commandKey, tokens } from '../interpreter/normalise';
+import { extractDigits } from '../interpreter/numbers';
 
 // Matching what was said against a screen's voice commands. Pure: no DOM, no state.
 
@@ -14,6 +15,11 @@ export interface NavCommand {
   hint?: string;
   /** Runs the command; a returned string is shown as the result. */
   run: (rest: string) => void | string | Promise<void | string>;
+  /**
+   * Reads anything said that is not a command (a start code), given Chrome's best guess and its
+   * other guesses. Returns null when the words are not for it.
+   */
+  listen?: (said: string[]) => { text: string; ok: boolean } | null;
 }
 
 export const navKey = (s: string) => stripPrefix(commandKey(s));
@@ -48,3 +54,42 @@ export function findByName<T>(items: T[], name: (t: T) => string, said: string):
   return near.length > 1 ? { many: near } : {};
 }
 
+/**
+ * A start code said aloud. Chrome's other guesses count too, so a "6" heard as "3" in the best
+ * guess still matches when a close second guess has it right. Digits said in two goes
+ * ("7 2" … "6 8") join up through `before`.
+ */
+export function matchCode(said: string[], expected: string, before = ''): { digits: string; ok: boolean } | null {
+  const heard = said.map((s) => before + extractDigits(s)).filter((d) => d.length > before.length);
+  if (!heard.length) return null;
+  const hit = heard.find((d) => d === expected);
+  return hit ? { digits: hit, ok: true } : { digits: heard[0], ok: false };
+}
+
+/** A name said aloud: "asha rao" → "Asha Rao". */
+export function spokenName(said: string): string {
+  return said
+    .replace(/[.!?]+$/, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+/** A roll number said aloud: "two three one four" → "2314", "a one two" → "A12", "double seven" → "77". */
+export function spokenRoll(said: string): string {
+  let out = '';
+  let repeat = 1;
+  for (const t of said.toLowerCase().replace(/[.!?,]/g, ' ').split(/\s+/).filter(Boolean)) {
+    if (t === 'double' || t === 'triple') {
+      repeat = t === 'double' ? 2 : 3;
+      continue;
+    }
+    const d = extractDigits(t);
+    if (d) out += d.length === 1 ? d.repeat(repeat) : d;
+    else if (t === 'dash' || t === 'hyphen' || t === 'slash') out += t === 'slash' ? '/' : '-';
+    else out += t.toUpperCase().repeat(t.length === 1 ? repeat : 1);
+    repeat = 1;
+  }
+  return out;
+}
