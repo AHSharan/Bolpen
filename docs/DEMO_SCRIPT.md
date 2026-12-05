@@ -143,6 +143,7 @@ Bolpen opens the review screen, asks "Are you sure? Say 'yes submit' or 'no'", a
 - `help` (all commands, English and Hindi), `close help`
 - `scratch that` · `undo` · `delete last sentence`
 - `stop listening` … `start listening` · `how much time is left` · `repeat the question`
+- `scroll down` · `scroll up` · `go to the top` · `go to the bottom` (every screen; `neeche jao` · `upar jao` in Hindi)
 - Science in text: `c equals 3 times 10 to the power 8 metres per second` · `plants take in CO2 and give out O2`
 - Maths: `a plus b whole square equals a square plus 2 a b plus b square` · `sin square theta plus cos square theta equals 1` · `in triangle ABC comma angle B equals 90 degrees` · `H 2 plus O 2 gives H 2 O`
 - Shapes: `oval from B3 to H7` · `square at B2 side 4` · `semicircle centre E5 radius 3` · `hexagon centre E5 side 2` · `dashed line from B2 to F6` · `circle centre E5 radius 3` then `label it nucleus`

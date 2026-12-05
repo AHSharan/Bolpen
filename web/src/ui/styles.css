@@ -3935,6 +3935,11 @@ mark.choice {
   padding-bottom: 150px;
 }
 
+/* Room for the voice bar on screens that show it only while listening. */
+.voicebar-spacer {
+  height: 150px;
+}
+
 .voicebar {
   position: fixed;
   left: 50%;

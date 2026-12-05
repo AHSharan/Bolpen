@@ -74,6 +74,11 @@ const DEFS: CommandDef[] = [
   { id: 'new_page', phrases: ['new page', 'add a page', 'add page', 'add a new page', 'start a new page', 'make a new page', 'naya page', 'नया पेज'], explain: 'added a new page', exactOnly: true },
   { id: 'close_notebook', phrases: ['close notebook', 'close the notebook', 'close this notebook', 'back to notebooks', 'back to my notebooks', 'my notebooks'], explain: 'closed the notebook', exactOnly: true },
   { id: 'export_notebook', phrases: ['export', 'export notebook', 'export the notebook', 'export this notebook', 'print notebook', 'print this notebook', 'print the notebook', 'save as pdf', 'save it as pdf'], explain: 'opening the notebook to print or save as PDF', exactOnly: true },
+  // Only phrases nobody would dictate as an answer: "down" or "top" alone could be one.
+  { id: 'scroll_down', phrases: ['scroll down', 'page down', 'scroll down a bit', 'neeche jao', 'नीचे जाओ'], explain: 'scrolled down', exactOnly: true },
+  { id: 'scroll_up', phrases: ['scroll up', 'page up', 'scroll up a bit', 'upar jao', 'ऊपर जाओ'], explain: 'scrolled up', exactOnly: true },
+  { id: 'scroll_top', phrases: ['go to the top', 'scroll to the top', 'top of the page', 'back to the top', 'sabse upar', 'सबसे ऊपर'], explain: 'went to the top', exactOnly: true },
+  { id: 'scroll_bottom', phrases: ['go to the bottom', 'scroll to the bottom', 'bottom of the page', 'end of the page', 'sabse neeche', 'सबसे नीचे'], explain: 'went to the bottom', exactOnly: true },
   { id: 'review', phrases: ['review answers', 'review my answers', 'review', 'finish exam', 'i am done', "i'm done", 'i have finished', 'check my answers'], explain: 'opening the review screen' },
   { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'exam jama karo', 'परीक्षा जमा करो'], explain: 'opening the review screen before you submit', exactOnly: true },
   { id: 'clear', phrases: ['clear answer', 'clear my answer'], explain: 'asking before clearing this answer', exactOnly: true },

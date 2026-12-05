@@ -1,8 +1,9 @@
 import { signal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { findByName, matchNav, navKey, NavCommand } from './voice-match';
 import { navigate } from '../router';
 import { earcon } from '../speech/earcons';
+import { SCROLL_PHRASES, scrollView } from '../ui/scroll';
 
 export { findByName, matchNav };
 export type { NavCommand };
@@ -39,6 +40,10 @@ export function globalCommands(): NavCommand[] {
     { say: ['notebooks', 'my notebooks', 'show my notebooks', 'show notebooks'], hint: 'Notebooks', run: () => navigate('/student') },
     { say: ['home', 'go home', 'home page'], hint: 'Home', run: () => navigate('/') },
     { say: ['go back', 'back'], run: () => history.back() },
+    { say: SCROLL_PHRASES.down, hint: 'Scroll down', run: () => scrollView('down') },
+    { say: SCROLL_PHRASES.up, hint: 'Scroll up', run: () => scrollView('up') },
+    { say: SCROLL_PHRASES.top, run: () => scrollView('top') },
+    { say: SCROLL_PHRASES.bottom, run: () => scrollView('bottom') },
     {
       say: ['stop listening', 'pause', 'pause listening'],
       hint: 'Stop listening',
@@ -118,15 +123,24 @@ export async function handleNavSoon(transcript: string, alternatives: string[] =
   if (navCommands.value) await handleNav(transcript, alternatives);
 }
 
+/** The screen whose commands are in navCommands. */
+let owner: object | null = null;
+
 /** Gives a screen its voice commands while it is shown. */
 export function useVoiceNav(commands: NavCommand[], deps: unknown[] = []) {
+  const me = useRef({}).current;
   useEffect(() => {
+    owner = me;
     navCommands.value = [...commands, ...globalCommands()];
     navPath = location.pathname;
   }, deps);
   // Only leaving the screen clears these: a refreshed list must not drop a pending question.
+  // The next screen may have put its own in already (going Back can run the old screen's
+  // clean-up after the new screen starts), so only a screen's own commands are cleared.
   useEffect(
     () => () => {
+      if (owner !== me) return;
+      owner = null;
       navCommands.value = null;
       navHelpOpen.value = false;
       navConfirm.value = null;

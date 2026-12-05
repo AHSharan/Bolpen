@@ -9,6 +9,8 @@ import { preloadExam } from './lazy';
 import { AppHeader } from '../components/AppHeader';
 import { HeroArt } from '../components/HeroArt';
 import { Icon } from '../components/Icon';
+import { ScreenVoice } from '../components/ScreenVoice';
+import type { NavCommand } from '../../state/voice-nav';
 
 // The first screen keeps one decision (the guided demo). Below it, for anyone who scrolls:
 // what a student can say, why it matters, how Bolpen compares, and the exam rules it follows.
@@ -68,6 +70,31 @@ export function Home() {
     await beginExam();
   }
 
+  async function finished() {
+    setBusy(true);
+    resetExamState();
+    await beginFinishedDemo();
+  }
+
+  // The same words as the buttons, so the home page works by voice too (after "go home" or Back).
+  const continueWords = ['continue your exam', 'continue my exam', 'continue the exam'];
+  const voice: NavCommand[] = [
+    ...(demo
+      ? [
+          { say: ['try it now', 'try it', 'guided demo', 'start the guided demo', 'show me how it works', 'take the tour'], hint: 'Try it now', run: () => void guided() },
+          {
+            say: inProgress ? continueWords : ['try the sample exam', 'try the sample exam on my own', 'sample exam', 'try the sample exam on your own'],
+            hint: inProgress ? 'Continue your exam' : 'Try the sample exam',
+            run: () => void own(),
+          },
+          { say: ['see a finished answer sheet', 'finished answer sheet', 'show a finished answer sheet'], run: () => void finished() },
+        ]
+      : [{ say: inProgress ? continueWords : ['start your exam', 'start my exam', 'start the exam', 'join an exam'], hint: inProgress ? 'Continue your exam' : 'Start your exam', run: () => void own() }]),
+    { say: ['student', "i'm a student", 'i am a student', 'student space'], hint: 'Student', run: () => navigate('/student') },
+    { say: ['teacher', "i'm a teacher", 'i am a teacher', 'teacher space', 'invigilator'], hint: 'Teacher', run: () => navigate('/teacher') },
+    { say: ['check a sheet', 'check an answer sheet', 'check a answer sheet', 'verify a sheet'], hint: 'Check a sheet', run: () => navigate('/verify') },
+  ];
+
   return (
     <main class="screen home">
       <AppHeader />
@@ -123,11 +150,7 @@ export function Home() {
                   disabled={busy}
                   data-testid="see-finished"
                   title="The whole paper fills itself in, in about 20 seconds"
-                  onClick={async () => {
-                    setBusy(true);
-                    resetExamState();
-                    await beginFinishedDemo();
-                  }}
+                  onClick={finished}
                 >
                   See a finished answer sheet
                 </button>
@@ -347,6 +370,7 @@ export function Home() {
         <span class="spacer" />
         <span>{demo ? 'This is the demo mode: sample paper, demo centre key. ' : ''}Chrome or Edge on a computer, or Chrome on Android.</span>
       </footer>
+      <ScreenVoice commands={voice} path="/" />
     </main>
   );
 }

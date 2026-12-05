@@ -43,6 +43,7 @@ import { cursor, editHandlers, selection } from './exam-edit';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import { measureFrom, resetSpeed } from './speed';
 import { handleNavSoon } from './voice-nav';
+import { scrollView, type ScrollWay } from '../ui/scroll';
 
 
 // ---------- state ----------
@@ -641,6 +642,15 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       showChip(explanation, 'info');
       navigate('/notebook/print');
       return;
+    case 'scroll_down':
+    case 'scroll_up':
+    case 'scroll_top':
+    case 'scroll_bottom': {
+      await logCommand(id, u);
+      const way = id.slice('scroll_'.length) as ScrollWay;
+      const said = scrollView(way);
+      return showChip(said, said.startsWith('Already') || said.startsWith('Everything') ? 'hint' : 'info');
+    }
     case 'next':
       return goToQuestion(s.ui.current + 1, u, explanation);
     case 'prev':

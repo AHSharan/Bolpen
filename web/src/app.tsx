@@ -5,8 +5,14 @@ import { Start } from './ui/screens/Start';
 import { Calibrate, Exam, NotebookPrint, Review, Setup, Sheet, StudentHome, TeacherHome, Verify } from './ui/screens/lazy';
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
+import { ScreenVoice } from './ui/components/ScreenVoice';
 
 type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Element };
+
+// Screens that handle speech themselves: the writing screens, the ones with their own voice
+// commands, and calibration (which listens on its own). Every other screen gets the commands all
+// screens share, so the microphone never goes quiet after moving, whether by voice or Back.
+const OWN_VOICE = /^\/(?:|student|start|notebook|notebook\/print|calibrate|exam|review)\/?$/;
 
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
@@ -33,12 +39,18 @@ export function App() {
       return (
         <>
           {s.render(params)}
+          {!OWN_VOICE.test(path.split('#')[0]) && <ScreenVoice path={path} />}
           <Coach />
           <AutoplayBar />
         </>
       );
   }
-  return <NotFound />;
+  return (
+    <>
+      <NotFound />
+      <ScreenVoice path={path} />
+    </>
+  );
 }
 
 function NotFound() {

@@ -62,6 +62,8 @@ Use Chrome or Edge on a laptop, at http://localhost:3000.
 - [ ] Bolpen does not write its own voice when it reads your answer aloud.
 - [ ] Stay silent for 20 seconds: listening resumes by itself (Chrome stops after silence).
 - [ ] "stop listening" ignores speech until "start listening".
+- [ ] On the student space, say "go home", then "teacher", then "go back", then press the browser's Back button: every screen still answers your voice.
+- [ ] "scroll down" and "go to the top" work on the home page, the answer sheet and in a long notebook page.
 - [ ] "help" opens the overlay; "close help" closes it.
 - [ ] Refresh mid-answer: "Continue exam" brings everything back.
 - [ ] Switch tabs: the cover sheet's "left the exam window" count goes up. Paste is blocked.

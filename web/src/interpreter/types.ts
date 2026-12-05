@@ -60,6 +60,10 @@ export type CommandId =
   | 'confirm_no'
   | 'focus'
   | 'review'
+  | 'scroll_down'
+  | 'scroll_up'
+  | 'scroll_top'
+  | 'scroll_bottom'
   // rough work in an exam
   | 'rough_work'
   | 'back_to_answer'
