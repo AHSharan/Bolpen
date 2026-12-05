@@ -40,6 +40,7 @@ import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
 import { cursor, editHandlers, selection } from './exam-edit';
 import { describeScene } from '../interpreter/diagram/scene-ops';
+import { measureFrom, resetSpeed } from './speed';
 
 
 // ---------- state ----------
@@ -210,6 +211,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
   };
   await clearSession();
   calibration.value = profile;
+  resetSpeed();
   session.value = s;
   await saveSession(s);
   await log({
@@ -374,10 +376,14 @@ export const lastHeard = signal<{ text: string; at: number } | null>(null);
 let queue: Promise<void> = Promise.resolve();
 function enqueue(u: Utterance) {
   lastHeard.value = { text: u.transcript, at: performance.now() };
-  queue = queue.then(() => handleUtterance(u)).catch((err) => {
-    console.error(err);
-    showChip('Something went wrong with that. Nothing was changed.', 'hint');
-  });
+  queue = queue
+    .then(async () => {
+      if (await handleUtterance(u)) measureFrom(u.endMs);
+    })
+    .catch((err) => {
+      console.error(err);
+      showChip('Something went wrong with that. Nothing was changed.', 'hint');
+    });
 }
 
 export function whenIdle() {
@@ -397,9 +403,10 @@ export function ctx() {
   };
 }
 
-async function handleUtterance(u: Utterance) {
+/** Handles one utterance; returns false when there was no exam to apply it to. */
+async function handleUtterance(u: Utterance): Promise<boolean> {
   const s = session.value;
-  if (!s || s.submitted) return;
+  if (!s || s.submitted) return false;
   const q = currentQuestion.value!;
   await log({
     type: u.source === 'typed' ? 'typed_input' : 'utterance',
@@ -420,12 +427,13 @@ async function handleUtterance(u: Utterance) {
   // Check-words mode reads its own answers.
   if (checkWords.active.value) {
     await checkWords.handle(u);
-    return;
+    return true;
   }
   // A pending "say a number" question takes the next utterance if it is a number.
-  if (await editHandlers.choose(u)) return;
+  if (await editHandlers.choose(u)) return true;
   const action = interpret(u.transcript, ctx());
   await apply(action, u);
+  return true;
 }
 
 // ---------- text ----------

@@ -42,6 +42,7 @@ import { guideInterim, guideStep } from '../../state/guide';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { Menu, MenuItem } from '../components/Menu';
+import { SpeedPill } from '../components/SpeedPill';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
 import { DiagramPanel } from '../exam/DiagramPanel';
@@ -199,6 +200,7 @@ function ExamRunning() {
           <i />
           {status.text}
         </span>
+        <SpeedPill />
         <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={`Time left ${fmtTime(left)}`} data-testid="timer">
           {fmtTime(left)}
         </span>

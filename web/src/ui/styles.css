@@ -1787,6 +1787,32 @@ select:focus {
   background: var(--amber);
 }
 
+/* Bolpen's own time for the last line; flashes in the accent colour when it changes. */
+.speed {
+  font-size: 0.68rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  animation: speed-in 900ms ease-out;
+}
+
+.speed b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+@keyframes speed-in {
+  from {
+    color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speed {
+    animation: none;
+  }
+}
+
 .exam-main {
   overflow-y: auto;
   padding: 28px 24px 40px;
@@ -3431,6 +3457,9 @@ mark.choice {
     font-size: 0;
     gap: 0;
     padding: 0 4px;
+  }
+  .speed {
+    display: none;
   }
   .topbar > .icon-btn[aria-label='What can I say?'] {
     display: none;

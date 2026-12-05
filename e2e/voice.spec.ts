@@ -191,6 +191,19 @@ test('voice: merging, unsure words, restarts, echo guard, check words, submit wi
   expect(audio.type).toContain('audio/wav');
 });
 
+test("voice: Bolpen's own time for each line is shown in milliseconds", async ({ page }) => {
+  await freshDemo(page);
+  const speed = page.getByTestId('speed');
+  // Nothing to show before the first line.
+  await expect(speed).toHaveCount(0);
+  for (const line of ['the sky is blue full stop', 'light scatters in the air full stop', 'next question']) expect(await say(page, line)).toBe(true);
+  await expect(speed).toContainText(/written in \d+ ms/);
+  const ms = Number((await speed.locator('b').innerText()).replace(/\D/g, ''));
+  // Logging, interpreting and drawing a line must stay well under the speech engine's own delay.
+  expect(ms).toBeLessThan(250);
+  await expect(speed).toHaveAttribute('title', /over 3 lines/);
+});
+
 test('voice editing: cursor, insert, numbered choices, select, correct, delete, fillers', async ({ page }) => {
   await freshDemo(page);
   const answer = page.getByTestId('answer');
