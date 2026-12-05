@@ -220,7 +220,7 @@ function ExamRunning() {
             <strong>Bolpen says:</strong> {lastSpoken.value.text}
           </p>
         )}
-        <article class="paper">
+        <article class={`paper${mode === 'diagram' ? ' is-diagram' : ''}`}>
           <header class="paper-head">
             <div style={{ flex: 1 }}>
               <div class="meta">

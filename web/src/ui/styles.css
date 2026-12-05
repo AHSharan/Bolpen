@@ -3602,6 +3602,42 @@ mark.choice {
   border-left: 3px solid var(--accent);
   border-radius: 8px;
   background: var(--surface-2, transparent);
-  font-size: 0.92rem;
+  /* The same size as the rest of the coach card. */
+  font-size: 1em;
   line-height: 1.45;
+}
+
+/* Short laptop screens (768 px and under): a tighter coach, so its buttons stay in view. */
+@media (max-height: 800px) {
+  .coach {
+    top: 72px;
+    max-height: calc(100vh - 88px);
+    padding: 12px 16px;
+  }
+  .coach-body {
+    margin-bottom: 8px;
+  }
+}
+
+/* Diagram mode on a wide screen: the question beside the board, so the board can use the
+   full height of a laptop screen instead of sitting under the question. */
+@media (min-width: 1100px) {
+  .paper.is-diagram {
+    max-width: 1240px;
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .paper.is-diagram .paper-head {
+    border-bottom: none;
+    border-right: 1px solid var(--hair);
+    align-self: stretch;
+  }
+  .paper.is-diagram .answer {
+    min-height: 0;
+    padding: 18px 24px 20px;
+  }
+  .paper.is-diagram .board-wrap {
+    max-width: min(640px, calc(100vh - 380px));
+  }
 }

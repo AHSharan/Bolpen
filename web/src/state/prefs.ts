@@ -21,7 +21,7 @@ function write(key: string, value: unknown) {
 }
 
 export const theme = signal<Theme>(read('bolpen.theme', 'auto'));
-export const answerSize = signal<number>(read('bolpen.answerSize', 23));
+export const answerSize = signal<number>(read('bolpen.answerSize', 24));
 export const speechRate = signal<number>(read('bolpen.speechRate', 1));
 export const focusMode = signal<boolean>(false);
 
