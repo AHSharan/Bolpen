@@ -60,6 +60,9 @@ export type CommandId =
   | 'confirm_no'
   | 'focus'
   | 'review'
+  // rough work in an exam
+  | 'rough_work'
+  | 'back_to_answer'
   // notebooks
   | 'new_page'
   | 'rename_page'
@@ -90,4 +93,6 @@ export type Action =
   | { type: 'content_text'; text: string; explanation: string }
   | { type: 'content_math'; words: string; explanation: string }
   | { type: 'diagram'; op: DiagramOp; explanation: string }
-  | { type: 'ignored'; reason: string; explanation: string };
+  | { type: 'ignored'; reason: string; explanation: string }
+  /** Several actions from one utterance, in order: "light bends new paragraph it slows down". */
+  | { type: 'sequence'; actions: Action[]; explanation: string };

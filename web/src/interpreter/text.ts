@@ -27,11 +27,10 @@ const PUNCT: Punct[] = [
   { words: ['bracket close'], mark: ')', kind: 'close' },
   { words: ['hyphen'], mark: '-', kind: 'join' },
   { words: ['dash'], mark: ' –', kind: 'attach' },
-  { words: ['open quote'], mark: '“', kind: 'open' },
+  // Quotes, in any of the usual ways of saying them, anywhere in a sentence.
+  { words: ['open quote', 'open quotes', 'start quote', 'start quotes', 'begin quote', 'begin quotes', 'quote start', 'start of quote', 'open inverted commas', 'open inverted comma', 'start inverted commas', 'inverted commas open', 'open double quote'], mark: '“', kind: 'open' },
   { words: ['quote'], mark: '“', kind: 'open' },
-  { words: ['unquote'], mark: '”', kind: 'close' },
-  { words: ['end quote'], mark: '”', kind: 'close' },
-  { words: ['close quote'], mark: '”', kind: 'close' },
+  { words: ['unquote', 'end quote', 'end quotes', 'close quote', 'close quotes', 'stop quote', 'finish quote', 'quote end', 'end of quote', 'close inverted commas', 'close inverted comma', 'end inverted commas', 'inverted commas close', 'close double quote'], mark: '”', kind: 'close' },
   // Hindi
   { words: ['poorn viram', 'purn viram', 'poorna viram', 'पूर्ण विराम', 'पूर्णविराम'], mark: '।', kind: 'attach' },
   { words: ['alpviram', 'alp viram', 'alpa viram', 'अल्पविराम', 'अल्प विराम'], mark: ',', kind: 'attach' },
@@ -64,7 +63,7 @@ export interface FormatOptions {
 const HOLD = (k: number) => `\uE000${k}\uE000`;
 
 export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Formatted {
-  let words = raw.normalize('NFC').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  let words = joinSpelled(raw.normalize('NFC').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean));
   const held: string[] = [];
   if (opts.science) {
     words = chemistryInText(words);
@@ -140,6 +139,33 @@ export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Form
   return { text, endsSentence: TERMINAL.test(text.replace(/[”)]+$/, '')) };
 }
 
+/**
+ * A word spelled out letter by letter is written as the word: "r a y s" → "rays", "D N A" → "DNA".
+ * Three letters or more in a row, or two that cannot be words on their own ("a" and "I" can).
+ * Letters said in capitals stay capitals (an abbreviation, or a triangle ABC).
+ */
+export function joinSpelled(words: string[]): string[] {
+  const out: string[] = [];
+  const letter = (w: string) => /^[A-Za-z]$/.test(w.replace(/[.,?!;:]$/, ''));
+  for (let i = 0; i < words.length; ) {
+    let j = i;
+    while (j < words.length && letter(words[j]) && (j === i || !/[.,?!;:]$/.test(words[j - 1]))) j++;
+    const run = words.slice(i, j);
+    const bare = run.map((w) => w.replace(/[.,?!;:]$/, ''));
+    const upper = bare.every((l) => l === l.toUpperCase());
+    const wordLike = bare.some((l) => (upper ? l === 'I' : /^[ai]$/i.test(l)));
+    if (run.length >= 3 || (run.length === 2 && !wordLike)) {
+      const tail = run[run.length - 1].match(/[.,?!;:]$/)?.[0] ?? '';
+      out.push((upper ? bare.join('') : bare.join('').toLowerCase()) + tail);
+      i = j;
+    } else {
+      out.push(words[i]);
+      i++;
+    }
+  }
+  return out;
+}
+
 function matchPunct(words: string[], i: number): { p: Punct; len: number } | null {
   for (const { toks, p } of PHRASES) {
     if (i + toks.length > words.length) continue;
@@ -188,7 +214,7 @@ function fixCase(text: string, opts: FormatOptions): string {
 }
 
 /** Letters for spelling: "P H O T O", "P for Pune", "bee", "double L". */
-const LETTER_NAMES: Record<string, string> = {
+export const LETTER_NAMES: Record<string, string> = {
   ay: 'a', bee: 'b', be: 'b', see: 'c', sea: 'c', cee: 'c', dee: 'd', ee: 'e', eff: 'f', ef: 'f', gee: 'g', ji: 'g', aitch: 'h', edge: 'h', eye: 'i',
   jay: 'j', kay: 'k', el: 'l', ell: 'l', em: 'm', en: 'n', oh: 'o', pee: 'p', pea: 'p', queue: 'q', cue: 'q', are: 'r', ar: 'r', ess: 's', es: 's',
   tee: 't', tea: 't', you: 'u', vee: 'v', ex: 'x', why: 'y', zed: 'z', zee: 'z',
@@ -222,4 +248,10 @@ export function lettersFromSpeech(raw: string): string {
     else out += w; // Chrome sometimes joins spoken letters into a word ("photo")
   }
   return out;
+}
+
+/** Words in a question Chrome may not know: names inside a sentence and long words ("Rayleigh's"). */
+export function rareWords(text: string): string[] {
+  const words = text.match(/[A-Za-z][A-Za-z'’-]+/g) ?? [];
+  return words.filter((w, i) => (i > 0 && /^[A-Z][a-z]/.test(w) && !/[.?!]\s*$/.test(text.slice(0, text.indexOf(w)))) || w.length >= 9).map((w) => w.replace(/['’]s$/, ''));
 }

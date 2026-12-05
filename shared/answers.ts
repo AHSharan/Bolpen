@@ -67,3 +67,9 @@ export interface Answer {
 }
 
 export type Answers = Record<string, Answer>;
+
+/**
+ * Where a question's rough work is kept in the answers ("Q3~rough"). It is part of the signed
+ * record, like a rough sheet that is collected after the exam, but it is never marked.
+ */
+export const roughKey = (questionId: string) => `${questionId}~rough`;

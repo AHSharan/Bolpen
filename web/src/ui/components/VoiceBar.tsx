@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { hasRecognition } from '../../speech/support';
 import { engine, startListening } from '../../state/exam';
-import { handleNav, navCommands, navConfirm, navHelpOpen, navMessage, navPaused } from '../../state/voice-nav';
+import { handleNav, navAsk, navCommands, navConfirm, navHelpOpen, navMessage, navPaused } from '../../state/voice-nav';
 import { Icon } from './Icon';
 
 /**
@@ -16,7 +16,8 @@ export function VoiceBar() {
   const off = engine.state.value === 'off';
   const paused = navPaused.value;
   const msg = navMessage.value;
-  const ask = navConfirm.value;
+  // A question waiting for an answer: "yes delete", or a new notebook's name.
+  const ask = navConfirm.value ?? navAsk.value;
   const hints = cmds.filter((c) => c.hint).map((c) => c.hint!);
   return (
     <>

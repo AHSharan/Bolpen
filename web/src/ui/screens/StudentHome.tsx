@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { navigate } from '../../router';
 import { resetExamState, session } from '../../state/exam';
 import { createNotebook, deleteNotebook, examInProgress, notebooks, openNotebook, refreshNotebooks, renameNotebook } from '../../state/notebooks';
-import { findByName, navConfirm, useVoiceNav } from '../../state/voice-nav';
+import { findByName, navAsk, navConfirm, useVoiceNav } from '../../state/voice-nav';
 import { VoiceBar } from '../components/VoiceBar';
 import { serverConfig } from '../../state/setup';
 import { clearSession } from '../../trust/db';
@@ -30,8 +30,22 @@ export function StudentHome() {
     void refreshNotebooks();
     void examInProgress().then(setLocked);
   }, []);
+  // Naming a new notebook, by click or by voice: the next thing said is its name.
   useEffect(() => {
-    if (naming) input.current?.focus();
+    if (!naming) {
+      navAsk.value = null;
+      return;
+    }
+    input.current?.focus();
+    navAsk.value = {
+      text: 'What should the new notebook be called? Say its name.',
+      take: async (said) => {
+        const title = nice(said.replace(/^(?:call it|name it|it's called|it is called|called)\s+/i, ''));
+        const r = await createNotebook(title);
+        if (r === 'locked') setLocked(true);
+        return r === 'locked' ? LOCKED : `Created "${title}".`;
+      },
+    };
   }, [naming]);
 
   async function create() {
@@ -63,16 +77,8 @@ export function StudentHome() {
           if (locked) return LOCKED;
           if (!rest) {
             setNaming(true);
-            return 'What should it be called? Say "call it" and a name, for example "call it Physics".';
+            return 'What should it be called? Say its name, for example "Physics".';
           }
-          const r = await createNotebook(nice(rest));
-          return r === 'locked' ? LOCKED : `Created "${nice(rest)}".`;
-        },
-      },
-      {
-        sayWith: ['call it', 'name it', 'called'],
-        run: async (rest) => {
-          if (!naming) return 'Say "new notebook" first.';
           const r = await createNotebook(nice(rest));
           return r === 'locked' ? LOCKED : `Created "${nice(rest)}".`;
         },

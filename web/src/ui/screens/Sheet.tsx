@@ -1,3 +1,4 @@
+import { roughKey } from '@shared/answers';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
@@ -259,6 +260,13 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                 </>
               ) : (
                 <div class="ans">{a && isAnswered(a) ? <AnswerView answer={a} onPlay={play} /> : <em>No answer.</em>}</div>
+              )}
+              {bundle.answers[roughKey(q.id)] && isAnswered(bundle.answers[roughKey(q.id)]) && (
+                // Kept in the signed record like a collected rough sheet, crossed through, never marked.
+                <div class="ans rough" data-testid="sheet-rough">
+                  <div class="rough-label">Rough work (not marked)</div>
+                  <AnswerView answer={bundle.answers[roughKey(q.id)]} onPlay={play} />
+                </div>
               )}
             </section>
           );

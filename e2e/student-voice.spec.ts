@@ -73,3 +73,13 @@ test('student by voice: notebooks created, opened, written in and deleted, witho
   expect(await say(page, 'start listening')).toBe(true);
   await expect(result).toContainText('Listening again');
 });
+
+test('a new notebook is named by the next thing said', async ({ page }) => {
+  await freshStudent(page);
+  expect(await say(page, 'new notebook')).toBe(true);
+  await expect(page.getByTestId('voice-ask')).toContainText('What should the new notebook be called?');
+  // Whatever is said next is the name, even words that are also commands elsewhere.
+  expect(await say(page, 'call it organic chemistry')).toBe(true);
+  await expect(page).toHaveURL(/\/notebook$/);
+  await expect(page.getByTestId('notebook-title')).toHaveText('Organic chemistry');
+});

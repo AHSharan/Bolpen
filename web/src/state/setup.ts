@@ -19,6 +19,8 @@ export interface SetupConfig {
   onDeviceStatus?: string;
   /** Pictures of the printed questions, by question id ("Q1"), from the paper builder. */
   images?: Record<string, string>;
+  /** Whether students may do rough work by voice for each question (on unless the invigilator turns it off). */
+  roughWork?: boolean;
 }
 
 /** The paper with each question's picture attached. */

@@ -148,7 +148,8 @@ export function insertAt(a0: Answer, pos: TextPos, text: string, utteranceIds: s
   const before = s.text.slice(0, pos.offset);
   const after = s.text.slice(pos.offset);
   const isPunct = /^[,.?!।;:”)]/.test(text);
-  const spaceBefore = before && !/\s$/.test(before) && !isPunct ? ' ' : '';
+  // Nothing between an opening quote or bracket and the words after it.
+  const spaceBefore = before && !/\s$/.test(before) && !/[“(‘]$/.test(before) && !isPunct ? ' ' : '';
   const spaceAfter = after && !/^\s/.test(after) && !/^[,.?!।;:”)]/.test(after) ? ' ' : '';
   s.text = before + spaceBefore + text + spaceAfter + after;
   s.utteranceIds = [...new Set([...s.utteranceIds, ...utteranceIds])];
@@ -214,7 +215,10 @@ export function punctuateAt(a0: Answer, pos: TextPos, mark: string): { answer: A
   let before = s.text.slice(0, pos.offset).replace(/\s+$/, '');
   const after = s.text.slice(pos.offset).replace(/^\s+/, '');
   if (/[.,?!।;:]$/.test(before) && /^[.,?!।;:]/.test(mark)) before = before.slice(0, -1);
-  s.text = before + mark + (after ? ` ${after}` : '');
+  // An opening quote or bracket said on its own: a space before it, and it holds on to what follows.
+  const opens = /^[“(‘]/.test(mark);
+  if (opens && before) before += ' ';
+  s.text = before + mark + (after ? (opens ? after : ` ${after}`) : '');
   const cursorAt = before.length + mark.length;
   const cursor = resplit(loc, cursorAt)!;
   return { answer: a, cursor };

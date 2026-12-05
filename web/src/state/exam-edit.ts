@@ -81,8 +81,18 @@ function validate() {
  * The phrase the student means: the match next to the cursor, else the nearest one in the
  * cursor's sentence, else the only one. Only when that is still unclear: "Which one? Say a number."
  */
-async function withTarget(phrase: string, u: Utterance, then: (r: TextRange) => Promise<void>) {
-  const hits = findPhrase(answer(), phrase);
+async function withTarget(phrase: string, u: Utterance, then: (r: TextRange) => Promise<void>, sentence?: number) {
+  let hits = findPhrase(answer(), phrase);
+  // "… in sentence 2": only that sentence's matches count.
+  if (sentence) {
+    const id = allSentences(answer())[sentence - 1]?.id;
+    hits = hits.filter((h) => h.sentenceId === id);
+    if (!hits.length) {
+      earcon('error');
+      showChip(`I couldn't find "${phrase}" in sentence ${sentence}. Nothing was changed.`, 'hint');
+      return;
+    }
+  }
   if (!hits.length) {
     earcon('error');
     showChip(`I couldn't find "${phrase}" in this answer. Nothing was changed. To write it as words, start with "literally".`, 'hint');
@@ -367,14 +377,19 @@ export const editHandlers = {
         return showChip(explanation, 'info');
 
       case 'replace':
-        return withTarget(String(args.from), u, async (r) => {
-          const before = rangeText(answer(), r);
-          const res = replaceRange(answer(), r, format(String(args.to), false, q, true), [u.id]);
-          if (!res) return;
-          setAnswer(q.id, res.answer);
-          await logEdit({ op: 'replace', from: before, to: args.to });
-          showChip(`Replaced "${before}" with "${args.to}"`, 'ok', true);
-        });
+        return withTarget(
+          String(args.from),
+          u,
+          async (r) => {
+            const before = rangeText(answer(), r);
+            const res = replaceRange(answer(), r, format(String(args.to), false, q, true), [u.id]);
+            if (!res) return;
+            setAnswer(q.id, res.answer);
+            await logEdit({ op: 'replace', from: before, to: args.to, ...(args.sentence ? { sentence: args.sentence } : {}) });
+            showChip(`Replaced "${before}" with "${args.to}"${args.sentence ? ` in sentence ${args.sentence}` : ''}`, 'ok', true);
+          },
+          args.sentence ? Number(args.sentence) : undefined,
+        );
     }
   },
 

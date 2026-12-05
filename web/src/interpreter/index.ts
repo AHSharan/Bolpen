@@ -52,7 +52,31 @@ export function interpret(text: string, ctx: Ctx): Action {
   const fuzzy = matchCommand(raw, ctx);
   if (fuzzy) return fuzzy;
 
+  const breaks = ctx.mode === 'text' && !ctx.paused && !ctx.awaiting ? inlineBreaks(raw, ctx) : null;
+  if (breaks) return breaks;
+
   return content(raw, ctx, raw);
+}
+
+/**
+ * "new line" and "new paragraph" said inside a sentence break it there, as in Word and Dragon
+ * dictation: "light bends new paragraph it also slows down" is two paragraphs. "next line" counts
+ * only at the end ("the next line of the poem" stays words). Null when there is no break.
+ */
+function inlineBreaks(raw: string, ctx: Ctx): Action | null {
+  const parts = raw.split(/\s*\b(new paragraph|new line|next line\s*$)\b\s*/i);
+  if (parts.length < 3) return null;
+  const actions: Action[] = [];
+  for (let k = 0; k < parts.length; k++) {
+    const piece = parts[k].trim();
+    if (!piece) continue;
+    if (k % 2 === 1) {
+      const id = /paragraph/i.test(piece) ? 'new_paragraph' : 'new_line';
+      actions.push({ type: 'command', id, explanation: explain(piece, id === 'new_paragraph' ? 'new paragraph' : 'new line') });
+    } else actions.push(content(piece, ctx, piece));
+  }
+  if (!actions.some((a) => a.type === 'command')) return null;
+  return { type: 'sequence', actions, explanation: explain(raw, 'wrote it, with the breaks where you said them') };
 }
 
 // In maths mode, a line that starts like an instruction ("go to the first equation", "make x

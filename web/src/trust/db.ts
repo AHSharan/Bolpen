@@ -12,6 +12,8 @@ export interface UiState {
   mode: EditorMode;
   lang: Lang;
   modeByQuestion: Record<string, EditorMode>;
+  /** The student is writing the current question's rough work, not its answer. */
+  rough?: boolean;
 }
 
 export interface StoredSession {
@@ -30,6 +32,8 @@ export interface StoredSession {
   submission?: SubmissionInfo & { finalHash: string };
   pauseMs: number;
   warned: number[];
+  /** False when the invigilator turned rough work off for this exam. */
+  roughAllowed?: boolean;
 }
 
 export interface StoredAudio {

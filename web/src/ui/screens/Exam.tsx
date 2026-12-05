@@ -11,6 +11,7 @@ import {
   currentAnswer,
   currentQuestion,
   engine,
+  paperQuestion,
   goToQuestion,
   helpOpen,
   listenRequested,
@@ -148,6 +149,8 @@ const THEME_NAME = { auto: 'Automatic', light: 'Light', dark: 'Dark', contrast: 
 function ExamRunning() {
   const s = session.value!;
   const q = currentQuestion.value!;
+  // Writing the question's rough work instead of its answer.
+  const rough = !!s.ui.rough;
   const a = currentAnswer.value!;
   const mode = s.ui.mode;
   const left = remainingMs.value;
@@ -315,12 +318,28 @@ function ExamRunning() {
               </button>
             )}
           </header>
+          {!notebook && paperQuestion.value?.mode !== 'mcq' && s.roughAllowed !== false && (
+            <div class="area-switch" role="group" aria-label="Answer or rough work">
+              <button class={!rough ? 'on' : ''} aria-pressed={!rough} onClick={() => rough && submitTyped('back to answer')} data-testid="area-answer">
+                Answer
+              </button>
+              <button class={rough ? 'on' : ''} aria-pressed={rough} onClick={() => !rough && submitTyped('rough work')} data-testid="area-rough">
+                Rough work
+              </button>
+            </div>
+          )}
           <section
-            class="answer"
-            aria-label={notebook ? `${q.text}, page ${q.number}` : q.mode === 'mcq' ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`}
+            class={`answer${rough ? ' is-rough' : ''}`}
+            aria-label={notebook ? `${q.text}, page ${q.number}` : rough || q.mode === 'mcq' ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`}
             data-testid="answer"
+            data-area={rough ? 'rough' : 'answer'}
           >
             {q.mode === 'mcq' && <div class="rough-label">Rough work (not marked)</div>}
+            {rough && (
+              <div class="rough-label" data-testid="rough-label">
+                Rough work · kept, not marked · say "back to answer"
+              </div>
+            )}
             {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? (
               <DiagramPanel question={q} answer={a} live={mode === 'diagram'} ghost={mode === 'diagram' ? livePreview.value?.ghost : null} />
             ) : null}

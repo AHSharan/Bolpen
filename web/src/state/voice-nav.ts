@@ -21,6 +21,8 @@ export const navPaused = signal(false);
 export const navHelpOpen = signal(false);
 /** A question waiting for "yes" or "no" (deleting a notebook). */
 export const navConfirm = signal<{ text: string; yes: () => void | Promise<void>; yesWords: string[] } | null>(null);
+/** A question waiting for words, such as a new notebook's name: whatever is said next is the answer. */
+export const navAsk = signal<{ text: string; take: (said: string) => void | string | Promise<void | string> } | null>(null);
 
 const key = navKey;
 
@@ -80,6 +82,15 @@ export async function handleNav(transcript: string, alternatives: string[] = [])
     return show(`${pending.text}`, false);
   }
 
+  // Waiting for words ("What should it be called?"): what is said next is the answer, as said.
+  const ask = navAsk.value;
+  if (ask) {
+    navAsk.value = null;
+    if (NO.includes(k) || k === 'cancel that') return show('Cancelled.', true);
+    const r = await ask.take(heard.replace(/[.!?]+$/, ''));
+    return show(typeof r === 'string' ? r : 'Done.', true);
+  }
+
   for (const t of [heard, ...alternatives.filter((a) => a && a !== heard)]) {
     const m = matchNav(cmds, t);
     if (!m) continue;
@@ -110,6 +121,7 @@ export function useVoiceNav(commands: NavCommand[], deps: unknown[] = []) {
       navCommands.value = null;
       navHelpOpen.value = false;
       navConfirm.value = null;
+      navAsk.value = null;
     },
     [],
   );

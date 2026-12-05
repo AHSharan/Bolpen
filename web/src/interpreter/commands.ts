@@ -1,6 +1,7 @@
 import { commandKey, tokens } from './normalise';
 import { editDistance, phraseMatches, sameWord } from './fuzzy';
 import { phraseToInteger } from './numbers';
+import { LETTER_NAMES, lettersFromSpeech } from './text';
 import { editCommand, softKey } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
 import { hasDevanagari, ordinalQuestion, romanCommandKey } from './hinglish';
@@ -68,6 +69,8 @@ const DEFS: CommandDef[] = [
   { id: 'end_spell', phrases: ['end spell', 'stop spelling', 'end spelling', 'done spelling'], explain: 'finished spelling' },
   { id: 'check_words', phrases: ['check words', 'check the words', 'shabd jaancho', 'shabd jancho', 'शब्द जांचो'], explain: 'checking the words I was unsure about' },
   { id: 'focus', phrases: ['focus mode', 'focus'], explain: 'toggled focus mode' },
+  { id: 'rough_work', phrases: ['rough work', 'go to rough work', 'open rough work', 'do rough work', 'rough paper', 'rough sheet', 'rough page', 'rough', 'kachcha kaam', 'rough kaam', 'रफ़ वर्क', 'रफ वर्क'], explain: 'opened rough work for this question', exactOnly: true },
+  { id: 'back_to_answer', phrases: ['back to answer', 'back to my answer', 'back to the answer', 'go to my answer', 'go back to my answer', 'close rough work', 'my answer', 'answer wapas', 'उत्तर पर वापस'], explain: 'back to the answer', exactOnly: true },
   { id: 'new_page', phrases: ['new page', 'add a page', 'add page', 'add a new page', 'start a new page', 'make a new page', 'naya page', 'नया पेज'], explain: 'added a new page', exactOnly: true },
   { id: 'close_notebook', phrases: ['close notebook', 'close the notebook', 'close this notebook', 'back to notebooks', 'back to my notebooks', 'my notebooks'], explain: 'closed the notebook', exactOnly: true },
   { id: 'export_notebook', phrases: ['export', 'export notebook', 'export the notebook', 'export this notebook', 'print notebook', 'print this notebook', 'print the notebook', 'save as pdf', 'save it as pdf'], explain: 'opening the notebook to print or save as PDF', exactOnly: true },
@@ -128,15 +131,52 @@ function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
     return { type: 'command', id: 'rename_page', args: { title }, explanation: explain(heard, `named this page "${title}"`) };
   }
   if (ctx.mode === 'diagram') return null;
+  // "replace be in sentence 2 with letter B", "in sentence 2 change be to B".
+  m = /^(?:(?:replace|change) (.+?) in (?:sentence|line) (\S+)|in (?:sentence|line) (\S+),? (?:replace|change) (.+?)) (?:with|to|by) (.+)$/.exec(key);
+  if (m) {
+    const from = (m[1] ?? m[4]).trim();
+    const n = phraseToInteger(m[2] ?? m[3], true);
+    if (n !== null && n > 0 && wordCount(from) <= 6 && wordCount(m[5]) <= 8) {
+      const to = spokenLetter(softKey(heard).split(' ').slice(-wordCount(m[5])).join(' '));
+      return { type: 'command', id: 'replace', args: { from, to, sentence: n }, explanation: explain(heard, `replaced "${from}" with "${to}" in sentence ${n}`) };
+    }
+  }
   m = /^(?:replace|change) (.+?) (?:with|to|by) (.+)$/.exec(key);
   if (m && !/^(?:that|it|this|the selection|selection)$/.test(m[1]) && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) {
     // The new words keep the case they were said in ("Earth", "Rayleigh").
     const said = softKey(heard).split(' ');
-    return replaceAction(m[1], said.slice(-wordCount(m[2])).join(' '), heard);
+    return replaceAction(m[1], spokenLetter(said.slice(-wordCount(m[2])).join(' ')), heard);
   }
   m = /^(.+?) (?:ki jagah|ke jagah|की जगह) (.+?) (?:likho|लिखो)$/.exec(key);
   if (m && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) return replaceAction(m[1], m[2], heard);
   return null;
+}
+
+/**
+ * A letter said by name ("letter B" → "B", "capital b" → "B", "small B" → "b"), or a word spelled
+ * out letter by letter ("r a y s", "R-A-Y-S", "rays spelled r a y s" → "rays"). Anything else is
+ * unchanged.
+ */
+export function spokenLetter(to: string): string {
+  const t = to.trim();
+  const m = /^(?:the )?(capital letter|small letter|capital|small|letter) ([a-z])$/i.exec(t);
+  if (m) {
+    const kind = m[1].toLowerCase();
+    return kind.startsWith('capital') ? m[2].toUpperCase() : kind.startsWith('small') ? m[2].toLowerCase() : m[2];
+  }
+  return spelledWord(t) ?? to;
+}
+
+/** A word spelled out letter by letter, joined up; null when the words are not spelling. */
+export function spelledWord(said: string): string | null {
+  const after = /(?:^|\s)(?:spelled|spelt|spelling|spell)\s+(.+)$/i.exec(said);
+  const parts = (after ? after[1] : said).split(/[\s.,-]+/).filter(Boolean);
+  if (parts.length < 2) return null;
+  const single = parts.filter((p) => /^[a-z]$/i.test(p)).length;
+  const named = (p: string) => /^[a-z]$/i.test(p) || p.toLowerCase() in LETTER_NAMES || /^(?:double|capital|small)$/i.test(p);
+  // Mostly single letters, so "are you sure" is never read as spelling.
+  if (!parts.every(named) || single * 2 < parts.length) return null;
+  return lettersFromSpeech(parts.join(' '));
 }
 
 /** The help section a spoken word asks about ("drawing" → Diagrams), if any. */

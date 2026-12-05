@@ -1,10 +1,11 @@
 import { computed, signal } from '@preact/signals';
-import type { Answer } from '@shared/answers';
+import { roughKey, type Answer } from '@shared/answers';
 import { EventInput, headerHash, SessionHeader } from '@shared/events';
 import { makeEvent } from '@shared/events';
 import { sha256Canonical } from '@shared/hash';
 import type { Question } from '@shared/paper';
 import { interpret } from '../interpreter';
+import { rareWords } from '../interpreter/text';
 import { commandPhrases } from '../interpreter/commands';
 import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
 import { navigate, route } from '../router';
@@ -72,6 +73,14 @@ export const now = signal(Date.now());
 export const calibration = signal<CalibrationProfile | null>(null);
 
 export const currentQuestion = computed<Question | null>(() => {
+  const s = session.value;
+  const q = s ? (s.paper.questions[s.ui.current] ?? null) : null;
+  // In rough work, the student writes into the question's rough work: the same question,
+  // kept under its own key, so every voice tool works there unchanged.
+  return q && s!.ui.rough ? { ...q, id: roughKey(q.id), mode: q.mode === 'mcq' ? 'text' : q.mode } : q;
+});
+/** The question as printed (never its rough work). */
+export const paperQuestion = computed<Question | null>(() => {
   const s = session.value;
   return s ? (s.paper.questions[s.ui.current] ?? null) : null;
 });
@@ -225,6 +234,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     submitted: false,
     pauseMs: profile?.pauseMs ?? 1000,
     warned: [],
+    roughAllowed: setup.roughWork !== false,
   };
   await clearSession();
   calibration.value = profile;
@@ -240,6 +250,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       durationMin: setup.durationMin,
       compensatoryMin: compMin,
       questions: paper.questions.length,
+      roughWork: setup.roughWork !== false,
       demoMode: serverConfig.value.demoMode,
       engine: engine.preferOnDevice ? 'on-device' : 'cloud',
       browser: navigator.userAgent,
@@ -346,8 +357,10 @@ export function boostPhrases(): string[] {
   const s = session.value;
   const cmds = commandPhrases().flatMap((c) => c.phrases);
   const maths = ['under root', 'end root', 'whole square', 'all over', 'plus minus', 'square', 'cube', 'raise to', 'theta', 'alpha', 'beta', 'pi', 'sin', 'cos', 'tan', 'next step'];
-  const vocab = s ? s.paper.questions.flatMap((q) => q.vocab) : [];
-  return [...cmds, ...maths, ...vocab, ...(calibration.value?.learnedWords ?? [])];
+  const vocab = s ? s.paper.questions.flatMap((q) => [...q.vocab, ...rareWords(q.text)]) : [];
+  // The paper's own words and the student's learned words first: the list is capped at 400, and
+  // a name like "Rayleigh" matters more than one more way to say a command.
+  return [...vocab, ...(calibration.value?.learnedWords ?? []), ...maths, ...cmds];
 }
 
 speechHooks.before = () => engine.holdForSpeech();
@@ -476,6 +489,9 @@ export async function flushPending() {
 async function apply(action: Action, u: Utterance) {
   const q = currentQuestion.value!;
   switch (action.type) {
+    case 'sequence':
+      for (const a of action.actions) await apply(a, u);
+      return;
     case 'content_text':
       return editHandlers.write(q, action.text, u);
     case 'content_math':
@@ -517,13 +533,46 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   await flushPending();
   const q = s.paper.questions[index];
   // A multiple-choice question is answered by ticking; anything else said is rough work, as text.
-  s.ui = { ...s.ui, current: index, mode: s.ui.modeByQuestion[q.id] ?? (q.mode === 'mcq' ? 'text' : q.mode), lang: q.lang };
+  // Moving to a question always lands on its answer, not its rough work.
+  s.ui = { ...s.ui, current: index, rough: false, mode: s.ui.modeByQuestion[q.id] ?? (q.mode === 'mcq' ? 'text' : q.mode), lang: q.lang };
   session.value = { ...s };
   engine.setLang(recogniserLang(q.lang));
   editHandlers.reset();
   await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'goto', question: q.id, via: u ? 'voice' : 'click' } });
   earcon('recognised');
   showChip(explanation ?? (notebook ? q.text : `Question ${q.number}`), 'info');
+}
+
+// ---------- rough work ----------
+
+/**
+ * Moves between a question's answer and its rough work. Rough work is kept in the signed record,
+ * like a rough sheet collected after the exam, and shown on the answer sheet as not marked.
+ */
+export async function switchArea(rough: boolean, u?: Utterance) {
+  const s = session.value;
+  const q = paperQuestion.value;
+  if (!s || !q) return;
+  const command = rough ? 'rough_work' : 'back_to_answer';
+  if (s.header.kind === 'notebook') return showChip('In a notebook every page is your own: say "new page" for a rough page.', 'info');
+  if (rough && q.mode === 'mcq') return showChip('For multiple choice, the space under the options is already rough work.', 'info');
+  if (rough && s.roughAllowed === false) {
+    await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command, refused: 'rough work is off in this exam' } });
+    earcon('error');
+    return showChip('Rough work is not allowed in this exam.', 'hint');
+  }
+  if (!!s.ui.rough === rough) return showChip(rough ? 'You are already in rough work. Say "back to answer" to return.' : 'You are already on your answer.', 'hint');
+  await flushPending();
+  const rk = roughKey(q.id);
+  if (rough && !s.answers[rk]) s.answers = { ...s.answers, [rk]: emptyAnswer(rk) };
+  const key = rough ? rk : q.id;
+  const fallback = rough ? s.ui.modeByQuestion[q.id] ?? s.ui.mode : q.mode === 'mcq' ? 'text' : q.mode;
+  s.ui = { ...s.ui, rough, mode: s.ui.modeByQuestion[key] ?? fallback };
+  session.value = { ...s };
+  editHandlers.reset();
+  await log({ type: 'command', questionId: key, utteranceId: u?.id, data: { command, question: q.id, via: u ? 'voice' : 'click' } });
+  earcon('recognised');
+  showChip(rough ? 'Rough work for this question: kept, but not marked. Say "back to answer" to return.' : 'Back to your answer.', 'info');
 }
 
 // ---------- notebook pages ----------
@@ -576,6 +625,9 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
   }
 
   switch (id) {
+    case 'rough_work':
+    case 'back_to_answer':
+      return switchArea(id === 'rough_work', u);
     case 'new_page':
       return addPage(u);
     case 'rename_page':
