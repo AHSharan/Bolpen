@@ -1,3 +1,4 @@
+import type { Lang } from '@shared/langs';
 import type { Answer, Paragraph, Sentence } from '@shared/answers';
 import { sameWord } from '../interpreter/fuzzy';
 import { formatSpoken } from '../interpreter/text';
@@ -199,7 +200,7 @@ export function replaceRange(a0: Answer, r: TextRange, text: string, utteranceId
 }
 
 /** "comma", "full stop" said on their own: the punctuation mark, or null if it is not only punctuation. */
-export function punctuationOnly(raw: string, lang: 'en' | 'hi'): string | null {
+export function punctuationOnly(raw: string, lang: Lang): string | null {
   const probe = formatSpoken(`x ${raw}`, lang, { capitalizeFirst: false }).text;
   if (!probe.startsWith('x')) return null;
   const rest = probe.slice(1).trim();

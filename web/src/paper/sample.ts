@@ -20,5 +20,58 @@ vocab: construct, angle, centimetres, degrees`;
 
 export const SAMPLE_PAPER = parsePaper(SAMPLE_PAPER_TEXT).paper;
 
+// Complete papers in one language each, so the whole exam can be taken in that language: the
+// questions read aloud, the answers and the commands. Samples written for this demo, at Class X
+// level; not real board papers.
+const HINDI_PAPER_TEXT = `title: नमूना प्रश्न पत्र · कक्षा दसवीं विज्ञान (डेमो)
+Q1 [2 marks] [lang: hi] [mode: text]: प्रकाश संश्लेषण क्या है? संक्षेप में समझाइए।
+vocab: प्रकाश संश्लेषण, क्लोरोफिल, कार्बन डाइऑक्साइड, ऑक्सीजन, ग्लूकोज
+Q2 [3 marks] [lang: hi] [mode: text]: साफ़ आकाश नीला क्यों दिखाई देता है? कारण लिखिए।
+vocab: प्रकीर्णन, तरंगदैर्ध्य, वायुमंडल, सूर्य का प्रकाश
+Q3 [1 marks] [lang: hi] [mode: mcq]: पानी का रासायनिक सूत्र क्या है?
+options: A) CO₂ | B) H₂O | C) O₂ | D) NaCl
+Q4 [3 marks] [lang: hi] [mode: text]: पर्यावरण की रक्षा के लिए एक विद्यार्थी के रूप में आप कौन से तीन उपाय करेंगे?
+vocab: पर्यावरण, प्रदूषण, पुनर्चक्रण, वृक्षारोपण
+Q5 [2 marks] [lang: hi] [mode: text]: न्यूटन का गति का पहला नियम लिखिए और एक उदाहरण दीजिए।
+vocab: न्यूटन, जड़त्व, बल, गति
+Q6 [4 marks] [lang: hi] [mode: text]: "मेरा प्रिय वैज्ञानिक" विषय पर आठ से दस पंक्तियाँ लिखिए।
+vocab: वैज्ञानिक, आविष्कार, प्रयोग`;
+
+const MARATHI_PAPER_TEXT = `title: नमुना प्रश्नपत्रिका · इयत्ता दहावी विज्ञान (डेमो)
+Q1 [2 marks] [lang: mr] [mode: text]: प्रकाशसंश्लेषण म्हणजे काय? थोडक्यात स्पष्ट करा.
+vocab: प्रकाशसंश्लेषण, हरितद्रव्य, कार्बन डायऑक्साइड, ऑक्सिजन, ग्लुकोज
+Q2 [3 marks] [lang: mr] [mode: text]: निरभ्र आकाश निळे का दिसते? कारण लिहा.
+vocab: प्रकाशाचे विकिरण, तरंगलांबी, वातावरण, सूर्यप्रकाश
+Q3 [1 marks] [lang: mr] [mode: mcq]: पाण्याचे रासायनिक सूत्र कोणते?
+options: A) CO₂ | B) H₂O | C) O₂ | D) NaCl
+Q4 [3 marks] [lang: mr] [mode: text]: पर्यावरणाचे संरक्षण करण्यासाठी विद्यार्थी म्हणून तुम्ही कोणते तीन उपाय कराल?
+vocab: पर्यावरण, प्रदूषण, पुनर्वापर, वृक्षारोपण
+Q5 [2 marks] [lang: mr] [mode: text]: न्यूटनचा गतीविषयक पहिला नियम लिहा आणि एक उदाहरण द्या.
+vocab: न्यूटन, जडत्व, बल, गती
+Q6 [4 marks] [lang: mr] [mode: text]: "माझा आवडता शास्त्रज्ञ" या विषयावर आठ ते दहा ओळी लिहा.
+vocab: शास्त्रज्ञ, शोध, प्रयोग`;
+
+const TELUGU_PAPER_TEXT = `title: నమూనా ప్రశ్నాపత్రం · పదవ తరగతి సామాన్య శాస్త్రం (డెమో)
+Q1 [2 marks] [lang: te] [mode: text]: కిరణజన్య సంయోగక్రియ అంటే ఏమిటి? క్లుప్తంగా వివరించండి.
+vocab: కిరణజన్య సంయోగక్రియ, పత్రహరితం, కార్బన్ డయాక్సైడ్, ఆక్సిజన్, గ్లూకోజ్
+Q2 [3 marks] [lang: te] [mode: text]: నిర్మలమైన ఆకాశం నీలి రంగులో ఎందుకు కనిపిస్తుంది? కారణం రాయండి.
+vocab: కాంతి పరిక్షేపణం, తరంగదైర్ఘ్యం, వాతావరణం, సూర్యకాంతి
+Q3 [1 marks] [lang: te] [mode: mcq]: నీటి రసాయన సూత్రం ఏది?
+options: A) CO₂ | B) H₂O | C) O₂ | D) NaCl
+Q4 [3 marks] [lang: te] [mode: text]: పర్యావరణాన్ని కాపాడటానికి విద్యార్థిగా మీరు చేసే మూడు పనులు రాయండి.
+vocab: పర్యావరణం, కాలుష్యం, పునర్వినియోగం, మొక్కలు నాటడం
+Q5 [2 marks] [lang: te] [mode: text]: న్యూటన్ మొదటి గమన నియమాన్ని రాసి, ఒక ఉదాహరణ ఇవ్వండి.
+vocab: న్యూటన్, జడత్వం, బలం, చలనం
+Q6 [4 marks] [lang: te] [mode: text]: "నాకు ఇష్టమైన శాస్త్రవేత్త" అనే అంశంపై ఎనిమిది నుండి పది వాక్యాలు రాయండి.
+vocab: శాస్త్రవేత్త, ఆవిష్కరణ, ప్రయోగం`;
+
+/** The sample papers a teacher can load, the mixed demo paper first. */
+export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
+  { id: 'demo', label: 'Science and Maths demo (English, with one Hindi question)', text: SAMPLE_PAPER_TEXT },
+  { id: 'hi', label: 'हिंदी · Hindi science paper', text: HINDI_PAPER_TEXT },
+  { id: 'mr', label: 'मराठी · Marathi science paper', text: MARATHI_PAPER_TEXT },
+  { id: 'te', label: 'తెలుగు · Telugu science paper', text: TELUGU_PAPER_TEXT },
+];
+
 /** The demo exam is short enough to try in one sitting: 15 minutes plus the 5 minutes of compensatory time. */
 export const SAMPLE_DURATION_MIN = 15;

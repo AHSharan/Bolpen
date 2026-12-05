@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { parsePaper } from '../../paper/parse';
-import { SAMPLE_PAPER_TEXT } from '../../paper/sample';
+import { SAMPLE_PAPERS } from '../../paper/sample';
 import { navigate } from '../../router';
 import { hasRecognition } from '../../speech/support';
 import { startListening } from '../../state/exam';
@@ -109,15 +109,26 @@ export function Setup() {
           </div>
           <textarea class="paper-text" {...noAssist} value={paperText} onInput={(e) => setPaperText(e.currentTarget.value)} aria-label="Question paper text" />
           <div class="row">
-            <button
-              class="btn"
-              onClick={() => {
-                setPaperText(SAMPLE_PAPER_TEXT);
-                setImages({});
-              }}
-            >
-              Load demo paper
-            </button>
+            <label class="field inline-field">
+              <span class="small muted">Load a sample paper</span>
+              <select
+                data-testid="sample-paper"
+                value=""
+                onChange={(e) => {
+                  const pick = SAMPLE_PAPERS.find((p) => p.id === e.currentTarget.value);
+                  if (!pick) return;
+                  setPaperText(pick.text);
+                  setImages({});
+                }}
+              >
+                <option value="">Choose…</option>
+                {SAMPLE_PAPERS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <span class="muted small" data-testid="paper-summary">
               {parsed.paper.questions.length} {parsed.paper.questions.length === 1 ? 'question' : 'questions'}, {parsed.paper.questions.reduce((n, q) => n + q.marks, 0)} marks
               {pictures ? `, ${pictures} with pictures` : ''}

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import type { Lang, QuestionMode } from '@shared/paper';
+import { LANG_CODES, LANGS } from '@shared/langs';
 
 // Turns photos or scans of a printed question paper into a Bolpen paper. The invigilator draws
 // a box around each question; that piece of the page becomes the question's picture, and they
@@ -275,8 +276,11 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                   <label class="field">
                     Language
                     <select value={q.lang} onChange={(e) => update(q.key, { lang: e.currentTarget.value as Lang })}>
-                      <option value="en">English</option>
-                      <option value="hi">Hindi</option>
+                      {LANG_CODES.map((l) => (
+                        <option key={l} value={l}>
+                          {LANGS[l].name}
+                        </option>
+                      ))}
                     </select>
                   </label>
                 </div>

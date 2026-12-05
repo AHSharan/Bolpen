@@ -5,6 +5,7 @@ import { navigate } from '../router';
 import { clearSession, deleteNotebook as removeStored, getNotebook, listNotebooks, loadSession, putNotebook, saveSession, StoredNotebook, StoredSession } from '../trust/db';
 import { emptyAnswer } from './editor';
 import { hasRecognition } from '../speech/support';
+import type { Lang } from '@shared/langs';
 import { afterSave, engine, flushLog, log, notebookActions, resetExamState, session, startListening } from './exam';
 import { resetSpeed } from './speed';
 import { serverConfig } from './setup';
@@ -32,7 +33,7 @@ export async function refreshNotebooks() {
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** A new, empty page. */
-export function newPage(n: number, lang: 'en' | 'hi' = 'en', title?: string): Question {
+export function newPage(n: number, lang: Lang = 'en', title?: string): Question {
   return { id: newId('P'), number: n, marks: 0, lang, mode: 'text', text: title ?? `Page ${n}`, vocab: [] };
 }
 

@@ -2,7 +2,8 @@ export type QuestionMode = 'text' | 'maths' | 'diagram' | 'mcq';
 
 /** Option letters for multiple-choice questions. */
 export const OPTION_LETTERS = 'ABCDEFGH';
-export type Lang = 'en' | 'hi';
+import type { Lang } from './langs';
+export type { Lang };
 
 export interface Question {
   id: string; // "Q1"

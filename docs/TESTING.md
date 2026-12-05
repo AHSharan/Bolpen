@@ -64,6 +64,7 @@ Use Chrome or Edge on a laptop, at http://localhost:3000.
 - [ ] "stop listening" ignores speech until "start listening".
 - [ ] On the student space, say "go home", then "teacher", then "go back", then press the browser's Back button: every screen still answers your voice.
 - [ ] "scroll down" and "go to the top" work on the home page, the answer sheet and in a long notebook page.
+- [ ] With a native speaker: load the Marathi and then the Telugu sample paper in Invigilator setup and take the whole exam by voice. Answers with "पूर्णविराम" / "ఫుల్ స్టాప్", "पुढचा प्रश्न" / "తదుపరి ప్రశ్న", "ऑप्शन बी" / "ఆప్షన్ బీ". Note any word written wrongly.
 - [ ] "help" opens the overlay; "close help" closes it.
 - [ ] Refresh mid-answer: "Continue exam" brings everything back.
 - [ ] Switch tabs: the cover sheet's "left the exam window" count goes up. Paste is blocked.

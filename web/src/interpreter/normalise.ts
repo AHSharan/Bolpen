@@ -1,11 +1,11 @@
+import { asciiDigits } from '@shared/langs';
+
 // Step 1 of the pipeline: make text comparable without changing its meaning.
 
-const DEVANAGARI_ZERO = 0x0966;
-
-/** NFC, Devanagari digits to ASCII, lowercase Latin, trimmed, single spaces, no trailing punctuation. */
+/** NFC, Indian-script digits to ASCII, lowercase Latin, trimmed, single spaces, no trailing punctuation. */
 export function normalise(input: string): string {
   let t = input.normalize('NFC');
-  t = t.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - DEVANAGARI_ZERO));
+  t = asciiDigits(t);
   t = t.toLowerCase();
   t = t.replace(/\s+/g, ' ').trim();
   t = t.replace(/[\s.,?!।;:]+$/u, '').trim();
@@ -16,7 +16,7 @@ export function normalise(input: string): string {
 export function normaliseContent(input: string): string {
   return input
     .normalize('NFC')
-    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - DEVANAGARI_ZERO))
+    .replace(/[०-൯]/g, (d) => asciiDigits(d))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -30,6 +30,7 @@ export function commandKey(input: string): string {
     .replace(/[.,?!।;:"'“”‘’()]/g, ' ')
     .replace(/ँ/g, 'ं') // ँ -> ं
     .replace(/़/g, '') // nukta
+    .replace(/[‌‍]/g, '') // zero-width (non-)joiners, common in Telugu
     .replace(/\s+/g, ' ')
     .trim();
 }

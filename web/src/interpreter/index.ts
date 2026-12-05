@@ -1,5 +1,6 @@
 import { BLOCKED_MESSAGE, isCheatRequest } from './cheat';
 import { matchChoice } from './choice';
+import { hasIndic, romanCommandKey } from './hinglish';
 import { explain, matchCommand } from './commands';
 import { parseDiagramCommand } from './diagram/parser';
 import { commandKey, normaliseContent, removeFillers } from './normalise';
@@ -35,7 +36,8 @@ export function interpret(text: string, ctx: Ctx): Action {
 
   // A multiple-choice question: "option B" ticks B before anything else can read it.
   if (!ctx.paused && !ctx.awaiting) {
-    const pick = matchChoice(key, raw, ctx);
+    // In Hindi, Marathi or Telugu, "option B" arrives in that script ("ఆప్షన్ బీ"): read it back as English too.
+    const pick = matchChoice(key, raw, ctx) ?? (hasIndic(raw) ? matchChoice(romanCommandKey(key), raw, ctx) : null);
     if (pick) return pick;
   }
 

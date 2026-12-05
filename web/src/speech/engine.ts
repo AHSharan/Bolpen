@@ -60,12 +60,16 @@ export class SpeechEngine {
       return;
     }
     this.track = track ?? null;
+    // Already listening (voice was on before the exam began): restart so the exam's language
+    // and its words to listen for take effect now, not at Chrome's next pause.
+    const running = this.wanted && !!this.rec;
     this.wanted = true;
     this.restarts = [];
     this.backoff = 250;
     this.error.value = null;
     this.errorKind.value = null;
-    this.launch();
+    if (running) this.restartSoon(0);
+    else this.launch();
   }
 
   stop() {

@@ -226,7 +226,7 @@ No keys, no `.env` and no internet are needed to run it, except Chrome's cloud s
 
 ### Making a question paper
 
-In **Invigilator setup**, either type the paper (one line per question: `Q1 [3 marks] [lang: en] [mode: text|maths|diagram]: question`), or make it from photos:
+In **Invigilator setup**, either type the paper (one line per question: `Q1 [3 marks] [lang: en|hi|mr|te] [mode: text|maths|diagram]: question`; complete sample papers in Hindi, Marathi and Telugu are one click away), or make it from photos:
 
 1. **Add pages**: photos or scans of the printed paper (JPG or PNG; save PDF pages as pictures first).
 2. **Draw a box** around each question. That piece of the page becomes the question's picture, shown to the student exactly as printed, and printed on the answer sheet.

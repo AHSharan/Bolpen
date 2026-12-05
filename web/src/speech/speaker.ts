@@ -34,7 +34,11 @@ export function voicesReady(timeoutMs = 1500): Promise<void> {
 const tag = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
 
 export function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
-  if (lang === 'hi') return voices.find((v) => tag(v).startsWith('hi')) ?? null;
+  if (lang !== 'en') {
+    const own = voices.find((v) => tag(v).startsWith(lang));
+    // A Hindi voice reads Marathi (same script) far better than none.
+    return own ?? (lang === 'mr' ? voices.find((v) => tag(v).startsWith('hi')) ?? null : null);
+  }
   for (const want of ['en-in', 'en-gb', 'en-us']) {
     const v = voices.find((x) => tag(x) === want && /google|natural|online/i.test(x.name)) ?? voices.find((x) => tag(x) === want);
     if (v) return v;

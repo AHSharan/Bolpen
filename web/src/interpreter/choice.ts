@@ -20,7 +20,7 @@ const SOUNDS: Record<string, string> = {
   '4': 'D', four: 'D', fourth: 'D',
 };
 
-const LEAD = '(?:(?:my |the )?(?:answer|correct answer|right answer|option|choice|vikalp|विकल्प)(?: is| will be| hai| है)?|tick|mark|choose|pick|i choose|i pick|i think|i think it is|it is|its)';
+const LEAD = '(?:(?:my |the )?(?:answer|correct answer|right answer|option|choice|vikalp|विकल्प|पर्याय|ఎంపిక)(?: is| will be| hai| है| आहे)?|tick|mark|choose|pick|i choose|i pick|i think|i think it is|it is|its)';
 const PICK = new RegExp(`^(?:${LEAD} )+(?:option |choice |letter )?([^ ]+)(?: hai| है)?$`);
 const NUMBERED = /^(?:[1-8]|one|two|three|four|first|second|third|fourth)$/;
 const ALONE = /^([a-h])$/;
@@ -34,7 +34,7 @@ export function matchChoice(key: string, heard: string, ctx: Ctx): Action | null
   const m = PICK.exec(key) ?? ALONE.exec(key);
   if (!m) return null;
   // "the answer is 4" is working ("2 + 2 is 4"), not option D: numbers count only after "option".
-  if (NUMBERED.test(m[1]) && !/\b(?:option|choice|vikalp|विकल्प)\b/.test(key)) return null;
+  if (NUMBERED.test(m[1]) && !/(?:^|\s)(?:option|choice|vikalp|विकल्प|पर्याय|ఎంపిక)(?:\s|$)/.test(key)) return null;
   const letter = SOUNDS[m[1]] ?? (/^[a-h]$/.test(m[1]) ? m[1].toUpperCase() : null);
   if (!letter) return null;
   const last = OPTION_LETTERS[n - 1];

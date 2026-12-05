@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { OPTION_LETTERS } from '@shared/paper';
+import { LANGS } from '@shared/langs';
 import { questionToSpeech } from '../../paper/speech';
 import { isAnswered } from '../../state/editor';
 import {
@@ -282,8 +283,8 @@ function ExamRunning() {
                 <span class="tag" data-testid="mode-pill">
                   {q.mode === 'mcq' ? 'Multiple choice' : MODE_NAME[mode]}
                 </span>
-                <span class="tag" data-testid="lang-pill" lang={s.ui.lang === 'hi' ? 'hi' : 'en'}>
-                  {s.ui.lang === 'hi' ? 'हिंदी' : 'English'}
+                <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
+                  {LANGS[s.ui.lang].native}
                 </span>
               </div>
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">

@@ -1,4 +1,5 @@
 import type { Lang } from '@shared/paper';
+import { INDIC, LANGS } from '@shared/langs';
 import { chemistryInText, splitMaths } from './math/mixed';
 
 // Text formatter: spoken punctuation to symbols, capitals after a sentence end,
@@ -31,10 +32,17 @@ const PUNCT: Punct[] = [
   { words: ['open quote', 'open quotes', 'start quote', 'start quotes', 'begin quote', 'begin quotes', 'quote start', 'start of quote', 'open inverted commas', 'open inverted comma', 'start inverted commas', 'inverted commas open', 'open double quote'], mark: '“', kind: 'open' },
   { words: ['quote'], mark: '“', kind: 'open' },
   { words: ['unquote', 'end quote', 'end quotes', 'close quote', 'close quotes', 'stop quote', 'finish quote', 'quote end', 'end of quote', 'close inverted commas', 'close inverted comma', 'end inverted commas', 'inverted commas close', 'close double quote'], mark: '”', kind: 'close' },
-  // Hindi
-  { words: ['poorn viram', 'purn viram', 'poorna viram', 'पूर्ण विराम', 'पूर्णविराम'], mark: '।', kind: 'attach' },
-  { words: ['alpviram', 'alp viram', 'alpa viram', 'अल्पविराम', 'अल्प विराम'], mark: ',', kind: 'attach' },
-  { words: ['prashnavachak chinh', 'prashn vachak chinh', 'प्रश्नवाचक चिह्न', 'प्रश्नवाचक चिन्ह'], mark: '?', kind: 'attach' },
+  // Hindi and Marathi (Devanagari). "Full stop" writes the language's own mark: । in Hindi, . in Marathi.
+  { words: ['poorn viram', 'purn viram', 'poorna viram', 'पूर्ण विराम', 'पूर्णविराम', 'फुल स्टॉप', 'फुलस्टॉप', 'फ़ुल स्टॉप'], mark: '।', kind: 'attach' },
+  { words: ['alpviram', 'alp viram', 'alpa viram', 'अल्पविराम', 'अल्प विराम', 'स्वल्पविराम', 'स्वल्प विराम', 'कॉमा', 'कोमा'], mark: ',', kind: 'attach' },
+  { words: ['prashnavachak chinh', 'prashn vachak chinh', 'प्रश्नवाचक चिह्न', 'प्रश्नवाचक चिन्ह', 'प्रश्नचिन्ह', 'प्रश्न चिन्ह', 'क्वेश्चन मार्क'], mark: '?', kind: 'attach' },
+  { words: ['उद्गारवाचक चिन्ह', 'उद्गारचिन्ह', 'उद्गार चिन्ह'], mark: '!', kind: 'attach' },
+  { words: ['अपूर्णविराम', 'अपूर्ण विराम'], mark: ':', kind: 'attach' },
+  // Telugu: the Telugu words, and the English ones as Chrome writes them in Telugu script.
+  { words: ['ఫుల్ స్టాప్', 'ఫుల్స్టాప్', 'పూర్ణ విరామం', 'పూర్ణవిరామం', 'పుల్ స్టాప్'], mark: '.', kind: 'attach' },
+  { words: ['కామా', 'కామ', 'అల్ప విరామం', 'అల్పవిరామం'], mark: ',', kind: 'attach' },
+  { words: ['క్వశ్చన్ మార్క్', 'క్వశ్చన్ మార్కు', 'క్వెశ్చన్ మార్క్', 'ప్రశ్నార్థకం', 'ప్రశ్నార్థక చిహ్నం'], mark: '?', kind: 'attach' },
+  { words: ['ఆశ్చర్యార్థకం', 'ఆశ్చర్యార్థక చిహ్నం'], mark: '!', kind: 'attach' },
 ];
 
 // Longest phrases first so "question mark" wins over anything shorter.
@@ -67,7 +75,7 @@ export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Form
   const held: string[] = [];
   if (opts.science) {
     words = chemistryInText(words);
-    if (lang === 'en' || !/[ऀ-ॿ]/.test(raw)) {
+    if (lang === 'en' || !INDIC.test(raw)) {
       words = splitMaths(words.join(' '), 'text').flatMap((p) => {
         if (p.t === 'text') return p.text.split(' ');
         held.push(p.unicode);
@@ -109,7 +117,9 @@ export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Form
     pendingOpen = '';
   }
 
-  function applyPunct(p: Punct) {
+  function applyPunct(p0: Punct) {
+    // "Full stop" said in Devanagari writes । in Hindi but . in Marathi.
+    const p = p0.mark === '।' && LANGS[lang].fullStop !== '।' ? { ...p0, mark: LANGS[lang].fullStop } : p0;
     if (p.kind === 'open') {
       pendingOpen += p.mark;
       return;
@@ -134,7 +144,7 @@ export function formatSpoken(raw: string, lang: Lang, opts: FormatOptions): Form
   }
 
   let text = out.join(' ').replace(/\s+([,.?!।:;”)])/g, '$1');
-  if (lang === 'en' || !/[ऀ-ॿ]/.test(text)) text = fixCase(text, opts);
+  if (lang === 'en' || !INDIC.test(text)) text = fixCase(text, opts);
   if (held.length) text = text.replace(/\uE000(\d+)\uE000/g, (_, k) => held[Number(k)]);
   return { text, endsSentence: TERMINAL.test(text.replace(/[”)]+$/, '')) };
 }
@@ -171,7 +181,7 @@ function matchPunct(words: string[], i: number): { p: Punct; len: number } | nul
     if (i + toks.length > words.length) continue;
     let ok = true;
     for (let k = 0; k < toks.length; k++) {
-      if (words[i + k].toLowerCase().replace(/[.,?!]$/, '') !== toks[k]) {
+      if (words[i + k].toLowerCase().replace(/[‌‍]/g, '').replace(/[.,?!]$/, '') !== toks[k]) {
         ok = false;
         break;
       }

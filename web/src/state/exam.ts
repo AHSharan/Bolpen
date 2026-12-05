@@ -43,6 +43,7 @@ import { cursor, editHandlers, selection } from './exam-edit';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import { measureFrom, resetSpeed } from './speed';
 import { handleNavSoon } from './voice-nav';
+import { LANGS, speechLangFor, type Lang } from '@shared/langs';
 import { scrollView, type ScrollWay } from '../ui/scroll';
 
 
@@ -198,9 +199,12 @@ export async function undoFromChip() {
 
 // ---------- session lifecycle ----------
 
-export function recogniserLang(lang: 'en' | 'hi'): string {
+export function recogniserLang(lang: Lang): string {
   const c = calibration.value;
-  return lang === 'hi' ? (c?.langHi ?? 'hi-IN') : (c?.langEn ?? 'en-IN');
+  // Calibration may pick a better English or Hindi variant; other languages use their own.
+  if (lang === 'hi') return c?.langHi ?? 'hi-IN';
+  if (lang === 'en') return c?.langEn ?? 'en-IN';
+  return LANGS[lang].bcp47;
 }
 
 export async function startSession(setup: SetupConfig, profile: CalibrationProfile | null) {
@@ -406,7 +410,7 @@ export function submitTyped(text: string, via?: 'guide') {
   const t = text.trim();
   if (!t) return;
   const at = performance.now();
-  const u: Utterance = { id: newId('u'), transcript: t, alternatives: [t], confidence: 1, startMs: at, endMs: at, source: 'typed', lang: session.value?.ui.lang === 'hi' ? 'hi-IN' : 'en-IN' };
+  const u: Utterance = { id: newId('u'), transcript: t, alternatives: [t], confidence: 1, startMs: at, endMs: at, source: 'typed', lang: LANGS[session.value?.ui.lang ?? 'en'].bcp47 };
   if (via) u.via = via;
   enqueue(u);
 }
@@ -609,7 +613,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
   const s = session.value!;
   const q = currentQuestion.value!;
   const a = s.answers[q.id];
-  const say = (text: string) => void speak(text, s.ui.lang === 'hi' && /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
+  const say = (text: string) => void speak(text, speechLangFor(text, s.ui.lang));
   const notebook = s.header.kind === 'notebook';
 
   // Commands that only make sense in a notebook, and exam commands a notebook does not have.
@@ -661,7 +665,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'read_question':
       await logCommand(id, u);
       showChip(explanation, 'info');
-      void speak(questionToSpeech(q), q.lang);
+      void speak(questionToSpeech(q), speechLangFor(q.text, q.lang));
       return;
     case 'choose':
     case 'clear_choice': {
@@ -844,7 +848,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       return;
     }
     case 'language': {
-      const lang = String(args.lang) as 'en' | 'hi';
+      const lang = String(args.lang) as Lang;
       s.ui = { ...s.ui, lang };
       session.value = { ...s };
       engine.setLang(recogniserLang(lang));

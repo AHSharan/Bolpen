@@ -1,5 +1,6 @@
 import { OPTION_LETTERS } from '@shared/paper';
 import type { Lang, Paper, Question, QuestionMode } from '@shared/paper';
+import { isLang, LANG_CODES } from '@shared/langs';
 
 // Paper text format, one question per line, optional lines after it:
 //   title: My paper
@@ -54,8 +55,8 @@ export function parsePaper(source: string): ParseResult {
       if (marksM) marks = Number(marksM[1]);
       else if (tag.startsWith('lang:')) {
         const v = tag.slice(5).trim();
-        if (v === 'en' || v === 'hi') lang = v;
-        else errors.push(`Line ${i + 1}: language must be en or hi.`);
+        if (isLang(v)) lang = v;
+        else errors.push(`Line ${i + 1}: language must be ${LANG_CODES.join(', ')}.`);
       } else if (tag.startsWith('mode:')) {
         const v = tag.slice(5).trim().replace('math', 'maths').replace('mathss', 'maths');
         if (v === 'text' || v === 'maths' || v === 'diagram' || v === 'mcq') mode = v;
