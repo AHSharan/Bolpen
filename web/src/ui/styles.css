@@ -3650,6 +3650,20 @@ mark.choice {
     border-bottom: none;
     border-right: 1px solid var(--hair);
     align-self: stretch;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  /* The Answer / Rough work switch sits above the board, never in the question's column. */
+  .paper.is-diagram .area-switch {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .paper.is-diagram .answer {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .paper.is-diagram:not(:has(.area-switch)) .answer {
+    grid-row: 1 / span 2;
   }
   .paper.is-diagram .answer {
     min-height: 0;

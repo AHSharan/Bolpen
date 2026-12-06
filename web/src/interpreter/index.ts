@@ -51,6 +51,13 @@ export function interpret(text: string, ctx: Ctx): Action {
     return { type: 'blocked', message, explanation: explain(raw, `blocked. ${BLOCKED_MESSAGE.en}`) };
   }
 
+  // In diagram mode a complete drawing command beats a near-miss command: "turn the bulb" is not
+  // "turn the page". The drawing grammar only matches whole commands, so this never guesses.
+  if (ctx.mode === 'diagram' && !ctx.paused && !ctx.awaiting) {
+    const r = parseDiagramCommand(raw);
+    if (r.ok) return { type: 'diagram', op: r.op, explanation: explain(raw, r.explanation) };
+  }
+
   const fuzzy = matchCommand(raw, ctx);
   if (fuzzy) return fuzzy;
 

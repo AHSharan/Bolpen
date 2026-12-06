@@ -93,8 +93,8 @@ export const STEPS: GuideStep[] = [
     page: 'exam',
     question: 4,
     title: 'Question 5 · Draw by voice',
-    body: 'Exact drawings on a grid. "Label all parts" writes each name next to its part, and "describe the diagram" reads the drawing aloud.',
-    say: ['wire from B3 to I3', 'wire from I3 to I8', 'wire from I8 to B8', 'wire from B8 to B3', 'cell at B5', 'resistor at E8', 'bulb at I5', 'ammeter at E3', 'label all parts', 'describe the diagram'],
+    body: 'Place each part, and Bolpen draws the wires: "connect them in series" makes one neat loop, and "voltmeter across the resistor" adds a meter in parallel. "Label all parts" names each part, and "describe the diagram" reads it aloud.',
+    say: ['cell at C7', 'resistor to the right of the cell', 'bulb to the right of the resistor', 'ammeter below the resistor', 'connect them in series', 'voltmeter across the resistor', 'label all parts', 'describe the diagram'],
     done: () => diagram(4).filter((i) => i.kind === 'label').length >= 4,
   },
   {

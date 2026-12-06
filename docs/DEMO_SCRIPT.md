@@ -76,19 +76,17 @@ read equation
 next question
 ```
 
-## Q5 · Diagram · "Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series. Label all the parts."
+## Q5 · Diagram · "Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series, and a voltmeter to measure the potential difference across the resistor. Label all the parts."
 
-Every shape gets a number on the board (wire 1 to wire 4). "Label all parts" writes each part's name right next to it; "describe the diagram" reads the whole drawing aloud.
+The student places each part; Bolpen only draws the wires, at right angles and never through a part. "Connect them in series" joins the parts in one loop in the order they were drawn; "voltmeter across the resistor" places a voltmeter outside the loop and wires it in parallel. "Label all parts" writes each part's name right next to it; "describe the diagram" reads the whole drawing aloud. Moving or turning a part ("move the ammeter 1 square down", "turn the bulb") re-routes its wires.
 
 ```bolpen
-wire from B3 to I3
-wire from I3 to I8
-wire from I8 to B8
-wire from B8 to B3
-cell at B5
-resistor at E8
-bulb at I5
-ammeter at E3
+cell at C7
+resistor to the right of the cell
+bulb to the right of the resistor
+ammeter below the resistor
+connect them in series
+voltmeter across the resistor
 label all parts
 describe the diagram
 next question

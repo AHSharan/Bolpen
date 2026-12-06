@@ -1,5 +1,6 @@
 import { MAX_GRID, MIN_GRID, SymbolKind } from '@shared/scene';
-import type { DiagramOp, Pos, Target } from './ops';
+import { CIRCUIT_PARTS } from './circuit';
+import type { DiagramOp, Dir, Pos, Target } from './ops';
 
 // Diagram commands, a small deterministic grammar over words (a token cursor, not one big regex).
 // Every command either matches completely or returns a friendly hint. Nothing is guessed.
@@ -40,6 +41,19 @@ const SYMBOLS: [string[], SymbolKind, Partial<{ closed: boolean }>?][] = [
   [['closed', 'key'], 'key', { closed: true }],
   [['plug', 'key'], 'key', { closed: false }],
   [['key'], 'key', { closed: false }],
+  [['variable', 'resistor'], 'rheostat'],
+  [['variable', 'resistance'], 'rheostat'],
+  [['rheostat'], 'rheostat'],
+  [['light', 'emitting', 'diode'], 'led'],
+  [['led'], 'led'],
+  [['diode'], 'diode'],
+  [['fuse'], 'fuse'],
+  [['capacitor'], 'capacitor'],
+  [['condenser'], 'capacitor'],
+  [['earth'], 'earth'],
+  [['earthing'], 'earth'],
+  [['ground'], 'earth'],
+  [['galvanometer'], 'galvanometer'],
   [['cell'], 'cell'],
   [['battery'], 'battery'],
   [['resistor'], 'resistor'],
@@ -56,7 +70,8 @@ const SHAPE_WORDS: Record<string, string> = {
   arc: 'arc', semicircle: 'semicircle', triangle: 'triangle', rectangle: 'rectangle', square: 'square', quadrilateral: 'quadrilateral',
   pentagon: 'pentagon', hexagon: 'hexagon', octagon: 'octagon', polygon: 'polygon', shape: 'shape', cell: 'cell', battery: 'battery',
   resistor: 'resistor', resistance: 'resistor', bulb: 'bulb', lamp: 'bulb', switch: 'switch', key: 'key', ammeter: 'ammeter',
-  voltmeter: 'voltmeter', lens: 'lens', mirror: 'mirror', prism: 'prism',
+  voltmeter: 'voltmeter', lens: 'lens', mirror: 'mirror', prism: 'prism', rheostat: 'rheostat', diode: 'diode', led: 'led', fuse: 'fuse',
+  capacitor: 'capacitor', condenser: 'capacitor', earth: 'earth', galvanometer: 'galvanometer',
 };
 
 /** Lower-cased word list plus the original-case words (for label text). */
@@ -141,7 +156,8 @@ const SHAPE_HINTS: [RegExp, string][] = [
   [/\b(label|write)\b/, 'Say "label A nucleus", "label line 1 as mirror", "label it heart" or "write aorta at D4".'],
   [/\bpoint\b/, 'Say "point P at C3". Columns are letters, rows are numbers.'],
   [/\b(plot|graph|axes|axis)\b/, 'Say "draw axes", then "plot y equals x square minus 4".'],
-  [/\b(wire|cell|battery|resistor|bulb|ammeter|voltmeter|switch)\b/, 'Say "wire from B3 to I3", or "resistor at E3" to place a symbol.'],
+  [/\b(connect|series|parallel|across|circuit)\b/, 'Place the parts, like "cell at C7" and "resistor to the right of the cell", then say "connect them in series", or "voltmeter across the resistor".'],
+  [/\b(wire|cell|battery|resistor|bulb|ammeter|voltmeter|galvanometer|switch|rheostat|diode|led|fuse|capacitor|earth)\b/, 'Say "resistor at E3", or "resistor to the right of the cell", to place a part.'],
   [/\b(lens|mirror|prism)\b/, 'Say "convex lens at F5" or "principal axis".'],
   [/\b(box|diamond|flowchart)\b/, 'Say "box A start", then "arrow A to B".'],
 ];
@@ -412,7 +428,18 @@ class Cursor {
   }
 }
 
-const posText = (p: Pos) => ('ref' in p ? p.ref : 'point' in p ? `point ${p.point}` : `(${p.x}, ${p.y})`);
+const fmt = (n: number) => String(Math.round(n * 100) / 100);
+const DIR_TEXT: Record<Dir, string> = { right: 'to the right of', left: 'to the left of', above: 'above', below: 'below' };
+export const posText = (p: Pos): string =>
+  'ref' in p
+    ? p.ref
+    : 'point' in p
+      ? `point ${p.point}`
+      : 'rel' in p
+        ? `${p.by !== undefined ? `${fmt(p.by)} ${p.by === 1 ? 'square' : 'squares'} ` : ''}${DIR_TEXT[p.rel]} ${targetText(p.of)}`
+        : 'between' in p
+          ? `between ${targetText(p.between[0])} and ${targetText(p.between[1])}`
+          : `(${p.x}, ${p.y})`;
 export function targetText(t: Target): string {
   if ('last' in t) return 'what you drew last';
   if ('segment' in t) return `line ${t.segment.join('')}`;
@@ -420,9 +447,187 @@ export function targetText(t: Target): string {
   return posText(t);
 }
 const ok = (op: DiagramOp, explanation: string): DiagramParse => ({ ok: true, op, explanation });
-const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
 type Rule = (c: Cursor) => DiagramParse | null;
+
+const DIRS: [string[], Dir][] = [
+  [['to the right of', 'on the right of', 'on the right side of', 'to the right side of', 'right of', 'right side of', 'next to', 'beside'], 'right'],
+  [['to the left of', 'on the left of', 'on the left side of', 'to the left side of', 'left of', 'left side of'], 'left'],
+  [['above', 'over', 'on top of', 'up from', 'higher than'], 'above'],
+  [['below', 'under', 'underneath', 'beneath', 'down from', 'lower than'], 'below'],
+];
+// Said without "of …": from the last thing drawn ("resistor to the right"), or a move ("2 squares up").
+const BARE_DIRS: [string[], Dir][] = [
+  [['to the right', 'on the right', 'right', 'rightwards', 'right side'], 'right'],
+  [['to the left', 'on the left', 'left', 'leftwards', 'left side'], 'left'],
+  [['above', 'up', 'upwards', 'higher', 'on top'], 'above'],
+  [['below', 'down', 'downwards', 'lower', 'underneath', 'beneath'], 'below'],
+];
+
+/** "to the right of the cell", "2 squares below it", "between B5 and H5", "to the right" (of the last thing drawn). */
+function place(c: Cursor): Pos | null {
+  const save = c.i;
+  if (c.eat('between', 'in between', 'midway between', 'halfway between')) {
+    const a = c.target();
+    if (a && c.eat('and')) {
+      const b = c.target();
+      if (b) return { between: [a, b] };
+    }
+    c.i = save;
+    return null;
+  }
+  let by: number | undefined;
+  const n = c.num();
+  if (n !== null) {
+    if (!c.unitWord()) {
+      c.i = save;
+      return null;
+    }
+    by = n;
+  }
+  const afterDistance = c.i;
+  for (const [ws, rel] of DIRS) {
+    if (!c.eat(...ws)) continue;
+    const of = c.target();
+    if (of) return by === undefined ? { rel, of } : { rel, of, by };
+    c.i = afterDistance;
+    break;
+  }
+  for (const [ws, rel] of BARE_DIRS) {
+    if (!c.eat(...ws)) continue;
+    if (c.done) return by === undefined ? { rel, of: { last: true } } : { rel, of: { last: true }, by };
+    break;
+  }
+  c.i = save;
+  return null;
+}
+
+/** "2 squares right", "up 3", "right by 2", "left": a move by so many squares (1 when not said). Must end the command. */
+function delta(c: Cursor): { dx: number; dy: number } | null {
+  const save = c.i;
+  c.eat('by');
+  let n = c.num();
+  if (n !== null) c.unitWord();
+  let dir: Dir | null = null;
+  for (const [ws, d] of BARE_DIRS) {
+    if (c.eat(...ws)) {
+      dir = d;
+      break;
+    }
+  }
+  if (!dir) {
+    c.i = save;
+    return null;
+  }
+  if (n === null) {
+    c.eat('by');
+    n = c.num();
+    if (n !== null) c.unitWord();
+  }
+  if (!c.done || (n !== null && n <= 0)) {
+    c.i = save;
+    return null;
+  }
+  const k = n ?? 1;
+  return { dx: dir === 'right' ? k : dir === 'left' ? -k : 0, dy: dir === 'above' ? k : dir === 'below' ? -k : 0 };
+}
+
+const deltaText = (d: { dx: number; dy: number }) => {
+  const parts: string[] = [];
+  const sq = (n: number) => `${fmt(Math.abs(n))} ${Math.abs(n) === 1 ? 'square' : 'squares'}`;
+  if (d.dx) parts.push(`${sq(d.dx)} ${d.dx > 0 ? 'right' : 'left'}`);
+  if (d.dy) parts.push(`${sq(d.dy)} ${d.dy > 0 ? 'up' : 'down'}`);
+  return parts.join(' and ');
+};
+
+const article = (w: string) => (/^[aeiou]/i.test(w) && w !== 'LED' ? 'an' : 'a');
+const symbolWords = (c: Cursor): { kind: SymbolKind; name: string } | null => {
+  for (const [ws, kind] of SYMBOLS) if (c.eat(ws.join(' '))) return { kind, name: ws.join(' ') };
+  return null;
+};
+
+/** The circuit rules come first: "connect" and "wire" also start a plain wire between two points. */
+const CIRCUIT_RULES: Rule[] = [
+  // complete the circuit · connect them in series · connect the cell, the resistor and the bulb in series · connect the cell to the resistor
+  (c) => {
+    if (c.eat('complete the circuit', 'close the circuit', 'complete the loop', 'close the loop', 'finish the circuit', 'complete circuit'))
+      return c.done ? ok({ op: 'connect', loop: true }, 'joined the parts into one loop with wires') : null;
+    if (!c.eat('connect', 'join', 'wire', 'wire up', 'link', 'hook up')) return null;
+    if (c.eat('them', 'all', 'everything', 'all of them', 'all the parts', 'all parts', 'the parts', 'all components', 'all the components', 'the components', 'it all', 'the circuit', 'all the things')) {
+      c.eat('up', 'together');
+      c.eat('in series', 'in a series', 'in a loop', 'in one loop', 'into a loop', 'in a series circuit', 'in series connection', 'one after another', 'one after the other');
+      if (!c.done) return null;
+      return ok({ op: 'connect', loop: true }, 'joined every part in series, in the order you drew them');
+    }
+    const parts: Target[] = [];
+    let pair = false;
+    while (!c.done) {
+      const save = c.i;
+      const t = c.target();
+      if (!t || !('shape' in t || 'last' in t)) {
+        c.i = save;
+        break;
+      }
+      parts.push(t);
+      if (c.eat('to', 'with', 'and to')) pair = true;
+      else c.eat('and', 'then', 'comma');
+    }
+    // "connect A to B" with points is a wire, drawn by the line rule.
+    if (parts.length < 2) return null;
+    const series = c.eat('in series', 'in a series', 'in a loop', 'in one loop', 'into a loop', 'in series with each other');
+    if (!c.done) return null;
+    const loop = series || (!pair && parts.length > 2);
+    const names = parts.map((t) => targetText(t).replace(/^the /, ''));
+    const list = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(loop ? ' and ' : ' to ');
+    return ok({ op: 'connect', parts, loop }, loop ? `connected the ${list} in series` : `wired the ${list}`);
+  },
+
+  // voltmeter across the resistor · connect a voltmeter in parallel with the bulb
+  (c) => {
+    c.eat('connect', 'wire', 'join', 'attach');
+    c.eat('a', 'an', 'the');
+    const sym = symbolWords(c);
+    if (!sym || !CIRCUIT_PARTS.has(sym.kind)) return null;
+    if (!c.eat('across', 'across the ends of', 'in parallel with', 'in parallel to', 'in parallel across', 'parallel to', 'parallel with', 'parallel across')) return null;
+    const t = c.target();
+    if (!t || !c.done) return { ok: false, hint: `Say which part, like "${sym.name} across the resistor".` };
+    return ok({ op: 'across', symbol: sym.kind, target: t }, `connected ${article(sym.name)} ${sym.name} across ${targetText(t)}`);
+  },
+];
+
+/** Moving, resizing and turning what is already drawn. */
+const EDIT_RULES: Rule[] = [
+  // make it bigger · make the circle smaller · enlarge circle 1
+  (c) => {
+    const lead = c.eat('enlarge', 'increase', 'grow') ? 'bigger' : c.eat('shrink', 'reduce', 'decrease') ? 'smaller' : null;
+    const t = c.target();
+    if (!t || 'point' in t || 'ref' in t || 'x' in t) return null;
+    let change: 'bigger' | 'smaller' | null = lead;
+    if (!change)
+      change = c.eat('bigger', 'larger', 'a bit bigger', 'a little bigger', 'slightly bigger', 'a bit larger', 'bigger please')
+        ? 'bigger'
+        : c.eat('smaller', 'a bit smaller', 'a little smaller', 'slightly smaller', 'smaller please')
+          ? 'smaller'
+          : null;
+    else c.eat('size', 'in size');
+    if (!change || !c.done) return null;
+    return ok({ op: 'resize', target: t, change }, `made ${targetText(t)} ${change}`);
+  },
+  // make the resistor vertical · turn it · rotate the bulb · stand it up · make it horizontal
+  (c) => {
+    const turn = c.eat('turn', 'rotate', 'flip', 'stand', 'turn round', 'turn around');
+    const t = c.target();
+    if (!t || 'point' in t || 'ref' in t || 'x' in t) return null;
+    let vertical: boolean | undefined;
+    if (c.eat('vertical', 'vertically', 'upright', 'standing', 'up', 'standing up', 'straight up', 'up and down')) vertical = true;
+    else if (c.eat('horizontal', 'horizontally', 'flat', 'lying down', 'sideways', 'on its side', 'across')) vertical = false;
+    else if (!turn) return null;
+    c.eat('around', 'round', 'by 90 degrees', '90 degrees');
+    if (!c.done) return null;
+    const how = vertical === undefined ? 'turned' : vertical ? 'stood upright' : 'laid flat';
+    return ok(vertical === undefined ? { op: 'orient', target: t } : { op: 'orient', target: t, vertical }, `${how} ${targetText(t)}`);
+  },
+];
 
 /** "centre E5", "centred at O", "at E5", "O": the centre of a round shape. */
 function centre(c: Cursor): Pos | null {
@@ -502,6 +707,8 @@ const RULES: Rule[] = [
     const name = c.letter();
     if (!name) return { ok: false, hint: 'Say a one-letter name, like "point P at C3", or "point at C3".' };
     if (c.done) return { ok: false, hint: `Where should point ${name} go? Say "point ${name} at C3".` };
+    const beside = place(c);
+    if (beside) return c.done ? ok({ op: 'point', name, at: beside }, `placed point ${name} ${posText(beside)}`) : null;
     if (!c.eat('at', 'on', 'in')) return null;
     const at = c.pos();
     if (!at || !c.done) return { ok: false, hint: 'Use a grid square, like C3 (A1 to J10 unless you change the grid), or coordinates like "2 comma 0".' };
@@ -938,13 +1145,28 @@ const RULES: Rule[] = [
       if (!to || !c.done || !text) return { ok: false, hint: 'Say "move label nucleus to D4".' };
       return ok({ op: 'move_label', text, to }, `moved the label "${text}" to ${posText(to)}`);
     }
-    c.eat('point');
-    const n = c.letter();
-    if (!n) return { ok: false, hint: 'Say "move P to D5", or "move label nucleus to D4".' };
-    c.sep();
-    const to = c.pos();
-    if (!to || !c.done) return { ok: false, hint: 'Say "move P to D5".' };
-    return ok({ op: 'move', name: n, to }, `moved point ${n} to ${posText(to)}`);
+    // "move P 2 squares right": P then a distance, not the square P2.
+    const before = c.i;
+    let t: Target | null = c.peek()?.length === 1 && LETTER[c.peek()!] && c.peek(2) && UNITS.has(c.peek(2)!) ? { point: c.letter()! } : c.target();
+    // "move the ammeter 1 square down": the 1 is how far, not "ammeter number 1".
+    if (t && 'shape' in t && t.n !== undefined && t.n > 0 && UNITS.has(c.peek() ?? '')) {
+      c.i = before;
+      c.eat('the');
+      t = { shape: SHAPE_WORDS[c.peek()!] };
+      c.i++;
+    }
+    if (!t) return { ok: false, hint: 'Say "move P to D5", "move it 2 squares right", or "move label nucleus to D4".' };
+    const d = delta(c);
+    if (d) return ok({ op: 'shift', target: t, by: d }, `moved ${targetText(t)} ${deltaText(d)}`);
+    let to = place(c);
+    if (!to) {
+      c.sep();
+      c.eat('at', 'onto', 'on', 'into');
+      to = c.pos();
+    }
+    if (!to || !c.done) return { ok: false, hint: 'Say "move P to D5", "move the bulb 2 squares down", or "move it to the right of the cell".' };
+    if ('point' in t) return ok({ op: 'move', name: t.point, to }, `moved point ${t.point} to ${posText(to)}`);
+    return ok({ op: 'shift', target: t, to }, `moved ${targetText(t)} ${'ref' in to || 'x' in to || 'point' in to ? 'to ' : ''}${posText(to)}`);
   },
 
   // principal axis
@@ -978,14 +1200,17 @@ const RULES: Rule[] = [
         c.i = save;
         continue;
       }
-      if (!c.eat('at', 'on', 'in')) return { ok: false, hint: `Say where, like "${ws.join(' ')} at E2".` };
-      const at = c.pos();
-      if (!at) return { ok: false, hint: `Say a grid square, like "${ws.join(' ')} at E2".` };
+      let at = place(c);
+      if (!at) {
+        if (!c.eat('at', 'on', 'in')) return { ok: false, hint: `Say where, like "${ws.join(' ')} at E2" or "${ws.join(' ')} to the right of the cell".` };
+        at = c.pos();
+        if (!at) return { ok: false, hint: `Say a grid square, like "${ws.join(' ')} at E2".` };
+      }
       let vertical: boolean | undefined;
       if (c.eat('vertical', 'vertically', 'standing')) vertical = true;
       else if (c.eat('horizontal', 'horizontally', 'lying')) vertical = false;
       if (!c.done) return null;
-      return ok({ op: 'symbol', symbol, at, vertical, ...extra }, `drew ${/^[aeiou]/.test(ws[0]) ? 'an' : 'a'} ${ws.join(' ')} at ${posText(at)}`);
+      return ok({ op: 'symbol', symbol, at, vertical, ...extra }, `drew ${/^[aeiou]/.test(ws[0]) ? 'an' : 'a'} ${ws.join(' ')} ${'rel' in at || 'between' in at ? '' : 'at '}${posText(at)}`);
     }
     return null;
   },
@@ -993,6 +1218,7 @@ const RULES: Rule[] = [
 
 const PART_NAMES: Record<string, string> = {
   cell: 'cell', battery: 'battery', resistor: 'resistor', bulb: 'bulb', switch: 'switch', key: 'key', ammeter: 'ammeter', voltmeter: 'voltmeter', lens: 'lens', mirror: 'mirror', prism: 'prism',
+  rheostat: 'rheostat', diode: 'diode', led: 'LED', fuse: 'fuse', capacitor: 'capacitor', earth: 'earth', galvanometer: 'galvanometer',
 };
 
 /** "AB = 5 cm, BC = 6 cm and AC = 7 cm": side lengths named by their ends, in any order. */
@@ -1050,7 +1276,7 @@ export function parseDiagramCommand(text: string): DiagramParse {
   const { w, raw } = words(text);
   if (!w.length) return { ok: false, hint: 'Say a drawing command, like "point A at C3".' };
   let firstHint: string | null = null;
-  for (const rule of RULES) {
+  for (const rule of [...CIRCUIT_RULES, ...RULES, ...EDIT_RULES]) {
     const c = new Cursor(w, raw);
     const r = rule(c);
     if (!r) continue;

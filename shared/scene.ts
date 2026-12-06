@@ -15,6 +15,13 @@ export type SymbolKind =
   | 'key'
   | 'ammeter'
   | 'voltmeter'
+  | 'galvanometer'
+  | 'rheostat'
+  | 'diode'
+  | 'led'
+  | 'fuse'
+  | 'capacitor'
+  | 'earth'
   | 'convex_lens'
   | 'concave_lens'
   | 'concave_mirror'
@@ -74,6 +81,23 @@ export interface Scene {
   lastRay?: { from: string; dir: { x: number; y: number } };
   /** The id of the last shape drawn, for "label it …". */
   last?: string;
+  /** Wires Bolpen laid between circuit parts ("connect them in series", "voltmeter across the resistor"). */
+  links?: Link[];
+}
+
+/**
+ * Parts joined by wires that Bolpen routed. Each pair names two part terminals ("y3:0" is the
+ * first terminal of item y3); `wires[k]` are the wire segments that join pair k. When a part moves
+ * or turns, its wires are routed again between the same terminals.
+ */
+export interface Link {
+  id: string;
+  /** series: a closed loop · chain: one part to the next · across: a meter joined to both ends of a part. */
+  kind: 'series' | 'chain' | 'across';
+  /** Part ids, in order. For "across", the meter first, then the part it is across. */
+  parts: string[];
+  pairs: [string, string][];
+  wires: string[][];
 }
 
 export function emptyScene(outline?: string): Scene {
@@ -100,6 +124,13 @@ const SYMBOL_WORD: Record<SymbolKind, string> = {
   key: 'key',
   ammeter: 'ammeter',
   voltmeter: 'voltmeter',
+  galvanometer: 'galvanometer',
+  rheostat: 'rheostat',
+  diode: 'diode',
+  led: 'led',
+  fuse: 'fuse',
+  capacitor: 'capacitor',
+  earth: 'earth',
   convex_lens: 'lens',
   concave_lens: 'lens',
   concave_mirror: 'mirror',

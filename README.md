@@ -42,7 +42,7 @@ A sample written for this demo in the style of a Class X board paper (not a real
 | Q2 · 2 marks | प्रकाश संश्लेषण क्या है? समझाइए। | Hindi, chosen automatically from the question |
 | Q3 · 3 marks | In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Name the theorem you use and find AC. | Words and maths on one line: "By Pythagoras theorem, AC² = AB² + BC²" |
 | Q4 · 3 marks | Solve x² + 2x − 15 = 0 using the quadratic formula. Show your steps. | Spoken maths with roots and fractions |
-| Q5 · 4 marks | Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series. Label all the parts. | Circuit symbols, numbered shapes, "label all parts", read-aloud |
+| Q5 · 4 marks | Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series, and a voltmeter to measure the potential difference across the resistor. Label all the parts. | Parts placed beside each other, "connect them in series", a voltmeter across the resistor, "label all parts", read-aloud |
 | Q6 · 3 marks | Plot y = x² − 4 for x from −3 to 3 and mark where the graph cuts the x-axis. | Graphs |
 | Q7 · 2 marks | Construct △ABC with AB = 5 cm, BC = 6 cm and ∠ABC = 60°. | Exact constructions, "label line 1 as 5 cm" |
 
@@ -181,9 +181,12 @@ A visible chessboard grid (columns A–J, rows 1–10, 1 square = 1 cm), which t
 | The board | `grid 15 by 15` · `bigger grid` · `smaller grid` · `hide the grid` · `describe the diagram` (reads the whole drawing aloud; also a button) |
 | Graphs | `draw axes` · `x from minus 3 to 3` · `plot y equals x square minus 4` · `mark point 2 comma 0` |
 | Exact constructions | `line AB 5 centimetres` · `angle ABC 60 degrees` · `line BC 6 centimetres along that ray` · `triangle ABC with sides 5 6 7` · `perpendicular from P to AB` · `parallel to AB through C` · `bisect AB` · `tangent from P to circle O` |
-| Circuits and optics | `cell at B5` · `resistor at E8` · `bulb` · `ammeter` · `voltmeter` · `switch` · `key` · `wire from B2 to F2` · `convex lens at F5` · `concave mirror` · `prism` · `principal axis` · `focus F at H5` · `ray from A to B` (with a direction arrow) |
+| Circuit parts | `cell at C7` · `battery` · `resistor` · `bulb` · `ammeter` · `voltmeter` · `galvanometer` · `switch` · `key` · `rheostat` · `diode` · `LED` · `fuse` · `capacitor` · `earth` · `resistor at E8 vertical` |
+| Placing beside | `resistor to the right of the cell` (3 squares unless a distance is said) · `ammeter 2 squares below the resistor` · `bulb to the right` (of the last part) · `switch between B5 and H5` · `point Q 2 squares above P` |
+| Wiring | `connect them in series` (one loop, in the order the parts were drawn) · `connect the cell to the resistor` · `complete the circuit` · `voltmeter across the resistor` (placed outside the loop and wired in parallel) · `wire from B2 to F2` (a wire by hand). The student chooses every part and where it goes; Bolpen only draws the wires, at right angles and never through a part, and re-routes them when a part moves or turns. |
+| Optics | `convex lens at F5` · `concave mirror` · `prism` · `principal axis` · `focus F at H5` · `ray from A to B` (with a direction arrow). Rays are always drawn one by one, as the student says them. |
 | Flowcharts | `box A start` · `diamond C is it even` · `arrow A to B` · `arrow C to D label yes` |
-| Editing | `move P to D5` · `delete line AB` · `delete line 2` · `delete point P` · `delete it` · `mark angle ABC` · `undo` · `clear diagram` (asks first) |
+| Editing | `move P to D5` · `move it 2 squares right` · `move the bulb below the cell` · `make circle 1 bigger` · `turn the resistor` · `make the bulb upright` · `delete line AB` · `delete line 2` · `delete point P` · `delete it` · `mark angle ABC` · `undo` · `clear diagram` (asks first) |
 
 | Circuit | Graph | Construction |
 |---|---|---|

@@ -39,7 +39,18 @@ export function drawSymbol(board: any, s: Symbol): any[] {
         strokeColor: INK,
         strokeWidth: width,
         fillColor: fill ?? 'none',
-        fillOpacity: fill ? 0.12 : 0,
+        fillOpacity: fill ? (fill === INK ? 1 : 0.12) : 0,
+      }),
+    );
+  const arrow = (u1: number, v1: number, u2: number, v2: number) =>
+    els.push(
+      board.create('arrow', [T(u1, v1), T(u2, v2)], {
+        ...fixed,
+        strokeColor: INK,
+        strokeWidth: 1.5,
+        lastArrow: { type: 2, size: 5 },
+        point1: { visible: false },
+        point2: { visible: false },
       }),
     );
 
@@ -83,10 +94,78 @@ export function drawSymbol(board: any, s: Symbol): any[] {
       break;
     case 'ammeter':
     case 'voltmeter':
+    case 'galvanometer':
       mask(0.45, 0.4);
       leads(0.3);
       circle(0.3);
-      text(s.symbol === 'ammeter' ? 'A' : 'V');
+      text(s.symbol === 'ammeter' ? 'A' : s.symbol === 'voltmeter' ? 'V' : 'G');
+      break;
+    case 'rheostat': {
+      // A resistor with an arrow through it (a variable resistance).
+      mask(0.45, 0.42);
+      curve([
+        [-0.5, 0],
+        [-0.32, 0],
+        [-0.26, 0.18],
+        [-0.14, -0.18],
+        [-0.02, 0.18],
+        [0.1, -0.18],
+        [0.22, 0.18],
+        [0.28, 0],
+        [0.5, 0],
+      ]);
+      arrow(-0.3, -0.36, 0.32, 0.36);
+      break;
+    }
+    case 'diode':
+    case 'led':
+      mask(0.45, s.symbol === 'led' ? 0.5 : 0.35);
+      leads(0.2);
+      curve(
+        [
+          [-0.2, -0.24],
+          [-0.2, 0.24],
+          [0.2, 0],
+        ],
+        true,
+        2,
+        INK,
+      );
+      line(0.2, -0.24, 0.2, 0.24, 2.5);
+      if (s.symbol === 'led') {
+        // Light going out: two small arrows.
+        arrow(-0.02, 0.26, 0.16, 0.48);
+        arrow(0.12, 0.2, 0.3, 0.42);
+      }
+      break;
+    case 'fuse':
+      mask(0.45, 0.25);
+      line(-0.5, 0, 0.5, 0);
+      curve(
+        [
+          [-0.3, -0.13],
+          [0.3, -0.13],
+          [0.3, 0.13],
+          [-0.3, 0.13],
+        ],
+        true,
+      );
+      break;
+    case 'capacitor':
+      mask(0.45, 0.4);
+      leads(0.08);
+      line(-0.08, -0.36, -0.08, 0.36, 2.5);
+      line(0.08, -0.36, 0.08, 0.36, 2.5);
+      break;
+    case 'earth':
+      // A lead down from the wire and three shortening bars; always upright.
+      els.push(board.create('segment', [[s.x, s.y + 0.5], [s.x, s.y]], { ...fixed, strokeColor: INK, strokeWidth: 2, point1: { visible: false }, point2: { visible: false } }));
+      for (const [k, w] of [
+        [0, 0.34],
+        [0.14, 0.22],
+        [0.28, 0.1],
+      ])
+        els.push(board.create('segment', [[s.x - w, s.y - k], [s.x + w, s.y - k]], { ...fixed, strokeColor: INK, strokeWidth: 2.5, point1: { visible: false }, point2: { visible: false } }));
       break;
     case 'switch':
       mask(0.45, 0.35);

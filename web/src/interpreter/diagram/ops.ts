@@ -2,8 +2,18 @@ import type { PolygonShape, SymbolKind } from '@shared/scene';
 
 // What the diagram parser produces. Applied to the scene by scene-ops.ts.
 
-/** A place on the board: a grid reference ("C3"), a coordinate pair, or an existing point. */
-export type Pos = { ref: string } | { x: number; y: number } | { point: string };
+export type Dir = 'right' | 'left' | 'above' | 'below';
+
+/**
+ * A place on the board: a grid reference ("C3"), a coordinate pair, an existing point, a place
+ * beside something already drawn ("3 squares to the right of the cell"), or halfway between two things.
+ */
+export type Pos =
+  | { ref: string }
+  | { x: number; y: number }
+  | { point: string }
+  | { rel: Dir; of: Target; by?: number }
+  | { between: [Target, Target] };
 
 /**
  * What a label or a delete refers to: a place, a line between two points, a numbered
@@ -33,6 +43,15 @@ export type DiagramOp =
   | { op: 'delete'; kind: 'segment' | 'point' | 'circle' | 'plot' | 'label' | 'angle' | 'symbol' | 'box'; names: string[] }
   | { op: 'delete_shape'; target: Target }
   | { op: 'move'; name: string; to: Pos }
+  /** Move any shape: to a place, or by so many squares. */
+  | { op: 'shift'; target: Target; to?: Pos; by?: { dx: number; dy: number } }
+  | { op: 'resize'; target: Target; change: 'bigger' | 'smaller' }
+  /** Turn a circuit part upright or flat (or the other way, when not said). */
+  | { op: 'orient'; target: Target; vertical?: boolean }
+  /** Join circuit parts with wires: every part not yet joined (no parts), or the parts named, in order. */
+  | { op: 'connect'; parts?: Target[]; loop: boolean }
+  /** A meter joined across a part (in parallel), placed beside it if there is no free one yet. */
+  | { op: 'across'; symbol: SymbolKind; target: Target }
   | { op: 'angle'; a: string; b: string; c: string; degrees: number }
   | { op: 'mark_angle'; a: string; b: string; c: string }
   | { op: 'triangle_sss'; names: [string, string, string]; sides: [number, number, number] }

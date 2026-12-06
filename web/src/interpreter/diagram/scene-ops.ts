@@ -1,4 +1,6 @@
-import { gridSize, MAX_GRID, MIN_GRID, PolygonShape, Scene, SceneItem, shapeTag, shapeWord } from '@shared/scene';
+import { gridSize, Link, MAX_GRID, MIN_GRID, PolygonShape, Scene, SceneItem, shapeTag, shapeWord } from '@shared/scene';
+import { bestRoute, boardOf, isPart, planAcross, planWires, terminalByKey, terminals, usedTerminals, type Planned, type Unit } from './circuit';
+import { targetText } from './parser';
 import { plotExpression } from '../math';
 import { along, angleAt, dist, foot, midpoint, Pt, rayForAngle, sub, tangentPoints, triangleSSS, unit, add, scale, tidy } from './geometry';
 import { gridRange, refToXY } from './grid';
@@ -9,6 +11,7 @@ import type { DiagramOp, Pos, Target } from './ops';
 export type ApplyResult = { ok: true; scene: Scene; note?: string } | { ok: false; error: string };
 
 type PointItem = Extract<SceneItem, { kind: 'point' }>;
+type SymbolItem = Extract<SceneItem, { kind: 'symbol' }>;
 type LabelItem = Extract<SceneItem, { kind: 'label' }>;
 
 const clone = (s: Scene): Scene => structuredClone(s);
@@ -44,6 +47,27 @@ function resolve(s: Scene, p: Pos): { pt: Pt; name?: string } | { error: string 
     const pt = findPoint(s, p.point);
     return pt ? { pt: { x: pt.x, y: pt.y }, name: pt.name } : { error: `There is no point ${p.point} yet. Say "point ${p.point} at C3" first.` };
   }
+  if ('rel' in p || 'between' in p) {
+    const ends = 'rel' in p ? [p.of] : p.between;
+    const at: Pt[] = [];
+    for (const t of ends) {
+      const f = findTarget(s, t);
+      if ('error' in f) return f;
+      const a = anchorOf(s, f);
+      if (!a) return { error: `I cannot place things beside ${targetText(t)}.` };
+      at.push(a);
+    }
+    let pt: Pt;
+    if ('rel' in p) {
+      const by = p.by ?? 3;
+      pt = tidy(add(at[0], p.rel === 'right' ? { x: by, y: 0 } : p.rel === 'left' ? { x: -by, y: 0 } : p.rel === 'above' ? { x: 0, y: by } : { x: 0, y: -by }));
+    } else pt = tidy(midpoint(at[0], at[1]));
+    if (!onBoard(s, pt)) {
+      const how = 'rel' in p ? `Say a smaller distance, like "2 squares ${p.rel === 'right' || p.rel === 'left' ? `to the ${p.rel} of` : p.rel}", ` : '';
+      return { error: `That would be off the grid. ${how}or say "bigger grid".`.replace('. or', '. Or') };
+    }
+    return { pt };
+  }
   if ('ref' in p) {
     if (s.frame.kind === 'axes') return { error: `With axes drawn, use coordinates like "2 comma 0" instead of ${p.ref}.` };
     const { cols, rows } = gridSize(s.frame);
@@ -51,6 +75,43 @@ function resolve(s: Scene, p: Pos): { pt: Pt; name?: string } | { error: string 
     return xy ? { pt: xy } : { error: `${p.ref} is not on the grid. Use ${gridRange(cols, rows)}, or say "grid ${MAX_GRID} by ${MAX_GRID}" for a bigger one.` };
   }
   return { pt: { x: p.x, y: p.y } };
+}
+
+/** Inside the labelled squares of the grid (or the axes). */
+function onBoard(s: Scene, p: Pt): boolean {
+  if (s.frame.kind !== 'grid') return inFrame(s, p);
+  const { cols, rows } = gridSize(s.frame);
+  return p.x >= 1 - 1e-9 && p.x <= cols + 1e-9 && p.y >= 1 - 1e-9 && p.y <= rows + 1e-9;
+}
+
+/** Where a found thing is: a point, a part, the centre of a round shape, the middle of a line or shape. */
+function anchorOf(s: Scene, t: { item: SceneItem } | { point: PointItem } | { place: Pt }): Pt | null {
+  if ('place' in t) return t.place;
+  if ('point' in t) return { x: t.point.x, y: t.point.y };
+  const i = t.item;
+  const P = (n: string) => findPoint(s, n);
+  switch (i.kind) {
+    case 'symbol':
+    case 'label':
+      return { x: i.x, y: i.y };
+    case 'circle':
+    case 'ellipse':
+    case 'arc': {
+      const c = P(i.center);
+      return c ? { x: c.x, y: c.y } : null;
+    }
+    case 'segment': {
+      const a = P(i.from);
+      const b = P(i.to);
+      return a && b ? midpoint(a, b) : null;
+    }
+    case 'polygon': {
+      const vs = i.vertices.map(P).filter((v): v is PointItem => !!v);
+      return vs.length ? { x: vs.reduce((t, v) => t + v.x, 0) / vs.length, y: vs.reduce((t, v) => t + v.y, 0) / vs.length } : null;
+    }
+    default:
+      return null;
+  }
 }
 
 /** A point at `pt`: reuses a named point, or adds a hidden helper point. */
@@ -188,6 +249,7 @@ function replaceAttachedLabels(s: Scene) {
 
 const SYMBOL_NAME: Record<string, string> = {
   cell: 'cell', battery: 'battery', resistor: 'resistor', bulb: 'bulb', switch: 'switch', key: 'key', ammeter: 'ammeter', voltmeter: 'voltmeter',
+  galvanometer: 'galvanometer', rheostat: 'rheostat', diode: 'diode', led: 'LED', fuse: 'fuse', capacitor: 'capacitor', earth: 'earth',
   convex_lens: 'convex lens', concave_lens: 'concave lens', concave_mirror: 'concave mirror', convex_mirror: 'convex mirror', plane_mirror: 'plane mirror', prism: 'prism',
 };
 
@@ -567,6 +629,7 @@ export function applyOp(scene: Scene, op: DiagramOp): ApplyResult {
       if ('error' in t) return fail(t.error);
       if (!('item' in t)) return fail('Say which shape to delete, like "delete line 2" or "delete it".');
       const gone = t.item.id;
+      unlinkPart(s, gone);
       s.items = s.items.filter((i) => i.id !== gone && !(i.kind === 'label' && i.of === gone));
       if (s.last === gone) delete s.last;
       return { ok: true, scene: s };
@@ -595,7 +658,11 @@ export function applyOp(scene: Scene, op: DiagramOp): ApplyResult {
       else if (op.kind === 'label') s.items = s.items.filter((i) => !(i.kind === 'label' && i.text.toLowerCase() === a.toLowerCase()));
       else if (op.kind === 'symbol') {
         const idx = s.items.map((i) => i.kind === 'symbol' && i.symbol === a).lastIndexOf(true);
-        if (idx >= 0) s.items.splice(idx, 1);
+        if (idx >= 0) {
+          const id = s.items[idx].id;
+          unlinkPart(s, id);
+          s.items = s.items.filter((i) => i.id !== id && !(i.kind === 'label' && i.of === id));
+        }
       } else if (op.kind === 'box') s.items = s.items.filter((i) => !(i.kind === 'fnode' && i.name === a) && !(i.kind === 'fedge' && (i.from === a || i.to === a)));
       if (s.items.length === before) return fail('There was nothing like that to delete.');
       return { ok: true, scene: s };
@@ -603,14 +670,76 @@ export function applyOp(scene: Scene, op: DiagramOp): ApplyResult {
     case 'symbol': {
       const r = resolve(s, op.at);
       if ('error' in r) return fail(r.error);
-      // Orientation follows the wire it sits on, unless the student said so.
-      const vertical = op.vertical ?? onVerticalWire(s, r.pt);
+      if (!inFrame(s, r.pt)) return fail('That is outside the drawing area.');
+      const clash = partAt(s, r.pt);
+      if (clash) return fail(`The ${partName(s, clash)} is already there. Put the ${SYMBOL_NAME[op.symbol]} somewhere else.`);
+      // Orientation: as said; beside a part along its length, the same way as that part; else the wire it sits on.
+      let vertical = op.vertical;
+      if (vertical === undefined && 'rel' in op.at) {
+        const ref = findTarget(s, op.at.of);
+        if ('item' in ref && ref.item.kind === 'symbol' && isPart(ref.item)) {
+          const along = ref.item.vertical ? op.at.rel === 'above' || op.at.rel === 'below' : op.at.rel === 'left' || op.at.rel === 'right';
+          if (along && ref.item.vertical) vertical = true;
+        }
+      }
+      vertical ??= onVerticalWire(s, r.pt);
       const item: SceneItem = { id: nextId(s, 'y'), kind: 'symbol', name: op.symbol, symbol: op.symbol, x: r.pt.x, y: r.pt.y };
       if (vertical) item.vertical = true;
       if (op.closed) item.closed = true;
       push(s, item);
       return { ok: true, scene: s };
     }
+    case 'shift': {
+      const t = findTarget(s, op.target);
+      if ('error' in t) return fail(t.error);
+      if ('place' in t) return fail('Say what to move, like "move the bulb 2 squares down" or "move it to E5".');
+      const from = anchorOf(s, t);
+      if (!from) return fail(`${capital(targetText(op.target))} cannot be moved.`);
+      let d: Pt;
+      if (op.by) d = { x: op.by.dx, y: op.by.dy };
+      else {
+        const r = resolve(s, op.to!);
+        if ('error' in r) return fail(r.error);
+        d = sub(r.pt, from);
+      }
+      if (Math.abs(d.x) < 1e-9 && Math.abs(d.y) < 1e-9) return fail('It is already there.');
+      const moved = shiftThing(s, t, d);
+      if (typeof moved === 'string') return fail(moved);
+      replaceAttachedLabels(s);
+      const wired = rewire(s, moved);
+      if (wired) return fail(wired);
+      return { ok: true, scene: s };
+    }
+    case 'resize': {
+      const t = findTarget(s, op.target);
+      if ('error' in t) return fail(t.error);
+      if (!('item' in t)) return fail('Say which shape, like "make circle 1 bigger".');
+      const r = resizeThing(s, t.item, op.change === 'bigger' ? 1 : -1);
+      if ('error' in r) return fail(r.error);
+      replaceAttachedLabels(s);
+      return { ok: true, scene: s, note: r.note };
+    }
+    case 'orient': {
+      const t = findTarget(s, op.target);
+      if ('error' in t) return fail(t.error);
+      if (!('item' in t) || t.item.kind !== 'symbol') return fail('Only circuit parts can be turned, like "turn the resistor" or "make the bulb upright".');
+      const part = t.item;
+      if (!isPart(part)) return fail('Lenses, mirrors and prisms always stand upright on the principal axis.');
+      if (part.symbol === 'earth') return fail('An earth always points down.');
+      const v = op.vertical ?? !part.vertical;
+      const name = partName(s, part);
+      if (!!part.vertical === v) return fail(`The ${name} is already ${v ? 'upright' : 'lying flat'}.`);
+      if (v) part.vertical = true;
+      else delete part.vertical;
+      replaceAttachedLabels(s);
+      const wired = rewire(s, new Set([part.id]));
+      if (wired) return fail(wired);
+      return { ok: true, scene: s, note: `the ${name} is now ${v ? 'upright' : 'lying flat'}` };
+    }
+    case 'connect':
+      return connect(s, op);
+    case 'across':
+      return across(s, op);
     case 'principal_axis': {
       if (s.frame.kind !== 'grid') return fail('The principal axis needs the grid, not axes.');
       const { cols, rows } = gridSize(s.frame);
@@ -730,7 +859,339 @@ export function describeScene(s: Scene): string {
     s.frame.kind === 'axes'
       ? `The drawing is on a pair of axes, x from ${s.frame.xmin} to ${s.frame.xmax} and y from ${s.frame.ymin} to ${s.frame.ymax}.`
       : `The drawing is on a ${gridSize(s.frame).cols} by ${gridSize(s.frame).rows} grid${s.frame.hidden ? ', with the grid hidden' : ''}.`;
-  const items = s.items.filter((i) => !(i.kind === 'point' && i.hidden));
+  const laid = new Set((s.links ?? []).flatMap((l) => l.wires.flat()));
+  const items = s.items.filter((i) => !(i.kind === 'point' && i.hidden) && !laid.has(i.id));
   if (!items.length) return `${frame} Nothing is drawn yet.`;
-  return [frame, ...items.map((i) => `${describeItem(s, i)}.`)].join(' ');
+  return [frame, ...items.map((i) => `${describeItem(s, i)}.`), ...(s.links ?? []).map((l) => `${describeLink(s, l)}.`)].join(' ');
+}
+
+// ---------- circuits: parts joined by wires that Bolpen routes ----------
+
+/** "resistor", or "resistor 2" when there are several. */
+function partName(s: Scene, p: SymbolItem): string {
+  const base = SYMBOL_NAME[p.symbol];
+  return s.items.filter((i) => i.kind === 'symbol' && i.symbol === p.symbol).length > 1 && p.num ? `${base} ${p.num}` : base;
+}
+
+function partAt(s: Scene, pt: Pt, except?: string): SymbolItem | undefined {
+  return s.items.find((i): i is SymbolItem => i.kind === 'symbol' && i.id !== except && Math.abs(i.x - pt.x) < 0.9 && Math.abs(i.y - pt.y) < 0.9);
+}
+
+const listText = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '');
+
+function describeLink(s: Scene, l: Link): string {
+  const parts = l.parts.map((id) => s.items.find((i): i is SymbolItem => i.id === id && i.kind === 'symbol')).filter((p): p is SymbolItem => !!p);
+  const names = parts.map((p) => partName(s, p));
+  if (l.kind === 'across') return `The ${names[0]} is connected across the ${names[1]}`;
+  if (l.kind === 'series') return `The ${listText(names)} are connected in series, in one loop, by wires`;
+  return names.length === 2 ? `The ${names[0]} is wired to the ${names[1]}` : `The ${listText(names)} are wired one to the next`;
+}
+
+/** Lays wire along each planned route; returns the new wire ids, one list per route. */
+function layWires(s: Scene, plan: Planned[]): string[][] {
+  return plan.map((p) => {
+    const ids: string[] = [];
+    for (let k = 0; k + 1 < p.route.length; k++) {
+      const a = pointAt(s, tidy(p.route[k]));
+      const b = pointAt(s, tidy(p.route[k + 1]));
+      if (a === b) continue;
+      const id = nextId(s, 's');
+      // Not numbered: these are Bolpen's wires, named by the parts they join.
+      s.items.push({ id, kind: 'segment', name: `${a}${b}`, from: a, to: b, style: 'wire' });
+      ids.push(id);
+    }
+    return ids;
+  });
+}
+
+function dropWires(s: Scene, ids: string[]) {
+  const gone = new Set(ids);
+  s.items = s.items.filter((i) => !gone.has(i.id));
+}
+
+/** A part was deleted: its wires go too, and links it was in lose those stretches. */
+function unlinkPart(s: Scene, id: string) {
+  if (!s.links) return;
+  const mine = (k: string) => k.startsWith(`${id}:`);
+  for (const l of s.links) {
+    if (l.kind === 'across' && l.parts.includes(id)) {
+      dropWires(s, l.wires.flat());
+      l.pairs = [];
+      continue;
+    }
+    const keep = l.pairs.map(([a, b]) => !mine(a) && !mine(b));
+    l.pairs.forEach((_, k) => !keep[k] && dropWires(s, l.wires[k]));
+    l.pairs = l.pairs.filter((_, k) => keep[k]);
+    l.wires = l.wires.filter((_, k) => keep[k]);
+    l.parts = l.parts.filter((p) => p !== id);
+    if (l.kind === 'series') l.kind = 'chain';
+  }
+  s.links = s.links.filter((l) => l.pairs.length);
+  if (!s.links.length) delete s.links;
+}
+
+/**
+ * After parts move or turn, their wires are routed again. Each moved part may swap which of its
+ * two ends takes which wire (a bulb turned upright joins the wire above at its top), whichever is neater.
+ */
+function rewire(s: Scene, partIds: Set<string>): string | null {
+  const todo: { link: Link; k: number }[] = [];
+  for (const link of s.links ?? []) {
+    link.pairs.forEach(([a, b], k) => {
+      if (partIds.has(a.split(':')[0]) || partIds.has(b.split(':')[0])) todo.push({ link, k });
+    });
+  }
+  if (!todo.length) return null;
+  for (const { link, k } of todo) dropWires(s, link.wires[k]);
+  const board = boardOf(s);
+  const swappable = [...partIds].filter((id) => {
+    const p = s.items.find((i) => i.id === id);
+    return p && isPart(p) && terminals(p).length === 2;
+  });
+  let best: { keys: [string, string][]; routes: Pt[][]; cost: number } | null = null;
+  for (let m = 0; m < 1 << Math.min(swappable.length, 4); m++) {
+    const swap = new Set(swappable.filter((_, j) => (m >> j) & 1));
+    const flip = (key: string) => {
+      const [id, n] = key.split(':');
+      return swap.has(id) ? `${id}:${n === '0' ? 1 : 0}` : key;
+    };
+    const laid: [Pt, Pt][] = [];
+    const keys: [string, string][] = [];
+    const routes: Pt[][] = [];
+    let cost = 0;
+    for (const { link, k } of todo) {
+      const pair = link.pairs[k].map(flip) as [string, string];
+      const [a, b] = pair.map((key) => terminalByKey(s, key));
+      if (!a || !b) return 'A part those wires joined is missing.';
+      const r = bestRoute(a, b, { ...board, wires: [...board.wires, ...laid] });
+      cost += r.cost;
+      keys.push(pair);
+      routes.push(r.route);
+      for (let j = 0; j + 1 < r.route.length; j++) laid.push([r.route[j], r.route[j + 1]]);
+    }
+    if (!best || cost < best.cost) best = { keys, routes, cost };
+  }
+  if (!best || best.cost >= 1000) {
+    const part = s.items.find((i): i is SymbolItem => i.kind === 'symbol' && partIds.has(i.id));
+    return `The wires to the ${part ? partName(s, part) : 'part'} would run through another part there. Move it somewhere with more room.`;
+  }
+  todo.forEach(({ link, k }, j) => {
+    link.pairs[k] = best!.keys[j];
+    const [a, b] = best!.keys[j].map((key) => terminalByKey(s, key)!);
+    link.wires[k] = layWires(s, [{ from: a, to: b, route: best!.routes[j] }])[0];
+  });
+  return null;
+}
+
+/** Moves a found thing by d. Returns the circuit parts that moved, or a message saying why not. */
+function shiftThing(s: Scene, t: { item: SceneItem } | { point: PointItem }, d: Pt): Set<string> | string {
+  const pts = new Set<string>();
+  const moved = new Set<string>();
+  if ('point' in t) pts.add(t.point.name);
+  else {
+    const i = t.item;
+    switch (i.kind) {
+      case 'symbol': {
+        const to = tidy(add(i, d));
+        if (!onBoard(s, to)) return 'That would be off the grid.';
+        const clash = partAt(s, to, i.id);
+        if (clash) return `The ${partName(s, clash)} is already there.`;
+        i.x = to.x;
+        i.y = to.y;
+        moved.add(i.id);
+        break;
+      }
+      case 'label': {
+        const to = tidy(add(i, d));
+        if (!inFrame(s, to)) return 'That would be off the grid.';
+        Object.assign(i, to);
+        delete i.of;
+        delete i.target;
+        break;
+      }
+      case 'circle':
+      case 'ellipse':
+      case 'arc':
+        pts.add(i.center);
+        break;
+      case 'segment':
+        if ((s.links ?? []).some((l) => l.wires.flat().includes(i.id))) return 'Bolpen laid that wire. Move the parts instead, and the wires follow.';
+        pts.add(i.from);
+        pts.add(i.to);
+        break;
+      case 'polygon':
+        for (const v of i.vertices) pts.add(v);
+        break;
+      default:
+        return `${capital(shapeTag(i) ?? 'that')} cannot be moved.`;
+    }
+  }
+  const points = [...pts].map((n) => findPoint(s, n)).filter((p): p is PointItem => !!p);
+  for (const p of points) if (!inFrame(s, tidy(add(p, d)))) return 'That would be off the grid.';
+  for (const p of points) Object.assign(p, tidy(add(p, d)));
+  // Round shapes must still fit.
+  for (const i of s.items) {
+    if ((i.kind === 'circle' || i.kind === 'arc') && pts.has(i.center)) {
+      const c = findPoint(s, i.center)!;
+      if (i.kind === 'circle' && (!inFrame(s, { x: c.x - i.radius, y: c.y - i.radius }) || !inFrame(s, { x: c.x + i.radius, y: c.y + i.radius }))) return 'That would push the circle off the grid.';
+    }
+  }
+  return moved;
+}
+
+/** Bigger or smaller by one square (round shapes), or by a quarter (straight-sided shapes). */
+function resizeThing(s: Scene, i: SceneItem, k: 1 | -1): { note: string } | { error: string } {
+  const r = resizeOne(s, i, k);
+  return r.startsWith('!') ? { error: r.slice(1) } : { note: r };
+}
+
+/** The new size, or "!" and why not. */
+function resizeOne(s: Scene, i: SceneItem, k: 1 | -1): string {
+  switch (i.kind) {
+    case 'circle':
+    case 'arc': {
+      const r = i.radius + k;
+      if (r < 0.5) return `!It is as small as it goes. Say "delete it" instead.`;
+      const c = findPoint(s, i.center)!;
+      if (i.kind === 'circle' && (!inFrame(s, { x: c.x - r, y: c.y - r }) || !inFrame(s, { x: c.x + r, y: c.y + r }))) return '!A bigger one would not fit on the grid. Move it, or say "bigger grid".';
+      i.radius = r;
+      return `radius ${fmt(r)}`;
+    }
+    case 'ellipse': {
+      const f = (Math.max(i.rx, i.ry) + k) / Math.max(i.rx, i.ry);
+      if (Math.min(i.rx, i.ry) * f < 0.5) return '!It is as small as it goes.';
+      const c = findPoint(s, i.center)!;
+      const [rx, ry] = [i.rx * f, i.ry * f];
+      if (!inFrame(s, { x: c.x - rx, y: c.y - ry }) || !inFrame(s, { x: c.x + rx, y: c.y + ry })) return '!A bigger one would not fit on the grid.';
+      i.rx = Math.round(rx * 100) / 100;
+      i.ry = Math.round(ry * 100) / 100;
+      return `${fmt(i.rx * 2)} wide and ${fmt(i.ry * 2)} high`;
+    }
+    case 'polygon': {
+      const vs = i.vertices.map((v) => findPoint(s, v)).filter((v): v is PointItem => !!v);
+      const c = { x: vs.reduce((t, v) => t + v.x, 0) / vs.length, y: vs.reduce((t, v) => t + v.y, 0) / vs.length };
+      const f = k > 0 ? 1.25 : 0.8;
+      const to = vs.map((v) => tidy(add(c, scale(sub(v, c), f))));
+      if (to.some((p) => !inFrame(s, p))) return '!A bigger one would not fit on the grid.';
+      vs.forEach((v, j) => Object.assign(v, to[j]));
+      return k > 0 ? 'a quarter bigger' : 'a fifth smaller';
+    }
+    case 'symbol':
+      return '!Circuit and optics symbols are drawn at one standard size, as in the textbook.';
+    default:
+      return `!${capital(shapeTag(i) ?? 'that')} has no size to change.`;
+  }
+}
+
+/** Parts not yet in a loop, grouped with the parts already wired to them, each group with its two free ends. */
+function looseUnits(s: Scene): Unit[] {
+  const used = usedTerminals(s);
+  const meters = new Set((s.links ?? []).filter((l) => l.kind === 'across').map((l) => l.parts[0]));
+  const parts = s.items.filter((i): i is SymbolItem => isPart(i) && i.symbol !== 'earth' && !meters.has(i.id));
+  const group = new Map(parts.map((p) => [p.id, p.id]));
+  const root = (id: string): string => (group.get(id) === id ? id : root(group.get(id)!));
+  for (const l of s.links ?? []) {
+    if (l.kind === 'across') continue;
+    const ids = l.parts.filter((id) => group.has(id));
+    for (const id of ids.slice(1)) group.set(root(id), root(ids[0]));
+  }
+  const units = new Map<string, Unit>();
+  for (const p of parts) {
+    const r = root(p.id);
+    const u = units.get(r) ?? { ids: [], name: '', ends: [], at: { x: 0, y: 0 } };
+    u.ids.push(p.id);
+    u.ends.push(...terminals(p).filter((t) => !used.has(t.key)));
+    units.set(r, u);
+  }
+  return [...units.values()]
+    .filter((u) => u.ends.length === 2)
+    .map((u) => {
+      const ps = u.ids.map((id) => parts.find((p) => p.id === id)!);
+      return { ...u, name: listText(ps.map((p) => partName(s, p))), at: { x: ps.reduce((t, p) => t + p.x, 0) / ps.length, y: ps.reduce((t, p) => t + p.y, 0) / ps.length } };
+    });
+}
+
+function connect(s: Scene, op: Extract<DiagramOp, { op: 'connect' }>): ApplyResult {
+  const used = usedTerminals(s);
+  let units: Unit[];
+  if (op.parts) {
+    units = [];
+    for (const t of op.parts) {
+      const f = findTarget(s, t);
+      if ('error' in f) return fail(f.error);
+      if (!('item' in f) || !isPart(f.item)) return fail(`Only circuit parts are wired this way, and ${targetText(t)} is not one. For a wire between points say "wire from A to B".`);
+      const p = f.item;
+      if (units.some((u) => u.ids[0] === p.id)) return fail(`The ${partName(s, p)} is named twice.`);
+      units.push({ ids: [p.id], name: partName(s, p), ends: terminals(p).filter((x) => !used.has(x.key)), at: { x: p.x, y: p.y } });
+    }
+    const n = units.length;
+    for (let k = 0; k < n; k++) {
+      const need = op.loop || (k > 0 && k < n - 1) ? 2 : 1;
+      if (units[k].ends.length < need) return fail(`The ${units[k].name} is already wired at ${units[k].ends.length ? 'one end' : 'both ends'}.`);
+    }
+  } else {
+    units = looseUnits(s);
+    if (!units.length) return fail(s.items.some(isPart) ? 'Every part is already wired.' : 'There are no circuit parts yet. Say "cell at C7", then "resistor to the right of the cell".');
+    if (units.length === 1 && units[0].ids.length === 1)
+      return fail(`The ${units[0].name} is the only part not wired yet. Say "connect the ${units[0].name} to the …" and the part it goes to.`);
+  }
+  const board = boardOf(s);
+  let plan: Planned[] | null;
+  if (units.length === 1) {
+    // One row of parts already wired: close it into a loop.
+    const r = bestRoute(units[0].ends[0], units[0].ends[1], board);
+    plan = r.cost < 1000 ? [{ from: units[0].ends[0], to: units[0].ends[1], route: r.route }] : null;
+  } else plan = planWires(units, op.loop, board);
+  if (!plan) return fail('There is no way to wire them without running through a part. Move the parts further apart, or wire them one at a time, like "connect the cell to the resistor".');
+  const wires = layWires(s, plan);
+  const ids = units.flatMap((u) => u.ids);
+  const link: Link = { id: nextId(s, 'k'), kind: op.loop ? 'series' : 'chain', parts: ids, pairs: plan.map((p) => [p.from.key, p.to.key]), wires };
+  (s.links ??= []).push(link);
+  const names = ids.map((id) => partName(s, s.items.find((i): i is SymbolItem => i.id === id && i.kind === 'symbol')!));
+  return { ok: true, scene: s, note: op.loop ? `${listText(names)} in one loop` : `${names.join(' to ')}` };
+}
+
+function across(s: Scene, op: Extract<DiagramOp, { op: 'across' }>): ApplyResult {
+  const f = findTarget(s, op.target);
+  if ('error' in f) return fail(f.error);
+  if (!('item' in f) || !isPart(f.item) || f.item.symbol === 'earth') return fail(`Say which part, like "${SYMBOL_NAME[op.symbol]} across the resistor".`);
+  const part = f.item;
+  const used = usedTerminals(s);
+  // A meter of this kind that has no wires yet, or a new one beside the part.
+  let meter = s.items.find((i): i is SymbolItem => isPart(i) && i.symbol === op.symbol && i.id !== part.id && terminals(i).every((t) => !used.has(t.key)));
+  let placed = false;
+  if (!meter) {
+    const all = s.items.filter(isPart);
+    const mid = { x: all.reduce((t, p) => t + p.x, 0) / all.length, y: all.reduce((t, p) => t + p.y, 0) / all.length };
+    const v = !!part.vertical;
+    // On the side away from the middle of the circuit, where it does not sit on a wire.
+    const out = (v ? Math.sign(part.x - mid.x) : Math.sign(part.y - mid.y)) || 1;
+    const board = boardOf(s);
+    let spot: Pt | null = null;
+    for (const g of [2, 3, -2, -3]) {
+      const pt = v ? { x: part.x + g * out, y: part.y } : { x: part.x, y: part.y + g * out };
+      if (!onBoard(s, pt) || partAt(s, pt)) continue;
+      if (board.wires.some((w) => crossesBody(w, pt, v))) continue;
+      spot = pt;
+      break;
+    }
+    if (!spot) return fail(`There is no room beside the ${partName(s, part)}. Place the ${SYMBOL_NAME[op.symbol]} yourself, like "${SYMBOL_NAME[op.symbol]} at F9", then say "${SYMBOL_NAME[op.symbol]} across the ${partName(s, part)}".`);
+    const item: SymbolItem = { id: nextId(s, 'y'), kind: 'symbol', name: op.symbol, symbol: op.symbol, x: spot.x, y: spot.y };
+    if (v) item.vertical = true;
+    meter = push(s, item) as SymbolItem;
+    placed = true;
+  }
+  const plan = planAcross(terminals(meter), terminals(part), boardOf(s));
+  if (!plan) return fail(`The wires to the ${partName(s, meter)} would run through another part. Move it, then say "${SYMBOL_NAME[op.symbol]} across the ${partName(s, part)}" again.`);
+  const wires = layWires(s, plan);
+  (s.links ??= []).push({ id: nextId(s, 'k'), kind: 'across', parts: [meter.id, part.id], pairs: plan.map((p) => [p.from.key, p.to.key]), wires });
+  return { ok: true, scene: s, note: placed ? `placed at ${where(s, meter)}, in parallel` : 'in parallel' };
+}
+
+/** Does a straight wire run through a part's drawing at pt? */
+function crossesBody(w: [Pt, Pt], pt: Pt, vertical: boolean): boolean {
+  const [hu, hv] = vertical ? [0.42, 0.5] : [0.5, 0.42];
+  const [a, b] = w;
+  if (Math.abs(a.y - b.y) < 1e-9) return a.y > pt.y - hv && a.y < pt.y + hv && Math.max(a.x, b.x) > pt.x - hu && Math.min(a.x, b.x) < pt.x + hu;
+  return a.x > pt.x - hu && a.x < pt.x + hu && Math.max(a.y, b.y) > pt.y - hv && Math.min(a.y, b.y) < pt.y + hv;
 }

@@ -134,12 +134,13 @@ test('the full demo script works by typed input, then the sheet verifies and the
     },
   });
 
-  // Q5: circuit with stencil symbols, numbered shapes, and every part labelled at once.
+  // Q5: parts placed beside each other, wired by Bolpen in one loop, a voltmeter across the resistor, every part labelled at once.
   await expect(page.getByTestId('mode-pill')).toContainText('Diagram');
   await run(page, blocks[4], {
     'describe the diagram': async () => {
-      await expect(page.getByTestId('board')).toContainText('wire 1');
-      for (const label of ['cell', 'resistor', 'bulb', 'ammeter']) await expect(page.getByTestId('board')).toContainText(label);
+      for (const label of ['cell', 'resistor', 'bulb', 'ammeter', 'voltmeter']) await expect(page.getByTestId('board')).toContainText(label);
+      // Bolpen's wires carry no "wire 1" tags.
+      await expect(page.getByTestId('board')).not.toContainText('wire 1');
     },
     'next question': async () => {
       await page.waitForTimeout(600);

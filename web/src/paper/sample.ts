@@ -11,7 +11,7 @@ Q3 [3 marks] [lang: en] [mode: maths]: In △ABC, right-angled at B, AB = 6 cm a
 vocab: Pythagoras, theorem, hypotenuse
 Q4 [3 marks] [lang: en] [mode: maths]: Solve x² + 2x − 15 = 0 using the quadratic formula. Show your steps.
 vocab: quadratic, discriminant, under root, whole square
-Q5 [4 marks] [lang: en] [mode: diagram]: Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series. Label all the parts.
+Q5 [4 marks] [lang: en] [mode: diagram]: Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series, and a voltmeter to measure the potential difference across the resistor. Label all the parts.
 vocab: ammeter, resistor, cell, bulb
 Q6 [3 marks] [lang: en] [mode: diagram]: Plot y = x² − 4 for x from −3 to 3 and mark the points where the graph cuts the x-axis.
 vocab: axes, plot, parabola

@@ -44,9 +44,11 @@ const EXTRA: Record<string, string[]> = {
     'grid 15 by 15 · bigger grid · hide the grid · hide numbers',
     'draw axes · x from minus 5 to 5 · plot y equals x square minus 4 · mark point 2 comma 0',
     'angle ABC 60 degrees · mark angle ABC · triangle ABC with sides 5 6 7',
-    'cell at B2 · resistor at D2 · wire from B2 to F2',
+    'cell at C7 · resistor to the right of the cell · ammeter 2 squares below it · switch between B5 and H5',
+    'connect them in series · connect the cell to the resistor · voltmeter across the resistor',
+    'diode · LED · rheostat · fuse · capacitor · earth · galvanometer · plus cell, battery, bulb, switch, key, ammeter, voltmeter',
     'box A start · arrow A to B',
-    'move P to D5 · delete line 2 · delete it',
+    'move P to D5 · move it 2 squares right · make it bigger · turn the bulb · delete line 2 · delete it',
   ],
   Notebooks: ['next page · previous page · go to page 3', 'rename page to photosynthesis', 'export (print or save as PDF) · close notebook'],
   Maths: [
