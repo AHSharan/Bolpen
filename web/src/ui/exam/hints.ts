@@ -1,7 +1,7 @@
 import type { Mode } from '../../interpreter/types';
 
 // Contextual "You can say..." suggestions: show options instead of making people remember them.
-export const HINTS: Record<Mode | 'mcq' | 'paused' | 'spelling' | 'confirm' | 'check' | 'choose' | 'selected', string[]> = {
+export const HINTS: Record<Mode | 'mcq' | 'paused' | 'spelling' | 'confirm' | 'check' | 'choose' | 'x_or_one' | 'selected', string[]> = {
   mcq: ['option B', 'the answer is C', 'clear my choice', 'read the question', 'next question'],
   text: ['full stop', 'move after blue', 'delete the word before', 'lambda to the power 4', 'select planet', 'correct Rayleigh', 'go to the end', 'delete planet', 'read sentence 2', 'change blue to violet', 'next question', 'help'],
   maths: ['x square plus 2 x minus 15 equals 0', 'by Pythagoras theorem comma …', 'under root ... end root', 'all over 2 a', 'next step', 'read equation', 'scratch that', 'text mode'],
@@ -11,6 +11,7 @@ export const HINTS: Record<Mode | 'mcq' | 'paused' | 'spelling' | 'confirm' | 'c
   confirm: ['yes submit', 'no'],
   check: ['keep', 'replace with ...', 'spell', 'next word', 'stop checking'],
   choose: ['1', '2', 'the second one', 'cancel'],
+  x_or_one: ['x', 'one', 'एक्स', 'एक'],
   selected: ['delete that', 'replace that with …', 'correct that', 'unselect'],
 };
 

@@ -206,6 +206,11 @@ export function indicMaths(text: string, alternatives: string[] = []): IndicMath
   return x === one ? { words } : { words, xOrOne: { x, one } };
 }
 
+/** A line of working with the words just written swapped for the chosen reading; null if the line has changed since. */
+export function rereadEnd(line: string, written: string, chosen: string): string | null {
+  return line.endsWith(written) ? line.slice(0, line.length - written.length) + chosen : null;
+}
+
 /** "x" or "one" said in answer to "x or one?" (in English or Hindi); null for anything else. */
 export function xOrOneAnswer(said: string): 'x' | 'one' | null {
   const k = devKey(said.trim().toLowerCase().replace(/[.,?!।]/g, ''));

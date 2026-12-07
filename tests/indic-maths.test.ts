@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { interpret } from '../web/src/interpreter';
 import { parseMathLine } from '../web/src/interpreter/math';
-import { indicMaths, variableLikely, xOrOneAnswer } from '../web/src/interpreter/math/indic';
+import { indicMaths, rereadEnd, variableLikely, xOrOneAnswer } from '../web/src/interpreter/math/indic';
 import type { Ctx } from '../web/src/interpreter/types';
 
 // Maths said in Hindi and Marathi, as Chrome writes it in Devanagari: Hindi and Marathi maths
@@ -104,6 +104,15 @@ describe('x or one?', () => {
     expect(n.xOrOne?.x).toBe('x plus 2 equals 3');
     // Other differences: no question.
     expect(indicMaths('एक्स प्लस 2 बराबर 5', ['एक्स प्लस 3 बराबर 5', 'एक प्लस 3 बराबर 5']).xOrOne).toBeUndefined();
+  });
+
+  it('the answer rewrites only the words just written', () => {
+    const m = indicMaths('2 एक बराबर 10');
+    const line = `x square minus 4 equals 0 ${m.words}`;
+    expect(m.words).toBe('2 x equals 10');
+    expect(rereadEnd(line, m.words, m.xOrOne!.one)).toBe('x square minus 4 equals 0 2 1 equals 10');
+    expect(rereadEnd(line, m.words, m.xOrOne!.x)).toBe(line);
+    expect(rereadEnd('y equals 3', m.words, m.xOrOne!.one)).toBeNull();
   });
 
   it('one spoken word answers it', () => {
