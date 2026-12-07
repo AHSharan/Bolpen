@@ -10,6 +10,7 @@ import { beginExam } from '../begin';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { MicMeter } from '../components/MicMeter';
+import { OfflineReady, paperLangs } from '../components/OfflineReady';
 import { VoiceBar } from '../components/VoiceBar';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
@@ -292,6 +293,8 @@ export function Start() {
         )}
 
         {!hasRecognition && <p class="notice warn">{UNSUPPORTED_MESSAGE}</p>}
+
+        <OfflineReady langs={paperLangs(setup.paper)} />
 
         <div class="row">
           <span class="spacer" />

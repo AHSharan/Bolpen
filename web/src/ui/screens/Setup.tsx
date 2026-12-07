@@ -7,6 +7,7 @@ import { startListening } from '../../state/exam';
 import { enterFullscreen } from '../begin';
 import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig, withImages } from '../../state/setup';
 import { AppHeader } from '../components/AppHeader';
+import { OfflineReady, paperLangs } from '../components/OfflineReady';
 import { PaperBuilder } from '../components/PaperBuilder';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
@@ -81,6 +82,7 @@ export function Setup() {
               Edit setup
             </button>
           </div>
+          <OfflineReady langs={paperLangs(started.paper)} />
         </div>
       </main>
     );
