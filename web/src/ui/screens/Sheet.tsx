@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
 import { OPTION_LETTERS } from '@shared/paper';
-import { coverSummary } from '@shared/cover';
+import { coverSummary, pauseStops, type PauseStop } from '@shared/cover';
 import { shortFingerprint } from '@shared/hash';
 import { api } from '../../api';
 import { navigate } from '../../router';
@@ -58,6 +58,22 @@ function download(bundle: Bundle) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+/** Which full stops in this answer Bolpen added after a pause; every other mark the candidate said. */
+function PauseStopsNote({ stops }: { stops: PauseStop[] }) {
+  if (!stops.length) return null;
+  return (
+    <p class="pause-stops" data-testid="sheet-pause-stops">
+      Full stops added by Bolpen after a pause (the candidate did not say them), at the end of:{' '}
+      {stops.map((p, i) => (
+        <span key={i}>
+          {i ? '; ' : ''}“{p.after}
+          <b>{p.mark}</b>”{p.removed ? ' (removed again by the candidate)' : ''}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 const yesNo = (n: number, what: string) => (n ? `Yes: ${n} ${what}` : 'No');
 
@@ -66,6 +82,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
   const [playing, setPlaying] = useState<string | null>(null);
   const sub = bundle.submission;
   const cover = coverSummary(bundle);
+  const stops = pauseStops(bundle.events);
   const start = bundle.events.find((e) => e.type === 'session_start');
   const end = [...bundle.events].reverse().find((e) => e.type === 'submit');
   const verifyUrl = sub ? `${location.origin}/verify/${sub.id}#${bundle.finalHash}` : null;
@@ -173,6 +190,14 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               <td>{yesNo(cover.punctuationDictated, 'punctuation marks spoken')}</td>
             </tr>
             <tr>
+              <th>Full stops added by Bolpen after a pause (not said by the candidate)</th>
+              <td data-testid="cover-pause-stops">
+                {cover.pauseFullStops
+                  ? `Yes: ${cover.pauseFullStops}${cover.pauseFullStopsRemoved ? `, of which ${cover.pauseFullStopsRemoved} removed again by the candidate` : ''}. Listed under each answer.`
+                  : 'No'}
+              </td>
+            </tr>
+            <tr>
               <th>Spellings dictated letter by letter?</th>
               <td>{yesNo(cover.spelledWords, 'words')}</td>
             </tr>
@@ -261,11 +286,13 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               ) : (
                 <div class="ans">{a && isAnswered(a) ? <AnswerView answer={a} onPlay={play} /> : <em>No answer.</em>}</div>
               )}
+              <PauseStopsNote stops={stops.filter((p) => p.questionId === q.id)} />
               {bundle.answers[roughKey(q.id)] && isAnswered(bundle.answers[roughKey(q.id)]) && (
                 // Kept in the signed record like a collected rough sheet, crossed through, never marked.
                 <div class="ans rough" data-testid="sheet-rough">
                   <div class="rough-label">Rough work (not marked)</div>
                   <AnswerView answer={bundle.answers[roughKey(q.id)]} onPlay={play} />
+                  <PauseStopsNote stops={stops.filter((p) => p.questionId === roughKey(q.id))} />
                 </div>
               )}
             </section>

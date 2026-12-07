@@ -52,6 +52,7 @@ export type CommandId =
   | 'language'
   | 'spell'
   | 'end_spell'
+  | 'pause_full_stops'
   | 'check_words'
   | 'submit'
   | 'clear'

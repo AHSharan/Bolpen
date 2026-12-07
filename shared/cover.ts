@@ -1,4 +1,5 @@
 import type { Bundle } from './bundle';
+import type { BolpenEvent } from './events';
 
 // The cover summary, modelled on the UK scribe cover sheet. Derived only from the
 // signed event log, so anyone can recompute it from the bundle.
@@ -10,6 +11,10 @@ export interface CoverSummary {
   guidedInputs: number;
   commands: number;
   punctuationDictated: number;
+  /** Full stops Bolpen added after the candidate paused (never said by the candidate). */
+  pauseFullStops: number;
+  /** Of those, how many the candidate removed again with "undo" (or "scratch that"). */
+  pauseFullStopsRemoved: number;
   spelledWords: number;
   diagramCommands: number;
   mathLines: number;
@@ -28,6 +33,44 @@ export interface CoverSummary {
 
 const PUNCT_WORDS = /\b(full stop|fullstop|period|comma|question mark|exclamation (?:mark|point)|colon|semi ?colon|open bracket|close bracket|bracket (?:open|close)|hyphen|dash|quote|unquote|end quote|poorn viram|purn viram|alp ?viram|prashnavachak chinh)\b|पूर्ण विराम|अल्पविराम|प्रश्नवाचक/gi;
 
+/** One full stop Bolpen added after a pause. */
+export interface PauseStop {
+  questionId: string;
+  sentenceId: string;
+  /** The mark written: "." or "।". */
+  mark: string;
+  /** The last words before it, as they were then. */
+  after: string;
+  /** The candidate removed it again ("undo", or "scratch that"), and did not bring it back with "redo". */
+  removed: boolean;
+}
+
+/**
+ * Every full stop Bolpen added after a pause, in order, from the "auto_full_stop" events and
+ * the undo, scratch and redo edits that name one. Full stops the candidate said are
+ * "content_append" events instead, so the two can never be confused.
+ */
+export function pauseStops(events: BolpenEvent[]): PauseStop[] {
+  const out: PauseStop[] = [];
+  for (const e of events) {
+    if (e.type === 'auto_full_stop') {
+      out.push({
+        questionId: e.questionId ?? '',
+        sentenceId: String(e.data.sentenceId ?? ''),
+        mark: String(e.data.mark ?? '.'),
+        after: String(e.data.after ?? ''),
+        removed: false,
+      });
+      continue;
+    }
+    if (e.type !== 'edit' || (e.data.undid !== 'auto_full_stop' && e.data.redid !== 'auto_full_stop')) continue;
+    const undo = e.data.undid === 'auto_full_stop';
+    const hit = [...out].reverse().find((p) => p.questionId === e.questionId && p.sentenceId === e.data.sentenceId && p.removed !== undo);
+    if (hit) hit.removed = undo;
+  }
+  return out;
+}
+
 export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSummary {
   const ev = bundle.events;
   const count = (t: string) => ev.filter((e) => e.type === t).length;
@@ -35,6 +78,7 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
   for (const e of ev) {
     if (e.type === 'content_append' && typeof e.data.heard === 'string') punctuation += (e.data.heard.match(PUNCT_WORDS) ?? []).length;
   }
+  const stops = pauseStops(ev);
   const cal = ev.find((e) => e.type === 'calibration_applied');
   const start = ev.find((e) => e.type === 'session_start');
   const submit = [...ev].reverse().find((e) => e.type === 'submit');
@@ -45,6 +89,8 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
     guidedInputs: ev.filter((e) => e.type === 'typed_input' && e.data.via === 'guide').length,
     commands: count('command') + count('edit') + count('mode_switch') + count('language_switch'),
     punctuationDictated: punctuation,
+    pauseFullStops: stops.length,
+    pauseFullStopsRemoved: stops.filter((p) => p.removed).length,
     spelledWords: ev.filter((e) => e.type === 'content_append' && e.data.spelled === true).length,
     diagramCommands: count('diagram_op'),
     mathLines: count('math_append'),

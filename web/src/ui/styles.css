@@ -2885,6 +2885,14 @@ mark.choice {
   background: #e2f0ee;
 }
 
+/* Which full stops Bolpen added after a pause, under the answer. */
+.sheet .pause-stops {
+  margin: 6px 0 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .sheet .uncertain {
   text-decoration-color: #a86a00;
 }

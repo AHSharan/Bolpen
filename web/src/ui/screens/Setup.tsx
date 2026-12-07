@@ -6,6 +6,7 @@ import { hasRecognition } from '../../speech/support';
 import { startListening } from '../../state/exam';
 import { enterFullscreen } from '../begin';
 import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig, withImages } from '../../state/setup';
+import { PAUSE_FULL_STOP_MS } from '../../state/pause-stop';
 import { AppHeader } from '../components/AppHeader';
 import { PaperBuilder } from '../components/PaperBuilder';
 
@@ -16,6 +17,7 @@ export function Setup() {
   const [paperText, setPaperText] = useState(initial.paperText);
   const [duration, setDuration] = useState(initial.durationMin);
   const [comp, setComp] = useState(initial.compensatory);
+  const [pauseStops, setPauseStops] = useState(initial.pauseFullStops !== false);
   const [name, setName] = useState(initial.candidateName);
   const [roll, setRoll] = useState(initial.roll);
   const [started, setStarted] = useState<SetupConfig | null>(null);
@@ -39,6 +41,7 @@ export function Setup() {
       code: newStartCode(),
       createdAt: new Date().toISOString(),
       preferOnDevice: false,
+      pauseFullStops: pauseStops,
     };
     try {
       saveSetup(s);
@@ -160,6 +163,14 @@ export function Setup() {
             <input type="checkbox" checked={comp} onChange={(e) => setComp(e.currentTarget.checked)} />
             Compensatory time, 20 minutes per hour {comp && compMin ? `(+${compMin} min)` : ''}
           </label>
+          <label class="toggle">
+            <input type="checkbox" checked={pauseStops} onChange={(e) => setPauseStops(e.currentTarget.checked)} data-testid="pause-full-stops" />
+            Full stops on pauses
+          </label>
+          <p class="small muted" style={{ margin: 0 }}>
+            When the student pauses for about {PAUSE_FULL_STOP_MS / 1000} seconds after a sentence, Bolpen ends it with a full stop, shows it, and records it on
+            the answer sheet. The student can say "undo" to remove one, or "stop adding full stops".
+          </p>
           <ol class="small muted" style={{ paddingLeft: '20px', margin: 0 }}>
             {parsed.paper.questions.map((q) => (
               <li key={q.id}>

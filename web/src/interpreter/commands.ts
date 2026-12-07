@@ -71,6 +71,19 @@ const DEFS: CommandDef[] = [
   { id: 'language', args: { lang: 'gu' }, phrases: ['switch to gujarati', 'gujarati ma lakho', 'gujaratima lakho', 'ગુજરાતીમાં લખો', 'ગુજરાતી માં લખો', 'ગુજરાતીમાં લખ', 'गुजराती में लिखो'], explain: 'now writing in Gujarati' },
   { id: 'spell', phrases: ['spell', 'spell word', 'spell a word', 'spelling'], explain: 'spelling mode. Say the letters, then "end spell"' },
   { id: 'end_spell', phrases: ['end spell', 'stop spelling', 'end spelling', 'done spelling'], explain: 'finished spelling' },
+  // Never "add full stop" on its own: that could mean the punctuation itself.
+  {
+    id: 'pause_full_stops',
+    args: { on: 'no' },
+    phrases: ['stop adding full stops', 'no full stops on pauses', 'turn off full stops on pauses', 'full stops on pauses off', "don't add full stops", 'do not add full stops', 'no automatic full stops'],
+    explain: 'full stops on pauses are off. Say "full stop" to end each sentence',
+  },
+  {
+    id: 'pause_full_stops',
+    args: { on: 'yes' },
+    phrases: ['add full stops on pauses', 'full stops on pauses', 'turn on full stops on pauses', 'full stops on pauses on', 'start adding full stops', 'add full stops when i pause'],
+    explain: 'full stops on pauses are on. A pause ends the sentence',
+  },
   { id: 'check_words', phrases: ['check words', 'check the words', 'shabd jaancho', 'shabd jancho', 'शब्द जांचो'], explain: 'checking the words I was unsure about' },
   { id: 'focus', phrases: ['focus mode', 'focus'], explain: 'toggled focus mode' },
   { id: 'rough_work', phrases: ['rough work', 'go to rough work', 'open rough work', 'do rough work', 'rough paper', 'rough sheet', 'rough page', 'rough', 'kachcha kaam', 'rough kaam', 'रफ़ वर्क', 'रफ वर्क'], explain: 'opened rough work for this question', exactOnly: true },

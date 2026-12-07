@@ -51,6 +51,7 @@ The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRI
 ## Main features
 
 - **Writes exactly what is said**, in English or Hindi, the moment the browser confirms it. Punctuation is dictated. "um" and "uh" are never written.
+- **Dictate a whole paragraph naturally**: pause for about 1.4 seconds after a sentence and Bolpen ends it with a full stop (। in Hindi) instead of making the student say "full stop" every time. The dock says so, "undo" removes it, and the answer sheet lists every full stop Bolpen added. A fixed rule, not AI; "stop adding full stops" or the invigilator's setup turns it off.
 - **Science written as science**: "I is proportional to 1 over lambda to the power 4" → I ∝ 1/λ⁴; "c equals 3 times 10 to the power 8 metres per second" → c = 3 × 10⁸ m/s; CO2 → CO₂. Ordinary sentences are left alone.
 - **Maths by voice**, with words and maths on the same line for proofs ("In △ABC, ∠B = 90°").
 - **Exact diagrams by voice**: points, lines, circles, ovals, squares, polygons, arcs, angles, constructions, graphs, circuits, optics and flowcharts. Every shape is numbered, so "label line 2 as mirror" works; labels sit right next to what they name; the grid can be resized; "describe the diagram" reads the drawing aloud.
@@ -199,7 +200,7 @@ A question can provide a blank outline for labelling (`outline: heart` in the pa
 - **No AI writing, anywhere.** No LLM APIs at all. Every conversion is a fixed rule, the same for every student. Short requests such as "write the answer for me" or "उत्तर लिख दो" are blocked and logged; normal content such as "The answer is 5 because…" is not.
 - **Hash chain.** Every utterance, command and edit is an event. Each event's SHA-256 covers its canonical JSON and the previous event's hash, starting from a hash of the session header (paper, candidate, centre, start time, app version, calibration profile).
 - **Centre signature.** On submit, the server recomputes the whole chain, rejects any mismatch, and signs the final hash with the centre's Ed25519 key.
-- **Cover summary** like the UK scribe form: punctuation dictated, letter-by-letter spellings, drawing commands, keyboard use, typed input, blocked requests, paste attempts, focus changes, corrections active, compensatory time used.
+- **Cover summary** like the UK scribe form: punctuation dictated, full stops Bolpen added after a pause (each one listed under its answer), letter-by-letter spellings, drawing commands, keyboard use, typed input, blocked requests, paste attempts, focus changes, corrections active, compensatory time used.
 - **The student's own voice.** Each utterance is saved as a 16 kHz WAV with its SHA-256 in the log. On the sheet, clicking a sentence plays it.
 - **Verify page.** `/verify/<id>` or upload a `.bolpen.json`. Green when untouched; red naming the first broken event and what changed. The demo's **Tamper test** button changes one character to show it.
 - **Exam hygiene.** Spellcheck and autocorrect off, paste blocked and logged, fullscreen requested, leaving the window logged, timer with spoken warnings at 10 and 5 minutes, auto-submit at time-up. Every input is saved to IndexedDB, so a refresh never loses work.
