@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import type { Lang } from '@shared/paper';
 import { speechRate } from '../state/prefs';
 import { hasSynthesis } from './support';
+import { chooseVoice } from './voices';
 
 // Text-to-speech with careful voice choice: hi-IN for Hindi, then en-IN, en-GB, en-US.
 export const speaking = signal(false);
@@ -31,19 +32,17 @@ export function voicesReady(timeoutMs = 1500): Promise<void> {
   });
 }
 
-const tag = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
+/** With no internet, only a voice on this laptop is chosen (see voices.ts). */
 export function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
-  if (lang !== 'en') {
-    const own = voices.find((v) => tag(v).startsWith(lang));
-    // A Hindi voice reads Marathi (same script) far better than none.
-    return own ?? (lang === 'mr' ? voices.find((v) => tag(v).startsWith('hi')) ?? null : null);
-  }
-  for (const want of ['en-in', 'en-gb', 'en-us']) {
-    const v = voices.find((x) => tag(x) === want && /google|natural|online/i.test(x.name)) ?? voices.find((x) => tag(x) === want);
-    if (v) return v;
-  }
-  return voices.find((v) => tag(v).startsWith('en')) ?? null;
+  return chooseVoice(voices, lang, isOffline());
+}
+
+/** The voice that would read this language with no internet, or null. */
+export async function offlineVoice(lang: Lang): Promise<SpeechSynthesisVoice | null> {
+  await voicesReady();
+  return chooseVoice(voices, lang, true);
 }
 
 export const hasHindiVoice = () => !!pickVoice('hi');
