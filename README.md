@@ -61,6 +61,7 @@ The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRI
 - **Multiple choice**: "option B" or "the answer is C" ticks an option; anything else said is rough work.
 - **Question papers from photos**: the invigilator draws a box around each printed question, and the student sees it exactly as printed. No OCR and no AI.
 - **No AI writes anything.** No LLM APIs at all. Requests for answers are refused, said aloud, and recorded.
+- **Lock mode, a live board and an optional camera**: leaving the exam (Esc, another tab, Alt+Tab) covers it at once until the invigilator unlocks it from the live board or with the start code; every lock is on the answer sheet. The board shows each student's state, question, words and time left, with Unlock, Pause and +5 min. See [Lock mode and proctoring](#lock-mode-and-proctoring) for what a web page can and cannot stop.
 - **A signed, tamper-evident record**: every utterance, command and edit in a hash chain, the student's own voice for each sentence, an Ed25519 signature, a cover summary like the UK scribe form, and a verify page that names the exact event that changed.
 - **Accessible by design**: one main action per screen, everything by voice (no mouse needed), large text, light, dark and high-contrast themes, a choice of paper colour (cream by default, or peach, yellow or white: warm tints read fastest in a study of 341 readers, 89 with dyslexia, and the British Dyslexia Association advises against pure white), all set by voice ("peach paper", "dark mode", "speak slower"), a screen-reader live region, compensatory time, and calm recovery when there is no microphone.
 
@@ -233,7 +234,17 @@ On a Hindi or Marathi question, Chrome writes what the student says in Devanagar
 - **Cover summary** like the UK scribe form: punctuation dictated, full stops Bolpen added after a pause (each one listed under its answer), letter-by-letter spellings, drawing commands, keyboard use, typed input, blocked requests, paste attempts, focus changes, corrections active, compensatory time used.
 - **The student's own voice.** Each utterance is saved as a 16 kHz WAV with its SHA-256 in the log. On the sheet, clicking a sentence plays it.
 - **Verify page.** `/verify/<id>` or upload a `.bolpen.json`. Green when untouched; red naming the first broken event and what changed. The demo's **Tamper test** button changes one character to show it.
-- **Exam hygiene.** Spellcheck and autocorrect off, paste blocked and logged, fullscreen requested, leaving the window logged, timer with spoken warnings at 10 and 5 minutes, auto-submit at time-up. Every input is saved to IndexedDB, so a refresh never loses work.
+- **Exam hygiene.** Spellcheck and autocorrect off, paste blocked and logged, fullscreen requested, leaving the window logged, timer with spoken warnings at 10 and 5 minutes, auto-submit at time-up. Every input is saved to IndexedDB, so a refresh never loses work. With lock mode on, leaving the exam locks it (below).
+
+## Lock mode and proctoring
+
+- **Lock mode** (on by default in Invigilator setup; off in the guided demo). The exam runs in full screen. Leaving it (Esc out of full screen, another tab, Alt+Tab, the window losing focus) covers the exam at once with "Exam paused. Your invigilator has been told." and stops listening. The student cannot carry on until the invigilator unlocks it: from the live board, or by typing the exam's start code on the student's laptop. An exam on one laptop has no board, so the code is the way, and the invigilator can add time while unlocking. After three wrong codes the lock screen waits 30 seconds; every wrong code is recorded.
+- Copy, cut, paste, the right-click menu, dragging and dropping, and selecting text outside the answer are blocked. Back is caught, and the browser asks before the tab is closed or reloaded. A reload opens the exam locked.
+- The exam clock keeps running while the exam is locked, as in a real hall; the invigilator can add time. A pause from the invigilator stops the clock, and it starts again on resume.
+- Every lock and unlock (why, how it was unlocked, for how long), wrong codes, blocked copying, Back and closing, and the invigilator's pauses and added time go into the hash-chained record. The cover summary says it plainly: "Left the exam window 2 times, locked for 1 min 10 s".
+- **Live board.** In an exam set by the exam centre, each student's laptop sends its status every 5 seconds, and at once on a lock, an unlock, another question or a submit: state, question, words written, time left, times it left the window. The invigilator's board (`/board/<examId>`, refreshed every 3 seconds) shows a card for each student in a clear colour, an alert at the top for anyone who locks, and **Unlock**, **Pause** / **Resume** and **+5 min** for each student, with **Pause all**, **+10 min all** and **End exam for all** (it asks first). With no connection the exam carries on as before; the board shows "Not connected" after 15 seconds.
+- **Camera** (optional, off by default). The student is asked first: "This exam uses your camera. Your invigilator sees a small picture every 30 seconds." A small self-view shows in a corner. In an exam set by the exam centre, a JPEG about 240 px wide goes with the live status every 30 seconds. Only its SHA-256 goes into the record; the picture is never stored in the answer sheet, and goes only to the centre's own server. The camera being turned off or not allowed is recorded and shown on the board. There is no face detection and nothing automatic: a person looks.
+- **Honest limits.** A web page cannot block Alt+Tab, the Windows key, other apps, a second screen or a phone. Bolpen notices when the exam loses focus, locks it and records every time; it cannot stop the student from leaving. For real exams, run Chrome in kiosk mode so there is no address bar, no tabs and no Esc out of full screen, for example `chrome --kiosk https://your-centre.example/start` (on Windows: `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk https://your-centre.example/start`). For a full lockdown of the operating system as well, use a locked-down device (Windows Assigned Access, or a managed Chromebook in kiosk mode). Lock mode does not replace the invigilator in the room.
 
 ## Run it
 
@@ -363,11 +374,12 @@ No paid APIs, no keys and no external hosting.
 - Freehand biology drawing is limited to labelling outlines.
 - A single capital letter at the very start of a maths line is written in lower case, because Chrome capitalises the first word of every result. Point and side names (AB, AC, ABC, "angle B") keep their capitals.
 - Science inside written answers is converted only when it is clearly maths (a relation, a power, a root, "1 over λ"); other phrasing stays as words.
+- Lock mode detects and records leaving the exam; a web page cannot prevent it (see [Lock mode and proctoring](#lock-mode-and-proctoring)).
 - **Not yet approved by any board.**
 
 ## Roadmap (Round 3)
 
-More Indian languages · a self-hosted speech model · full calculus · a locked exam-hall device · an invigilator dashboard · voice coding mode for programming exams · college pilots.
+More Indian languages · a self-hosted speech model · full calculus · a locked exam-hall device · voice coding mode for programming exams · college pilots.
 
 ## Licence
 
