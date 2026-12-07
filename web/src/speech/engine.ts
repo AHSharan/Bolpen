@@ -34,6 +34,8 @@ export class SpeechEngine {
   /** Network errors in a row (offline, or a browser that blocks the speech service). */
   networkFails = signal(0);
   onFinal: (r: FinalResult) => void = () => {};
+  /** The speech service could not be reached, or listening started with no internet (see offline.ts). */
+  onNetworkLost: (why: 'network-error' | 'offline') => void = () => {};
 
   lang = 'en-IN';
   preferOnDevice = false;
@@ -54,6 +56,11 @@ export class SpeechEngine {
     return !!getRecognitionCtor();
   }
 
+  /** Listening was asked for (it may be restarting between sessions). */
+  get listening() {
+    return this.wanted;
+  }
+
   start(track?: MediaStreamTrack | null) {
     if (!this.supported) {
       this.fail('unsupported', "Voice input isn't supported in this browser. Use Chrome or Edge, or try 'Type instead'.");
@@ -70,6 +77,7 @@ export class SpeechEngine {
     this.errorKind.value = null;
     if (running) this.restartSoon(0);
     else this.launch();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) this.onNetworkLost('offline');
   }
 
   stop() {
@@ -100,6 +108,12 @@ export class SpeechEngine {
   setOnDevice(on: boolean) {
     this.preferOnDevice = on;
     this.localBroken = false;
+    this.restartSoon(0);
+  }
+
+  /** The connection is back: try again now instead of after the error backoff. */
+  retryNow() {
+    this.backoff = 250;
     this.restartSoon(0);
   }
 
@@ -278,6 +292,7 @@ export class SpeechEngine {
     this.errorKind.value = kind;
     this.error.value = ERRORS[kind] ?? `Speech stopped (${kind}). Trying again.`;
     this.bumpBackoff();
+    if (kind === 'network') this.onNetworkLost('network-error');
   }
 
   private bumpBackoff() {
@@ -299,8 +314,10 @@ export class SpeechEngine {
   }
 }
 
+export type OnDeviceState = 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported';
+
 /** On-device recognition (Chrome 139+). Every call is feature-detected and may fail quietly. */
-export async function onDeviceAvailability(lang: string): Promise<'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported'> {
+export async function onDeviceAvailability(lang: string): Promise<OnDeviceState> {
   const C = getRecognitionCtor() as any;
   if (!C || typeof C.available !== 'function') return 'unsupported';
   try {

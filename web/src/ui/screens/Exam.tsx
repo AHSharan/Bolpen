@@ -39,7 +39,9 @@ import { answerSize, cyclePaper, cycleTheme, focusMode, paper, PAPER_NAME, theme
 import { navigate } from '../../router';
 import { earcon } from '../../speech/earcons';
 import { onDeviceAvailability } from '../../speech/engine';
+import { offlineWarning } from '../../speech/offline';
 import { lastSpoken, speak, speaking } from '../../speech/speaker';
+import { online } from '../../state/network';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { loadSetup, saveSetup } from '../../state/setup';
 import { enterFullscreen } from '../begin';
@@ -378,9 +380,12 @@ function ExamRunning() {
 function engineStatus(): { text: string; cls: string; title: string } {
   const where = engine.usingOnDevice.value ? 'on-device' : 'cloud speech';
   if (noMic()) return { text: 'Typing', cls: 'warn', title: 'No microphone. Typing works the same way as speaking.' };
+  if (offlineWarning.value) return { text: 'Offline · type instead', cls: 'warn', title: offlineWarning.value };
   if (engine.error.value) return { text: 'Reconnecting', cls: 'warn', title: engine.error.value };
   if (paused.value) return { text: 'Paused', cls: '', title: 'Say "start listening" to continue' };
   if (engine.state.value === 'off') return { text: 'Not listening', cls: '', title: 'Tap the microphone to start' };
+  if (engine.usingOnDevice.value && !online.value)
+    return { text: 'Offline · speech on this laptop', cls: 'live', title: 'No internet. Speech is recognised on this laptop, so you can keep speaking.' };
   return {
     text: `Listening · ${where}`,
     cls: 'live',
@@ -447,11 +452,13 @@ export function Dock() {
   // retrying in the background.
   const missing = noMic();
   const offline = engine.networkFails.value >= 3;
+  // No internet and no offline speech for this language on this laptop.
+  const noSpeech = offlineWarning.value;
   useEffect(() => {
-    if (!missing && !offline) return;
+    if (!missing && !offline && !noSpeech) return;
     typingOpen.value = true;
     setTimeout(() => inputRef.current?.focus(), 50);
-  }, [missing, offline]);
+  }, [missing, offline, !!noSpeech]);
 
   // Undo stays on the chip for 4 seconds.
   useEffect(() => {
@@ -494,9 +501,11 @@ export function Dock() {
       ? typeof isSecureContext === 'boolean' && !isSecureContext
         ? 'No microphone, so voice is off: browsers allow it only on https:// or localhost. Type exactly what you would say below. It works the same way.'
         : 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.'
-      : offline
-        ? `${engine.error.value ?? 'Speech service unreachable.'} Type below while it keeps trying.`
-        : engine.error.value) ??
+      : noSpeech
+        ? noSpeech
+        : offline
+          ? `${engine.error.value ?? 'Speech service unreachable.'} Type below while it keeps trying.`
+          : engine.error.value) ??
     (checkWords.current.value
       ? `Checking word ${checkWords.current.value.n} of ${checkWords.current.value.total}: "${checkWords.current.value.word}"`
       : paused.value
@@ -530,7 +539,7 @@ export function Dock() {
               <span class="text">Speak your answer. Every action appears here, with Undo.</span>
             </div>
           )}
-          <div class={`status-line ${engine.error.value && !missing ? 'err' : ''}`} role="status" data-testid="status-line">
+          <div class={`status-line ${(engine.error.value || noSpeech) && !missing ? 'err' : ''}`} role="status" data-testid="status-line">
             {statusText}
           </div>
           {!statusText && (
