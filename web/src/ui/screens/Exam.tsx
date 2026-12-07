@@ -353,6 +353,11 @@ function ExamRunning() {
               mode={mode}
               marks={mode === 'text' ? { cursor: cursor.value, selection: selection.value, choices: choice.value?.ranges ?? [], numbers: true } : undefined}
             />
+            {choice.value?.answer && (
+              <p class="choice-list" data-testid="choice-list" role="status">
+                {choice.value.prompt}
+              </p>
+            )}
             {choice.value && choice.value.options.length > 0 && (
               <ol class="choice-list" data-testid="choice-list" aria-label="Other guesses. Say a number.">
                 {choice.value.options.map((o) => (
@@ -463,7 +468,9 @@ export function Dock() {
   const hintKey = confirmPrompt.value
     ? 'confirm'
     : choice.value
-      ? 'choose'
+      ? choice.value.answer
+        ? 'x_or_one'
+        : 'choose'
       : selection.value
         ? 'selected'
         : checkWords.active.value

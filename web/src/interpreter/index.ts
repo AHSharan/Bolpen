@@ -2,7 +2,9 @@ import { BLOCKED_MESSAGE, isCheatRequest } from './cheat';
 import { matchChoice } from './choice';
 import { hasIndic, romanCommandKey } from './hinglish';
 import { explain, matchCommand } from './commands';
+import { indicDiagram } from './diagram/indic';
 import { parseDiagramCommand } from './diagram/parser';
+import { indicMaths } from './math/indic';
 import { commandKey, normaliseContent, removeFillers } from './normalise';
 import { lettersFromSpeech } from './text';
 import type { Action, Ctx } from './types';
@@ -54,7 +56,7 @@ export function interpret(text: string, ctx: Ctx): Action {
   // In diagram mode a complete drawing command beats a near-miss command: "turn the bulb" is not
   // "turn the page". The drawing grammar only matches whole commands, so this never guesses.
   if (ctx.mode === 'diagram' && !ctx.paused && !ctx.awaiting) {
-    const r = parseDiagramCommand(raw);
+    const r = parseDiagramCommand(drawingWords(raw));
     if (r.ok) return { type: 'diagram', op: r.op, explanation: explain(raw, r.explanation) };
   }
 
@@ -88,6 +90,9 @@ function inlineBreaks(raw: string, ctx: Ctx): Action | null {
   return { type: 'sequence', actions, explanation: explain(raw, 'wrote it, with the breaks where you said them') };
 }
 
+/** Drawing commands said in Hindi or Marathi arrive in Devanagari: read them back as the English grammar. */
+const drawingWords = (text: string) => (hasIndic(text) ? indicDiagram(text) : text);
+
 // In maths mode, a line that starts like an instruction ("go to the first equation", "make x
 // square into x cube") is a command Bolpen does not know, not working: it is not written.
 const MATHS_INSTRUCTION = /^(?:go to|goto|go back|edit|change|replace|select|move|delete|remove|erase|correct|make\b.*\b(?:into|in to|in|as|to)\b)\s/;
@@ -96,10 +101,16 @@ export const MATHS_INSTRUCTION_HINT = 'nothing written: that sounds like an inst
 function content(textIn: string, ctx: Ctx, heard: string, literal = false): Action {
   if (ctx.mode === 'maths') {
     if (!literal && MATHS_INSTRUCTION.test(commandKey(textIn) + ' ')) return { type: 'ignored', reason: 'maths-instruction', explanation: explain(heard, MATHS_INSTRUCTION_HINT) };
+    // Hindi and Marathi maths arrives in Devanagari: read it back as the English maths words.
+    if (!literal && hasIndic(textIn)) {
+      const m = indicMaths(textIn, ctx.alternatives);
+      const said = { type: 'content_math' as const, words: m.words, heard: textIn };
+      return m.xOrOne ? { ...said, xOrOne: m.xOrOne, explanation: explain(heard, 'added to the equation. x or one?') } : { ...said, explanation: explain(heard, 'added to the equation') };
+    }
     return { type: 'content_math', words: textIn, explanation: explain(heard, 'added to the equation') };
   }
   if (ctx.mode === 'diagram') {
-    const r = parseDiagramCommand(textIn);
+    const r = parseDiagramCommand(drawingWords(textIn));
     if (r.ok) return { type: 'diagram', op: r.op, explanation: explain(heard, r.explanation) };
     return { type: 'ignored', reason: 'diagram-parse', explanation: explain(heard, r.hint) };
   }

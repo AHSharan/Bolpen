@@ -554,9 +554,9 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
     await checkWords.handle(u);
     return true;
   }
-  // A pending "say a number" question takes the next utterance if it is a number.
+  // A pending "say a number" question takes the next utterance if it is a number ("x or one?" a word).
   if (await editHandlers.choose(u)) return true;
-  const action = interpret(u.transcript, ctx());
+  const action = interpret(u.transcript, { ...ctx(), alternatives: u.alternatives });
   await apply(action, u);
   return true;
 }
@@ -581,7 +581,7 @@ async function apply(action: Action, u: Utterance) {
       await editHandlers.write(q, action.text, u);
       return waitForPause(q, u);
     case 'content_math':
-      return mathHandlers.content(q, action.words, u, action.explanation);
+      return mathHandlers.content(q, action.words, u, action.explanation, { heard: action.heard, xOrOne: action.xOrOne });
     case 'diagram':
       return diagramHandlers.op(q, action.op, u, action.explanation);
     case 'blocked': {

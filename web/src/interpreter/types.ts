@@ -14,6 +14,8 @@ export interface Ctx {
   mathCorrections?: Record<string, string>;
   /** A multiple-choice question: how many options it has (A, B, C …). */
   options?: number;
+  /** The speech engine's other transcripts of this utterance (maths in Hindi asks "x or one?" from them). */
+  alternatives?: string[];
 }
 
 export type CommandId =
@@ -96,7 +98,8 @@ export type Action =
   | { type: 'spell_letters'; letters: string; explanation: string }
   | { type: 'blocked'; message: string; explanation: string }
   | { type: 'content_text'; text: string; explanation: string }
-  | { type: 'content_math'; words: string; explanation: string }
+  /** Maths said in Hindi or Marathi: `words` are English maths words, `heard` what was said, and `xOrOne` the line each way when "एक" may be x. */
+  | { type: 'content_math'; words: string; explanation: string; heard?: string; xOrOne?: { x: string; one: string } }
   | { type: 'diagram'; op: DiagramOp; explanation: string }
   | { type: 'ignored'; reason: string; explanation: string }
   /** Several actions from one utterance, in order: "light bends new paragraph it slows down". */

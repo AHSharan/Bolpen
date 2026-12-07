@@ -1,11 +1,13 @@
 import type { MathLine } from '@shared/answers';
 import type { Question } from '@shared/paper';
 import { dropLastTerm, parseMathLine } from '../interpreter/math';
+import { rereadEnd, xOrOneAnswer } from '../interpreter/math/indic';
 import { earcon } from '../speech/earcons';
 import { speak } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
 import { deleteLastMathLine, lastMathLine, markNextMathLine, mathLines, newId, replaceMathLine, setMathLine, wantsNewMathLine } from './editor';
 import { calibration, log, session, setAnswer, showChip } from './exam';
+import { choice } from './exam-edit';
 
 // Maths mode: each utterance continues the current line until "next step" / "new line".
 
@@ -21,6 +23,24 @@ const spaced = (s: string) =>
 
 function corrections() {
   return calibration.value?.corrections ?? {};
+}
+
+export const X_OR_ONE_PROMPT = 'x or one? Say "x" or "one".';
+
+/** Hindi recognition often writes "एक" (one) for "एक्स" (x): the likelier reading is written, then Bolpen asks. */
+function askXOrOne(q: Question, lineId: string, written: string, ways: { x: string; one: string }, heard: string) {
+  choice.value = {
+    prompt: X_OR_ONE_PROMPT,
+    ranges: [],
+    options: [],
+    answer: (said) => {
+      const a = xOrOneAnswer(said);
+      return a === 'x' ? 0 : a === 'one' ? 1 : null;
+    },
+    act: async (i, u) => mathHandlers.xOrOne(q, lineId, written, i === 0 ? ways.x : ways.one, i === 0 ? 'x' : 'one', u),
+  };
+  showChip(`${heard} ${X_OR_ONE_PROMPT}`, 'info', true);
+  void speak('x or one?', 'en');
 }
 
 function buildLine(id: string, words: string, utteranceIds: string[]): MathLine {
@@ -44,8 +64,14 @@ export function previewMath(q: Question, words: string): { lineId: string | null
   return { lineId: continuing ? last!.id : null, line: buildLine(continuing ? last!.id : 'preview', combined, []) };
 }
 
+/** Maths said in Hindi or Marathi: the words as said, and the line each way when "एक" may be x. */
+export interface IndicSaid {
+  heard?: string;
+  xOrOne?: { x: string; one: string };
+}
+
 export const mathHandlers = {
-  async content(q: Question, words: string, u: Utterance, _explanation: string) {
+  async content(q: Question, words: string, u: Utterance, _explanation: string, said: IndicSaid = {}) {
     const a = session.value!.answers[q.id];
     const last = lastMathLine(a);
     const continuing = !!last && !wantsNewMathLine(a);
@@ -57,10 +83,26 @@ export const mathHandlers = {
       type: 'math_append',
       questionId: q.id,
       utteranceId: u.id,
-      data: { heard: words, line: combined, lineId: line.id, newLine: !continuing, ok: line.ok, latex: line.latex },
+      data: { heard: words, line: combined, lineId: line.id, newLine: !continuing, ok: line.ok, latex: line.latex, ...(said.heard ? { said: said.heard } : {}), ...(said.xOrOne ? { xOrOne: said.xOrOne } : {}) },
     });
-    if (r.ok) showChip(`Heard "${words}" → ${r.parts ? (r.parts.some((p) => p.t === 'math') ? 'wrote words and maths' : 'wrote it as words') : r.spoken}`, 'ok', true);
-    else showChip(`Heard "${words}" → ${r.hint}`, 'hint', true);
+    const heard = said.heard ?? words;
+    const wrote = r.ok ? (r.parts ? (r.parts.some((p) => p.t === 'math') ? 'wrote words and maths' : 'wrote it as words') : r.spoken) : r.hint;
+    if (said.xOrOne) return askXOrOne(q, line.id, words, said.xOrOne, `Heard "${heard}" → ${wrote}.`);
+    if (r.ok) showChip(`Heard "${heard}" → ${wrote}`, 'ok', true);
+    else showChip(`Heard "${heard}" → ${wrote}`, 'hint', true);
+  },
+
+  /** The answer to "x or one?": the words just written become the line read the chosen way. */
+  async xOrOne(q: Question, lineId: string, written: string, chosen: string, which: 'x' | 'one', u: Utterance) {
+    const a = session.value!.answers[q.id];
+    const line = mathLines(a).find((l) => l.id === lineId);
+    const words = line && rereadEnd(line.words, written, chosen);
+    if (!line || !words) return showChip('That line has changed since. Nothing was changed.', 'hint');
+    await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'x_or_one', lineId, chose: which, before: line.words, after: words } });
+    if (words === line.words) return showChip(`Heard "${u.transcript}" → kept ${which}.`, 'ok');
+    const next = buildLine(line.id, words, [...line.utteranceIds, u.id]);
+    setAnswer(q.id, replaceMathLine(a, next));
+    showChip(`Heard "${u.transcript}" → ${which}: now ${next.ok ? next.spoken : `"${words}"`}`, 'ok', true);
   },
 
   async read(q: Question, u: Utterance, explanation: string) {

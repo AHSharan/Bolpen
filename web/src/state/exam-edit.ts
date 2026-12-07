@@ -48,6 +48,8 @@ export interface Choice {
   ranges: TextRange[];
   /** Numbered words to choose from (for "correct that"). */
   options: string[];
+  /** A question answered with a word, not a number ("x or one?"): the index the words pick, or null. */
+  answer?: (said: string) => number | null;
   act: (index: number, u: Utterance) => Promise<void>;
 }
 /** A pending "Say a number" question. */
@@ -215,6 +217,14 @@ export const editHandlers = {
       choice.value = null;
       selection.value = null;
       showChip('Cancelled. Nothing was changed.', 'info');
+      return true;
+    }
+    // Only its own words answer a word question; anything else is handled normally.
+    if (c.answer) {
+      const i = c.answer(u.transcript);
+      choice.value = null;
+      if (i === null) return false;
+      await c.act(i, u);
       return true;
     }
     const n = choiceNumber(u.transcript);

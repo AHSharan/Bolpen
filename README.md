@@ -195,6 +195,34 @@ A visible chessboard grid (columns A–J, rows 1–10, 1 square = 1 cm), which t
 
 A question can provide a blank outline for labelling (`outline: heart` in the paper). Bolpen never provides ready-made answer diagrams.
 
+## Maths and diagrams in Hindi and Marathi
+
+On a Hindi or Marathi question, Chrome writes what the student says in Devanagari, English maths words included ("एक्स स्क्वेयर"). In maths and diagram mode Bolpen reads such a line back word by word, with a fixed table, as the English its grammars already know. Hindi and Marathi put the place word after its noun and the verb last, so those words move to where English has them: "सेल के दाईं ओर" is "to the right of the cell", and Marathi's joined endings are split off first ("सेलच्या उजवीकडे"). Words not in the table, such as a label's text, stay exactly as said. English lines are not touched.
+
+| You say | Bolpen writes |
+|---|---|
+| एक्स स्क्वेयर प्लस 2 एक्स माइनस 15 बराबर 0 | $x^{2}+2x-15=0$ |
+| एक्स स्क्वेअर अधिक 5 एक्स वजा 6 बरोबर 0 (Marathi) | $x^{2}+5x-6=0$ |
+| x का वर्ग धन y का वर्ग बराबर z का वर्ग | $x^{2}+y^{2}=z^{2}$ |
+| अंडर रूट बी स्क्वेयर माइनस 4 ए सी एंड रूट · 16 का वर्गमूल | $\sqrt{b^{2}-4ac}$ · $\sqrt{16}$ |
+| एक्स की घात 3 · ए बटा बी · x को 2 से भाग दो | $x^{3}$ · $\frac{a}{b}$ · $x\div 2$ |
+| साइन थीटा बराबर 1 बटा 2 · x 5 से बड़ा है | $\sin\theta=\frac{1}{2}$ · $x>5$ |
+| तीन एक्स प्लस पांच बराबर बीस · दोन क्ष अधिक तीन बरोबर नऊ | $3x+5=20$ · $2x+3=9$ |
+
+| You say | Bolpen draws, as if you said |
+|---|---|
+| बिंदु A C3 पर · बिंदू A C3 वर · बिंदु ए सी 3 पर | `point A at C3` |
+| रेखा A से B तक · रेषा A पासून B पर्यंत | `line from A to B` |
+| वृत्त केंद्र E5 त्रिज्या 3 · वर्तुळ केंद्र E5 त्रिज्या 3 | `circle centre E5 radius 3` |
+| सेल C7 पर | `cell at C7` |
+| रेज़िस्टर सेल के दाईं ओर · रेझिस्टर सेलच्या उजवीकडे | `resistor to the right of the cell` |
+| सबको सीरीज़ में जोड़ो · सर्व सिरीजमध्ये जोडा | `connect them in series` |
+| वोल्टमीटर रेज़िस्टर के पार | `voltmeter across the resistor` |
+| सभी भागों को लेबल करो · A को नाभिक लेबल करो | `label all parts` · `label A as नाभिक` |
+| इसे 2 खाने दाएं ले जाओ · याला 2 घरे उजवीकडे हलवा | `move it 2 squares right` |
+
+**x or one?** Hindi recognition often writes "एक" (one) where the student said "एक्स" (x). Where a letter is far likelier ("एक स्क्वेयर", "2 एक", "एक बराबर 4"), or when Chrome's other guesses differ only by एक and एक्स (or 1 and x), Bolpen writes the likelier reading and asks, aloud and on screen, "x or one?". Saying "x" (or "एक्स") or "one" (or "एक") fixes the line; saying anything else carries on.
+
 ## Trust and integrity
 
 - **No AI writing, anywhere.** No LLM APIs at all. Every conversion is a fixed rule, the same for every student. Short requests such as "write the answer for me" or "उत्तर लिख दो" are blocked and logged; normal content such as "The answer is 5 because…" is not.
@@ -308,7 +336,7 @@ No paid APIs, no keys and no external hosting.
 
 - Voice works in Chrome and Edge on a computer, and Chrome on Android over `https://`. Other browsers (Firefox, and Safari on many versions) have no speech recognition, so Bolpen offers Type instead.
 - On phones the answer sheet keeps the words but not the voice clips, because a phone gives the microphone to one listener at a time.
-- Languages: English and Hindi (with Hinglish commands). Marathi, Telugu and Gujarati are built and pass the automated tests, but have not yet been tried by native speakers. Chrome has no Telugu or Gujarati reading-aloud voice on most computers, so those questions are shown instead of read.
+- Languages: English and Hindi (with Hinglish commands). Marathi, Telugu and Gujarati are built and pass the automated tests, but have not yet been tried by native speakers. Maths and diagrams said in Hindi and Marathi are read with a word table that native speakers have not yet checked; maths and diagrams said in Telugu and Gujarati are not yet read this way. Chrome has no Telugu or Gujarati reading-aloud voice on most computers, so those questions are shown instead of read.
 - Audio goes to the browser's cloud speech service by default.
 - Accuracy depends on the speech engine and the student's voice and room. The Accuracy page (`/accuracy`) shows both numbers: Bolpen's score on 150 phrases as Chrome writes speech (each with the right result worked out by hand; the tests fail below 95%), and an end-to-end score anyone can run with their own voice. Saved real-voice sessions in `tests/accuracy/recordings` are replayed on every change.
 - Freehand biology drawing is limited to labelling outlines.
