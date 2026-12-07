@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { matchRoute, navigate, route } from './router';
 import { Home } from './ui/screens/Home';
 import { Start } from './ui/screens/Start';
-import { Accuracy, Calibrate, Exam, NotebookPrint, Review, Setup, Sheet, StudentHome, TeacherHome, Verify } from './ui/screens/lazy';
+import { Accuracy, Calibrate, Exam, LiveBoardScreen, NotebookPrint, Review, Setup, Sheet, StudentHome, TeacherHome, Verify } from './ui/screens/lazy';
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
 import { ScreenVoice } from './ui/components/ScreenVoice';
@@ -30,6 +30,7 @@ const screens: Screen[] = [
   { pattern: '/verify', render: () => <Verify /> },
   { pattern: '/verify/:id', render: (p) => <Verify id={p.id} /> },
   { pattern: '/accuracy', render: () => <Accuracy /> },
+  { pattern: '/board/:id', render: (p) => <LiveBoardScreen id={p.id} /> },
 ];
 
 export function App() {

@@ -32,6 +32,7 @@ export const Accuracy = lazy(() => import('./Accuracy').then((m) => m.Accuracy))
 export const StudentHome = lazy(() => import('./StudentHome').then((m) => m.StudentHome));
 export const TeacherHome = lazy(() => import('./TeacherHome').then((m) => m.TeacherHome));
 export const NotebookPrint = lazy(() => import('./NotebookPrint').then((m) => m.NotebookPrint));
+export const LiveBoardScreen = lazy<{ id: string }>(() => import('../invigilator/LiveBoard').then((m) => m.LiveBoardScreen));
 
 /** Fetches the exam screen while the student reads the home page. */
 export function preloadExam() {
