@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import express, { Router } from 'express';
+import path from 'node:path';
 import { BUNDLE_FORMAT, Bundle, keyFingerprint, signedPayload, verifyBundle } from '../shared/bundle';
 import { describeChange, diffValues } from '../shared/diff';
 import { sha256Hex } from '../shared/hash';
@@ -87,7 +88,8 @@ export async function apiRouter(config: Config): Promise<Router> {
       /* bad id */
     }
     if (!p) return res.status(404).json({ error: 'No audio for that sentence.' });
-    res.type('audio/wav').sendFile(p);
+    // `root` keeps the dot-file check inside the data folder, so it also works under a folder like ~/.projects.
+    res.type('audio/wav').sendFile(path.basename(p), { root: path.dirname(p) });
   });
 
   // Verifies an uploaded bundle against the centre key and, if we hold the original, shows what changed.
