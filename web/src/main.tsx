@@ -14,6 +14,9 @@ import './state/prefs';
 import { App } from './app';
 import { loadServerConfig } from './state/setup';
 import { registerServiceWorker } from './state/network';
+import { watchOutbox } from './trust/submit';
 
 loadServerConfig().finally(() => render(<App />, document.getElementById('app')!));
 registerServiceWorker();
+// Answer sheets submitted with no internet are sent now, or as soon as it is back.
+watchOutbox();

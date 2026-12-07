@@ -30,7 +30,7 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
 
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body.error || `Request failed (${res.status})`), { body });
+  if (!res.ok) throw Object.assign(new Error(body.error || `Request failed (${res.status})`), { body, status: res.status });
   return body as T;
 }
 

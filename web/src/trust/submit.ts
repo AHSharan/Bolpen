@@ -3,10 +3,12 @@ import { coverSummary } from '@shared/cover';
 import { bytesToBase64, sha256Canonical } from '@shared/hash';
 import { api } from '../api';
 import { flushLog, log, session, showChip } from '../state/exam';
-import { allAudio, saveSession, StoredSession } from './db';
+import { allAudio, loadSession, outboxStore, saveSession, StoredOutboxEntry, StoredSession } from './db';
+import { Outbox } from './outbox';
 import { signal } from '@preact/signals';
 
-export const uploadState = signal<{ status: 'idle' | 'uploading' | 'done' | 'failed'; message?: string }>({ status: 'idle' });
+/** 'waiting': saved on this laptop, to be sent when the internet is back. */
+export const uploadState = signal<{ status: 'idle' | 'uploading' | 'waiting' | 'done' | 'failed'; message?: string }>({ status: 'idle' });
 
 export function buildBundle(s: StoredSession): Bundle {
   const audioIndex = s.events
@@ -44,29 +46,88 @@ export async function submitExam(opts: { auto: boolean; utteranceId?: string }) 
   return uploadSubmission();
 }
 
-/** Sends the bundle and audio to the centre server. Safe to retry. */
+export const SAVED_OFFLINE = 'Saved on this laptop. It will be sent when the internet is back.';
+
+type Signed = NonNullable<StoredSession['submission']>;
+
+async function send(e: StoredOutboxEntry): Promise<Signed> {
+  const audio: Record<string, string> = {};
+  for (const [sha, wav] of Object.entries(e.audio)) audio[sha] = bytesToBase64(new Uint8Array(await wav.arrayBuffer()));
+  const res = await api.submit({ bundle: e.bundle, audio });
+  return { id: res.id, submittedAt: res.submittedAt, signature: res.signature, centreKey: res.centreKey, centreName: res.centreName, finalHash: res.finalHash };
+}
+
+/** The centre signed it: keep the signature with the session, if it is still on this laptop. */
+async function storeSigned(e: StoredOutboxEntry, signed: Signed) {
+  const cur = session.value;
+  if (cur && cur.id === e.sessionId) {
+    if (cur.submission) return;
+    cur.submission = signed;
+    session.value = { ...cur };
+    await saveSession(cur);
+    return;
+  }
+  const stored = await loadSession();
+  if (stored && stored.id === e.sessionId && !stored.submission) await saveSession({ ...stored, submission: signed });
+}
+
+const outbox = new Outbox<StoredOutboxEntry, Signed>(outboxStore, send, storeSigned);
+
+/** Puts a submitted session in the outbox (once: it is keyed by the record's final hash). */
+async function queue(s: StoredSession) {
+  const bundle = buildBundle(s);
+  if (await outboxStore.has(bundle.finalHash)) return;
+  const wanted = new Set(bundle.audioIndex.map((a) => a.sha256));
+  const audio: Record<string, Blob> = {};
+  for (const a of await allAudio()) if (wanted.has(a.sha256)) audio[a.sha256] = a.wav;
+  await outbox.add({ finalHash: bundle.finalHash, sessionId: s.id, bundle, audio, queuedAt: Date.now() });
+}
+
+/** Sends the submitted session (and any other waiting sheet) to the centre. Safe to call again. */
 export async function uploadSubmission() {
   const s = session.value;
   if (!s || !s.submitted) return null;
   if (s.submission) return s.submission;
   uploadState.value = { status: 'uploading' };
   try {
-    const bundle = buildBundle(s);
-    const wanted = new Set(bundle.audioIndex.map((a) => a.sha256));
-    const audio: Record<string, string> = {};
-    for (const a of await allAudio()) {
-      if (wanted.has(a.sha256)) audio[a.sha256] = bytesToBase64(new Uint8Array(await a.wav.arrayBuffer()));
-    }
-    const res = await api.submit({ bundle, audio });
-    const cur = session.value!;
-    cur.submission = { id: res.id, submittedAt: res.submittedAt, signature: res.signature, centreKey: res.centreKey, centreName: res.centreName, finalHash: res.finalHash };
-    session.value = { ...cur };
-    await saveSession(cur);
-    uploadState.value = { status: 'done' };
-    return cur.submission;
+    await queue(s);
   } catch (e: any) {
-    const problems = e?.body?.problems?.join(' ') ?? '';
-    uploadState.value = { status: 'failed', message: `${e?.message ?? 'Upload failed'} ${problems}`.trim() };
+    uploadState.value = { status: 'failed', message: `Could not save the answer sheet for sending (${e?.message ?? 'storage error'}).` };
     return null;
   }
+  if (navigator.onLine === false) {
+    uploadState.value = { status: 'waiting', message: SAVED_OFFLINE };
+    return null;
+  }
+  const report = await outbox.flush().catch((error) => ({ sent: [], waiting: [], failed: [{ entry: null, error }] }));
+  const cur = session.value;
+  if (cur?.id === s.id && cur.submission) {
+    uploadState.value = { status: 'done' };
+    return cur.submission;
+  }
+  const failed: any = report.failed.find((f) => !f.entry || f.entry.sessionId === s.id)?.error;
+  if (failed) {
+    const problems = failed?.body?.problems?.join(' ') ?? '';
+    uploadState.value = { status: 'failed', message: `${failed?.message ?? 'Upload failed'} ${problems}`.trim() };
+  } else uploadState.value = { status: 'waiting', message: SAVED_OFFLINE };
+  return null;
+}
+
+/** Sends every sheet still waiting: when the page opens, and whenever the internet comes back. */
+export async function sendWaitingSheets() {
+  const s = session.value;
+  if (s?.submitted && !s.submission) {
+    await uploadSubmission();
+    return;
+  }
+  // A sheet submitted but never queued (saved by an older version of Bolpen): queue it now.
+  const stored = s ? null : await loadSession();
+  if (stored?.submitted && !stored.submission) await queue(stored).catch(() => {});
+  if (navigator.onLine === false) return;
+  await outbox.flush().catch(() => {});
+}
+
+export function watchOutbox() {
+  void sendWaitingSheets();
+  window.addEventListener('online', () => void sendWaitingSheets());
 }
