@@ -292,11 +292,30 @@ docs/      demo script, design, architecture, testing, pitch notes
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DESIGN.md](docs/DESIGN.md) · [DECISIONS.md](DECISIONS.md)
 
+## Offline
+
+Exam centres lose Wi-Fi. When the internet drops in the middle of an exam:
+
+- **Answers are already on the laptop.** Every change is saved in the browser (IndexedDB) as it is made. Nothing waits for the network.
+- **Speech moves to the laptop.** On the speech service's network error, or when the browser goes offline, Bolpen switches to Chrome's on-device speech recognition for the language being spoken, if this laptop has it. What is written stays as it is, and the status reads **Offline · speech on this laptop**. If the laptop has no offline speech for that language, the dock says so plainly ("No internet, and this laptop has no offline speech for Hindi. Type instead, or reconnect.") and the typing box opens. Speech stays on the laptop when the internet is back, so the student is never cut off mid-sentence; the menu switches back to cloud speech.
+- **Reading aloud** uses a voice installed on the laptop. With none for the language, the words are shown on screen instead.
+- **Submitting** needs the centre server to sign the sheet. If it cannot be reached, the sheet is kept on the laptop ("Saved on this laptop. It will be sent when the internet is back.") and sent by itself when the connection returns, or the next time Bolpen opens. It is then signed and shown as usual. A sheet stays on the laptop until its signature is stored (even through **Reset the demo**), and sending twice is safe: the server signs each record once.
+- **The app opens with no internet after one visit.** A small hand-written service worker ([web/sw.js](web/sw.js)) saves every built file the first time Bolpen is opened from the built app (`npm run build` then `npm start`, or Docker). Screens come from the server when it answers and from the saved copy when it does not. `/api` is never cached. The dev server (`npm run dev`) has no service worker.
+
+**Get ready for offline.** On the invigilator's *Session ready* card and at the bottom of the student's start screen, a check lists, for each language in the paper: whether on-device speech is on this laptop (with a **Download** button when Chrome offers it), whether a reading voice is installed, and whether the app is saved for offline use.
+
+Honest limits:
+
+- On-device speech needs **desktop Chrome 139 or newer** and that language's speech pack downloaded on the laptop, while it is online. Which languages Chrome offers on-device changes with the Chrome version and the computer, so Bolpen promises nothing: it checks live on each laptop. Edge, Android, other browsers and missing packs fall back to typing while offline.
+- On-device recognition can be less accurate than cloud speech for some voices and accents.
+- The first visit must be online. A new version of Bolpen is picked up on the next visit with internet.
+- If the centre server runs on the same laptop or network, the sheet is signed straight away, Wi-Fi or not.
+
 ## Dependencies, and what happens if they fail
 
 | Depends on | Cost | If it fails or becomes costly |
 |---|---|---|
-| Chrome/Edge speech recognition | Free, built into the browser | Switch to on-device mode where available, then typed input. Round 3: a self-hosted open-source speech model. |
+| Chrome/Edge speech recognition | Free, built into the browser | Switches by itself to on-device speech where the laptop has it (see [Offline](#offline)), then typed input. Round 3: a self-hosted open-source speech model. |
 | Browser text-to-speech | Free | Bolpen shows the text on screen and plays a tone instead. |
 | Open-source libraries | Free (MIT, Apache-2.0, ISC, OFL, LGPL/MIT) | Bundled at build time; nothing loads from a CDN at runtime. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). |
 | Hosting | None needed | One Docker container on the exam centre's own computer. A public demo can run on Render's free plan ([render.yaml](render.yaml)). |
