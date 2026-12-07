@@ -183,6 +183,18 @@ export function replaceLast(a0: Answer, from: string, to: string): { answer: Ans
   return { answer: a0, found: false };
 }
 
+/** A numbered point: a new paragraph shown as "n." (the next number when none is said). */
+export function newPoint(a0: Answer, n?: number): { answer: Answer; n: number } {
+  const a = clone(a0);
+  const tb = ensureText(a);
+  const prev = [...tb.paragraphs].reverse().find((p) => p.point);
+  const num = n ?? (prev?.point ?? 0) + 1;
+  const last = tb.paragraphs[tb.paragraphs.length - 1];
+  if (last.sentences.length) tb.paragraphs.push({ id: newId('p'), sentences: [], point: num });
+  else last.point = num;
+  return { answer: a, n: num };
+}
+
 export function newParagraph(a0: Answer, line = false): Answer {
   const a = clone(a0);
   const tb = lastBlock(a, 'text');
@@ -308,7 +320,7 @@ export function isAnswered(a: Answer | undefined): boolean {
 export function answerToSpeech(a: Answer): string {
   const parts: string[] = [];
   for (const b of a.blocks) {
-    if (b.kind === 'text') parts.push(b.paragraphs.map((p) => p.sentences.map((s) => s.text).join(' ')).join(' '));
+    if (b.kind === 'text') parts.push(b.paragraphs.map((p) => `${p.point ? `Point ${p.point}. ` : ''}${p.sentences.map((s) => s.text).join(' ')}`).join(' '));
     else if (b.kind === 'math') parts.push(b.lines.map((l) => (l.ok ? l.spoken : l.words)).join('. '));
     else if (b.scene.items.length) parts.push(describeScene(b.scene));
   }

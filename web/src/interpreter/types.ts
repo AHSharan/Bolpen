@@ -36,6 +36,7 @@ export type CommandId =
   | 'scratch'
   | 'replace'
   | 'new_paragraph'
+  | 'new_point'
   | 'new_line'
   | 'next_step'
   | 'time_left'

@@ -17,6 +17,8 @@ export interface Paragraph {
   sentences: Sentence[];
   /** Started with "new line" rather than "new paragraph" (no gap above). */
   line?: boolean;
+  /** A numbered point the student started ("first point …", "point 2 …"), shown as "2." before it. */
+  point?: number;
 }
 
 export interface TextBlock {

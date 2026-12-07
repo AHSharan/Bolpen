@@ -1,6 +1,7 @@
 import { BLOCKED_MESSAGE, isCheatRequest } from './cheat';
 import { matchChoice } from './choice';
 import { hasIndic, romanCommandKey } from './hinglish';
+import { splitBreaks, startsWithPoint } from './breaks';
 import { explain, matchCommand } from './commands';
 import { indicDiagram } from './diagram/indic';
 import { parseDiagramCommand } from './diagram/parser';
@@ -43,6 +44,10 @@ export function interpret(text: string, ctx: Ctx): Action {
     if (pick) return pick;
   }
 
+  // "second point plants need water": a numbered point said first is never a near-miss command
+  // ("next point" is not "next page").
+  if (ctx.mode === 'text' && !ctx.paused && !ctx.awaiting && startsWithPoint(raw)) return inlineBreaks(raw, ctx)!;
+
   // Exact commands, then the cheating detector, then fuzzy commands, so that
   // "write the answer" can never be fuzzily read as "read the answer".
   const exact = matchCommand(raw, ctx, { fuzzy: false });
@@ -70,24 +75,21 @@ export function interpret(text: string, ctx: Ctx): Action {
 }
 
 /**
- * "new line" and "new paragraph" said inside a sentence break it there, as in Word and Dragon
- * dictation: "light bends new paragraph it also slows down" is two paragraphs. "next line" counts
- * only at the end ("the next line of the poem" stays words). Null when there is no break.
+ * Breaks and numbered points said inside dictation ("light bends new para it also slows down",
+ * "second point they need water") take effect there, as in Word and Dragon. Null when there are none.
  */
 function inlineBreaks(raw: string, ctx: Ctx): Action | null {
-  const parts = raw.split(/\s*\b(new paragraph|new line|next line\s*$)\b\s*/i);
-  if (parts.length < 3) return null;
-  const actions: Action[] = [];
-  for (let k = 0; k < parts.length; k++) {
-    const piece = parts[k].trim();
-    if (!piece) continue;
-    if (k % 2 === 1) {
-      const id = /paragraph/i.test(piece) ? 'new_paragraph' : 'new_line';
-      actions.push({ type: 'command', id, explanation: explain(piece, id === 'new_paragraph' ? 'new paragraph' : 'new line') });
-    } else actions.push(content(piece, ctx, piece));
-  }
-  if (!actions.some((a) => a.type === 'command')) return null;
-  return { type: 'sequence', actions, explanation: explain(raw, 'wrote it, with the breaks where you said them') };
+  const pieces = splitBreaks(raw);
+  if (!pieces) return null;
+  const actions: Action[] = pieces.map((p) =>
+    p.t === 'text'
+      ? content(p.text, ctx, p.text)
+      : p.t === 'point'
+        ? { type: 'command', id: 'new_point', args: p.n ? { n: p.n } : {}, explanation: explain(raw, p.n ? `started point ${p.n}` : 'started the next point') }
+        : { type: 'command', id: p.line ? 'new_line' : 'new_paragraph', explanation: explain(raw, p.line ? 'new line' : 'new paragraph') },
+  );
+  if (actions.length === 1) return actions[0];
+  return { type: 'sequence', actions, explanation: explain(raw, 'wrote it, with the breaks and points where you said them') };
 }
 
 /** Drawing commands said in Hindi or Marathi arrive in Devanagari: read them back as the English grammar. */

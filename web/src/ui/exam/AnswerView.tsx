@@ -269,7 +269,8 @@ export function AnswerView({
           return (
             <div key={b.id}>
               {b.paragraphs.map((p, pi) => (
-                <p key={p.id} style={p.line ? { marginTop: '-0.5em' } : undefined}>
+                <p key={p.id} style={p.line ? { marginTop: '-0.5em' } : undefined} class={p.point ? 'ans-point' : undefined}>
+                  {p.point ? <span class="point-num">{p.point}.</span> : null}
                   {p.sentences.map((s) => (
                     <SentenceView
                       key={s.id}

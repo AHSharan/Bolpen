@@ -35,7 +35,8 @@ describe('"new line" and "new paragraph" inside a sentence', () => {
   it('breaks the text where they are said', () => {
     expect(seq('light bends new paragraph it also slows down')).toEqual(['light bends', '[new_paragraph]', 'it also slows down']);
     expect(seq('so in this we will do x y z next line')).toEqual(['so in this we will do x y z', '[new_line]']);
-    expect(seq('first point new line second point new line third point')).toEqual(['first point', '[new_line]', 'second point', '[new_line]', 'third point']);
+    // "first point" and the like now start numbered points (tests/breaks.test.ts).
+    expect(seq('first point new line second point new line third point')).toEqual(['[new_point]', '[new_line]', '[new_point]', '[new_line]', '[new_point]']);
   });
   it('keeps "next line" in the middle of a sentence as words, and a lone command as a command', () => {
     expect(seq('the next line of the poem is sad')).toBe('content_text');

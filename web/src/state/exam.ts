@@ -30,6 +30,7 @@ import {
   lastSentenceText,
   newId,
   newParagraph,
+  newPoint,
   replaceLast,
 } from './editor';
 import { answerSize, cyclePaper, focusMode, paper, PAPER_NAME, showShapeNumbers, speechRate, theme } from './prefs';
@@ -868,6 +869,14 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       // never a whole sentence ("scratch that" removes everything you last said).
       if (!selection.value) return editHandlers.run('delete_near', { dir: 'before', n: 1 }, u, explanation);
       return editHandlers.run(id, args, u, explanation);
+    case 'new_point': {
+      if (s.ui.mode !== 'text') return showChip('Numbered points are for written answers. Say "text mode" first.', 'hint');
+      const r = newPoint(a, typeof args.n === 'number' ? args.n : undefined);
+      setAnswer(q.id, r.answer);
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'new_point', n: r.n } });
+      showChip(`Point ${r.n}: say it now.`, 'ok', true);
+      return;
+    }
     case 'new_paragraph':
     case 'new_line': {
       if (s.ui.mode === 'maths') return mathHandlers.nextStep(q, u, explanation);

@@ -12,6 +12,7 @@ npm run e2e     # Playwright: the whole demo script through the typed box
 
 | Suite | File | What it covers |
 |---|---|---|
+| Breaks and points | `tests/breaks.test.ts` | numbered points ("first point", "point 3", "next point") and breaks ("new para", "line break") said mid-sentence in English, Hindi, Marathi, Gujarati and Telugu; ordinary words like "the first point is" or "zero point one" stay words; numbers follow on and are read aloud |
 | Commands | `tests/commands.test.ts` | English, Hinglish and Devanagari commands, numbers, fuzzy matches, near misses that must not trigger, paused/confirm/spelling context |
 | Text, cheat detector | `tests/text.test.ts` | spoken punctuation, capitals, no double punctuation, "literally", Hindi punctuation; blocked and allowed requests; numbers; uncertainty |
 | Maths | `tests/math.test.ts` | the required cases, powers, roots, fractions, functions, Hindi words, Chrome symbols, chemistry, failures with hints, read-back, plotting |

@@ -5,7 +5,7 @@ import { PAUSE_FULL_STOP_MS } from '../../state/pause-stop';
 
 const GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Moving around', ids: ['next', 'prev', 'read_question', 'scroll_down', 'scroll_up', 'review', 'submit'] },
-  { title: 'Writing', ids: ['new_paragraph', 'new_line', 'pause_full_stops', 'spell', 'end_spell', 'language'] },
+  { title: 'Writing', ids: ['new_paragraph', 'new_line', 'new_point', 'pause_full_stops', 'spell', 'end_spell', 'language'] },
   { title: 'Fixing', ids: ['undo', 'redo', 'scratch', 'delete_sentence', 'delete_word', 'check_words', 'clear'] },
   { title: 'Listening and reading', ids: ['read_answer', 'read_last', 'pause', 'resume', 'time_left', 'slower', 'faster'] },
   { title: 'Modes and display', ids: ['mode', 'bigger', 'smaller', 'focus', 'help', 'close_help'] },

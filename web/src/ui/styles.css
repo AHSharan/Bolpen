@@ -4258,3 +4258,15 @@ label.field.inline-field {
   padding: 4px 12px;
   font-size: 0.85rem;
 }
+
+/* Numbered points said by voice ("first point …"): the number hangs to the left of the text. */
+.ans-point {
+  padding-left: 1.6em;
+  text-indent: -1.6em;
+}
+.point-num {
+  display: inline-block;
+  min-width: 1.6em;
+  text-indent: 0;
+  font-weight: 600;
+}
