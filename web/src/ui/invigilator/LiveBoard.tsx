@@ -68,7 +68,8 @@ export function LiveBoardScreen({ id }: { id: string }) {
   );
 }
 
-export function LiveBoard({ examId }: { examId: string }) {
+/** inRoom: shown under the exam's own title, so the board is headed "Students" rather than repeating it. */
+export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?: boolean }) {
   const [statuses, setStatuses] = useState<Record<string, LiveStatus>>({});
   const [students, setStudents] = useState<Record<string, Student>>({});
   const [exam, setExam] = useState<CentreExam | null>(null);
@@ -151,12 +152,12 @@ export function LiveBoard({ examId }: { examId: string }) {
   const anyPaused = live.some((r) => r.shown === 'paused');
 
   return (
-    <section class="board" aria-labelledby="board-title" data-testid="live-board">
-      <header class="board-head">
+    <section class="lb" aria-labelledby="board-title" data-testid="live-board">
+      <header class="lb-head">
         <div>
           <span class="eyebrow">Live</span>
-          <h1 id="board-title">{exam?.title ?? 'Exam'}</h1>
-          <p class="small muted board-counts" data-testid="board-counts">
+          {inRoom ? <h2 id="board-title">Students</h2> : <h1 id="board-title">{exam?.title ?? 'Exam'}</h1>}
+          <p class="small muted lb-counts" data-testid="board-counts">
             {rows.length
               ? (Object.keys(LABEL) as Shown[])
                   .filter((k) => counts[k])
@@ -165,7 +166,7 @@ export function LiveBoard({ examId }: { examId: string }) {
               : 'No students yet'}
           </p>
         </div>
-        <div class="row board-all" role="group" aria-label="Everyone">
+        <div class="row lb-all" role="group" aria-label="Everyone">
           {anyPaused ? (
             <button
               class="btn"
@@ -200,7 +201,7 @@ export function LiveBoard({ examId }: { examId: string }) {
       </header>
 
       {confirmEnd && (
-        <div class="board-confirm" role="alertdialog" aria-labelledby="end-title" aria-describedby="end-desc" data-testid="end-confirm">
+        <div class="lb-confirm" role="alertdialog" aria-labelledby="end-title" aria-describedby="end-desc" data-testid="end-confirm">
           <strong id="end-title">End the exam for everyone?</strong>
           <span id="end-desc">Every answer sheet is submitted now. This cannot be undone.</span>
           <span class="spacer" />
@@ -213,9 +214,9 @@ export function LiveBoard({ examId }: { examId: string }) {
         </div>
       )}
 
-      <div class="board-alerts" role="alert" data-testid="board-alerts">
+      <div class="lb-alerts" role="alert" data-testid="board-alerts">
         {alerts.map((a) => (
-          <div class="board-alert" key={a.studentId} data-testid="board-alert">
+          <div class="lb-alert" key={a.studentId} data-testid="board-alert">
             <strong>{nameOf(a.studentId)}</strong>
             <span>
               locked: {a.reason} · {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -240,30 +241,30 @@ export function LiveBoard({ examId }: { examId: string }) {
         {note}
       </p>
 
-      <ul class="board-grid" aria-label="Students">
+      <ul class="lb-grid" aria-label="Students">
         {rows.map(({ id, student, status: st, shown }) => {
           const name = nameOf(id);
           const usable = !!st && shown !== 'submitted' && shown !== 'not_joined';
           return (
-            <li key={id} class={`board-card is-${shown}`} data-testid="board-card" data-student={id} data-state={shown}>
-              <div class="board-card-top">
+            <li key={id} class={`lb-card is-${shown}`} data-testid="board-card" data-student={id} data-state={shown}>
+              <div class="lb-card-top">
                 {st?.snapshot ? (
-                  <img class="board-shot" src={st.snapshot} alt={`Camera picture of ${name}`} data-testid="board-snapshot" />
+                  <img class="lb-shot" src={st.snapshot} alt={`Camera picture of ${name}`} data-testid="board-snapshot" />
                 ) : st?.cameraOn === false ? (
-                  <span class="board-shot is-off" data-testid="board-camera-off">
+                  <span class="lb-shot is-off" data-testid="board-camera-off">
                     Camera off
                   </span>
                 ) : null}
-                <div class="board-who">
-                  <h2 class="board-name">{name}</h2>
+                <div class="lb-who">
+                  <h2 class="lb-name">{name}</h2>
                   {student?.roll && <span class="small muted">Roll {student.roll}</span>}
                 </div>
-                <span class={`board-state is-${shown}`} data-testid="board-state">
+                <span class={`lb-state is-${shown}`} data-testid="board-state">
                   {LABEL[shown]}
                 </span>
               </div>
               {st && (
-                <ul class="board-facts">
+                <ul class="lb-facts">
                   <li>
                     Question {st.question} of {st.questions}
                   </li>
@@ -274,10 +275,10 @@ export function LiveBoard({ examId }: { examId: string }) {
                   </li>
                 </ul>
               )}
-              {shown === 'locked' && st?.lockReason && <p class="board-why">Locked: {st.lockReason}</p>}
-              {shown === 'not_connected' && <p class="board-why">Not connected. The exam carries on; the laptop reports again when it can.</p>}
+              {shown === 'locked' && st?.lockReason && <p class="lb-why">Locked: {st.lockReason}</p>}
+              {shown === 'not_connected' && <p class="lb-why">Not connected. The exam carries on; the laptop reports again when it can.</p>}
               {usable && (
-                <div class="row board-actions">
+                <div class="row lb-actions">
                   {st!.state === 'locked' && (
                     <button
                       class="btn primary"

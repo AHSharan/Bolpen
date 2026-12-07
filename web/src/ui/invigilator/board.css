@@ -1,12 +1,12 @@
 /* ---------- the invigilator's live board ---------- */
 
-.board {
+.lb {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.board-head {
+.lb-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -14,16 +14,16 @@
   flex-wrap: wrap;
 }
 
-.board-head h1 {
+.lb-head h1 {
   margin: 6px 0 4px;
 }
 
-.board-counts {
+.lb-counts {
   margin: 0;
 }
 
-.board-confirm,
-.board-alert {
+.lb-confirm,
+.lb-alert {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -36,17 +36,17 @@
   font-size: 0.8rem;
 }
 
-.board-alerts {
+.lb-alerts {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.board-alerts:empty {
+.lb-alerts:empty {
   display: none;
 }
 
-.board-grid {
+.lb-grid {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -55,7 +55,7 @@
   gap: 14px;
 }
 
-.board-card {
+.lb-card {
   background: var(--surface);
   border: 1px solid var(--hair);
   border-left: 6px solid var(--hair-2);
@@ -67,36 +67,36 @@
   gap: 10px;
 }
 
-.board-card.is-writing {
+.lb-card.is-writing {
   border-left-color: var(--green);
 }
-.board-card.is-locked {
+.lb-card.is-locked {
   border-left-color: var(--red);
   background: color-mix(in srgb, var(--red-tint) 50%, var(--surface));
 }
-.board-card.is-paused {
+.lb-card.is-paused {
   border-left-color: var(--amber);
 }
-.board-card.is-submitted {
+.lb-card.is-submitted {
   border-left-color: var(--accent);
 }
-.board-card.is-not_connected {
+.lb-card.is-not_connected {
   border-style: dashed;
   border-left-style: solid;
 }
 
-.board-card-top {
+.lb-card-top {
   display: flex;
   align-items: flex-start;
   gap: 12px;
 }
 
-.board-who {
+.lb-who {
   flex: 1;
   min-width: 0;
 }
 
-.board-name {
+.lb-name {
   font-family: var(--sans);
   font-size: 0.95rem;
   margin: 0;
@@ -105,7 +105,7 @@
   white-space: nowrap;
 }
 
-.board-shot {
+.lb-shot {
   width: 80px;
   height: 60px;
   border-radius: 8px;
@@ -115,7 +115,7 @@
   border: 1px solid var(--hair);
 }
 
-.board-shot.is-off {
+.lb-shot.is-off {
   display: grid;
   place-items: center;
   font-size: 0.6rem;
@@ -125,7 +125,7 @@
   text-align: center;
 }
 
-.board-state {
+.lb-state {
   flex: none;
   font-size: 0.62rem;
   font-weight: 700;
@@ -136,28 +136,28 @@
   color: var(--ink-2);
   border: 1px solid var(--hair);
 }
-.board-state.is-writing {
+.lb-state.is-writing {
   background: var(--green-tint);
   color: var(--green);
   border-color: transparent;
 }
-.board-state.is-locked {
+.lb-state.is-locked {
   background: var(--red);
   color: var(--surface);
   border-color: transparent;
 }
-.board-state.is-paused {
+.lb-state.is-paused {
   background: var(--amber-tint);
   color: var(--amber);
   border-color: transparent;
 }
-.board-state.is-submitted {
+.lb-state.is-submitted {
   background: var(--accent-tint);
   color: var(--accent);
   border-color: transparent;
 }
 
-.board-facts {
+.lb-facts {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -168,18 +168,18 @@
   color: var(--ink-2);
 }
 
-.board-facts .is-warn {
+.lb-facts .is-warn {
   color: var(--red);
   font-weight: 600;
 }
 
-.board-why {
+.lb-why {
   margin: 0;
   font-size: 0.72rem;
   color: var(--ink-2);
 }
 
-.board-actions .btn {
+.lb-actions .btn {
   min-height: 38px;
   padding: 6px 14px;
 }

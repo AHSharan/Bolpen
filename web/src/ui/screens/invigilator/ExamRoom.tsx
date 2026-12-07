@@ -110,7 +110,7 @@ export function ExamRoom({ id }: { id: string }) {
             </section>
           )}
           {e.status === 'ended' && <p class="notice ok">This exam has ended. Answer sheets are under the teacher's Results.</p>}
-          {e.status !== 'scheduled' && <LiveBoard examId={e.id} />}
+          {e.status !== 'scheduled' && <LiveBoard examId={e.id} inRoom />}
         </>
       )}
     </SpaceShell>

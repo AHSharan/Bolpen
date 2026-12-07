@@ -94,7 +94,7 @@ export function ComingUp() {
       )}
 
       {live.map((e, i) => (
-        <LiveExamCard key={e.id} exam={e} student={student} disabled={inProgress || busy} onCode={i === 0 ? (fn) => (codeFor.current = fn) : undefined} />
+        <LiveExamCard key={e.id} exam={e} student={student} disabled={inProgress || busy} openElsewhere={inProgress} onCode={i === 0 ? (fn) => (codeFor.current = fn) : undefined} />
       ))}
 
       <section class="section" aria-labelledby="coming-h">
@@ -166,7 +166,7 @@ export function ComingUp() {
 }
 
 /** A live exam: the code the invigilator reads out, then the exam starts. */
-function LiveExamCard({ exam, student, disabled, onCode }: { exam: CentreExam; student: Student | null; disabled: boolean; onCode?: (fn: (digits: string) => void) => void }) {
+function LiveExamCard({ exam, student, disabled, openElsewhere = false, onCode }: { exam: CentreExam; student: Student | null; disabled: boolean; openElsewhere?: boolean; onCode?: (fn: (digits: string) => void) => void }) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -228,6 +228,7 @@ function LiveExamCard({ exam, student, disabled, onCode }: { exam: CentreExam; s
           <Icon name="arrow" />
         </button>
       </form>
+      {openElsewhere && <p class="small muted">Another exam is open on this laptop. Finish it first.</p>}
       {msg && (
         <p class="notice error" role="alert" data-testid="join-msg">
           {msg}
