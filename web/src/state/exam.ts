@@ -15,7 +15,6 @@ import { questionToSpeech } from '../paper/speech';
 import { SpeechEngine } from '../speech/engine';
 import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
-import { piperNotice } from '../speech/piper';
 import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
 import { clearSession, loadSession, putAudio, saveSession, StoredSession } from '../trust/db';
@@ -398,8 +397,6 @@ export function boostPhrases(): string[] {
 
 speechHooks.before = () => engine.holdForSpeech();
 speechHooks.after = () => engine.releaseAfterSpeech();
-// The reading voice's news (a download starting or finished, a voice that could not start), in the dock.
-piperNotice.subscribe((n) => n && showChip(n.text, 'info'));
 
 // The internet dropped: speech moves to this laptop when it can, and the record says so.
 watchOffline(engine, {

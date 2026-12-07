@@ -31,7 +31,8 @@ export function rankVoices(list: SpeechSynthesisVoice[], lang: Lang, offline: bo
     if (lang === 'en') return t.startsWith('en') ? (ENGLISH_PREFERENCE[t] ?? 0) : null;
     if (t.startsWith(lang)) return 30;
     // A Hindi voice reads Marathi (same script) far better than none. Telugu and Gujarati have no
-    // stand-in: without their own voice, the "Bolpen says" panel shows the words instead.
+    // stand-in in the browser: their Piper voice reads them (see chooseReader), and until it is
+    // on this laptop, the "Bolpen says" panel shows the words instead.
     if (lang === 'mr' && t.startsWith('hi')) return 0;
     return null;
   };
@@ -101,8 +102,9 @@ export function chooseReader(i: ReaderInput): { reader: Reader; download: PiperV
   const saved = own.find(ok);
   if (saved) return { reader: { kind: 'piper', voice: saved }, download: null };
   if (ranked[0]) return { reader: { kind: 'browser', voice: ranked[0] }, download: null };
+  // After a Piper voice failed here, another one would most likely fail too: no more downloads.
   const wanted = chosenPiper?.lang === i.lang ? [chosenPiper, ...own] : own;
-  const fetchable = wanted.find((v) => !i.broken?.has(v.id) && !i.stored.has(v.id));
+  const fetchable = i.broken?.size ? undefined : wanted.find((v) => !i.stored.has(v.id));
   return { reader: { kind: 'none' }, download: i.piper && i.autoDownload && !i.offline && fetchable ? fetchable : null };
 }
 

@@ -41,7 +41,7 @@ import { earcon } from '../../speech/earcons';
 import { onDeviceAvailability } from '../../speech/engine';
 import { offlineWarning } from '../../speech/offline';
 import { lastSpoken, nextRate, nextVoice, readingVoiceLabel, speak, speaking } from '../../speech/speaker';
-import { piperProgress, progressText } from '../../speech/piper';
+import { piperNotice, piperProgress, progressText } from '../../speech/piper';
 import { online } from '../../state/network';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { loadSetup, saveSetup } from '../../state/setup';
@@ -439,6 +439,17 @@ export function Dock() {
     typingOpen.value = true;
     setTimeout(() => inputRef.current?.focus(), 50);
   }, [missing, offline, !!noSpeech]);
+
+  // The reading voice's news (a download starting or finished, a voice that could not start), in
+  // the chip: only what happens while the exam is open, not a download on the setup screen.
+  useEffect(() => {
+    let last = piperNotice.peek()?.id ?? 0;
+    return piperNotice.subscribe((n) => {
+      if (!n || n.id <= last) return;
+      last = n.id;
+      showChip(n.text, 'info');
+    });
+  }, []);
 
   // Undo stays on the chip for 4 seconds.
   useEffect(() => {
