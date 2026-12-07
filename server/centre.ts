@@ -1,0 +1,547 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Request, Response, Router } from 'express';
+import type { CentreExam, CentrePaper, Control, ControlAction, LiveState, LiveStatus, Student } from '../shared/centre';
+import { isLang } from '../shared/langs';
+import { parsePaper } from '../web/src/paper/parse';
+import { SAMPLE_DURATION_MIN, SAMPLE_PAPERS } from '../web/src/paper/sample';
+import type { Config } from './config';
+
+// The exam centre: students, papers and exams as plain JSON files in DATA_DIR/centre/, and what
+// is happening in each exam right now (live statuses and the invigilator's controls) in memory.
+// See shared/centre.ts for the types and the list of calls.
+
+/** A request that cannot be done: the HTTP status and a plain sentence for the person. */
+export class CentreError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Kind = 'students' | 'papers' | 'exams';
+type ExamInput = Omit<CentreExam, 'id' | 'status' | 'startCode' | 'createdAt'>;
+
+const ID = /^[a-z0-9-]{2,40}$/;
+const newId = (prefix: string) => `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
+const newCode = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+
+function words(v: unknown, what: string, max: number): string {
+  if (typeof v !== 'string' || !v.trim()) throw new CentreError(400, `${what} is missing.`);
+  const t = v.trim().replace(/\s+/g, ' ');
+  if (t.length > max) throw new CentreError(400, `${what} is too long (at most ${max} characters).`);
+  return t;
+}
+
+const flag = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+
+function count(v: unknown, what: string, max = 1_000_000): number {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) throw new CentreError(400, `${what} must be a number.`);
+  return Math.min(max, Math.round(n));
+}
+
+// ---------- the sample centre ----------
+
+const SAMPLE_STUDENTS: [string, string, boolean, Student['lang']][] = [
+  ['Aarav Sharma', '10A-01', true, 'en'],
+  ['Ananya Iyer', '10A-02', false, 'en'],
+  ['Rohan Patil', '10A-03', false, 'mr'],
+  ['Priya Nair', '10A-04', false, 'en'],
+  ['Kabir Singh', '10A-05', true, 'hi'],
+  ['Meera Reddy', '10A-06', false, 'te'],
+  ['Ishaan Mehta', '10A-07', false, 'gu'],
+  ['Diya Joshi', '10A-08', false, 'hi'],
+];
+
+/** The demo centre: one class, the sample papers, an exam later today and one next week. */
+export function sampleCentre(now = new Date()): { students: Student[]; papers: CentrePaper[]; exams: CentreExam[] } {
+  const created = now.toISOString();
+  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang], i) => ({
+    id: `s${String(i + 1).padStart(2, '0')}`,
+    name,
+    roll,
+    group: '10 A',
+    compensatory,
+    lang,
+  }));
+  const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({ id: `p-${p.id}`, title: parsePaper(p.text).paper.title, source: p.text, createdAt: created }));
+
+  // Today's exam starts at the next quarter hour, at least 15 minutes from now (and still today).
+  let today = new Date(now);
+  today.setMinutes(Math.ceil((today.getMinutes() + 15) / 15) * 15, 0, 0);
+  if (today.getDate() !== now.getDate()) today = new Date(now);
+  const nextWeek = new Date(now);
+  nextWeek.setDate(nextWeek.getDate() + 7);
+  nextWeek.setHours(10, 0, 0, 0);
+
+  const exam = (e: Omit<CentreExam, 'status' | 'startCode' | 'createdAt'>): CentreExam => ({ ...e, status: 'scheduled', startCode: newCode(), createdAt: created });
+  const exams = [
+    exam({
+      id: 'e-today',
+      paperId: 'p-demo',
+      title: 'Science and Maths, Term 2',
+      studentIds: students.map((s) => s.id),
+      startsAt: today.toISOString(),
+      durationMin: SAMPLE_DURATION_MIN,
+      compensatory: true,
+      fullStopsOnPauses: true,
+      locked: true,
+      camera: false,
+    }),
+    exam({
+      id: 'e-hindi',
+      paperId: 'p-hi',
+      title: 'Hindi Science, unit test',
+      studentIds: ['s01', 's03', 's05', 's08'],
+      startsAt: nextWeek.toISOString(),
+      durationMin: 30,
+      compensatory: true,
+      fullStopsOnPauses: true,
+      locked: false,
+      camera: false,
+    }),
+  ];
+  return { students, papers, exams };
+}
+
+// ---------- the stored centre ----------
+
+export class CentreStore {
+  readonly dir: string;
+
+  constructor(dataDir: string) {
+    this.dir = path.join(dataDir, 'centre');
+    fs.mkdirSync(this.dir, { recursive: true });
+    // A new centre starts with the sample, so there is always something to try.
+    if (!(['students', 'papers', 'exams'] as Kind[]).some((k) => fs.existsSync(this.file(k)))) this.reset();
+  }
+
+  private file(kind: Kind) {
+    return path.join(this.dir, `${kind}.json`);
+  }
+
+  private read<T>(kind: Kind): T[] {
+    try {
+      const list = JSON.parse(fs.readFileSync(this.file(kind), 'utf8'));
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private write(kind: Kind, list: unknown[]) {
+    const file = this.file(kind);
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(list, null, 2));
+    try {
+      fs.renameSync(tmp, file);
+    } catch {
+      // Windows can refuse to replace a file another program has open: write it in place.
+      fs.writeFileSync(file, JSON.stringify(list, null, 2));
+      fs.rmSync(tmp, { force: true });
+    }
+  }
+
+  reset(now = new Date()) {
+    const sample = sampleCentre(now);
+    this.write('students', sample.students);
+    this.write('papers', sample.papers);
+    this.write('exams', sample.exams);
+  }
+
+  // Students
+
+  students(): Student[] {
+    return this.read<Student>('students');
+  }
+
+  private studentFields(body: any, base?: Student): Omit<Student, 'id'> {
+    const b = body ?? {};
+    const lang = b.lang ?? base?.lang ?? 'en';
+    if (typeof lang !== 'string' || !isLang(lang)) throw new CentreError(400, 'Choose one of the answer languages.');
+    const s = {
+      name: words(b.name ?? base?.name, 'Name', 80),
+      roll: words(b.roll ?? base?.roll, 'Roll number', 30),
+      group: words(b.group ?? base?.group, 'Class', 30),
+      compensatory: flag(b.compensatory, base?.compensatory ?? false),
+      lang,
+    };
+    const clash = this.students().find((o) => o.id !== base?.id && o.roll.toLowerCase() === s.roll.toLowerCase());
+    if (clash) throw new CentreError(409, `${clash.name} already has roll number ${s.roll}.`);
+    return s;
+  }
+
+  addStudent(body: unknown): Student {
+    const s: Student = { id: newId('s'), ...this.studentFields(body) };
+    this.write('students', [...this.students(), s]);
+    return s;
+  }
+
+  updateStudent(id: string, body: unknown): Student {
+    const list = this.students();
+    const i = list.findIndex((s) => s.id === id);
+    if (i < 0) throw new CentreError(404, 'No student with that id.');
+    list[i] = { id, ...this.studentFields(body, list[i]) };
+    this.write('students', list);
+    return list[i];
+  }
+
+  deleteStudent(id: string) {
+    const list = this.students();
+    if (!list.some((s) => s.id === id)) throw new CentreError(404, 'No student with that id.');
+    this.write('students', list.filter((s) => s.id !== id));
+    // Taken off exams that have not started; a live or ended exam keeps its record.
+    this.write(
+      'exams',
+      this.exams().map((e) => (e.status === 'scheduled' ? { ...e, studentIds: e.studentIds.filter((s) => s !== id) } : e)),
+    );
+  }
+
+  // Papers
+
+  papers(): CentrePaper[] {
+    return this.read<CentrePaper>('papers');
+  }
+
+  paper(id: string): CentrePaper | undefined {
+    return this.papers().find((p) => p.id === id);
+  }
+
+  addPaper(body: any): CentrePaper {
+    const source = typeof body?.source === 'string' ? body.source.replace(/\r/g, '') : '';
+    if (!source.trim()) throw new CentreError(400, 'The paper is empty.');
+    if (source.length > 200_000) throw new CentreError(400, 'The paper is too long.');
+    const parsed = parsePaper(source);
+    if (parsed.errors.length) throw new CentreError(400, `The paper has a problem: ${parsed.errors[0]}`);
+    let images: Record<string, string> | undefined;
+    if (body.images !== undefined) {
+      if (!body.images || typeof body.images !== 'object' || Array.isArray(body.images)) throw new CentreError(400, 'The question pictures are not readable.');
+      const ids = new Set(parsed.paper.questions.map((q) => q.id));
+      images = {};
+      for (const [k, v] of Object.entries(body.images)) {
+        if (!ids.has(k) || typeof v !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(v)) throw new CentreError(400, `The picture for ${k} is not readable.`);
+        images[k] = v;
+      }
+      if (!Object.keys(images).length) images = undefined;
+    }
+    const p: CentrePaper = {
+      id: newId('p'),
+      title: words(body.title || parsed.paper.title, 'Title', 120),
+      source,
+      ...(images ? { images } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    this.write('papers', [...this.papers(), p]);
+    return p;
+  }
+
+  deletePaper(id: string) {
+    const list = this.papers();
+    if (!list.some((p) => p.id === id)) throw new CentreError(404, 'No paper with that id.');
+    const using = this.exams().find((e) => e.paperId === id && e.status !== 'ended');
+    if (using) throw new CentreError(409, `"${using.title}" uses this paper. Delete or finish that exam first.`);
+    this.write('papers', list.filter((p) => p.id !== id));
+  }
+
+  // Exams
+
+  exams(): CentreExam[] {
+    return this.read<CentreExam>('exams').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  }
+
+  exam(id: string): CentreExam {
+    const e = this.exams().find((x) => x.id === id);
+    if (!e) throw new CentreError(404, 'No exam with that id.');
+    return e;
+  }
+
+  private examFields(body: any): ExamInput {
+    const b = body ?? {};
+    const paper = typeof b.paperId === 'string' ? this.paper(b.paperId) : undefined;
+    if (!paper) throw new CentreError(400, 'Choose a paper.');
+    const known = new Set(this.students().map((s) => s.id));
+    const ids: string[] = Array.isArray(b.studentIds) ? [...new Set(b.studentIds as unknown[])].filter((x): x is string => typeof x === 'string') : [];
+    if (!ids.length) throw new CentreError(400, 'Choose at least one student.');
+    if (ids.some((x) => !known.has(x))) throw new CentreError(400, 'A chosen student is not on the list.');
+    const at = typeof b.startsAt === 'string' ? new Date(b.startsAt) : null;
+    if (!at || Number.isNaN(at.getTime())) throw new CentreError(400, 'Choose a date and time.');
+    const duration = Number(b.durationMin);
+    if (!Number.isInteger(duration) || duration < 5 || duration > 360) throw new CentreError(400, 'The duration must be between 5 and 360 minutes.');
+    return {
+      paperId: paper.id,
+      title: words(b.title || paper.title, 'Title', 120),
+      studentIds: ids,
+      startsAt: at.toISOString(),
+      durationMin: duration,
+      compensatory: flag(b.compensatory, true),
+      fullStopsOnPauses: flag(b.fullStopsOnPauses, true),
+      locked: flag(b.locked, false),
+      camera: flag(b.camera, false),
+    };
+  }
+
+  addExam(body: unknown): CentreExam {
+    const e: CentreExam = { id: newId('e'), ...this.examFields(body), status: 'scheduled', startCode: newCode(), createdAt: new Date().toISOString() };
+    this.write('exams', [...this.exams(), e]);
+    return e;
+  }
+
+  deleteExam(id: string) {
+    const e = this.exam(id);
+    if (e.status === 'live') throw new CentreError(409, 'The exam is running. End it first.');
+    this.write('exams', this.exams().filter((x) => x.id !== id));
+  }
+
+  private setStatus(id: string, change: (e: CentreExam) => CentreExam): CentreExam {
+    const list = this.exams();
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) throw new CentreError(404, 'No exam with that id.');
+    list[i] = change(list[i]);
+    this.write('exams', list);
+    return list[i];
+  }
+
+  start(id: string): CentreExam {
+    return this.setStatus(id, (e) => {
+      if (e.status === 'ended') throw new CentreError(409, 'This exam has ended.');
+      return { ...e, status: 'live' };
+    });
+  }
+
+  end(id: string): CentreExam {
+    return this.setStatus(id, (e) => {
+      if (e.status === 'scheduled') throw new CentreError(409, 'This exam has not started.');
+      return { ...e, status: 'ended' };
+    });
+  }
+}
+
+// ---------- what is happening right now (memory only) ----------
+
+const LIVE_STATES: LiveState[] = ['waiting', 'writing', 'paused', 'locked', 'offline', 'submitted'];
+const MAX_WRONG_CODES = 8;
+
+export class LiveRoom {
+  private statuses = new Map<string, Map<string, LiveStatus>>();
+  private controls = new Map<string, Control[]>();
+  private delivered = new Map<string, Set<string>>();
+  private wrong = new Map<string, { n: number; until: number }>();
+
+  clear() {
+    this.statuses.clear();
+    this.controls.clear();
+    this.delivered.clear();
+    this.wrong.clear();
+  }
+
+  put(s: LiveStatus) {
+    if (!this.statuses.has(s.examId)) this.statuses.set(s.examId, new Map());
+    this.statuses.get(s.examId)!.set(s.studentId, s);
+  }
+
+  get(examId: string, studentId: string): LiveStatus | undefined {
+    return this.statuses.get(examId)?.get(studentId);
+  }
+
+  list(examId: string): LiveStatus[] {
+    return [...(this.statuses.get(examId)?.values() ?? [])];
+  }
+
+  addControl(c: Control) {
+    this.controls.set(c.examId, [...(this.controls.get(c.examId) ?? []), c]);
+  }
+
+  /** The controls for one student (theirs and everyone's) that their laptop has not been sent yet. */
+  take(examId: string, studentId: string): Control[] {
+    const key = `${examId}/${studentId}`;
+    const seen = this.delivered.get(key) ?? new Set<string>();
+    const out = (this.controls.get(examId) ?? []).filter((c) => (!c.studentId || c.studentId === studentId) && !seen.has(c.id));
+    for (const c of out) seen.add(c.id);
+    this.delivered.set(key, seen);
+    return out;
+  }
+
+  /** Wrong start codes: after a few, that student waits a minute. */
+  codeBlocked(examId: string, studentId: string, now = Date.now()): boolean {
+    const w = this.wrong.get(`${examId}/${studentId}`);
+    return !!w && w.n >= MAX_WRONG_CODES && w.until > now;
+  }
+
+  wrongCode(examId: string, studentId: string, now = Date.now()) {
+    const key = `${examId}/${studentId}`;
+    const w = this.wrong.get(key);
+    const n = w && w.until > now ? w.n + 1 : 1;
+    this.wrong.set(key, { n, until: now + 60_000 });
+  }
+
+  rightCode(examId: string, studentId: string) {
+    this.wrong.delete(`${examId}/${studentId}`);
+  }
+}
+
+function controlAction(v: any): ControlAction {
+  const action = v?.action;
+  if (action === 'unlock' || action === 'pause' || action === 'resume' || action === 'end') return { action };
+  if (action === 'add_time') {
+    const minutes = Number(v.minutes);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) throw new CentreError(400, 'Add between 1 and 120 minutes.');
+    return { action, minutes };
+  }
+  throw new CentreError(400, 'Unknown control.');
+}
+
+function liveFields(b: any): Omit<LiveStatus, 'seenAt'> {
+  if (!LIVE_STATES.includes(b?.state)) throw new CentreError(400, 'Unknown exam state.');
+  const s: Omit<LiveStatus, 'seenAt'> = {
+    examId: String(b.examId ?? ''),
+    studentId: String(b.studentId ?? ''),
+    state: b.state,
+    question: count(b.question, 'Question', 500),
+    questions: count(b.questions, 'Questions', 500),
+    words: count(b.words, 'Words'),
+    secondsLeft: count(b.secondsLeft, 'Time left', 100_000),
+    leftWindow: count(b.leftWindow ?? 0, 'Times the window was left', 10_000),
+  };
+  if (typeof b.lockReason === 'string' && b.lockReason.trim()) s.lockReason = b.lockReason.trim().slice(0, 200);
+  if (b.snapshot !== undefined) {
+    if (typeof b.snapshot !== 'string' || !/^data:image\/(?:jpeg|png|webp);base64,/.test(b.snapshot) || b.snapshot.length > 400_000) throw new CentreError(400, 'The camera snapshot is not readable.');
+    s.snapshot = b.snapshot;
+  }
+  if (typeof b.cameraOn === 'boolean') s.cameraOn = b.cameraOn;
+  return s;
+}
+
+/** An exam as a student sees it: never the start code (the invigilator reads it out). */
+const forStudent = (e: CentreExam): CentreExam => ({ ...e, startCode: '' });
+
+// ---------- the routes, under /api/centre ----------
+
+export function centreRouter(config: Config, store = new CentreStore(config.dataDir), room = new LiveRoom()): Router {
+  const r = Router();
+  // Runs a handler; a CentreError becomes its status and a sentence, anything else a 500.
+  const h =
+    (status: number, fn: (req: Request) => unknown) =>
+    (req: Request, res: Response) => {
+      try {
+        res.status(status).json(fn(req));
+      } catch (e) {
+        if (e instanceof CentreError) res.status(e.status).json({ error: e.message });
+        else {
+          console.error(e);
+          res.status(500).json({ error: 'Something went wrong on the centre server.' });
+        }
+      }
+    };
+  const id = (req: Request, what = 'id') => {
+    const v = String(req.params[what] ?? '');
+    if (!ID.test(v)) throw new CentreError(404, 'Not found.');
+    return v;
+  };
+  const inExam = (examId: string, studentId: unknown): { exam: CentreExam; studentId: string } => {
+    const exam = store.exam(examId);
+    if (typeof studentId !== 'string' || !exam.studentIds.includes(studentId)) throw new CentreError(403, 'This exam is not set for that student.');
+    return { exam, studentId };
+  };
+
+  r.get('/students', h(200, () => store.students()));
+  r.post('/students', h(201, (req) => store.addStudent(req.body)));
+  r.put('/students/:id', h(200, (req) => store.updateStudent(id(req), req.body)));
+  r.delete('/students/:id', h(200, (req) => (store.deleteStudent(id(req)), { ok: true })));
+
+  r.get('/papers', h(200, () => store.papers()));
+  r.post('/papers', h(201, (req) => store.addPaper(req.body)));
+  r.delete('/papers/:id', h(200, (req) => (store.deletePaper(id(req)), { ok: true })));
+
+  r.get(
+    '/exams',
+    h(200, (req) => {
+      const sid = typeof req.query.studentId === 'string' ? req.query.studentId : null;
+      return sid ? store.exams().filter((e) => e.studentIds.includes(sid)).map(forStudent) : store.exams();
+    }),
+  );
+  r.post('/exams', h(201, (req) => store.addExam(req.body)));
+  r.get('/exams/:id', h(200, (req) => store.exam(id(req))));
+  r.delete('/exams/:id', h(200, (req) => (store.deleteExam(id(req)), { ok: true })));
+  r.post('/exams/:id/start', h(200, (req) => store.start(id(req))));
+  r.post(
+    '/exams/:id/end',
+    h(200, (req) => {
+      const exam = store.end(id(req));
+      // Every laptop in the exam is told, the next time it sends its status.
+      room.addControl({ id: newId('c'), examId: exam.id, at: new Date().toISOString(), by: 'invigilator', do: { action: 'end' } });
+      return exam;
+    }),
+  );
+
+  r.post(
+    '/exams/:id/join',
+    h(200, (req) => {
+      const { exam, studentId } = inExam(id(req), req.body?.studentId);
+      if (exam.status === 'scheduled') throw new CentreError(409, 'The exam has not started yet. Wait for the invigilator.');
+      if (exam.status === 'ended') throw new CentreError(409, 'This exam has ended.');
+      if (room.codeBlocked(exam.id, studentId)) throw new CentreError(429, 'Too many wrong codes. Ask the invigilator, then try again in a minute.');
+      const code = String(req.body?.code ?? '').replace(/\D/g, '');
+      if (code !== exam.startCode) {
+        room.wrongCode(exam.id, studentId);
+        throw new CentreError(403, 'That is not the start code for this exam.');
+      }
+      room.rightCode(exam.id, studentId);
+      const paper = store.paper(exam.paperId);
+      if (!paper) throw new CentreError(404, 'The paper for this exam is missing.');
+      // On the board straight away, until the laptop sends its own status.
+      if (!room.get(exam.id, studentId)) {
+        const questions = parsePaper(paper.source).paper.questions.length;
+        room.put({ examId: exam.id, studentId, state: 'waiting', question: 1, questions, words: 0, secondsLeft: exam.durationMin * 60, leftWindow: 0, seenAt: new Date().toISOString() });
+      }
+      return { exam: forStudent(exam), paper };
+    }),
+  );
+
+  r.post(
+    '/live',
+    h(200, (req) => {
+      const s = liveFields(req.body);
+      if (!ID.test(s.examId)) throw new CentreError(404, 'No exam with that id.');
+      inExam(s.examId, s.studentId);
+      room.put({ ...s, seenAt: new Date().toISOString() });
+      return { controls: room.take(s.examId, s.studentId) };
+    }),
+  );
+
+  r.get(
+    '/exams/:id/live',
+    h(200, (req) => {
+      const exam = store.exam(id(req));
+      return room.list(exam.id).filter((s) => exam.studentIds.includes(s.studentId));
+    }),
+  );
+
+  r.post(
+    '/exams/:id/control',
+    h(201, (req) => {
+      const exam = store.exam(id(req));
+      const studentId = req.body?.studentId;
+      if (studentId !== undefined && studentId !== null) inExam(exam.id, studentId);
+      const c: Control = { id: newId('c'), examId: exam.id, at: new Date().toISOString(), by: 'invigilator', do: controlAction(req.body?.do) };
+      if (typeof studentId === 'string') c.studentId = studentId;
+      room.addControl(c);
+      return c;
+    }),
+  );
+
+  r.post(
+    '/reset',
+    h(200, () => {
+      if (!config.demoMode) throw new CentreError(403, 'Only the demo can be reset.');
+      store.reset();
+      room.clear();
+      return { ok: true };
+    }),
+  );
+
+  return r;
+}

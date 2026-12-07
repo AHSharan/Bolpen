@@ -2,6 +2,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Bundle } from '../shared/bundle';
 
+export interface SheetSummary {
+  id: string;
+  candidate: string;
+  roll: string;
+  paperTitle: string;
+  submittedAt: string;
+  questions: number;
+}
+
+function safe<T>(fn: () => T): T | null {
+  try {
+    return fn();
+  } catch {
+    return null;
+  }
+}
+
 // Plain files, no database: DATA_DIR/submissions/<id>/bundle.json and audio/<sha256>.wav
 export class Storage {
   private root: string;
@@ -34,6 +51,24 @@ export class Storage {
     if (!/^[0-9a-f]{64}$/.test(sha)) return null;
     const p = path.join(this.dir(id), 'audio', `${sha}.wav`);
     return fs.existsSync(p) ? p : null;
+  }
+
+  /** A line for each stored answer sheet, newest first. */
+  list(): SheetSummary[] {
+    const out: SheetSummary[] = [];
+    for (const id of fs.readdirSync(this.root)) {
+      const b = safe(() => this.load(id));
+      if (!b?.submission) continue;
+      out.push({
+        id,
+        candidate: b.header.candidate.name,
+        roll: b.header.candidate.roll,
+        paperTitle: b.header.paperTitle,
+        submittedAt: b.submission.submittedAt,
+        questions: b.paper?.questions?.length ?? 0,
+      });
+    }
+    return out.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   }
 
   /** Finds an earlier submission of the same session (a retried upload). */

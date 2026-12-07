@@ -4,6 +4,7 @@ import { BUNDLE_FORMAT, Bundle, keyFingerprint, signedPayload, verifyBundle } fr
 import { describeChange, diffValues } from '../shared/diff';
 import { sha256Hex } from '../shared/hash';
 import type { Config } from './config';
+import { centreRouter } from './centre';
 import { loadOrCreateCentreKey } from './keys';
 import { Storage } from './storage';
 
@@ -61,6 +62,12 @@ export async function apiRouter(config: Config): Promise<Router> {
     res.json({ ...bundle.submission, finalHash: bundle.finalHash });
   });
 
+  // The answer sheets the centre holds, newest first (teachers' results; a student's own sheets with ?roll=).
+  r.get('/submissions', (req, res) => {
+    const roll = typeof req.query.roll === 'string' ? req.query.roll.trim().toLowerCase() : '';
+    res.json(storage.list().filter((s) => !roll || s.roll.toLowerCase() === roll));
+  });
+
   r.get('/submissions/:id', (req, res) => {
     let bundle: Bundle | null = null;
     try {
@@ -99,6 +106,9 @@ export async function apiRouter(config: Config): Promise<Router> {
     }
     res.json({ report, changes, storedCopy: !!original });
   });
+
+  // Students, papers, exams and the live board.
+  r.use('/centre', centreRouter(config));
 
   r.use((_req, res) => {
     res.status(404).json({ error: 'not found' });

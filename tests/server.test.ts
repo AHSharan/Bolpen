@@ -94,6 +94,12 @@ describe('server API', () => {
     expect(audio.status).toBe(200);
     expect(new Uint8Array(await audio.arrayBuffer())).toEqual(wav);
 
+    // Listed for the teacher, and for the student by roll number.
+    const all = await (await fetch(`${base}/submissions`)).json();
+    expect(all[0]).toMatchObject({ id: sub.id, candidate: 'A', roll: 'R1', paperTitle: SAMPLE_PAPER.title });
+    expect(await (await fetch(`${base}/submissions?roll=r1`)).json()).toHaveLength(1);
+    expect(await (await fetch(`${base}/submissions?roll=R2`)).json()).toEqual([]);
+
     // Uploading the same session again returns the same submission.
     const again = await (await post('/submissions', { bundle, audio: {} })).json();
     expect(again.id).toBe(sub.id);
