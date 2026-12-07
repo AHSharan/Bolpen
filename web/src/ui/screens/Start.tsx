@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { extractDigits } from '../../interpreter/numbers';
 import { navigate } from '../../router';
 import { hasRecognition, recognitionSharesMic, UNSUPPORTED_MESSAGE } from '../../speech/support';
+import { askCamera, cameraNote, cameraState } from '../../state/camera';
 import { engine, mic, startListening } from '../../state/exam';
 import { compensatoryMinutes, loadSetup, saveSetup, serverConfig } from '../../state/setup';
 import { matchCode, spokenName, spokenRoll } from '../../state/voice-match';
@@ -31,6 +32,8 @@ export function Start() {
   const live = useRef({ codeOk, setup });
   live.current.setup = setup;
   const listening = engine.state.value !== 'off' && engine.state.value !== 'error';
+  const cam = cameraState.value;
+  const cameraWanted = !!setup?.camera && cam !== 'on';
 
   // Listen straight away when the microphone is already allowed (the invigilator allowed it, or
   // the student came here by voice); otherwise one click on Allow does it.
@@ -102,6 +105,15 @@ export function Start() {
             },
           },
           {
+            say: ['turn on the camera', 'turn on camera', 'turn the camera on', 'camera on', 'start the camera', 'allow the camera'],
+            hint: cameraWanted ? 'Turn on the camera' : undefined,
+            run: () => {
+              if (!live.current.setup?.camera) return 'This exam does not use the camera.';
+              void askCamera();
+              return 'Turning on the camera. Choose Allow if the browser asks.';
+            },
+          },
+          {
             say: ['tune to my voice', 'tune to my voice first', 'calibrate', 'tune my voice'],
             run: () => {
               if (!live.current.codeOk) return 'First say the start code from your invigilator.';
@@ -135,7 +147,7 @@ export function Start() {
           },
         ]
       : [],
-    [codeOk, setup],
+    [codeOk, setup, cameraWanted],
   );
 
   if (!setup) {
@@ -238,6 +250,33 @@ export function Start() {
             <div class="small muted">Not right? Say "my name is …" or "my roll number is …".</div>
           </div>
         </div>
+
+        {setup.camera && (
+          <div class={`check-row${cam === 'on' ? ' ok' : ''}`} data-testid="step-camera">
+            <span class="dot">
+              <Icon name={cam === 'on' ? 'check' : 'shield'} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <strong>This exam uses your camera</strong>
+              <div class="small muted" data-testid="camera-note">
+                {cam === 'on'
+                  ? 'Camera on.'
+                  : cam === 'denied'
+                    ? 'Not allowed. Your invigilator will see that the camera is off.'
+                    : cam === 'none'
+                      ? 'No camera found. Your invigilator will see that the camera is off.'
+                      : cam === 'asking'
+                        ? 'Choose Allow in the browser prompt.'
+                        : cameraNote(!!setup.centre)}
+              </div>
+            </div>
+            {cam !== 'on' && cam !== 'none' && (
+              <button class="btn" onClick={() => void askCamera()} disabled={cam === 'asking'} data-testid="camera-allow">
+                Turn on camera
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 3. Begin */}
         <div class={`check-row join-step${step === 2 ? ' now' : ''}`}>

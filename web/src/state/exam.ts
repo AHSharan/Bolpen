@@ -94,7 +94,9 @@ export const currentAnswer = computed<Answer | null>(() => {
   const q = currentQuestion.value;
   return s && q ? s.answers[q.id] : null;
 });
-export const remainingMs = computed(() => (session.value ? Math.max(0, session.value.endsAtMs - now.value) : 0));
+/** The exam clock: it stops only while the invigilator has paused the exam (a lock does not stop it). */
+export const clockNow = (s: StoredSession, at: number) => (s.held ? Math.min(at, s.held.at) : at);
+export const remainingMs = computed(() => (session.value ? Math.max(0, session.value.endsAtMs - clockNow(session.value, now.value)) : 0));
 
 let chipSeq = 0;
 export function showChip(text: string, kind: Chip['kind'] = 'ok', undoable = false) {
@@ -256,6 +258,12 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     roughAllowed: setup.roughWork !== false,
     pauseFullStops: setup.pauseFullStops !== false,
   };
+  if (setup.lock) {
+    s.lock = true;
+    s.lockCodeHash = await sha256Hex(`${s.id}:${setup.code}`);
+  }
+  if (setup.camera) s.camera = true;
+  if (setup.centre) s.centre = { examId: setup.centre.examId, studentId: setup.centre.studentId };
   await clearSession();
   calibration.value = profile;
   resetSpeed();
@@ -272,6 +280,9 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       questions: paper.questions.length,
       roughWork: setup.roughWork !== false,
       pauseFullStops: setup.pauseFullStops !== false,
+      ...(setup.lock ? { lock: true } : {}),
+      ...(setup.camera ? { camera: true } : {}),
+      ...(setup.centre ? { centreExam: setup.centre.examId, studentId: setup.centre.studentId } : {}),
       demoMode: serverConfig.value.demoMode,
       engine: engine.preferOnDevice ? 'on-device' : 'cloud',
       browser: navigator.userAgent,
@@ -323,7 +334,7 @@ function tick() {
   now.value = Date.now();
   const s = session.value;
   if (!s || s.submitted || s.header.kind === 'notebook') return;
-  const left = s.endsAtMs - now.value;
+  const left = s.endsAtMs - clockNow(s, now.value);
   for (const min of [10, 5]) {
     if (left <= min * 60_000 && left > 0 && !s.warned.includes(min)) {
       s.warned.push(min);
@@ -546,7 +557,8 @@ export function ctx() {
 /** Handles one utterance; returns false when there was no exam to apply it to. */
 async function handleUtterance(u: Utterance): Promise<boolean> {
   const s = session.value;
-  if (!s || s.submitted) return false;
+  // Nothing is written while the exam is locked or paused by the invigilator.
+  if (!s || s.submitted || s.locked || s.held) return false;
   const q = currentQuestion.value!;
   await log({
     type: u.source === 'typed' ? 'typed_input' : 'utterance',
@@ -1059,14 +1071,15 @@ export function askSubmitConfirmation() {
 }
 
 let submitting = false;
-export async function doSubmit(auto: boolean, u?: Utterance) {
+export async function doSubmit(auto: boolean, u?: Utterance, endedBy?: 'invigilator') {
   if (submitting) return;
   submitting = true;
   try {
     await flushPending();
     stopSpeaking();
     earcon('submit');
-    const result = await submitExam({ auto, utteranceId: u?.id });
+    confirmPrompt.value = null;
+    const result = await submitExam({ auto, utteranceId: u?.id, endedBy });
     engine.stop();
     navigate(`/sheet`, true);
     return result;

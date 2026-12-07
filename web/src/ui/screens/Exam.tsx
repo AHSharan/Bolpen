@@ -23,7 +23,6 @@ import {
   paused,
   remainingMs,
   renamePage,
-  resumeSession,
   session,
   showChip,
   spelling,
@@ -33,6 +32,7 @@ import {
   undoFromChip,
 } from '../../state/exam';
 import { closeNotebook } from '../../state/notebooks';
+import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
 import { answerSize, cyclePaper, cycleTheme, focusMode, paper, PAPER_NAME, speechRate, theme } from '../../state/prefs';
@@ -55,6 +55,7 @@ import { livePreview } from '../../state/preview';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
 import { DiagramPanel } from '../exam/DiagramPanel';
+import { ExamGuard } from '../exam/ExamGuard';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
@@ -76,17 +77,16 @@ export function Exam() {
   useEffect(() => {
     if (phase !== 'loading') return;
     (async () => {
-      if (!session.value) await resumeSession();
+      if (!session.value) await resumeExam();
       const s = session.value;
       if (!s) return navigate('/', true);
       if (s.submitted) return navigate('/sheet', true);
-      setPhase(running() ? 'running' : 'resume');
+      // Locked (lock mode, after a reload): the lock screen comes first; unlocking carries on.
+      setPhase(running() || s.locked ? 'running' : 'resume');
     })();
   }, [phase]);
 
   const notebook = session.value?.header.kind === 'notebook';
-  // Leaving the window and pasting matter in an exam, not in a student's own notebook.
-  useIntegrityWatch(phase === 'running' && !notebook);
 
   if (phase === 'loading') return <main class="screen">Loading…</main>;
   if (phase === 'resume') {
@@ -115,36 +115,6 @@ export function Exam() {
     );
   }
   return <ExamRunning />;
-}
-
-/** Logs focus changes and blocks paste. Nothing is prevented except paste. */
-function useIntegrityWatch(on: boolean) {
-  useEffect(() => {
-    if (!on) return;
-    let last = 0;
-    const lost = (why: string) => {
-      const t = Date.now();
-      if (t - last < 1500 || !session.value || session.value.submitted) return;
-      last = t;
-      void log({ type: 'focus_lost', questionId: currentQuestion.value?.id ?? null, data: { why } });
-    };
-    const onBlur = () => lost('window blur');
-    const onVis = () => document.visibilityState === 'hidden' && lost('tab hidden');
-    const onPaste = (e: ClipboardEvent) => {
-      e.preventDefault();
-      void log({ type: 'paste_blocked', questionId: currentQuestion.value?.id ?? null, data: { length: e.clipboardData?.getData('text').length ?? 0 } });
-      showChip('Pasting is blocked during the exam. This was recorded.', 'blocked');
-      earcon('blocked');
-    };
-    addEventListener('blur', onBlur);
-    document.addEventListener('visibilitychange', onVis);
-    document.addEventListener('paste', onPaste, true);
-    return () => {
-      removeEventListener('blur', onBlur);
-      document.removeEventListener('visibilitychange', onVis);
-      document.removeEventListener('paste', onPaste, true);
-    };
-  }, [on]);
 }
 
 const MODE_NAME = { text: 'Text', maths: 'Maths', diagram: 'Diagram' } as const;
@@ -214,7 +184,7 @@ function ExamRunning() {
   const status = engineStatus();
 
   return (
-    <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`}>
+    <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`} inert={blocked}>
       <header class="topbar">
         <Wordmark small />
         {notebook && (
@@ -381,6 +351,8 @@ function ExamRunning() {
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {announce.value}
       </div>
+      {/* Leaving the window and pasting matter in an exam, not in a student's own notebook. */}
+      {!notebook && <ExamGuard />}
     </div>
   );
 }

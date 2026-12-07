@@ -2,17 +2,19 @@ import { useEffect, useState } from 'preact/hooks';
 import { navigate } from '../../router';
 import { speak } from '../../speech/speaker';
 import { answerToSpeech, isAnswered, uncertainList } from '../../state/editor';
-import { askSubmitConfirmation, confirmPrompt, goToQuestion, resumeSession, session } from '../../state/exam';
+import { askSubmitConfirmation, confirmPrompt, goToQuestion, session } from '../../state/exam';
+import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
 import { Icon } from '../components/Icon';
 import { Wordmark } from '../components/Wordmark';
+import { ExamGuard } from '../exam/ExamGuard';
 import { ConfirmBar, Dock } from './Exam';
 
 // Before submitting: what is missing, what to double-check, then one button.
 export function Review() {
   const [ready, setReady] = useState(!!session.value);
   useEffect(() => {
-    if (!session.value) resumeSession().then((ok) => (ok ? setReady(true) : navigate('/', true)));
+    if (!session.value) resumeExam().then((ok) => (ok ? setReady(true) : navigate('/', true)));
   }, []);
   if (!ready || !session.value) return <main class="screen">Loading…</main>;
   const s = session.value;
@@ -25,7 +27,7 @@ export function Review() {
   const unsure = qs.flatMap((q) => uncertainList(s.answers[q.id]).map((u) => ({ q, ...u })));
 
   return (
-    <div class="exam">
+    <div class="exam" inert={blocked}>
       <header class="topbar">
         <Wordmark small />
         <span class="spacer" />
@@ -102,6 +104,7 @@ export function Review() {
       </main>
       <Dock />
       <ConfirmBar />
+      <ExamGuard />
     </div>
   );
 }

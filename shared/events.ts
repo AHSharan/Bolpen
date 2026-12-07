@@ -21,6 +21,19 @@ export const EVENT_TYPES = [
   'session_resumed',
   'review',
   'submit',
+  // Lock mode: the exam covered after the candidate left it, and opened again by the invigilator.
+  'exam_locked',
+  'exam_unlocked',
+  // A wrong code typed on the lock screen.
+  'unlock_failed',
+  // Copying, cutting or dropping text, or leaving with Back or by closing the tab (lock mode).
+  'copy_blocked',
+  'leave_blocked',
+  // Pause, resume, extra time or the end, from the invigilator.
+  'invigilator_control',
+  // The camera turned on or off, and the fingerprint of each picture sent to the invigilator.
+  'camera',
+  'camera_snapshot',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];

@@ -42,6 +42,7 @@ export const NewExam = lazy(() => import('./teacher/NewExam').then((m) => m.NewE
 export const Results = lazy(() => import('./teacher/Results').then((m) => m.Results));
 export const Today = lazy(() => import('./invigilator/Today').then((m) => m.Today));
 export const ExamRoom = lazy<{ id: string }>(() => import('./invigilator/ExamRoom').then((m) => m.ExamRoom));
+export const LiveBoardScreen = lazy<{ id: string }>(() => import('../invigilator/LiveBoard').then((m) => m.LiveBoardScreen));
 
 /** Fetches the exam screen while the student reads the home page. */
 export function preloadExam() {

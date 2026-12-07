@@ -8,6 +8,7 @@ import {
   Calibrate,
   ComingUp,
   Exam,
+  LiveBoardScreen,
   ExamRoom,
   Exams,
   MySheets,
@@ -67,6 +68,7 @@ const screens: Screen[] = [
   { pattern: '/verify', render: () => <Verify /> },
   { pattern: '/verify/:id', render: (p) => <Verify id={p.id} /> },
   { pattern: '/accuracy', render: () => <Accuracy /> },
+  { pattern: '/board/:id', render: (p) => <LiveBoardScreen id={p.id} /> },
 ];
 
 export function App() {

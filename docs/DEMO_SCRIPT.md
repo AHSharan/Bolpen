@@ -138,6 +138,17 @@ Exam centres lose Wi-Fi. Show that the exam does not stop.
 
 If the server runs on this same laptop, it is still reachable with Wi-Fi off, so the sheet is signed straight away. To show step 3, also switch Chrome DevTools, **Network**, to **Offline** before submitting, and back to **No throttling** for step 4.
 
+## The lock-mode moment
+
+Show that leaving the exam is caught, and that only the invigilator can open it again. The guided demo has no lock, so use a session from **Invigilator setup** (lock mode is on by default), or an exam set by the exam centre with the invigilator's live board open on a second laptop.
+
+1. Mid-answer, press **Alt+Tab** (or Esc). The exam is covered at once: **Exam paused. Your invigilator has been told.** Listening stops; nothing said now is written. The exam clock keeps running.
+2. On the invigilator's board the student's card turns red and an alert appears at the top: "… locked: left the exam window". Click **Unlock**. Within 5 seconds the exam opens again and Bolpen says "Your invigilator unlocked the exam."
+3. On one laptop, with no board: the invigilator types the start code on the lock screen (and can add 5 minutes for the time lost).
+4. After submitting, the cover summary says "Left the exam window 1 time, locked for 25 s", and how it was unlocked.
+
+Say it plainly: a web page cannot stop Alt+Tab, so Bolpen locks and records every time; for real exams the centre runs Chrome in kiosk mode.
+
 ## Submit
 
 ```bolpen

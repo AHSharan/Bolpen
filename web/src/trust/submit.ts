@@ -31,12 +31,12 @@ export function buildBundle(s: StoredSession): Bundle {
 }
 
 /** Logs the submit event (binding the answers), then uploads for signing. */
-export async function submitExam(opts: { auto: boolean; utteranceId?: string }) {
+export async function submitExam(opts: { auto: boolean; utteranceId?: string; endedBy?: 'invigilator' }) {
   const s = session.value!;
   if (s.submitted) return s.submission ?? null;
   const answersHash = await sha256Canonical(s.answers);
   const summary = coverSummary({ events: s.events, header: s.header });
-  await log({ type: 'submit', questionId: null, utteranceId: opts.utteranceId, data: { answersHash, auto: opts.auto, questions: s.paper.questions.length, summary } });
+  await log({ type: 'submit', questionId: null, utteranceId: opts.utteranceId, data: { answersHash, auto: opts.auto, ...(opts.endedBy ? { endedBy: opts.endedBy } : {}), questions: s.paper.questions.length, summary } });
   await flushLog();
   const cur = session.value!;
   cur.submitted = true;
