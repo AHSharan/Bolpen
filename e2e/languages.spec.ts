@@ -54,8 +54,9 @@ test('a whole exam in Telugu, by voice', async ({ page }) => {
   await speak(page, 'ప్రీవియస్ క్వశ్చన్');
   await expect(page.getByTestId('question-text')).toContainText('ఆకాశం');
 
-  // "Read the question": this browser has no Telugu voice (Chrome on most laptops has none), so
-  // the question is shown in the "Bolpen says" panel instead, never read in an English voice.
+  // "Read the question": this browser has no Telugu voice (Chrome on most laptops has none) and
+  // no Piper Telugu voice saved (tests never download one), so the question is shown in the
+  // "Bolpen says" panel instead, never read in an English voice. e2e/piper.spec.ts has the rest.
   await speak(page, 'ప్రశ్న చదువు');
   await expect(page.locator('.spoken-note')).toContainText('ఆకాశం');
   expect(await page.evaluate(() => (window as any).__fake.spoken.join(' '))).not.toContain('ఆకాశం');
@@ -83,7 +84,7 @@ test('a whole exam in Gujarati, by voice', async ({ page }) => {
   await speak(page, 'પ્રીવિયસ ક્વેશ્ચન');
   await expect(page.getByTestId('question-text')).toContainText('સ્વચ્છ આકાશ');
 
-  // No Gujarati voice in this browser: the question is shown, never read in an English voice.
+  // No Gujarati voice in this browser and no Piper voice saved: the question is shown, never read in an English voice.
   await speak(page, 'પ્રશ્ન વાંચો');
   await expect(page.locator('.spoken-note')).toContainText('સ્વચ્છ આકાશ');
   expect(await page.evaluate(() => (window as any).__fake.spoken.join(' '))).not.toContain('સ્વચ્છ આકાશ');
