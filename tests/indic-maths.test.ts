@@ -65,6 +65,8 @@ describe('maths in Hindi and Marathi', () => {
     expect(r.ok && r.latex).toContain('AC^{2}=AB^{2}+BC^{2}');
     expect(r.ok && r.latex).toContain('पाइथागोरस प्रमेय से');
     expect(indicMaths('न्यूटन का नियम').words).toBe('न्यूटन का नियम');
+    // A quantity named in Hindi, then its value.
+    expect(latexOf('क्षेत्रफल बराबर पाई आर स्क्वेयर')).toBe('\\text{क्षेत्रफल}=\\pir^{2}');
   });
 
   it('reads "या" between two equations as "or"', () => {
