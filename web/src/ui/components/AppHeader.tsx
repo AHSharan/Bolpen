@@ -1,8 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { navigate, route } from '../../router';
 import { cyclePaper, cycleTheme, paper, PAPER_NAME, speechRate, theme } from '../../state/prefs';
-import { nextRate, nextVoice, pickVoice } from '../../speech/speaker';
-import { voiceLabel } from '../../speech/voices';
+import { nextRate, nextVoice, readingVoiceLabel } from '../../speech/speaker';
 import { resetDemo } from '../../state/reset';
 import { serverConfig } from '../../state/setup';
 import type { IconName } from './Icon';
@@ -69,7 +68,7 @@ export function appMenuItems(extra: MenuItem[] = []): MenuItem[] {
     { kind: 'sep' },
     { text: 'Theme', icon: 'theme', meta: THEME_NAME[theme.value], onSelect: cycleTheme },
     { text: 'Paper colour', icon: 'theme', meta: PAPER_NAME[paper.value], onSelect: cyclePaper },
-    { text: 'Reading voice', icon: 'speaker', meta: pickVoice('en') ? voiceLabel(pickVoice('en')) : 'Best available', onSelect: () => void nextVoice('en'), testid: 'menu-voice' },
+    { text: 'Reading voice', icon: 'speaker', meta: readingVoiceLabel('en'), onSelect: () => void nextVoice('en'), testid: 'menu-voice' },
     { text: 'Reading speed', icon: 'speaker', meta: `${speechRate.value}x`, onSelect: () => nextRate('en'), testid: 'menu-rate' },
     ...extra,
   ];

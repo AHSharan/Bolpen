@@ -40,8 +40,8 @@ import { navigate } from '../../router';
 import { earcon } from '../../speech/earcons';
 import { onDeviceAvailability } from '../../speech/engine';
 import { offlineWarning } from '../../speech/offline';
-import { lastSpoken, nextRate, nextVoice, pickVoice, speak, speaking } from '../../speech/speaker';
-import { voiceLabel } from '../../speech/voices';
+import { lastSpoken, nextRate, nextVoice, readingVoiceLabel, speak, speaking } from '../../speech/speaker';
+import { piperProgress, progressText } from '../../speech/piper';
 import { online } from '../../state/network';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { loadSetup, saveSetup } from '../../state/setup';
@@ -163,7 +163,7 @@ function ExamRunning() {
     { text: 'Theme', icon: 'theme', meta: THEME_NAME[theme.value], onSelect: cycleTheme },
     { text: 'Paper colour', icon: 'theme', meta: PAPER_NAME[paper.value], onSelect: cyclePaper, testid: 'menu-paper' },
     { kind: 'label', text: 'Speech' },
-    { text: 'Reading voice', icon: 'speaker', meta: pickVoice(s.ui.lang) ? voiceLabel(pickVoice(s.ui.lang)) : 'Best available', onSelect: () => void nextVoice(s.ui.lang), testid: 'menu-voice' },
+    { text: 'Reading voice', icon: 'speaker', meta: readingVoiceLabel(s.ui.lang), onSelect: () => void nextVoice(s.ui.lang), testid: 'menu-voice' },
     { text: 'Reading speed', icon: 'speaker', meta: `${speechRate.value}x`, onSelect: () => nextRate(s.ui.lang), testid: 'menu-rate' },
     onDeviceStatus.value === 'available'
       ? { text: engine.usingOnDevice.value ? 'Use cloud speech' : 'Use on-device speech', icon: 'chip', meta: 'private', onSelect: toggleOnDevice }
@@ -524,7 +524,13 @@ export function Dock() {
           <div class={`status-line ${(engine.error.value || noSpeech) && !missing ? 'err' : ''}`} role="status" data-testid="status-line">
             {statusText}
           </div>
-          {!statusText && (
+          {/* Not a live region: a screen reader hears the start and the end (in the chip), not every megabyte. */}
+          {piperProgress.value && (
+            <div class="status-line" data-testid="voice-download">
+              {progressText(piperProgress.value)}
+            </div>
+          )}
+          {!statusText && !piperProgress.value && (
             <div class="hints" aria-label="You can say">
               Try: {hintsFor(hintKey, pinned ? 0 : tick, 3).map((h, i) => (
                 <>

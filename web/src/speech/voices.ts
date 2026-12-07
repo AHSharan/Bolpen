@@ -1,6 +1,8 @@
 import type { Lang } from '@shared/langs';
+import { piperChoice, piperVoiceById, piperVoicesFor, type PiperVoice } from './piper-voices';
 
-// Choosing a reading voice: hi-IN for Hindi, then en-IN, en-GB, en-US for English.
+// Choosing a reading voice: a Piper voice saved on this laptop, or the browser's: hi-IN for
+// Hindi, then en-IN, en-GB, en-US for English.
 
 const tag = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
 
@@ -60,4 +62,57 @@ export function voiceLabel(v: SpeechSynthesisVoice | null): string {
     .replace(/\s+-\s+.*$/, '')
     .trim();
   return natural ? `${short} (natural)` : short;
+}
+
+/** What reads a text aloud: a Piper voice on this laptop, the browser's voice, or nothing (the words are shown). */
+export type Reader = { kind: 'piper'; voice: PiperVoice } | { kind: 'browser'; voice: SpeechSynthesisVoice } | { kind: 'none' };
+
+export interface ReaderInput {
+  lang: Lang;
+  /** Every voice the browser has. */
+  browser: SpeechSynthesisVoice[];
+  offline: boolean;
+  /** The student's choice for this language: "piper:<id>" or a browser voice's name. */
+  chosen?: string;
+  /** Piper voices saved on this laptop. */
+  stored: ReadonlySet<string>;
+  /** Piper can run in this browser. */
+  piper: boolean;
+  /** Piper voices that failed on this laptop since the page opened. */
+  broken?: ReadonlySet<string>;
+  /** A voice may be downloaded without being asked (online, and a real student's browser). */
+  autoDownload?: boolean;
+}
+
+/**
+ * Which voice reads aloud. The student's choice when it can read here; else a Piper voice saved
+ * on this laptop (natural, and it works offline); else the browser's most natural voice; else
+ * none, and the words are shown. With no voice at all (Telugu and Gujarati in Chrome), the
+ * language's Piper voice is downloaded for next time.
+ */
+export function chooseReader(i: ReaderInput): { reader: Reader; download: PiperVoice | null } {
+  const ranked = rankVoices(i.browser, i.lang, i.offline);
+  const ok = (v: PiperVoice) => i.piper && i.stored.has(v.id) && !i.broken?.has(v.id);
+  const own = piperVoicesFor(i.lang);
+  const chosenPiper = i.chosen ? piperVoiceById(i.chosen) : null;
+  if (chosenPiper && chosenPiper.lang === i.lang && ok(chosenPiper)) return { reader: { kind: 'piper', voice: chosenPiper }, download: null };
+  const chosenBrowser = !chosenPiper && i.chosen ? ranked.find((v) => v.name === i.chosen) : undefined;
+  if (chosenBrowser) return { reader: { kind: 'browser', voice: chosenBrowser }, download: null };
+  const saved = own.find(ok);
+  if (saved) return { reader: { kind: 'piper', voice: saved }, download: null };
+  if (ranked[0]) return { reader: { kind: 'browser', voice: ranked[0] }, download: null };
+  const wanted = chosenPiper?.lang === i.lang ? [chosenPiper, ...own] : own;
+  const fetchable = wanted.find((v) => !i.broken?.has(v.id) && !i.stored.has(v.id));
+  return { reader: { kind: 'none' }, download: i.piper && i.autoDownload && !i.offline && fetchable ? fetchable : null };
+}
+
+/** The voices "Reading voice" goes through for a language: Piper's, then the browser's. */
+export function readingChoices(i: Pick<ReaderInput, 'lang' | 'browser' | 'offline' | 'piper'>): string[] {
+  return [...(i.piper ? piperVoicesFor(i.lang).map(piperChoice) : []), ...rankVoices(i.browser, i.lang, i.offline).map((v) => v.name)];
+}
+
+/** The choice after the one in use now, going round. */
+export function nextChoice(choices: string[], now: string | undefined): string | null {
+  if (!choices.length) return null;
+  return choices[(choices.indexOf(now ?? '') + 1) % choices.length];
 }
