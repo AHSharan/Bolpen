@@ -3,6 +3,7 @@ import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { navigate } from '../../router';
 import { currentQuestion, log, remainingMs, session, showChip } from '../../state/exam';
+import { startLive } from '../../state/live';
 import { blocked, CODE_WAIT_MS, codeTries, copyBlocked, leaveBlocked, leftExam, lockMode, REASONS, unlockWithCode } from '../../state/lock';
 import { loadSetup, serverConfig } from '../../state/setup';
 import { earcon } from '../../speech/earcons';
@@ -11,7 +12,7 @@ import { Icon } from '../components/Icon';
 import './guard.css';
 
 // Everything around an exam that is not the answer: noticing the student leave, lock mode's lock
-// screen and the invigilator's pause.
+// screen, the invigilator's pause, and the live status to the invigilator's board.
 
 const fullscreen = signal(typeof document !== 'undefined' && !!document.fullscreenElement);
 const canFullscreen = () => typeof document !== 'undefined' && document.fullscreenEnabled !== false && !!document.documentElement.requestFullscreen;
@@ -34,6 +35,7 @@ export function ExamGuard() {
   const s = session.value;
   useLeaveWatch(!!s && !s.submitted && s.header.kind !== 'notebook');
   useLockWatch(lockMode.value);
+  useLive();
   if (!s || s.submitted || s.header.kind === 'notebook') return null;
   return createPortal(
     <>
@@ -140,6 +142,15 @@ function useLockWatch(on: boolean) {
       removeEventListener('beforeunload', onUnload);
     };
   }, [on]);
+}
+
+/** The live status, in an exam set by the exam centre. */
+function useLive() {
+  const s = session.value;
+  const id = s && !s.submitted && s.centre ? s.id : null;
+  useEffect(() => {
+    if (id) startLive();
+  }, [id]);
 }
 
 function FullscreenBar() {
