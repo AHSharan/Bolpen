@@ -6,7 +6,7 @@
 
 A voice-first exam scribe for students who cannot hold a pen: a scribe that never adds a word, never forgets one, treats every student the same, and proves it.
 
-**Try it live: https://bolpen.onrender.com** (in Chrome or Edge on a computer; press Start the guided demo, then say each line or press Show me). It is a free server, so the first visit after a quiet spell takes about a minute to wake up.
+**Try it live: https://bolpen.onrender.com** (in Chrome or Edge on a computer; press Take the 5-minute guided tour, then say each line or press Show me). It is a free server, so the first visit after a quiet spell takes about a minute to wake up.
 
 Demo video: https://youtu.be/dGN1C73D59Y
 
@@ -24,9 +24,9 @@ Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, theme: inclus
 docker compose up
 ```
 
-Open **http://localhost:3000** in **Chrome or Edge**. The home page has one main button:
+Open **http://localhost:3000** in **Chrome or Edge**. The front page asks one thing, who you are: **Student**, **Teacher** or **Invigilator** (see [Three spaces](#three-spaces-student-teacher-invigilator)). Under them, one line of demos:
 
-1. **Start the guided demo** (recommended). A small coach beside the exam paper walks through 10 steps: speak an answer, science written as science, fix a word by voice, a refused "write the answer for me", maths with words (Pythagoras), drawing a circuit by voice, hearing the drawing read aloud, submitting, the signed sheet, and the tamper test. Each step shows the exact sentence to say. **No microphone? Press Show me** and the step plays itself through the same pipeline as speech.
+1. **Take the 5-minute guided tour** (recommended; also under Student → Try a sample exam). A small coach beside the exam paper walks through 10 steps: speak an answer, science written as science, fix a word by voice, a refused "write the answer for me", maths with words (Pythagoras), drawing a circuit by voice, hearing the drawing read aloud, submitting, the signed sheet, and the tamper test. Each step shows the exact sentence to say. **No microphone? Press Show me** and the step plays itself through the same pipeline as speech.
 2. **Or try the demo exam on your own.** 7 board-style questions, a 15-minute timer plus 5 minutes of compensatory time. Say "help" at any time for everything you can say.
 3. **Or see a finished answer sheet.** The whole demo paper fills itself in (about 20 seconds), is submitted and signed, and opens the answer sheet, so you can see the end product straight away.
 
@@ -48,11 +48,24 @@ A sample written for this demo in the style of a Class X board paper (not a real
 
 The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (that file is also the end-to-end test).
 
+## Three spaces: student, teacher, invigilator
+
+Each person signs in to their own space, with its own navigation and colour. The demo has no passwords: a student chooses their name from the class list, and teachers and invigilators sign in with a demo account. Nothing about the sign-in leaves the computer. **Sign out** goes back to the front page.
+
+| Space | Places | What it is for |
+|---|---|---|
+| **Student** | Coming up · Practice · My sheets | Exams set for you (when, how long, with your compensatory time); a live exam opens with the six-digit code the invigilator reads out. A sample exam with the guide. Notebooks for practice. Your signed answer sheets. |
+| **Teacher** | Papers · Students · Exams · Results | Make papers (speak, type, or from photos), keep the class list and each student's allowances, set an exam (paper, students, date and time, duration, compensatory time, full stops on pauses, lock mode, camera), and open submitted sheets on the verify page. |
+| **Invigilator** | Today's exams | Open an exam, press **Start exam** and read out the large start code, watch who has joined, **End exam**. **Set up one laptop** is the single-laptop exam (no class list needed). |
+
+The centre's data is plain JSON in `DATA_DIR/centre/` (students, papers, exams); what each laptop is doing during an exam is kept in memory. A new centre starts with a sample class of eight in 10 A, the sample papers and an exam today; in demo mode `POST /api/centre/reset` restores it. The API is listed in [shared/centre.ts](shared/centre.ts).
+
 ## Main features
 
 - **Writes exactly what is said**, in English or Hindi, the moment the browser confirms it. Punctuation is dictated. "um" and "uh" are never written.
 - **Dictate a whole paragraph naturally**: pause for about 1.4 seconds after a sentence and Bolpen ends it with a full stop (। in Hindi) instead of making the student say "full stop" every time. The dock says so, "undo" removes it, and the answer sheet lists every full stop Bolpen added. A fixed rule, not AI; "stop adding full stops" or the invigilator's setup turns it off.
-- **Speak the paper (works with Wispr Flow)**: in Invigilator setup, a teacher dictates the whole question paper the way they would read it out ("Question 1, 3 marks. … Question 2, 1 mark, multiple choice. … Option A, … Option B, …"), with Wispr Flow or Bolpen's microphone, and sees the questions, marks, type and language appear; "Use this paper" loads it. Hindi ("प्रश्न 1, 2 अंक"), Marathi and Gujarati questions are recognised by their script. Fixed rules: the teacher's words are kept exactly.
+- **Three spaces**: student, teacher and invigilator, each with its own sign-in, navigation and colour; teachers set exams for chosen students, the invigilator starts them with a six-digit code, students join from "Coming up".
+- **Speak the paper (works with Wispr Flow)**: in the teacher's New paper (or Set up one laptop), a teacher dictates the whole question paper the way they would read it out ("Question 1, 3 marks. … Question 2, 1 mark, multiple choice. … Option A, … Option B, …"), with Wispr Flow or Bolpen's microphone, and sees the questions, marks, type and language appear; "Use this paper" loads it. Hindi ("प्रश्न 1, 2 अंक"), Marathi and Gujarati questions are recognised by their script. Fixed rules: the teacher's words are kept exactly.
 - **Numbered points and breaks, said mid-sentence**: "first point …", "point 2 …" or "next point …" starts a numbered point (1., 2., 3.); "new para", "new line" and "line break" work in the middle of a sentence, with no pause. Also in Hindi ("पहला पॉइंट", "नया पैरा", "अगली लाइन"), Marathi ("दुसरा मुद्दा", "नवीन परिच्छेद"), Gujarati ("બીજો મુદ્દો", "નવો ફકરો") and Telugu ("కొత్త పేరా"). Words like "firstly" or "the first point is" stay as words.
 - **Science written as science**: "I is proportional to 1 over lambda to the power 4" → I ∝ 1/λ⁴; "c equals 3 times 10 to the power 8 metres per second" → c = 3 × 10⁸ m/s; CO2 → CO₂. Ordinary sentences are left alone.
 - **Maths by voice**, with words and maths on the same line for proofs ("In △ABC, ∠B = 90°").
@@ -251,7 +264,7 @@ No keys, no `.env` and no internet are needed to run it, except Chrome's cloud s
 
 | | Demo mode (default) | Exam mode (`DEMO_MODE=false docker compose up`) |
 |---|---|---|
-| Home page | Guided demo, own try, finished sheet | One button: **Start your exam** |
+| Front page | Student, Teacher, Invigilator; guided tour, sample exam, finished sheet | Student, Teacher, Invigilator; **I have a start code** |
 | Start | Straight into the sample paper | The invigilator's 4-digit start code, said or typed |
 | Paper | The 7-question sample paper | The paper the invigilator enters in **Invigilator setup** |
 | Calibration | Sensible defaults (optional 60-second calibration) | The student's saved calibration, or the 60-second calibration |
@@ -260,7 +273,7 @@ No keys, no `.env` and no internet are needed to run it, except Chrome's cloud s
 
 ### Making a question paper
 
-In **Invigilator setup**, either type the paper (one line per question: `Q1 [3 marks] [lang: en|hi|mr|te|gu] [mode: text|maths|diagram]: question`; complete sample papers in Hindi, Marathi, Telugu and Gujarati are one click away), or make it from photos:
+In the teacher's space (**Papers → New paper**), or in **Set up one laptop**, speak the paper, type it (one line per question: `Q1 [3 marks] [lang: en|hi|mr|te|gu] [mode: text|maths|diagram]: question`; complete sample papers in Hindi, Marathi, Telugu and Gujarati are one click away), or make it from photos:
 
 1. **Add pages**: photos or scans of the printed paper (JPG or PNG; save PDF pages as pictures first).
 2. **Draw a box** around each question. That piece of the page becomes the question's picture, shown to the student exactly as printed, and printed on the answer sheet.
@@ -310,7 +323,8 @@ flowchart LR
 
 ```
 shared/    canonical JSON, hashing, events, chain verification, bundles (browser + Node)
-server/    Express: health, centre key, submissions, audio, verify; serves the app
+server/    Express: health, centre key, submissions, audio, verify; the exam centre (students,
+           papers, exams, start codes, live statuses); serves the app
 web/src/
   speech/       recognition engine, mic capture to WAV, text-to-speech, earcons
   interpreter/  commands, text formatter, cheat detector, math/ (Peggy grammar), diagram/
