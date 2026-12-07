@@ -65,7 +65,9 @@ test('offline: speech moves to this laptop and the student keeps answering by vo
   await expect.poll(() => active(page)).toBe(true);
   expect(await local(page)).toBe(true);
   await say(page, 'light scatters full stop');
-  await expect(answer).toContainText('The sky is blue. Light scatters.');
+  // Sentence numbers sit between sentences on screen, so each sentence is checked on its own.
+  await expect(answer).toContainText('The sky is blue.');
+  await expect(answer).toContainText('Light scatters.');
   await context.setOffline(false);
 });
 

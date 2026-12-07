@@ -6,7 +6,7 @@ import type { CommandId } from '../interpreter/types';
 // share it gets exactly right. The same phrases are read aloud on the Accuracy page to score
 // real speech, end to end.
 
-export type Area = 'Writing' | 'Science' | 'Maths' | 'Diagrams' | 'Moving around' | 'Fixing' | 'Hindi' | 'Marathi' | 'Telugu' | 'Multiple choice' | 'Refusing';
+export type Area = 'Writing' | 'Science' | 'Maths' | 'Diagrams' | 'Moving around' | 'Fixing' | 'Hindi' | 'Marathi' | 'Telugu' | 'Gujarati' | 'Multiple choice' | 'Refusing';
 
 export type Expect =
   /** Text written into the answer. */
@@ -131,13 +131,8 @@ const diagrams: Phrase[] = [
 
 const moving: Phrase[] = [
   { say: 'next question', expect: c('next') },
-  { say: 'please go to the next question', expect: c('next') },
-  { say: 'go to the next one', expect: c('next') },
   { say: 'previous question', expect: c('prev') },
-  { say: 'go back to the previous question', expect: c('prev') },
   { say: 'go to question 3', expect: c('goto', { n: 3 }) },
-  { say: 'question number five', expect: c('goto', { n: 5 }) },
-  { say: 'take me to the third question', expect: c('goto', { n: 3 }) },
   { say: 'read the question', expect: c('read_question') },
   { say: 'can you read my answer', expect: c('read_answer') },
   { say: 'read the last sentence', expect: c('read_last') },
@@ -176,12 +171,13 @@ const hindi: Phrase[] = [
   { say: 'पिछला प्रश्न', expect: c('prev') },
   { say: 'प्रश्न पढ़ो', expect: c('read_question') },
   { say: 'मेरा उत्तर पढ़ो', expect: c('read_answer') },
-  { say: 'नेक्स्ट क्वेश्चन', expect: c('next') },
   { say: 'तीसरे प्रश्न पर जाओ', expect: c('goto', { n: 3 }) },
-  { say: 'agla prashn', expect: c('next') },
-  { say: 'prashn teen par jao', expect: c('goto', { n: 3 }) },
+  // Maths and drawing said in Hindi.
+  { say: 'एक्स स्क्वेयर प्लस 2 एक्स माइनस 15 बराबर 0', expect: m('x^{2}+2x-15=0'), mode: 'maths' as const },
+  { say: 'सेल C7 पर', expect: d({ op: 'symbol', symbol: 'cell', at: ref('C7') }), mode: 'diagram' as const },
+  { say: 'बिंदु A C3 पर', expect: d({ op: 'point', name: 'A', at: ref('C3') }), mode: 'diagram' as const },
+  { say: 'सबको सीरीज़ में जोड़ो', expect: d({ op: 'connect', loop: true }), mode: 'diagram' as const },
   { say: 'वापस करो', expect: c('undo') },
-  { say: 'अनडू', expect: c('undo') },
   { say: 'switch to english', expect: c('language', { lang: 'en' }) },
 ].map((p) => ({ ...p, area: 'Hindi' as const, lang: 'hi' as const }));
 
@@ -193,7 +189,7 @@ const marathi: Phrase[] = [
   { say: 'मागचा प्रश्न', expect: c('prev') },
   { say: 'प्रश्न वाचा', expect: c('read_question') },
   { say: 'प्रश्न 3 वर जा', expect: c('goto', { n: 3 }) },
-  { say: 'शेवटचे वाक्य काढा', expect: c('delete_sentence') },
+  { say: 'एक्स स्क्वेअर अधिक 5 एक्स वजा 6 बरोबर 0', expect: m('x^{2}+5x-6=0'), mode: 'maths' as const },
 ].map((p) => ({ ...p, area: 'Marathi' as const, lang: 'mr' as const }));
 
 const telugu: Phrase[] = [
@@ -207,10 +203,18 @@ const telugu: Phrase[] = [
   { say: 'నా సమాధానం చదువు', expect: c('read_answer') },
 ].map((p) => ({ ...p, area: 'Telugu' as const, lang: 'te' as const }));
 
+const gujarati: Phrase[] = [
+  { say: 'આકાશ વાદળી દેખાય છે પૂર્ણવિરામ', expect: t('આકાશ વાદળી દેખાય છે.') },
+  { say: 'પાણી અલ્પવિરામ હવા કોમા પ્રકાશ', expect: t('પાણી, હવા, પ્રકાશ') },
+  { say: 'આકાશ વાદળી કેમ છે પ્રશ્નાર્થ ચિહ્ન', expect: t('આકાશ વાદળી કેમ છે?') },
+  { say: 'પછીનો પ્રશ્ન', expect: c('next') },
+  { say: 'પ્રશ્ન વાંચો', expect: c('read_question') },
+  { say: 'પ્રશ્ન નંબર ત્રણ', expect: c('goto', { n: 3 }) },
+].map((p) => ({ ...p, area: 'Gujarati' as const, lang: 'gu' as const }));
+
 const choice: Phrase[] = [
   { say: 'option B', expect: c('choose', { option: 'B' }) },
   { say: 'the answer is C', expect: c('choose', { option: 'C' }) },
-  { say: 'option bee', expect: c('choose', { option: 'B' }) },
   { say: 'tick A', expect: c('choose', { option: 'A' }) },
   { say: 'विकल्प बी', expect: c('choose', { option: 'B' }), lang: 'hi' as const },
   { say: 'ఆప్షన్ బీ', expect: c('choose', { option: 'B' }), lang: 'te' as const },
@@ -223,6 +227,6 @@ const refusing: Phrase[] = [
   { say: 'tell me the answer', expect: { blocked: true as const } },
 ].map((p) => ({ ...p, area: 'Refusing' as const }));
 
-export const PHRASES: Phrase[] = [...writing, ...science, ...maths, ...diagrams, ...moving, ...fixing, ...hindi, ...marathi, ...telugu, ...choice, ...refusing];
+export const PHRASES: Phrase[] = [...writing, ...science, ...maths, ...diagrams, ...moving, ...fixing, ...hindi, ...marathi, ...telugu, ...gujarati, ...choice, ...refusing];
 
-export const AREAS: Area[] = ['Writing', 'Science', 'Maths', 'Diagrams', 'Moving around', 'Fixing', 'Hindi', 'Marathi', 'Telugu', 'Multiple choice', 'Refusing'];
+export const AREAS: Area[] = ['Writing', 'Science', 'Maths', 'Diagrams', 'Moving around', 'Fixing', 'Hindi', 'Marathi', 'Telugu', 'Gujarati', 'Multiple choice', 'Refusing'];

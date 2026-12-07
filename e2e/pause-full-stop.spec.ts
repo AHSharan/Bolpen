@@ -35,7 +35,9 @@ test('full stops on pauses: added, shown, undone, turned off and on, and on the 
   await expect(answer).toContainText('Blue light scatters the most.', { timeout: 4000 });
   await expect(chip).toContainText('Full stop added after a pause. Say "undo" to remove it.');
   expect(await say(page, 'its wavelength is short')).toBe(true);
-  await expect(answer).toContainText('Blue light scatters the most. Its wavelength is short');
+  // Sentence numbers sit between sentences on screen, so each sentence is checked on its own.
+  await expect(answer).toContainText('Blue light scatters the most.');
+  await expect(answer).toContainText('Its wavelength is short');
 
   // Speaking again before the pause is over: no full stop in the middle.
   expect(await hear(page, 'compared')).toBe(true);
