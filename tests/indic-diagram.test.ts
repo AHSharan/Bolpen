@@ -16,7 +16,7 @@ const op = (t: string) => {
 };
 
 describe('diagrams in Hindi and Marathi', () => {
-  it.each([
+  const CASES: [string, string][] = [
     // points, lines, circles
     ['बिंदु A C3 पर', 'point A at C3'],
     ['बिंदू A C3 वर', 'point A at C3'],
@@ -75,8 +75,18 @@ describe('diagrams in Hindi and Marathi', () => {
     ['सेल, रेज़िस्टर और बल्ब को सीरीज़ में जोड़ो', 'connect the cell the resistor and the bulb in series'],
     ['त्रिभुज ABC', 'triangle ABC'],
     ['कोण ABC 60 डिग्री', 'angle ABC 60 degrees'],
-  ])('%s → %s', (said, english) => {
+  ];
+
+  it.each(CASES)('%s → %s', (said, english) => {
     expect(op(indicDiagram(said))).toEqual(op(english));
+  });
+
+  it('every one of them draws in diagram mode, never taken for another command', () => {
+    const ctx = { mode: 'diagram', lang: 'hi', paused: false, awaiting: null, spelling: false } as Ctx;
+    for (const [said, english] of CASES) {
+      const a = interpret(said, ctx);
+      expect(a.type === 'diagram' && a.op, said).toEqual(op(english));
+    }
   });
 
   it('a label keeps its own words, even ones Bolpen knows', () => {

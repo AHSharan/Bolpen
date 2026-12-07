@@ -13,7 +13,7 @@ const latexOf = (said: string) => {
 };
 
 describe('maths in Hindi and Marathi', () => {
-  it.each([
+  const CASES: [string, string][] = [
     // English maths words written in Devanagari
     ['एक्स स्क्वेयर प्लस 2 एक्स माइनस 15 बराबर 0', 'x^{2}+2x-15=0'],
     ['एक्स स्क्वायर प्लस 5 एक्स प्लस 6 इक्वल्स 0', 'x^{2}+5x+6=0'],
@@ -56,8 +56,15 @@ describe('maths in Hindi and Marathi', () => {
     ['x भागिले 2 बरोबर 5', 'x\\div2=5'],
     ['क्षचा वर्ग वजा 4 बरोबर 0', 'x^{2}-4=0'],
     ['x 5 पेक्षा लहान आहे', 'x<5'],
-  ])('%s → %s', (said, latex) => {
+  ];
+
+  it.each(CASES)('%s → %s', (said, latex) => {
     expect(latexOf(said)).toBe(latex);
+  });
+
+  it('every one of them is written as maths in maths mode, never taken for a command', () => {
+    const ctx = { mode: 'maths', lang: 'hi', paused: false, awaiting: null, spelling: false } as Ctx;
+    for (const [said] of CASES) expect(interpret(said, ctx).type, said).toBe('content_math');
   });
 
   it('keeps words it does not know, so a line can mix words and maths', () => {
