@@ -395,6 +395,23 @@ No paid APIs, no keys and no external hosting.
 
 More Indian languages · a self-hosted speech model · full calculus · a locked exam-hall device · voice coding mode for programming exams · college pilots.
 
+## Credits: reading voices
+
+Bolpen reads questions aloud with [Piper](https://github.com/rhasspy/piper) voices from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices). Each voice was trained on a recorded dataset, and only voices whose dataset licence allows free use in an open-source app are offered. Bolpen does not ship the voices: a laptop downloads one from Hugging Face when it is first needed.
+
+| Language | Voice | Dataset | Licence |
+|---|---|---|---|
+| English | Cori (`en_GB-cori-medium`) | Hi-Fi Multi-Speaker English TTS, NVIDIA ([OpenSLR 109](https://www.openslr.org/109/)): reader 92, Cori Samuel, from her public-domain LibriVox recordings | CC BY 4.0 |
+| Hindi | Rohan (`hi_IN-rohan-medium`) | [Indic TTS](https://www.iitm.ac.in/donlab/indictts), IIT Madras: Hindi male | Indic TTS licence: royalty-free, derived works may be freely distributed, the copyright notice below is kept |
+| Marathi | Marathi voice (`mr_IN-google-medium`, speaker 0) | Crowdsourced Marathi speech, Google ([OpenSLR 64](https://openslr.org/64/)) | CC BY-SA 4.0 |
+| Telugu | Padmavathi (`te_IN-padmavathi-medium`) | [IndicVoices-R](https://huggingface.co/datasets/ai4bharat/indicvoices_r), AI4Bharat | CC BY 4.0 |
+| Telugu | Venkatesh (`te_IN-venkatesh-medium`) | [IndicVoices-R](https://huggingface.co/datasets/ai4bharat/indicvoices_r), AI4Bharat | CC BY 4.0 |
+| Gujarati | Gujarati voice (`gu_IN-google-medium`, speaker 0) | Crowdsourced Gujarati speech, Google ([OpenSLR 78](https://openslr.org/78/)) | CC BY-SA 4.0 |
+
+The Hindi voice's dataset asks for this notice: "COPYRIGHT 2016 TTS Consortium, TDIL, Meity represented by Hema A Murthy & S Umesh, DEPARTMENT OF Computer Science and Engineering and Electrical Engineering, IIT Madras. ALL RIGHTS RESERVED".
+
+Left out on purpose: `hi_IN-pratham` and `hi_IN-priyamvada` (CC BY-NC-SA 4.0, non-commercial), `en_GB-semaine` (CC BY-NC-SA 4.0), `en_GB-alan` (all rights reserved, not for commercial use) and `en_GB-jenny_dioco` (no licence on its model card). The licence of each voice is on its model card (`MODEL_CARD` next to the voice on Hugging Face).
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Third-party licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
