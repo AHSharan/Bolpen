@@ -31,7 +31,9 @@ function Shown({ s }: { s: string }) {
 }
 
 type VoiceSet = 'en' | Exclude<Lang, 'en'>;
-const SET_NAME: Record<VoiceSet, string> = { en: 'English (all areas)', hi: 'Hindi', mr: 'Marathi', te: 'Telugu' };
+const SET_NAME: Record<VoiceSet, string> = { en: 'English (all areas)', hi: 'Hindi', mr: 'Marathi', te: 'Telugu', gu: 'Gujarati' };
+// A language is offered for a voice session only once it has phrases to say.
+const VOICE_SETS = (Object.keys(SET_NAME) as VoiceSet[]).filter((k) => PHRASES.some((p) => (p.lang ?? 'en') === k));
 
 /** Phrases for a voice session: an even spread across the areas, in a fresh order each time. */
 function pickPhrases(set: VoiceSet, count: number): Phrase[] {
@@ -258,7 +260,7 @@ function VoiceTest() {
           <label class="field">
             Language
             <select value={set} onChange={(e) => setSet(e.currentTarget.value as VoiceSet)} data-testid="voice-set">
-              {(Object.keys(SET_NAME) as VoiceSet[]).map((k) => (
+              {VOICE_SETS.map((k) => (
                 <option key={k} value={k}>
                   {SET_NAME[k]} · {PHRASES.filter((p) => (p.lang ?? 'en') === k).length} phrases
                 </option>

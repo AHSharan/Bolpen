@@ -5,6 +5,7 @@ import { LETTER_NAMES, lettersFromSpeech } from './text';
 import { editCommand, softKey } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
 import { hasIndic, ordinalQuestion, romanCommandKey } from './hinglish';
+import { LANGS } from '@shared/langs';
 
 // Global and text commands in English, Hinglish (Latin script) and Hindi (Devanagari).
 // Commands match the WHOLE utterance only, so words inside longer content never trigger them.
@@ -64,9 +65,10 @@ const DEFS: CommandDef[] = [
   { id: 'mode', args: { mode: 'text' }, phrases: ['text mode', 'writing mode', 'टेक्स्ट मोड'], explain: 'switched to text mode' },
   { id: 'mode', args: { mode: 'diagram' }, phrases: ['diagram mode', 'drawing mode', 'chitra mode', 'आरेख मोड', 'चित्र मोड'], explain: 'switched to diagram mode' },
   { id: 'language', args: { lang: 'hi' }, phrases: ['switch to hindi', 'hindi mein likho', 'hindi me likho', 'हिंदी में लिखो'], explain: 'now writing in Hindi' },
-  { id: 'language', args: { lang: 'en' }, phrases: ['switch to english', 'english mein likho', 'english me likho', 'इंग्लिश में लिखो', 'अंग्रेजी में लिखो', 'इंग्रजीत लिहा', 'इंग्रजी मध्ये लिहा', 'ఇంగ్లీష్ లో రాయి', 'ఇంగ్లీష్లో రాయి', 'ఇంగ్లీషులో రాయి', 'ఇంగ్లీష్ లో రాయండి'], explain: 'now writing in English' },
+  { id: 'language', args: { lang: 'en' }, phrases: ['switch to english', 'english mein likho', 'english me likho', 'इंग्लिश में लिखो', 'अंग्रेजी में लिखो', 'इंग्रजीत लिहा', 'इंग्रजी मध्ये लिहा', 'ఇంగ్లీష్ లో రాయి', 'ఇంగ్లీష్లో రాయి', 'ఇంగ్లీషులో రాయి', 'ఇంగ్లీష్ లో రాయండి', 'અંગ્રેજીમાં લખો', 'અંગ્રેજી માં લખો', 'ઇંગ્લિશમાં લખો', 'ઇંગ્લિશ માં લખો'], explain: 'now writing in English' },
   { id: 'language', args: { lang: 'mr' }, phrases: ['switch to marathi', 'marathi madhe lihi', 'marathit lihi', 'मराठीत लिहा', 'मराठी मध्ये लिहा', 'मराठीमध्ये लिहा', 'मराठी में लिखो'], explain: 'now writing in Marathi' },
   { id: 'language', args: { lang: 'te' }, phrases: ['switch to telugu', 'telugu lo rayi', 'telugulo rayi', 'తెలుగులో రాయి', 'తెలుగులో రాయండి', 'తెలుగు లో రాయి', 'तेलुगु में लिखो'], explain: 'now writing in Telugu' },
+  { id: 'language', args: { lang: 'gu' }, phrases: ['switch to gujarati', 'gujarati ma lakho', 'gujaratima lakho', 'ગુજરાતીમાં લખો', 'ગુજરાતી માં લખો', 'ગુજરાતીમાં લખ', 'गुजराती में लिखो'], explain: 'now writing in Gujarati' },
   { id: 'spell', phrases: ['spell', 'spell word', 'spell a word', 'spelling'], explain: 'spelling mode. Say the letters, then "end spell"' },
   { id: 'end_spell', phrases: ['end spell', 'stop spelling', 'end spelling', 'done spelling'], explain: 'finished spelling' },
   { id: 'check_words', phrases: ['check words', 'check the words', 'shabd jaancho', 'shabd jancho', 'शब्द जांचो'], explain: 'checking the words I was unsure about' },
@@ -87,33 +89,35 @@ const DEFS: CommandDef[] = [
   { id: 'clear_diagram', phrases: ['clear diagram', 'clear the diagram', 'clear the drawing', 'clear everything', 'erase everything', 'delete everything', 'start the drawing again'], explain: 'asking before clearing the diagram', exactOnly: true, modes: ['diagram'] },
 ];
 
-// Marathi and Telugu words for the commands used most, never a single word (a one-word answer
-// must not be taken for a command). English commands work in both too:
+// Marathi, Telugu and Gujarati words for the commands used most, never a single word (a one-word
+// answer must not be taken for a command). English commands work in all three too:
 // Chrome writes them in the language's script and hinglish.ts reads them back.
+// The Gujarati phrases await a native speaker's check. "આગળનો પ્રશ્ન" is taken as the next
+// question, though "આગળનો" can also mean "the earlier one".
 const MORE_PHRASES: Partial<Record<CommandId, string[]>> = {
-  next: ['पुढचा प्रश्न', 'पुढील प्रश्न', 'తదుపరి ప్రశ్న', 'తర్వాతి ప్రశ్న', 'తరువాతి ప్రశ్న', 'తర్వాత ప్రశ్న'],
-  prev: ['मागचा प्रश्न', 'मागील प्रश्न', 'आधीचा प्रश्न', 'మునుపటి ప్రశ్న', 'ముందటి ప్రశ్న', 'వెనుకటి ప్రశ్న'],
-  read_question: ['प्रश्न वाचा', 'प्रश्न वाच', 'प्रश्न पुन्हा वाचा', 'ప్రశ్న చదువు', 'ప్రశ్న చదవండి', 'ప్రశ్నను చదువు', 'ప్రశ్న మళ్ళీ చదువు'],
-  read_answer: ['माझे उत्तर वाचा', 'माझं उत्तर वाचा', 'उत्तर वाचा', 'నా సమాధానం చదువు', 'సమాధానం చదువు', 'సమాధానం చదవండి', 'నా జవాబు చదువు', 'జవాబు చదువు'],
-  undo: ['पूर्ववत करा', 'मागे घ्या', 'రద్దు చేయి', 'వెనక్కి తీసుకో'],
-  delete_sentence: ['शेवटचे वाक्य काढा', 'शेवटचं वाक्य काढा', 'शेवटचे वाक्य खोडा', 'చివరి వాక్యం తొలగించు', 'చివరి వాక్యం తీసేయి', 'చివరి వాక్యం తీసివేయి'],
-  new_paragraph: ['नवीन परिच्छेद', 'नवा परिच्छेद', 'కొత్త పేరా', 'కొత్త పేరాగ్రాఫ్'],
-  new_line: ['नवीन ओळ', 'नवी ओळ', 'కొత్త లైన్', 'కొత్త వరుస'],
-  time_left: ['किती वेळ बाकी आहे', 'किती वेळ उरला आहे', 'किती वेळ उरला', 'ఎంత సమయం మిగిలింది', 'ఎంత టైం మిగిలింది', 'ఎంత సమయం ఉంది'],
-  pause: ['ऐकणे थांबवा', 'ऐकणं थांबवा', 'వినడం ఆపు', 'వినడం ఆపండి'],
-  resume: ['पुन्हा ऐका', 'ऐकणे सुरू करा', 'మళ్ళీ విను', 'వినడం మొదలుపెట్టు'],
-  help: ['मदत', 'मदत करा', 'సహాయం', 'సహాయం చేయి'],
-  review: ['उत्तरे तपासा', 'माझी उत्तरे तपासा', 'సమాధానాలు చూడు', 'నా సమాధానాలు చూడు'],
-  submit: ['परीक्षा सबमिट करा', 'पेपर सबमिट करा', 'పరీక్ష సబ్మిట్ చేయి', 'పేపర్ సబ్మిట్ చేయి', 'పరీక్ష సమర్పించు'],
+  next: ['पुढचा प्रश्न', 'पुढील प्रश्न', 'తదుపరి ప్రశ్న', 'తర్వాతి ప్రశ్న', 'తరువాతి ప్రశ్న', 'తర్వాత ప్రశ్న', 'પછીનો પ્રશ્ન', 'પછી નો પ્રશ્ન', 'આગળનો પ્રશ્ન', 'આગળ નો પ્રશ્ન'],
+  prev: ['मागचा प्रश्न', 'मागील प्रश्न', 'आधीचा प्रश्न', 'మునుపటి ప్రశ్న', 'ముందటి ప్రశ్న', 'వెనుకటి ప్రశ్న', 'પાછલો પ્રશ્ન', 'પાછળનો પ્રશ્ન', 'પાછળ નો પ્રશ્ન', 'અગાઉનો પ્રશ્ન', 'પહેલાંનો પ્રશ્ન', 'પહેલાનો પ્રશ્ન'],
+  read_question: ['प्रश्न वाचा', 'प्रश्न वाच', 'प्रश्न पुन्हा वाचा', 'ప్రశ్న చదువు', 'ప్రశ్న చదవండి', 'ప్రశ్నను చదువు', 'ప్రశ్న మళ్ళీ చదువు', 'પ્રશ્ન વાંચો', 'પ્રશ્ન વાંચ', 'પ્રશ્ન ફરી વાંચો', 'સવાલ વાંચો'],
+  read_answer: ['माझे उत्तर वाचा', 'माझं उत्तर वाचा', 'उत्तर वाचा', 'నా సమాధానం చదువు', 'సమాధానం చదువు', 'సమాధానం చదవండి', 'నా జవాబు చదువు', 'జవాబు చదువు', 'મારો જવાબ વાંચો', 'જવાબ વાંચો', 'મારો ઉત્તર વાંચો', 'ઉત્તર વાંચો'],
+  undo: ['पूर्ववत करा', 'मागे घ्या', 'రద్దు చేయి', 'వెనక్కి తీసుకో', 'પાછું કરો', 'પાછું લો', 'પૂર્વવત્ કરો', 'પૂર્વવત કરો', 'અન્ડુ કરો'],
+  delete_sentence: ['शेवटचे वाक्य काढा', 'शेवटचं वाक्य काढा', 'शेवटचे वाक्य खोडा', 'చివరి వాక్యం తొలగించు', 'చివరి వాక్యం తీసేయి', 'చివరి వాక్యం తీసివేయి', 'છેલ્લું વાક્ય કાઢો', 'છેલ્લું વાક્ય કાઢી નાખો', 'છેલ્લું વાક્ય ભૂંસો'],
+  new_paragraph: ['नवीन परिच्छेद', 'नवा परिच्छेद', 'కొత్త పేరా', 'కొత్త పేరాగ్రాఫ్', 'નવો ફકરો'],
+  new_line: ['नवीन ओळ', 'नवी ओळ', 'కొత్త లైన్', 'కొత్త వరుస', 'નવી લીટી', 'નવી લાઇન', 'નવી લાઈન'],
+  time_left: ['किती वेळ बाकी आहे', 'किती वेळ उरला आहे', 'किती वेळ उरला', 'ఎంత సమయం మిగిలింది', 'ఎంత టైం మిగిలింది', 'ఎంత సమయం ఉంది', 'કેટલો સમય બાકી છે', 'કેટલો સમય બાકી', 'કેટલો સમય બાકી રહ્યો છે', 'કેટલો ટાઇમ બાકી છે'],
+  pause: ['ऐकणे थांबवा', 'ऐकणं थांबवा', 'వినడం ఆపు', 'వినడం ఆపండి', 'સાંભળવાનું બંધ કરો', 'સાંભળવાનું બંધ કર'],
+  resume: ['पुन्हा ऐका', 'ऐकणे सुरू करा', 'మళ్ళీ విను', 'వినడం మొదలుపెట్టు', 'ફરી સાંભળો', 'સાંભળવાનું શરૂ કરો'],
+  help: ['मदत', 'मदत करा', 'సహాయం', 'సహాయం చేయి', 'મદદ', 'મદદ કરો'],
+  review: ['उत्तरे तपासा', 'माझी उत्तरे तपासा', 'సమాధానాలు చూడు', 'నా సమాధానాలు చూడు', 'જવાબો તપાસો', 'મારા જવાબો તપાસો'],
+  submit: ['परीक्षा सबमिट करा', 'पेपर सबमिट करा', 'పరీక్ష సబ్మిట్ చేయి', 'పేపర్ సబ్మిట్ చేయి', 'పరీక్ష సమర్పించు', 'સબમિટ કરો', 'પરીક્ષા સબમિટ કરો', 'પેપર સબમિટ કરો'],
 };
 for (const d of DEFS) if (!d.args) d.phrases.push(...(MORE_PHRASES[d.id] ?? []));
 
 const CONFIRM_YES: Record<string, string[]> = {
-  submit: ['yes submit', 'haan jama karo', 'han jama karo', 'हां जमा करो', 'हो सबमिट करा', 'होय सबमिट करा', 'అవును సబ్మిట్ చేయి', 'అవును సబ్మిట్'],
-  clear: ['yes clear', 'haan clear karo', 'yes', 'हो', 'होय', 'అవును'],
+  submit: ['yes submit', 'haan jama karo', 'han jama karo', 'हां जमा करो', 'हो सबमिट करा', 'होय सबमिट करा', 'అవును సబ్మిట్ చేయి', 'అవును సబ్మిట్', 'હા સબમિટ કરો', 'હા સબમિટ'],
+  clear: ['yes clear', 'haan clear karo', 'yes', 'हो', 'होय', 'అవును', 'હા'],
   clear_diagram: ['yes clear', 'yes'],
 };
-const CONFIRM_NO = ['no', 'cancel', 'nahin', 'nahi', 'नहीं', 'no thanks', "don't submit", 'do not submit', 'नाही', 'नको', 'వద్దు', 'లేదు', 'కాదు'];
+const CONFIRM_NO = ['no', 'cancel', 'nahin', 'nahi', 'नहीं', 'no thanks', "don't submit", 'do not submit', 'नाही', 'नको', 'వద్దు', 'లేదు', 'కాదు', 'ના', 'નહીં', 'નહિ', 'રહેવા દો'];
 
 const RESUME = DEFS.find((d) => d.id === 'resume')!;
 
@@ -137,7 +141,8 @@ export function explain(heard: string, what: string): string {
 
 /** Commands with parameters: go to question N, replace X with Y. */
 function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
-  let m = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |page number |page |prashn |prashna |sawal |प्रश्न |सवाल |ప్రశ్న )(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ| वर जा| कडे जा| కి వెళ్ళు| కు వెళ్ళు| కి వెళ్లు| కు వెళ్లు)?$/.exec(key);
+  // "number" after the question word: "પ્રશ્ન નંબર ત્રણ" is read back as "પ્રશ્ન number three".
+  let m =/^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |page number |page |prashn |prashna |sawal |प्रश्न |सवाल |ప్రశ్న |પ્રશ્ન |સવાલ )(?:number )?(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ| वर जा| कडे जा| కి వెళ్ళు| కు వెళ్ళు| కి వెళ్లు| కు వెళ్లు| પર જાઓ| પર જાવ| પર જા)?$/.exec(key);
   if (m) {
     const n = phraseToInteger(m[1], true);
     const what = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?page /.test(key) ? 'page' : 'question';
@@ -237,7 +242,7 @@ const wordCount = (s: string) => s.split(' ').length;
 export function matchCommand(text: string, ctx: Ctx, opts: { fuzzy: boolean } = { fuzzy: true }): Action | null {
   const direct = matchKey(text, stripPrefix(commandKey(text)), ctx, opts);
   if (!hasIndic(text) || (direct && direct.type !== 'ignored')) return direct;
-  // On a Hindi, Marathi or Telugu question, English commands arrive in that script: try them read back as English.
+  // On a Hindi, Marathi, Telugu or Gujarati question, English commands arrive in that script: try them read back as English.
   const roman = stripPrefix(romanCommandKey(commandKey(text)));
   const again = roman !== stripPrefix(commandKey(text)) ? matchKey(text, roman, ctx, opts) : null;
   return again && again.type === 'command' ? again : direct;
@@ -284,6 +289,9 @@ function matchKey(text: string, key: string, ctx: Ctx, opts: { fuzzy: boolean })
   for (const { def, keys } of TABLE) {
     if (def.exactOnly || (def.modes && !def.modes.includes(ctx.mode))) continue;
     for (const k of keys) {
+      // Gujarati phrases match only as listed: in Gujarati the last word carries the meaning, so a
+      // near miss ("છેલ્લું વાક્ય લખો", write the last sentence) must not delete the last sentence.
+      if (LANGS.gu.script.test(k[0])) continue;
       // The first word carries the meaning ("delete" vs "read"): it must match.
       if (k.length > 1 && !sameWord(toks[0] ?? '', k[0])) continue;
       if (!phraseMatches(toks, k)) continue;

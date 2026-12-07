@@ -1,12 +1,12 @@
 import { expect, Page, test } from '@playwright/test';
 import { FAKE, say } from './fake-speech';
 
-// A whole exam in one language: the teacher loads the Telugu (or Marathi) sample paper, the
+// A whole exam in one language: the teacher loads the Telugu (Gujarati, Marathi) sample paper, the
 // student joins and answers by voice in that language. Chrome listens in the paper's language.
 
 test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 
-async function examIn(page: Page, paper: 'te' | 'mr') {
+async function examIn(page: Page, paper: 'te' | 'mr' | 'gu') {
   await page.addInitScript(FAKE);
   await page.goto('/');
   await page.evaluate(async () => {
@@ -61,6 +61,34 @@ test('a whole exam in Telugu, by voice', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).__fake.spoken.join(' '))).not.toContain('ఆకాశం');
   await speak(page, 'ప్రశ్న ఒకటి');
   await expect(page.getByTestId('answer')).toContainText('ఆహారం తయారు చేసుకుంటాయి.');
+});
+
+test('a whole exam in Gujarati, by voice', async ({ page }) => {
+  await examIn(page, 'gu');
+  await expect(page.getByTestId('lang-pill')).toHaveText('ગુજરાતી');
+  await expect(page.getByTestId('question-text')).toContainText('પ્રકાશસંશ્લેષણ');
+  await expect.poll(() => recogniserLang(page)).toBe('gu-IN');
+
+  // An answer in Gujarati with a spoken comma and full stop.
+  await speak(page, 'વનસ્પતિ સૂર્યપ્રકાશ અલ્પવિરામ પાણીની મદદથી ખોરાક બનાવે છે પૂર્ણવિરામ');
+  await expect(page.getByTestId('answer')).toContainText('વનસ્પતિ સૂર્યપ્રકાશ, પાણીની મદદથી ખોરાક બનાવે છે.');
+
+  // Commands in Gujarati, and English ones as Chrome writes them in Gujarati script.
+  await speak(page, 'પછીનો પ્રશ્ન');
+  await expect(page.getByTestId('question-text')).toContainText('સ્વચ્છ આકાશ');
+  await speak(page, 'પ્રશ્ન ત્રણ');
+  await expect(page.getByTestId('question-text')).toContainText('પાણીનું રાસાયણિક સૂત્ર');
+  await speak(page, 'ઓપ્શન બી');
+  await expect(page.getByTestId('option-B')).toHaveAttribute('aria-pressed', 'true');
+  await speak(page, 'પ્રીવિયસ ક્વેશ્ચન');
+  await expect(page.getByTestId('question-text')).toContainText('સ્વચ્છ આકાશ');
+
+  // No Gujarati voice in this browser: the question is shown, never read in an English voice.
+  await speak(page, 'પ્રશ્ન વાંચો');
+  await expect(page.locator('.spoken-note')).toContainText('સ્વચ્છ આકાશ');
+  expect(await page.evaluate(() => (window as any).__fake.spoken.join(' '))).not.toContain('સ્વચ્છ આકાશ');
+  await speak(page, 'પ્રશ્ન એક');
+  await expect(page.getByTestId('answer')).toContainText('ખોરાક બનાવે છે.');
 });
 
 test('a whole exam in Marathi, by voice', async ({ page }) => {

@@ -65,12 +65,28 @@ vocab: న్యూటన్, జడత్వం, బలం, చలనం
 Q6 [4 marks] [lang: te] [mode: text]: "నాకు ఇష్టమైన శాస్త్రవేత్త" అనే అంశంపై ఎనిమిది నుండి పది వాక్యాలు రాయండి.
 vocab: శాస్త్రవేత్త, ఆవిష్కరణ, ప్రయోగం`;
 
+// The Gujarati paper awaits a native speaker's check, like the Gujarati words in the interpreter.
+const GUJARATI_PAPER_TEXT = `title: નમૂનાનું પ્રશ્નપત્ર · ધોરણ દસ વિજ્ઞાન (ડેમો)
+Q1 [2 marks] [lang: gu] [mode: text]: પ્રકાશસંશ્લેષણ એટલે શું? ટૂંકમાં સમજાવો.
+vocab: પ્રકાશસંશ્લેષણ, હરિતદ્રવ્ય, કાર્બન ડાયોક્સાઇડ, ઑક્સિજન, ગ્લુકોઝ
+Q2 [3 marks] [lang: gu] [mode: text]: સ્વચ્છ આકાશ વાદળી રંગનું કેમ દેખાય છે? કારણ આપો.
+vocab: પ્રકાશનું પ્રકીર્ણન, તરંગલંબાઈ, વાતાવરણ, સૂર્યપ્રકાશ
+Q3 [1 marks] [lang: gu] [mode: mcq]: પાણીનું રાસાયણિક સૂત્ર કયું છે?
+options: A) CO₂ | B) H₂O | C) O₂ | D) NaCl
+Q4 [3 marks] [lang: gu] [mode: text]: પર્યાવરણના રક્ષણ માટે એક વિદ્યાર્થી તરીકે તમે કયા ત્રણ ઉપાયો કરશો?
+vocab: પર્યાવરણ, પ્રદૂષણ, પુનઃઉપયોગ, વૃક્ષારોપણ
+Q5 [2 marks] [lang: gu] [mode: text]: ન્યૂટનનો ગતિનો પ્રથમ નિયમ લખો અને એક ઉદાહરણ આપો.
+vocab: ન્યૂટન, જડત્વ, બળ, ગતિ
+Q6 [4 marks] [lang: gu] [mode: text]: "મારા પ્રિય વૈજ્ઞાનિક" વિષય પર આઠથી દસ વાક્યો લખો.
+vocab: વૈજ્ઞાનિક, શોધ, પ્રયોગ`;
+
 /** The sample papers a teacher can load, the mixed demo paper first. */
 export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
   { id: 'demo', label: 'Science and Maths demo (English, with one Hindi question)', text: SAMPLE_PAPER_TEXT },
   { id: 'hi', label: 'हिंदी · Hindi science paper', text: HINDI_PAPER_TEXT },
   { id: 'mr', label: 'मराठी · Marathi science paper', text: MARATHI_PAPER_TEXT },
   { id: 'te', label: 'తెలుగు · Telugu science paper', text: TELUGU_PAPER_TEXT },
+  { id: 'gu', label: 'ગુજરાતી · Gujarati science paper', text: GUJARATI_PAPER_TEXT },
 ];
 
 /** The demo exam is short enough to try in one sitting: 15 minutes plus the 5 minutes of compensatory time. */

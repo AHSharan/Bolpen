@@ -19,6 +19,8 @@ export const LANGS = {
   hi: { name: 'Hindi', native: 'हिंदी', bcp47: 'hi-IN', script: /[ऀ-ॿ]/, fullStop: '।' },
   mr: { name: 'Marathi', native: 'मराठी', bcp47: 'mr-IN', script: /[ऀ-ॿ]/, fullStop: '.' },
   te: { name: 'Telugu', native: 'తెలుగు', bcp47: 'te-IN', script: /[ఀ-౿]/, fullStop: '.' },
+  // Gujarati block U+0A80–U+0AFF; Gujarati writes a full stop as ".".
+  gu: { name: 'Gujarati', native: 'ગુજરાતી', bcp47: 'gu-IN', script: /[઀-૿]/, fullStop: '.' },
 } satisfies Record<string, LangInfo>;
 
 export type Lang = keyof typeof LANGS;
@@ -27,7 +29,7 @@ export const LANG_CODES = Object.keys(LANGS) as Lang[];
 
 export const isLang = (v: string): v is Lang => v in LANGS;
 
-/** Any Indian script (Devanagari to Malayalam): such text keeps its own case and punctuation. */
+/** Any Indian script (Devanagari to Malayalam, Gujarati included): such text keeps its own case and punctuation. */
 export const INDIC = /[ऀ-ൿ]/;
 
 /** Digits in any Indian script, as ASCII digits (every block's zero sits at xx66 or xxE6). */

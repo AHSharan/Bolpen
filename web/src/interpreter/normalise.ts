@@ -23,7 +23,7 @@ export function normaliseContent(input: string): string {
 
 /**
  * Key used only for matching commands: also drops inner punctuation and
- * evens out Devanagari spelling variants (chandrabindu vs anusvara, nukta).
+ * evens out Devanagari and Gujarati spelling variants (chandrabindu vs anusvara, nukta).
  */
 export function commandKey(input: string): string {
   return normalise(input)
@@ -31,6 +31,13 @@ export function commandKey(input: string): string {
     .replace(/ँ/g, 'ं') // ँ -> ं
     .replace(/़/g, '') // nukta
     .replace(/[‌‍]/g, '') // zero-width (non-)joiners, common in Telugu
+    .replace(/ઁ/g, 'ં') // Gujarati: candrabindu -> anusvara
+    .replace(/઼/g, '') // Gujarati nukta
+    // Gujarati writes the English "a" of "back" and "o" of "option" either way: ૅ/ે, ૉ/ો.
+    .replace(/ૅ/g, 'ે')
+    .replace(/ૉ/g, 'ો')
+    .replace(/ઍ/g, 'એ')
+    .replace(/ઑ/g, 'ઓ')
     .replace(/\s+/g, ' ')
     .trim();
 }

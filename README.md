@@ -229,7 +229,7 @@ No keys, no `.env` and no internet are needed to run it, except Chrome's cloud s
 
 ### Making a question paper
 
-In **Invigilator setup**, either type the paper (one line per question: `Q1 [3 marks] [lang: en|hi|mr|te] [mode: text|maths|diagram]: question`; complete sample papers in Hindi, Marathi and Telugu are one click away), or make it from photos:
+In **Invigilator setup**, either type the paper (one line per question: `Q1 [3 marks] [lang: en|hi|mr|te|gu] [mode: text|maths|diagram]: question`; complete sample papers in Hindi, Marathi, Telugu and Gujarati are one click away), or make it from photos:
 
 1. **Add pages**: photos or scans of the printed paper (JPG or PNG; save PDF pages as pictures first).
 2. **Draw a box** around each question. That piece of the page becomes the question's picture, shown to the student exactly as printed, and printed on the answer sheet.
@@ -307,7 +307,7 @@ No paid APIs, no keys and no external hosting.
 
 - Voice works in Chrome and Edge on a computer, and Chrome on Android over `https://`. Other browsers (Firefox, and Safari on many versions) have no speech recognition, so Bolpen offers Type instead.
 - On phones the answer sheet keeps the words but not the voice clips, because a phone gives the microphone to one listener at a time.
-- Languages: English and Hindi (with Hinglish commands). Marathi and Telugu are built and pass the automated tests, but have not yet been tried by native speakers. Chrome has no Telugu reading-aloud voice on most computers, so Telugu questions are shown instead of read.
+- Languages: English and Hindi (with Hinglish commands). Marathi, Telugu and Gujarati are built and pass the automated tests, but have not yet been tried by native speakers. Chrome has no Telugu or Gujarati reading-aloud voice on most computers, so those questions are shown instead of read.
 - Audio goes to the browser's cloud speech service by default.
 - Accuracy depends on the speech engine and the student's voice and room. The Accuracy page (`/accuracy`) shows both numbers: Bolpen's score on 150 phrases as Chrome writes speech (each with the right result worked out by hand; the tests fail below 95%), and an end-to-end score anyone can run with their own voice. Saved real-voice sessions in `tests/accuracy/recordings` are replayed on every change.
 - Freehand biology drawing is limited to labelling outlines.

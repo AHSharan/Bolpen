@@ -36,7 +36,7 @@ export function interpret(text: string, ctx: Ctx): Action {
 
   // A multiple-choice question: "option B" ticks B before anything else can read it.
   if (!ctx.paused && !ctx.awaiting) {
-    // In Hindi, Marathi or Telugu, "option B" arrives in that script ("ఆప్షన్ బీ"): read it back as English too.
+    // In Hindi, Marathi, Telugu or Gujarati, "option B" arrives in that script ("ఆప్షన్ బీ", "ઓપ્શન બી"): read it back as English too.
     const pick = matchChoice(key, raw, ctx) ?? (hasIndic(raw) ? matchChoice(romanCommandKey(key), raw, ctx) : null);
     if (pick) return pick;
   }

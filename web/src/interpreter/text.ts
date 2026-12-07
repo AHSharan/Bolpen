@@ -43,6 +43,14 @@ const PUNCT: Punct[] = [
   { words: ['కామా', 'కామ', 'అల్ప విరామం', 'అల్పవిరామం'], mark: ',', kind: 'attach' },
   { words: ['క్వశ్చన్ మార్క్', 'క్వశ్చన్ మార్కు', 'క్వెశ్చన్ మార్క్', 'ప్రశ్నార్థకం', 'ప్రశ్నార్థక చిహ్నం'], mark: '?', kind: 'attach' },
   { words: ['ఆశ్చర్యార్థకం', 'ఆశ్చర్యార్థక చిహ్నం'], mark: '!', kind: 'attach' },
+  // Gujarati: the Gujarati words, and the English ones as Chrome writes them in Gujarati script.
+  // Awaiting a native speaker's check, as are the Gujarati words in hinglish.ts and commands.ts.
+  { words: ['પૂર્ણવિરામ', 'પૂર્ણ વિરામ', 'ફુલ સ્ટોપ', 'ફુલસ્ટોપ', 'ફૂલ સ્ટોપ', 'ફુલ સ્ટૉપ', 'ફૂલ સ્ટૉપ'], mark: '.', kind: 'attach' },
+  { words: ['અલ્પવિરામ', 'અલ્પ વિરામ', 'કોમા', 'કૉમા'], mark: ',', kind: 'attach' },
+  { words: ['પ્રશ્નાર્થ ચિહ્ન', 'પ્રશ્નાર્થચિહ્ન', 'પ્રશ્નાર્થ ચિન્હ', 'પ્રશ્નાર્થચિન્હ', 'ક્વેશ્ચન માર્ક', 'ક્વેસ્ચન માર્ક'], mark: '?', kind: 'attach' },
+  { words: ['ઉદ્ગાર ચિહ્ન', 'ઉદ્ગારચિહ્ન', 'ઉદ્ગાર ચિન્હ', 'ઉદ્ગારચિન્હ', 'આશ્ચર્યચિહ્ન', 'આશ્ચર્ય ચિહ્ન'], mark: '!', kind: 'attach' },
+  { words: ['અર્ધવિરામ', 'અર્ધ વિરામ'], mark: ';', kind: 'attach' },
+  { words: ['ગુરુવિરામ', 'ગુરુ વિરામ'], mark: ':', kind: 'attach' },
 ];
 
 // Longest phrases first so "question mark" wins over anything shorter.

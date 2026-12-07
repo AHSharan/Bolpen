@@ -1,8 +1,9 @@
 import { INDIC } from '@shared/langs';
 
 // While Bolpen listens in Hindi or Marathi, English commands come back written in Devanagari
-// ("नेक्स्ट क्वेश्चन" for "next question"), and in Telugu script while it listens in Telugu
-// ("నెక్స్ట్ క్వశ్చన్"). For commands only, these words are read back as English, so every
+// ("नेक्स्ट क्वेश्चन" for "next question"), in Telugu script while it listens in Telugu
+// ("నెక్స్ట్ క్వశ్చన్"), and in Gujarati script while it listens in Gujarati ("નેક્સ્ટ ક્વેશ્ચન").
+// For commands only, these words are read back as English, so every
 // English command also works on any question. Dictation is untouched.
 
 const WORDS: Record<string, string> = {
@@ -30,6 +31,23 @@ const WORDS: Record<string, string> = {
   పేజ్: 'page', పేజీ: 'page', న్యూ: 'new', పేరాగ్రాఫ్: 'paragraph', లైన్: 'line', ఓపెన్: 'open', క్లోజ్: 'close', రివ్యూ: 'review', ఫినిష్: 'finish',
   ఒకటి: 'one', రెండు: 'two', మూడు: 'three', నాలుగు: 'four', ఐదు: 'five', ఆరు: 'six', ఏడు: 'seven', ఎనిమిది: 'eight', తొమ్మిది: 'nine', పది: 'ten',
   వన్: 'one', టూ: 'two', త్రీ: 'three', ఫోర్: 'four', ఫైవ్: 'five', సిక్స్: 'six', సెవెన్: 'seven', ఎయిట్: 'eight',
+  గుజరాతీ: 'gujarati', गुजराती: 'gujarati',
+  // Gujarati: English words in Gujarati script, and Gujarati numbers. Awaiting a native speaker's
+  // check: these are the spellings Chrome is expected to write, not yet heard from it. The command
+  // key already writes ૅ as ે and ૉ as ો ("બૅક" is "બેક"), so only the plain spelling is listed.
+  નેક્સ્ટ: 'next', નેક્સટ: 'next', ક્વેશ્ચન: 'question', ક્વેસ્ચન: 'question', ક્વેશન: 'question', ક્વેશ્ચન્સ: 'question', પ્રીવિયસ: 'previous', પ્રિવિયસ: 'previous',
+  ગો: 'go', ટુ: 'to', બેક: 'back', લાસ્ટ: 'last', ફર્સ્ટ: 'first', નંબર: 'number', સબમિટ: 'submit', એક્ઝામ: 'exam', એગ્ઝામ: 'exam', એક્ઝામિનેશન: 'exam',
+  યસ: 'yes', યેસ: 'yes', નો: 'no', કેન્સલ: 'cancel', અન્ડુ: 'undo', અનડુ: 'undo', અંડુ: 'undo', ધેટ: 'that', રિપીટ: 'repeat',
+  ધ: 'the', ધી: 'the', રીડ: 'read', માય: 'my', આન્સર: 'answer', ડિલીટ: 'delete', વર્ડ: 'word', સેન્ટેન્સ: 'sentence', સ્ક્રેચ: 'scratch',
+  સ્ટોપ: 'stop', સ્ટાર્ટ: 'start', લિસનિંગ: 'listening', લિસ્નિંગ: 'listening', પોઝ: 'pause', રિઝ્યુમ: 'resume', રિઝ્યૂમ: 'resume',
+  ટાઇમ: 'time', ટાઈમ: 'time', હાઉ: 'how', મચ: 'much', ઇઝ: 'is', ઈઝ: 'is', લેફ્ટ: 'left', ક્લિયર: 'clear', રિપ્લેસ: 'replace', વિથ: 'with', હેલ્પ: 'help',
+  એન્ડ: 'end', મૂવ: 'move', આફ્ટર: 'after', મેથ્સ: 'maths', મોડ: 'mode', ટેક્સ્ટ: 'text', ડાયાગ્રામ: 'diagram', ડાયગ્રામ: 'diagram',
+  ઓપ્શન: 'option', એ: 'a', બી: 'b', સી: 'c', ડી: 'd', સ્વિચ: 'switch', ઇંગ્લિશ: 'english', ઇંગ્લીશ: 'english', અંગ્રેજી: 'english',
+  હિન્દી: 'hindi', હિંદી: 'hindi', મરાઠી: 'marathi', તેલુગુ: 'telugu', ગુજરાતી: 'gujarati', સ્ક્રોલ: 'scroll', ડાઉન: 'down', અપ: 'up', પેજ: 'page',
+  ન્યૂ: 'new', ન્યુ: 'new', પેરાગ્રાફ: 'paragraph', લાઇન: 'line', લાઈન: 'line', ઓપન: 'open', ક્લોઝ: 'close', રિવ્યૂ: 'review', રિવ્યુ: 'review',
+  ફિનિશ: 'finish',
+  એક: 'one', બે: 'two', ત્રણ: 'three', ચાર: 'four', પાંચ: 'five', છ: 'six', સાત: 'seven', આઠ: 'eight', નવ: 'nine', દસ: 'ten', દશ: 'ten',
+  વન: 'one', ટૂ: 'two', થ્રી: 'three', ફોર: 'four', ફાઇવ: 'five', ફાઈવ: 'five', સિક્સ: 'six', સેવન: 'seven', એઇટ: 'eight', એટ: 'eight',
 };
 const DIGITS = '०१२३४५६७८९';
 
@@ -47,19 +65,19 @@ export const hasDevanagari = (s: string) => /[ऀ-ॿ]/.test(s);
 /** Text in any Indian script. */
 export const hasIndic = (s: string) => INDIC.test(s);
 
-/** "pehla prashn", "पहला प्रश्न", "first question": the question number from an ordinal. */
+/** "pehla prashn", "पहला प्रश्न", "ત્રીજો પ્રશ્ન", "first question": the question number from an ordinal. */
 const ORDINALS: [RegExp, number][] = [
-  [/^(?:first|pehla|pahla|phala|pehle|pahle|pehli|पहला|पहले|पहली)$/, 1],
-  [/^(?:second|doosra|dusra|doosre|dusre|दूसरा|दूसरे|दूसरी)$/, 2],
-  [/^(?:third|teesra|tisra|teesre|tisre|तीसरा|तीसरे|तीसरी)$/, 3],
-  [/^(?:fourth|chautha|chauthe|चौथा|चौथे|चौथी)$/, 4],
-  [/^(?:fifth|panchva|paanchva|panchwa|पांचवा|पांचवां|पांचवें|पांचवे)$/, 5],
-  [/^(?:sixth|chhatha|chhata|chatha|छठा|छठे|छठी)$/, 6],
-  [/^(?:seventh|saatva|satva|saatwa|सातवां|सातवा|सातवें|सातवे)$/, 7],
-  [/^(?:eighth|aathva|athva|आठवां|आठवा|आठवें)$/, 8],
+  [/^(?:first|pehla|pahla|phala|pehle|pahle|pehli|पहला|पहले|पहली|પહેલો|પહેલા|પહેલું|પ્રથમ)$/, 1],
+  [/^(?:second|doosra|dusra|doosre|dusre|दूसरा|दूसरे|दूसरी|બીજો|બીજા|બીજું)$/, 2],
+  [/^(?:third|teesra|tisra|teesre|tisre|तीसरा|तीसरे|तीसरी|ત્રીજો|ત્રીજા|ત્રીજું)$/, 3],
+  [/^(?:fourth|chautha|chauthe|चौथा|चौथे|चौथी|ચોથો|ચોથા|ચોથું)$/, 4],
+  [/^(?:fifth|panchva|paanchva|panchwa|पांचवा|पांचवां|पांचवें|पांचवे|પાંચમો|પાંચમા|પાંચમું)$/, 5],
+  [/^(?:sixth|chhatha|chhata|chatha|छठा|छठे|छठी|છઠ્ઠો|છઠ્ઠા|છઠ્ઠું)$/, 6],
+  [/^(?:seventh|saatva|satva|saatwa|सातवां|सातवा|सातवें|सातवे|સાતમો|સાતમા|સાતમું)$/, 7],
+  [/^(?:eighth|aathva|athva|आठवां|आठवा|आठवें|આઠમો|આઠમા|આઠમું)$/, 8],
 ];
-const Q_WORD = '(?:question|prashn|prashna|prashan|prasn|prasna|prasun|prashun|sawal|savaal|sawaal|savaal|प्रश्न|प्रशन|सवाल)';
-const ORDINAL_GOTO = new RegExp(`^(?:go to |goto |jump to |take me to |go back to )?(?:the )?([^ ]+) ${Q_WORD}(?: (?:par|pe|pr) (?:jao|jaao|chalo)| पर जाओ| पे जाओ| पर चलो)?$`);
+const Q_WORD = '(?:question|prashn|prashna|prashan|prasn|prasna|prasun|prashun|sawal|savaal|sawaal|savaal|प्रश्न|प्रशन|सवाल|પ્રશ્ન|સવાલ)';
+const ORDINAL_GOTO = new RegExp(`^(?:go to |goto |jump to |take me to |go back to )?(?:the )?([^ ]+) ${Q_WORD}(?: (?:par|pe|pr) (?:jao|jaao|chalo)| पर जाओ| पे जाओ| पर चलो| પર જાઓ| પર જાવ)?$`);
 
 export function ordinalQuestion(key: string): number | null {
   const m = ORDINAL_GOTO.exec(key);

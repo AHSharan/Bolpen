@@ -36,7 +36,8 @@ const tag = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
 export function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
   if (lang !== 'en') {
     const own = voices.find((v) => tag(v).startsWith(lang));
-    // A Hindi voice reads Marathi (same script) far better than none.
+    // A Hindi voice reads Marathi (same script) far better than none. Telugu and Gujarati have no
+    // stand-in: without their own voice, the "Bolpen says" panel shows the words instead.
     return own ?? (lang === 'mr' ? voices.find((v) => tag(v).startsWith('hi')) ?? null : null);
   }
   for (const want of ['en-in', 'en-gb', 'en-us']) {
