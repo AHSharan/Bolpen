@@ -1,8 +1,8 @@
 import { signal } from '@preact/signals';
 import type { Lang } from '@shared/paper';
-import { speechRate } from '../state/prefs';
+import { speechRate, voiceChoice } from '../state/prefs';
 import { hasSynthesis } from './support';
-import { chooseVoice } from './voices';
+import { chooseVoice, rankVoices } from './voices';
 
 // Text-to-speech with careful voice choice: hi-IN for Hindi, then en-IN, en-GB, en-US.
 export const speaking = signal(false);
@@ -36,7 +36,36 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
 
 /** With no internet, only a voice on this laptop is chosen (see voices.ts). */
 export function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
-  return chooseVoice(voices, lang, isOffline());
+  return chooseVoice(voices, lang, isOffline(), voiceChoice.value[lang]);
+}
+
+const SAMPLE: Record<Lang, string> = {
+  en: 'This is how I will read your questions.',
+  hi: 'मैं आपके प्रश्न इसी आवाज़ में पढ़ूँगा।',
+  mr: 'मी तुमचे प्रश्न याच आवाजात वाचेन.',
+  te: 'నేను మీ ప్రశ్నలను ఈ గొంతుతో చదువుతాను.',
+  gu: 'હું તમારા પ્રશ્નો આ અવાજમાં વાંચીશ.',
+};
+
+/** The next voice that can read this language, remembered, and heard straight away. */
+export async function nextVoice(lang: Lang): Promise<SpeechSynthesisVoice | null> {
+  await voicesReady();
+  const list = rankVoices(voices, lang, isOffline());
+  if (!list.length) return null;
+  const now = pickVoice(lang);
+  const next = list[(list.findIndex((v) => v === now) + 1) % list.length];
+  voiceChoice.value = { ...voiceChoice.value, [lang]: next.name };
+  void speak(SAMPLE[lang], lang);
+  return next;
+}
+
+const RATES = [1, 1.15, 1.3, 0.75, 0.9];
+
+/** The next reading speed, heard straight away. */
+export function nextRate(lang: Lang = 'en') {
+  const k = RATES.findIndex((r) => Math.abs(r - speechRate.value) < 0.01);
+  speechRate.value = RATES[(k + 1) % RATES.length];
+  void speak(SAMPLE[lang], lang);
 }
 
 /** The voice that would read this language with no internet, or null. */

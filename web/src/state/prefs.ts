@@ -23,6 +23,8 @@ function write(key: string, value: unknown) {
 export const theme = signal<Theme>(read('bolpen.theme', 'auto'));
 export const answerSize = signal<number>(read('bolpen.answerSize', 24));
 export const speechRate = signal<number>(read('bolpen.speechRate', 1));
+/** The reading voice the student chose for each language (by name); unset means the most natural one. */
+export const voiceChoice = signal<Record<string, string>>(read('bolpen.voice', {}));
 export const focusMode = signal<boolean>(false);
 
 effect(() => {
@@ -38,6 +40,7 @@ effect(() => {
 });
 
 effect(() => write('bolpen.speechRate', speechRate.value));
+effect(() => write('bolpen.voice', voiceChoice.value));
 
 /**
  * The colour of the "paper" in the light theme. Warm tints read fastest: in a study of 341

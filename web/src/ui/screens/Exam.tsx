@@ -35,12 +35,13 @@ import {
 import { closeNotebook } from '../../state/notebooks';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
-import { answerSize, cyclePaper, cycleTheme, focusMode, paper, PAPER_NAME, theme } from '../../state/prefs';
+import { answerSize, cyclePaper, cycleTheme, focusMode, paper, PAPER_NAME, speechRate, theme } from '../../state/prefs';
 import { navigate } from '../../router';
 import { earcon } from '../../speech/earcons';
 import { onDeviceAvailability } from '../../speech/engine';
 import { offlineWarning } from '../../speech/offline';
-import { lastSpoken, speak, speaking } from '../../speech/speaker';
+import { lastSpoken, nextRate, nextVoice, pickVoice, speak, speaking } from '../../speech/speaker';
+import { voiceLabel } from '../../speech/voices';
 import { online } from '../../state/network';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { loadSetup, saveSetup } from '../../state/setup';
@@ -192,6 +193,8 @@ function ExamRunning() {
     { text: 'Theme', icon: 'theme', meta: THEME_NAME[theme.value], onSelect: cycleTheme },
     { text: 'Paper colour', icon: 'theme', meta: PAPER_NAME[paper.value], onSelect: cyclePaper, testid: 'menu-paper' },
     { kind: 'label', text: 'Speech' },
+    { text: 'Reading voice', icon: 'speaker', meta: pickVoice(s.ui.lang) ? voiceLabel(pickVoice(s.ui.lang)) : 'Best available', onSelect: () => void nextVoice(s.ui.lang), testid: 'menu-voice' },
+    { text: 'Reading speed', icon: 'speaker', meta: `${speechRate.value}x`, onSelect: () => nextRate(s.ui.lang), testid: 'menu-rate' },
     onDeviceStatus.value === 'available'
       ? { text: engine.usingOnDevice.value ? 'Use cloud speech' : 'Use on-device speech', icon: 'chip', meta: 'private', onSelect: toggleOnDevice }
       : {
