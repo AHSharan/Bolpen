@@ -9,3 +9,14 @@ docs/img
 *.log
 data-dev
 data-e2e
+# Local only: agent working folders, private plans and research, test output.
+.claude
+research_notes
+reports
+data-local-e2e
+docs/FINALE_PLAN.md
+docs/FINALE_TECH.md
+docs/PRODUCT_PLAN.md
+submission
+e2e
+tests
