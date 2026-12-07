@@ -1,0 +1,118 @@
+import type { ComponentChildren } from 'preact';
+import { navigate } from '../../router';
+import { accounts, initials, Role, signOut } from '../../state/account';
+import { engine } from '../../state/exam';
+import { serverConfig } from '../../state/setup';
+import type { NavCommand } from '../../state/voice-nav';
+import { appMenuItems, isCurrent, SPACES } from './AppHeader';
+import { Icon } from './Icon';
+import { Menu } from './Menu';
+import { VoiceBar } from './VoiceBar';
+import { Wordmark } from './Wordmark';
+
+/** Going to each of the space's places, and signing out, by voice. */
+export function spaceCommands(role: Role): NavCommand[] {
+  return [
+    ...SPACES[role].links.map((l) => ({ say: [l.text, ...(l.say ?? [])], hint: l.text, run: () => navigate(l.to) })),
+    { say: ['sign out', 'log out', 'sign me out'], hint: 'Sign out', run: () => signOut(role) },
+  ];
+}
+
+/**
+ * A role's own space: its header with who is signed in, its navigation (tabs for students, a
+ * side bar for teachers, one bar for invigilators) and its accent colour.
+ */
+export function SpaceShell({ role, children, wide }: { role: Role; children: ComponentChildren; wide?: boolean }) {
+  const me = accounts.value[role];
+  const space = SPACES[role];
+  const listening = engine.state.value !== 'off';
+  const nav = (
+    <nav class="space-nav" aria-label={`${space.name} places`} data-testid="spacenav">
+      {space.links.map((l) => {
+        const current = isCurrent(l);
+        return (
+          <button key={l.to} class={`space-link${current ? ' current' : ''}`} aria-current={current ? 'page' : undefined} onClick={() => navigate(l.to)} data-testid={l.testid}>
+            <Icon name={l.icon} />
+            <span>{l.text}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+  return (
+    <div class={`space space-${role} accent-${role}`}>
+      <header class="space-top no-print">
+        <div class="space-top-in">
+          <Wordmark />
+          <span class="space-role">
+            <Icon name={space.icon} />
+            {space.name}
+          </span>
+          {serverConfig.value.demoMode && (
+            <span class="badge" title="A sample centre is loaded. Nothing here is a real exam.">
+              Demo
+            </span>
+          )}
+          {role === 'invigilator' && nav}
+          <span class="spacer" />
+          {me && (
+            <span class="space-me" data-testid="signed-in-as">
+              <span class="avatar" aria-hidden="true">
+                {initials(me.name)}
+              </span>
+              <span class="space-me-name">{me.name}</span>
+            </span>
+          )}
+          {me && (
+            <button class="btn quiet sign-out" onClick={() => signOut(role)} data-testid="sign-out">
+              <Icon name="logout" />
+              <span>Sign out</span>
+            </button>
+          )}
+          <Menu items={appMenuItems()} label="Menu" testid="app-menu" />
+        </div>
+        {role === 'student' && <div class="space-tabs">{nav}</div>}
+      </header>
+      <div class={`space-frame${wide ? ' wide' : ''}`}>
+        {role === 'teacher' && nav}
+        <main class={`space-main${role === 'student' ? ' has-voicebar' : ''}`}>
+          {children}
+          {/* Students start voice from the bar; on the staff screens it shows only while listening. */}
+          {role === 'student' ? (
+            <VoiceBar />
+          ) : (
+            listening && (
+              <>
+                <div class="voicebar-spacer" aria-hidden="true" />
+                <VoiceBar />
+              </>
+            )
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+/** A page's title row: the heading, an optional line under it, and its one main action. */
+export function PageHead({ title, sub, children }: { title: string; sub?: ComponentChildren; children?: ComponentChildren }) {
+  return (
+    <div class="page-head">
+      <div>
+        <h1>{title}</h1>
+        {sub && <p class="muted">{sub}</p>}
+      </div>
+      {children && <div class="page-actions">{children}</div>}
+    </div>
+  );
+}
+
+/** Nothing here yet: one sentence and one action. */
+export function Empty({ text, children, testid }: { text: string; children?: ComponentChildren; testid?: string }) {
+  return (
+    <div class="card empty" data-testid={testid}>
+      <p>{text}</p>
+      {children}
+    </div>
+  );
+}

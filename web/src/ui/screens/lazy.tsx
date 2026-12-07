@@ -30,8 +30,18 @@ export const Setup = lazy(() => import('./Setup').then((m) => m.Setup));
 export const Calibrate = lazy(() => import('./Calibrate').then((m) => m.Calibrate));
 export const Accuracy = lazy(() => import('./Accuracy').then((m) => m.Accuracy));
 export const StudentHome = lazy(() => import('./StudentHome').then((m) => m.StudentHome));
-export const TeacherHome = lazy(() => import('./TeacherHome').then((m) => m.TeacherHome));
 export const NotebookPrint = lazy(() => import('./NotebookPrint').then((m) => m.NotebookPrint));
+export const SignIn = lazy<{ role: 'student' | 'teacher' | 'invigilator' }>(() => import('./SignIn').then((m) => m.SignIn));
+export const ComingUp = lazy(() => import('./student/ComingUp').then((m) => m.ComingUp));
+export const MySheets = lazy(() => import('./student/MySheets').then((m) => m.MySheets));
+export const Papers = lazy(() => import('./teacher/Papers').then((m) => m.Papers));
+export const NewPaper = lazy(() => import('./teacher/NewPaper').then((m) => m.NewPaper));
+export const Students = lazy(() => import('./teacher/Students').then((m) => m.Students));
+export const Exams = lazy(() => import('./teacher/Exams').then((m) => m.Exams));
+export const NewExam = lazy(() => import('./teacher/NewExam').then((m) => m.NewExam));
+export const Results = lazy(() => import('./teacher/Results').then((m) => m.Results));
+export const Today = lazy(() => import('./invigilator/Today').then((m) => m.Today));
+export const ExamRoom = lazy<{ id: string }>(() => import('./invigilator/ExamRoom').then((m) => m.ExamRoom));
 
 /** Fetches the exam screen while the student reads the home page. */
 export function preloadExam() {

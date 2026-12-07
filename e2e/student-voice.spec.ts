@@ -19,8 +19,10 @@ async function freshStudent(page: Page) {
     });
   });
   await page.reload();
-  await page.getByTestId('pill-student').click();
-  await expect(page).toHaveURL(/\/student$/);
+  await page.getByTestId('role-student').click();
+  await page.getByTestId('signin-pick').first().click();
+  await page.getByTestId('nav-notebooks').click();
+  await expect(page).toHaveURL(/\/student\/practice$/);
   await page.getByTestId('voice-on').click();
   await expect(page.getByTestId('voice-orb')).toBeVisible();
 }
@@ -36,7 +38,7 @@ test('student by voice: notebooks created, opened, written in and deleted, witho
   expect(await say(page, 'light travels in straight lines full stop')).toBe(true);
   await expect(page.getByTestId('answer')).toContainText('Light travels in straight lines.');
   expect(await say(page, 'close notebook')).toBe(true);
-  await expect(page).toHaveURL(/\/student$/);
+  await expect(page).toHaveURL(/\/student\/practice$/);
 
   // On the list, speech is never written into the notebook.
   expect(await say(page, 'the sky is green full stop')).toBe(true);
@@ -58,7 +60,7 @@ test('student by voice: notebooks created, opened, written in and deleted, witho
   await expect(page.getByTestId('help')).toContainText('circle centre E5 radius 3');
   expect(await say(page, 'close help')).toBe(true);
   expect(await say(page, 'close notebook')).toBe(true);
-  await expect(page).toHaveURL(/\/student$/);
+  await expect(page).toHaveURL(/\/student\/practice$/);
 
   // Deleting asks first, by voice.
   expect(await say(page, 'delete physics')).toBe(true);

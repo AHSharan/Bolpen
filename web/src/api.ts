@@ -1,3 +1,5 @@
+import type { CentreExam, CentrePaper, ControlAction, LiveStatus, Student } from '@shared/centre';
+
 // Calls to our own server only. No other network access happens from the app
 // (apart from the browser's cloud speech service, when that mode is on).
 export interface ServerConfig {
@@ -34,7 +36,49 @@ async function json<T>(res: Response): Promise<T> {
   return body as T;
 }
 
+/** One stored answer sheet, as listed for teachers (and for a student, by roll number). */
+export interface SheetSummary {
+  id: string;
+  candidate: string;
+  roll: string;
+  paperTitle: string;
+  submittedAt: string;
+  questions: number;
+}
+
+const send = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+const C = '/api/centre';
+const at = (id: string) => `${C}/exams/${encodeURIComponent(id)}`;
+
+/** The exam centre: students, papers, exams and the live board (shared/centre.ts). */
+export const centreApi = {
+  students: () => request(`${C}/students`).then((r) => json<Student[]>(r)),
+  addStudent: (s: Omit<Student, 'id'>) => request(`${C}/students`, send('POST', s)).then((r) => json<Student>(r)),
+  saveStudent: (s: Student) => request(`${C}/students/${encodeURIComponent(s.id)}`, send('PUT', s)).then((r) => json<Student>(r)),
+  deleteStudent: (id: string) => request(`${C}/students/${encodeURIComponent(id)}`, send('DELETE')).then((r) => json<unknown>(r)),
+  papers: () => request(`${C}/papers`).then((r) => json<CentrePaper[]>(r)),
+  addPaper: (p: { title: string; source: string; images?: Record<string, string> }) => request(`${C}/papers`, send('POST', p)).then((r) => json<CentrePaper>(r)),
+  deletePaper: (id: string) => request(`${C}/papers/${encodeURIComponent(id)}`, send('DELETE')).then((r) => json<unknown>(r)),
+  exams: (studentId?: string) => request(`${C}/exams${studentId ? `?studentId=${encodeURIComponent(studentId)}` : ''}`).then((r) => json<CentreExam[]>(r)),
+  exam: (id: string) => request(at(id)).then((r) => json<CentreExam>(r)),
+  addExam: (e: Omit<CentreExam, 'id' | 'status' | 'startCode' | 'createdAt'>) => request(`${C}/exams`, send('POST', e)).then((r) => json<CentreExam>(r)),
+  deleteExam: (id: string) => request(at(id), send('DELETE')).then((r) => json<unknown>(r)),
+  startExam: (id: string) => request(`${at(id)}/start`, send('POST')).then((r) => json<CentreExam>(r)),
+  endExam: (id: string) => request(`${at(id)}/end`, send('POST')).then((r) => json<CentreExam>(r)),
+  join: (id: string, studentId: string, code: string) =>
+    request(`${at(id)}/join`, send('POST', { studentId, code }), 1).then((r) => json<{ exam: CentreExam; paper: CentrePaper }>(r)),
+  live: (id: string) => request(`${at(id)}/live`, undefined, 1).then((r) => json<LiveStatus[]>(r)),
+  control: (id: string, d: ControlAction, studentId?: string) => request(`${at(id)}/control`, send('POST', { studentId, do: d })).then((r) => json<unknown>(r)),
+  reset: () => request(`${C}/reset`, send('POST')).then((r) => json<unknown>(r)),
+};
+
 export const api = {
+  /** Every answer sheet the centre holds, or one student's (by roll number). */
+  sheets: (roll?: string) => request(`/api/submissions${roll ? `?roll=${encodeURIComponent(roll)}` : ''}`).then((r) => json<SheetSummary[]>(r)),
   config: () => request('/api/config', undefined, navigator.onLine === false ? 1 : 3).then((r) => json<ServerConfig>(r)),
   centreKey: () => request('/api/centre-key').then((r) => json<CentreKeyInfo>(r)),
   submission: (id: string) => request(`/api/submissions/${encodeURIComponent(id)}`).then((r) => json<any>(r)),

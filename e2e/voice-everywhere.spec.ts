@@ -19,7 +19,8 @@ async function listeningOnStudent(page: Page) {
     });
   });
   await page.reload();
-  await page.getByTestId('pill-student').click();
+  await page.getByTestId('role-student').click();
+  await page.getByTestId('signin-pick').first().click();
   await expect(page).toHaveURL(/\/student$/);
   await page.getByTestId('voice-on').click();
   await expect(page.getByTestId('voice-orb')).toBeVisible();
@@ -50,7 +51,7 @@ test('voice keeps working after going home and back, by voice and by the Back bu
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   expect(await say(page, 'notebooks')).toBe(true);
-  await expect(page).toHaveURL(/\/student$/);
+  await expect(page).toHaveURL(/\/student\/practice$/);
 
   // Words that are not commands are answered, not ignored.
   await page.goBack();
@@ -82,6 +83,8 @@ test('scrolling by voice on the home page', async ({ page }) => {
 
 test('"scroll down" in a notebook scrolls and writes nothing', async ({ page }) => {
   await listeningOnStudent(page);
+  expect(await say(page, 'practice')).toBe(true);
+  await expect(page).toHaveURL(/\/student\/practice$/);
   expect(await say(page, 'new notebook history')).toBe(true);
   await expect(page).toHaveURL(/\/notebook$/);
   for (let i = 1; i <= 25; i++) expect(await say(page, `line ${i} of a long page new paragraph`)).toBe(true);

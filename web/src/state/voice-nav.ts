@@ -37,7 +37,7 @@ export function globalCommands(): NavCommand[] {
   return [
     { say: ['what can i say', 'help', 'show commands', 'show me the commands'], hint: 'What can I say', run: () => void (navHelpOpen.value = true) },
     { say: ['close help', 'close'], run: () => void (navHelpOpen.value = false) },
-    { say: ['notebooks', 'my notebooks', 'show my notebooks', 'show notebooks'], hint: 'Notebooks', run: () => navigate('/student') },
+    { say: ['notebooks', 'my notebooks', 'show my notebooks', 'show notebooks'], hint: 'Notebooks', run: () => navigate('/student/practice') },
     { say: ['home', 'go home', 'home page'], hint: 'Home', run: () => navigate('/') },
     { say: ['go back', 'back'], run: () => history.back() },
     { say: SCROLL_PHRASES.down, hint: 'Scroll down', run: () => scrollView('down') },

@@ -1,23 +1,60 @@
 import type { JSX } from 'preact';
 import { matchRoute, navigate, route } from './router';
+import { accounts, Role } from './state/account';
 import { Home } from './ui/screens/Home';
 import { Start } from './ui/screens/Start';
-import { Accuracy, Calibrate, Exam, NotebookPrint, Review, Setup, Sheet, StudentHome, TeacherHome, Verify } from './ui/screens/lazy';
+import {
+  Accuracy,
+  Calibrate,
+  ComingUp,
+  Exam,
+  ExamRoom,
+  Exams,
+  MySheets,
+  NewExam,
+  NewPaper,
+  NotebookPrint,
+  Papers,
+  Results,
+  Review,
+  Setup,
+  Sheet,
+  SignIn,
+  StudentHome,
+  Students,
+  Today,
+  Verify,
+} from './ui/screens/lazy';
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
 import { ScreenVoice } from './ui/components/ScreenVoice';
 
-type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Element };
+/** A screen, and the space it belongs to (whose sign-in it needs). */
+type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Element; role?: Role };
 
 // Screens that handle speech themselves: the writing screens, the ones with their own voice
-// commands, and calibration and the accuracy test (which listen on their own). Every other screen gets the commands all
-// screens share, so the microphone never goes quiet after moving, whether by voice or Back.
-const OWN_VOICE = /^\/(?:|student|start|notebook|notebook\/print|calibrate|exam|review|accuracy)\/?$/;
+// commands (home and the three spaces), and calibration and the accuracy test (which listen on
+// their own). Every other screen gets the commands all screens share, so the microphone never
+// goes quiet after moving, whether by voice or Back.
+const OWN_VOICE = /^\/(?:|student(?:\/[a-z]+)?|teacher(?:\/[a-z]+){0,2}|invigilator(?:\/exams\/[a-z0-9-]+)?|start|notebook|notebook\/print|calibrate|exam|review|accuracy)\/?$/;
 
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
-  { pattern: '/student', render: () => <StudentHome /> },
-  { pattern: '/teacher', render: () => <TeacherHome /> },
+  // The student's space
+  { pattern: '/student', role: 'student', render: () => <ComingUp /> },
+  { pattern: '/student/practice', role: 'student', render: () => <StudentHome /> },
+  { pattern: '/student/sheets', role: 'student', render: () => <MySheets /> },
+  // The teacher's space
+  { pattern: '/teacher', role: 'teacher', render: () => <Papers /> },
+  { pattern: '/teacher/papers/new', role: 'teacher', render: () => <NewPaper /> },
+  { pattern: '/teacher/students', role: 'teacher', render: () => <Students /> },
+  { pattern: '/teacher/exams', role: 'teacher', render: () => <Exams /> },
+  { pattern: '/teacher/exams/new', role: 'teacher', render: () => <NewExam /> },
+  { pattern: '/teacher/results', role: 'teacher', render: () => <Results /> },
+  // The invigilator's space
+  { pattern: '/invigilator', role: 'invigilator', render: () => <Today /> },
+  { pattern: '/invigilator/exams/:id', role: 'invigilator', render: (p) => <ExamRoom id={p.id} /> },
+  // Writing, on any laptop
   { pattern: '/notebook', render: () => <Exam /> },
   { pattern: '/notebook/print', render: () => <NotebookPrint /> },
   { pattern: '/setup', render: () => <Setup /> },
@@ -36,15 +73,18 @@ export function App() {
   const path = route.value;
   for (const s of screens) {
     const params = matchRoute(s.pattern, path);
-    if (params)
+    if (params) {
+      // A space shows its sign-in first; once signed in, the page asked for.
+      const page = s.role && !accounts.value[s.role] ? <SignIn key={`signin-${s.role}`} role={s.role} /> : s.render(params);
       return (
         <>
-          {s.render(params)}
+          {page}
           {!OWN_VOICE.test(path.split('#')[0]) && <ScreenVoice path={path} />}
           <Coach />
           <AutoplayBar />
         </>
       );
+    }
   }
   return (
     <>

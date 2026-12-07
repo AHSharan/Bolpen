@@ -3,10 +3,9 @@ import { navigate } from '../../router';
 import { resetExamState, session } from '../../state/exam';
 import { createNotebook, deleteNotebook, examInProgress, notebooks, openNotebook, refreshNotebooks, renameNotebook } from '../../state/notebooks';
 import { findByName, navAsk, navConfirm, useVoiceNav } from '../../state/voice-nav';
-import { VoiceBar } from '../components/VoiceBar';
 import { serverConfig } from '../../state/setup';
 import { clearSession } from '../../trust/db';
-import { AppHeader } from '../components/AppHeader';
+import { PageHead, SpaceShell, spaceCommands } from '../components/SpaceShell';
 import { Icon } from '../components/Icon';
 
 const ago = (t: number) => {
@@ -18,7 +17,7 @@ const ago = (t: number) => {
   return new Date(t).toLocaleDateString();
 };
 
-/** The student's space: their notebooks, and joining an exam. */
+/** Practice, in the student's space: their notebooks (notes, rough work and essays by voice). */
 export function StudentHome() {
   const [locked, setLocked] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -128,15 +127,15 @@ export function StudentHome() {
           return `Renamed to "${nice(m[2])}".`;
         },
       },
-      { say: ['join an exam', 'join exam', 'join the exam', 'start an exam'], hint: 'Join an exam', run: () => (locked ? LOCKED : navigate('/start')) },
+      { say: ['join an exam', 'join exam', 'join the exam', 'start an exam'], hint: 'Join an exam', run: () => (locked ? LOCKED : navigate('/student')) },
       { say: ['cancel'], run: () => void setNaming(false) },
+      ...spaceCommands('student'),
     ],
     [notebooks.value, naming, locked],
   );
 
   return (
-    <main class="screen student-home has-voicebar">
-      <AppHeader space="student" />
+    <SpaceShell role="student">
       {locked && (
         <div class="notice warn exam-lock" role="status" data-testid="exam-lock">
           <b>An exam is in progress on this laptop.</b> Notebooks stay closed until it is submitted, so nothing can be looked up during the exam.
@@ -163,17 +162,13 @@ export function StudentHome() {
         </div>
       )}
 
-      <div class="space-head">
-        <div>
-          <h1>Your notebooks</h1>
-          <p class="muted">Write notes, rough work and essays by voice: words, maths and diagrams. Saved on this computer as you speak.</p>
-        </div>
+      <PageHead title="Practice" sub="Notebooks for notes, rough work and essays by voice: words, maths and diagrams. Saved on this computer as you speak.">
         {!naming && (
           <button class="btn primary" onClick={() => setNaming(true)} disabled={locked} data-testid="new-notebook">
-            <Icon name="pencil" /> New notebook
+            <Icon name="plus" /> New notebook
           </button>
         )}
-      </div>
+      </PageHead>
 
       {naming && (
         <form
@@ -231,14 +226,13 @@ export function StudentHome() {
       <section class="card join-card">
         <div>
           <h2>Join an exam</h2>
-          <p class="muted">Your invigilator gives you a code. The exam is voice only, and notebooks stay closed until you submit.</p>
+          <p class="muted">Your exams and their start codes are under Coming up. Notebooks stay closed until you submit.</p>
         </div>
-        <button class="btn" onClick={() => navigate('/start')} disabled={locked} data-testid="join-exam">
+        <button class="btn" onClick={() => navigate('/student')} disabled={locked} data-testid="join-exam">
           Join an exam
           <Icon name="arrow" />
         </button>
       </section>
-      <VoiceBar />
-    </main>
+    </SpaceShell>
   );
 }

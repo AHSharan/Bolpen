@@ -156,12 +156,12 @@ export function Start() {
   }
 
   function typed(value: string) {
-    const digits = extractDigits(value).slice(0, 4);
+    const digits = extractDigits(value).slice(0, setup!.code.length);
     setCode(digits);
-    const ok = digits.length === 4 && digits === setup!.code;
+    const ok = digits === setup!.code;
     live.current.codeOk = ok;
     setCodeOk(ok);
-    if (digits.length < 4) return;
+    if (digits.length < setup!.code.length) return;
     setMsg(ok ? null : 'That code does not match this session. Check it with your invigilator.');
   }
 
@@ -213,7 +213,7 @@ export function Start() {
                 class="code-input"
                 {...noAssist}
                 value={code}
-                maxLength={4}
+                maxLength={setup.code.length}
                 aria-label="Start code"
                 data-testid="code-input"
                 onInput={(e) => typed(e.currentTarget.value)}

@@ -32,7 +32,7 @@ export function NotebookPrint() {
       <main class="screen narrow">
         <AppHeader space="student" />
         <p class="notice">There is no open notebook to print.</p>
-        <button class="btn primary" onClick={() => navigate('/student')}>
+        <button class="btn primary" onClick={() => navigate('/student/practice')}>
           Back to notebooks
         </button>
       </main>

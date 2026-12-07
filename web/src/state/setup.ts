@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import type { CentreExam, CentrePaper, Student } from '@shared/centre';
 import type { Paper } from '@shared/paper';
 import { api, ServerConfig } from '../api';
 import { parsePaper } from '../paper/parse';
@@ -23,6 +24,34 @@ export interface SetupConfig {
   roughWork?: boolean;
   /** A pause ends the sentence with a full stop (on unless the invigilator turns it off). */
   pauseFullStops?: boolean;
+  /** Set when the exam was joined from the exam centre: which exam, and which student. */
+  centre?: { examId: string; studentId: string };
+  /** Lock mode: fullscreen, pause on leaving the exam, the invigilator unlocks. */
+  lock?: boolean;
+  /** Camera proctoring for this exam. */
+  camera?: boolean;
+}
+
+/** The exam laptop's setup for an exam joined from the centre (after the start code was accepted). */
+export function setupFromCentre(exam: CentreExam, paper: CentrePaper, student: Student, code: string): SetupConfig {
+  const parsed = parsePaper(paper.source).paper;
+  return {
+    paperText: paper.source,
+    paper: withImages(parsed, paper.images),
+    images: paper.images,
+    durationMin: exam.durationMin,
+    // Compensatory time when the exam allows it and the student's record says so.
+    compensatory: exam.compensatory && student.compensatory,
+    candidateName: student.name,
+    roll: student.roll,
+    code: code.replace(/\D/g, ''),
+    createdAt: new Date().toISOString(),
+    preferOnDevice: false,
+    pauseFullStops: exam.fullStopsOnPauses,
+    centre: { examId: exam.id, studentId: student.id },
+    lock: exam.locked,
+    camera: exam.camera,
+  };
 }
 
 /** The paper with each question's picture attached. */

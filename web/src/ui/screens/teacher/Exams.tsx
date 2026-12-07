@@ -1,0 +1,105 @@
+import { useState } from 'preact/hooks';
+import type { CentreExam } from '@shared/centre';
+import { centreApi } from '../../../api';
+import { navigate } from '../../../router';
+import { lengthText, STATUS_TEXT, whenText } from '../../../state/centre';
+import { useVoiceNav } from '../../../state/voice-nav';
+import { Icon } from '../../components/Icon';
+import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
+import { problem, useLoad } from '../../useLoad';
+
+/** Every exam the teacher has set: live, coming up and finished. */
+export function Exams() {
+  const exams = useLoad(() => centreApi.exams(), [], 10_000);
+  const papers = useLoad(() => centreApi.papers());
+  const [msg, setMsg] = useState<string | null>(null);
+  const list = exams.data ?? [];
+  const paperTitle = (id: string) => papers.data?.find((p) => p.id === id)?.title ?? '';
+  const groups: { title: string; items: CentreExam[] }[] = [
+    { title: 'Live now', items: list.filter((e) => e.status === 'live') },
+    { title: 'Scheduled', items: list.filter((e) => e.status === 'scheduled') },
+    { title: 'Ended', items: list.filter((e) => e.status === 'ended').reverse() },
+  ];
+
+  async function remove(e: CentreExam) {
+    if (!confirm(`Delete the exam "${e.title}"?`)) return;
+    try {
+      await centreApi.deleteExam(e.id);
+      exams.reload();
+    } catch (err) {
+      setMsg(problem(err));
+    }
+  }
+
+  useVoiceNav([{ say: ['set an exam', 'set exam', 'new exam', 'schedule an exam'], hint: 'Set an exam', run: () => navigate('/teacher/exams/new') }, ...spaceCommands('teacher')], []);
+
+  return (
+    <SpaceShell role="teacher">
+      <PageHead title="Exams" sub="Exams you have set. The invigilator starts each one in the exam room.">
+        <button class="btn primary" onClick={() => navigate('/teacher/exams/new')} data-testid="set-exam">
+          <Icon name="plus" /> Set an exam
+        </button>
+      </PageHead>
+      {(exams.error || msg) && (
+        <p class="notice error" role="alert">
+          {msg ?? exams.error}
+        </p>
+      )}
+      {exams.data && !list.length ? (
+        <Empty text="No exams set yet." testid="no-exams">
+          <button class="btn primary" onClick={() => navigate('/teacher/exams/new')}>
+            Set an exam
+          </button>
+        </Empty>
+      ) : (
+        groups
+          .filter((g) => g.items.length)
+          .map((g) => (
+            <section key={g.title} class="section" aria-label={g.title}>
+              <h2>{g.title}</h2>
+              <ul class="item-list">
+                {g.items.map((e) => (
+                  <li key={e.id} class="card item" data-testid="exam-item">
+                    <div class="item-main">
+                      <span class="exam-when">
+                        <Icon name="calendar" />
+                        {whenText(e.startsAt)}
+                      </span>
+                      <h3 class="item-title">{e.title}</h3>
+                      <p class="muted small">
+                        {paperTitle(e.paperId)} · {e.studentIds.length} {e.studentIds.length === 1 ? 'student' : 'students'} · {lengthText(e)}
+                      </p>
+                      <ExamFlags exam={e} />
+                    </div>
+                    <div class="item-actions">
+                      <span class={`status ${e.status}`}>{STATUS_TEXT[e.status]}</span>
+                      {e.status !== 'live' && (
+                        <button class="btn quiet" onClick={() => void remove(e)} aria-label={`Delete ${e.title}`}>
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+      )}
+    </SpaceShell>
+  );
+}
+
+/** The exam's switches, as small tags. */
+export function ExamFlags({ exam }: { exam: CentreExam }) {
+  const tags = [exam.compensatory && 'Compensatory time', exam.fullStopsOnPauses && 'Full stops on pauses', exam.locked && 'Lock mode', exam.camera && 'Camera'].filter(Boolean) as string[];
+  if (!tags.length) return null;
+  return (
+    <ul class="tags" aria-label="Settings">
+      {tags.map((t) => (
+        <li key={t} class="tag">
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+}

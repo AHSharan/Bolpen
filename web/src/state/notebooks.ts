@@ -116,7 +116,7 @@ async function enter(nb: StoredNotebook, created: boolean) {
 export async function closeNotebook() {
   await flushLog();
   await flushNotebook();
-  navigate('/student');
+  navigate('/student/practice');
 }
 notebookActions.close = () => void closeNotebook();
 

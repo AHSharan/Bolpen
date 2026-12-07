@@ -2,18 +2,23 @@ import { useEffect, useState } from 'preact/hooks';
 import { navigate } from '../../router';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { resetExamState } from '../../state/exam';
-import { ensureDemoSetup, serverConfig } from '../../state/setup';
+import { ensureDemoSetup, loadSetup, serverConfig } from '../../state/setup';
 import { loadSession } from '../../trust/db';
 import { beginExam, beginFinishedDemo, beginGuidedDemo } from '../begin';
 import { preloadExam } from './lazy';
 import { AppHeader } from '../components/AppHeader';
-import { HeroArt } from '../components/HeroArt';
-import { Icon } from '../components/Icon';
+import { Icon, IconName } from '../components/Icon';
 import { ScreenVoice } from '../components/ScreenVoice';
 import type { NavCommand } from '../../state/voice-nav';
 
-// The first screen keeps one decision (the guided demo). Below it, for anyone who scrolls:
-// what a student can say, why it matters, how Bolpen compares, and the exam rules it follows.
+// The front page: what Bolpen is, then one choice, who you are. Each way in leads to that
+// person's own space. The demos stay one small line below; the details are further down.
+
+const WAYS: { role: 'student' | 'teacher' | 'invigilator'; title: string; text: string; icon: IconName; testid: string }[] = [
+  { role: 'student', title: 'Student', text: 'Take exams and practise, by voice', icon: 'pencil', testid: 'role-student' },
+  { role: 'teacher', title: 'Teacher', text: 'Make papers, manage students, set exams', icon: 'book', testid: 'role-teacher' },
+  { role: 'invigilator', title: 'Invigilator', text: 'Runs the exam room', icon: 'room', testid: 'role-invigilator' },
+];
 
 const SAY: { kind: string; said: string; wrote: string; math?: boolean }[] = [
   { kind: 'Text', said: 'the sky is blue because of Rayleigh scattering full stop', wrote: 'The sky is blue because of Rayleigh scattering.' },
@@ -67,7 +72,8 @@ export function Home() {
     if (inProgress) return navigate('/exam');
     if (!demo) return navigate('/start');
     setBusy(true);
-    await beginExam();
+    // An exam joined from the centre is not the sample: the sample paper is used instead.
+    await beginExam(undefined, { demoPaper: !!loadSetup()?.centre });
   }
 
   async function finished() {
@@ -76,148 +82,115 @@ export function Home() {
     await beginFinishedDemo();
   }
 
-  // The same words as the buttons, so the home page works by voice too (after "go home" or Back).
+  // The same words as the buttons, so the front page works by voice too (after "go home" or Back).
   const continueWords = ['continue your exam', 'continue my exam', 'continue the exam'];
   const voice: NavCommand[] = [
+    { say: ['student', "i'm a student", 'i am a student', 'student space'], hint: 'Student', run: () => navigate('/student') },
+    { say: ['teacher', "i'm a teacher", 'i am a teacher', 'teacher space'], hint: 'Teacher', run: () => navigate('/teacher') },
+    { say: ['invigilator', "i'm the invigilator", 'i am the invigilator', 'administrator', 'exam room'], hint: 'Invigilator', run: () => navigate('/invigilator') },
+    ...(inProgress ? [{ say: continueWords, hint: 'Continue your exam', run: () => void own() }] : []),
     ...(demo
       ? [
-          { say: ['try it now', 'try it', 'guided demo', 'start the guided demo', 'show me how it works', 'take the tour'], hint: 'Try it now', run: () => void guided() },
-          {
-            say: inProgress ? continueWords : ['try the sample exam', 'try the sample exam on my own', 'sample exam', 'try the sample exam on your own'],
-            hint: inProgress ? 'Continue your exam' : 'Try the sample exam',
-            run: () => void own(),
-          },
+          { say: ['try it now', 'try it', 'guided demo', 'guided tour', 'start the guided demo', 'show me how it works', 'take the tour'], hint: 'Guided tour', run: () => void guided() },
+          { say: ['try the sample exam', 'try the sample exam on my own', 'sample exam', 'try the sample exam on your own'], run: () => void own() },
           { say: ['see a finished answer sheet', 'finished answer sheet', 'show a finished answer sheet'], run: () => void finished() },
         ]
-      : [{ say: inProgress ? continueWords : ['start your exam', 'start my exam', 'start the exam', 'join an exam'], hint: inProgress ? 'Continue your exam' : 'Start your exam', run: () => void own() }]),
-    { say: ['student', "i'm a student", 'i am a student', 'student space'], hint: 'Student', run: () => navigate('/student') },
-    { say: ['teacher', "i'm a teacher", 'i am a teacher', 'teacher space', 'invigilator'], hint: 'Teacher', run: () => navigate('/teacher') },
+      : [{ say: ['start your exam', 'start my exam', 'start the exam', 'join an exam', 'i have a start code'], hint: 'I have a start code', run: () => void own() }]),
     { say: ['check a sheet', 'check an answer sheet', 'check a answer sheet', 'verify a sheet'], hint: 'Check a sheet', run: () => navigate('/verify') },
     { say: ['accuracy', 'show accuracy', 'accuracy check', 'how accurate is it'], run: () => navigate('/accuracy') },
   ];
 
   return (
-    <main class="screen home">
+    <main class="screen home front">
       <AppHeader />
-      <section class="hero">
-        <div>
-          <span class="eyebrow">{demo ? 'Demo · a voice scribe for exams' : 'A voice scribe for exams'}</span>
-          <h1>
-            Writes exactly what you say. <em>Nothing more.</em>
-          </h1>
-          <p class="lede">For students who cannot hold a pen: answers, science, maths and diagrams by voice, with proof that nothing was added.</p>
-          {demo ? (
-            <>
-              <button class="btn primary cta" onClick={guided} disabled={busy} data-testid="start-guide">
-                Try it now
-                <Icon name="arrow" />
-              </button>
-              <p class="micro">
-                A sample exam with a step-by-step guide, about 5 minutes. Say each line, or press <b>Show me</b> if you have no microphone.
-              </p>
-              <div class="role-pills" role="group" aria-label="Or go to your space">
-                <span class="muted">Or go to</span>
-                <button class="btn small" onClick={() => navigate('/student')} data-testid="pill-student">
-                  Student
-                </button>
-                <button class="btn small" onClick={() => navigate('/teacher')} data-testid="pill-teacher">
-                  Teacher
-                </button>
-                <button class="btn small" onClick={() => navigate('/verify')} data-testid="pill-check">
-                  Check a sheet
-                </button>
-              </div>
-              <ul class="trust-row" aria-label="What Bolpen promises">
-                <li>
-                  <Icon name="shield" size={16} /> No AI writes anything
-                </li>
-                <li>
-                  <Icon name="check" size={16} /> Every word signed
-                </li>
-                <li>
-                  <Icon name="mic" size={16} /> English and Hindi
-                </li>
-                <li>
-                  <Icon name="pencil" size={16} /> Free and open source
-                </li>
-              </ul>
-              <p class="micro">
-                <button class="link-btn" onClick={own} disabled={busy} data-testid="try-demo">
-                  {inProgress ? 'Continue your exam' : 'Try the sample exam on your own'}
-                </button>
-                <span class="muted"> · </span>
-                <button
-                  class="link-btn"
-                  disabled={busy}
-                  data-testid="see-finished"
-                  title="The whole paper fills itself in, in about 20 seconds"
-                  onClick={finished}
-                >
-                  See a finished answer sheet
-                </button>
-              </p>
-            </>
-          ) : (
-            <>
-              <button class="btn primary cta" onClick={own} disabled={busy} data-testid="try-demo">
-                {inProgress ? 'Continue your exam' : 'Start your exam'}
-                <Icon name="arrow" />
-              </button>
-              <p class="micro">{inProgress ? 'Your answers are saved. You will carry on where you stopped.' : 'You will need the start code from your invigilator.'}</p>
-              <ul class="trust-row" aria-label="What Bolpen promises">
-                <li>
-                  <Icon name="shield" size={16} /> No AI writes anything
-                </li>
-                <li>
-                  <Icon name="check" size={16} /> Every word signed
-                </li>
-                <li>
-                  <Icon name="mic" size={16} /> English and Hindi
-                </li>
-                <li>
-                  <Icon name="pencil" size={16} /> Free and open source
-                </li>
-              </ul>
-            </>
-          )}
-          {!hasRecognition && (
-            <p class="notice warn" role="status" style={{ marginTop: '16px', maxWidth: '44ch' }}>
-              {UNSUPPORTED_MESSAGE}
-            </p>
-          )}
-        </div>
-        <HeroArt />
+      <section class="front-head">
+        <span class="eyebrow">A voice scribe for exams</span>
+        <h1>
+          Writes exactly what you say. <em>Nothing more.</em>
+        </h1>
+        <p class="lede">For students who cannot write with a pen: answers, maths and diagrams by voice, with a signed record of every word.</p>
       </section>
 
-      <section class="roles" aria-labelledby="roles-h">
-        <h2 id="roles-h">Or choose how you use Bolpen</h2>
-        <div class="role-grid">
-          <button class="card role-card" onClick={() => navigate('/student')} data-testid="role-student">
-            <span class="role-title">I'm a student</span>
-            <span class="muted">Notebooks for notes, rough work and essays, and joining an exam. Everything by voice.</span>
-            <Icon name="arrow" />
-          </button>
-          <button class="card role-card" onClick={() => navigate('/teacher')} data-testid="role-teacher">
-            <span class="role-title">I'm a teacher or invigilator</span>
-            <span class="muted">Make a question paper from photos, set each student's allowances, and start the exam.</span>
-            <Icon name="arrow" />
-          </button>
-          <button class="card role-card" onClick={() => navigate('/verify')} data-testid="role-check">
-            <span class="role-title">Check an answer sheet</span>
-            <span class="muted">Play any sentence in the student's own voice, and verify that nothing was changed.</span>
-            <Icon name="arrow" />
+      {inProgress && (
+        <div class="notice warn front-continue" role="status">
+          <span>An exam is in progress on this laptop.</span>
+          <button class="btn primary" onClick={() => navigate('/exam')} data-testid="continue-front">
+            Continue your exam
           </button>
         </div>
-      </section>
+      )}
+
+      <nav class="ways" aria-label="Who are you?">
+        {WAYS.map((w) => (
+          <button key={w.role} class={`way accent-${w.role}`} onClick={() => navigate(`/${w.role}`)} data-testid={w.testid}>
+            <span class="way-icon" aria-hidden="true">
+              <Icon name={w.icon} />
+            </span>
+            <span class="way-text">
+              <span class="way-title">{w.title}</span>
+              <span class="way-sub">{w.text}</span>
+            </span>
+            <Icon name="arrow" />
+          </button>
+        ))}
+      </nav>
+
+      {demo ? (
+        <p class="front-try">
+          <span class="muted">New here?</span>
+          <button class="link-btn strong" onClick={guided} disabled={busy} data-testid="start-guide">
+            Take the 5-minute guided tour
+          </button>
+          <span class="muted" aria-hidden="true">
+            ·
+          </span>
+          <button class="link-btn" onClick={own} disabled={busy} data-testid="try-demo">
+            {inProgress ? 'Continue your exam' : 'Try the sample exam'}
+          </button>
+          <span class="muted" aria-hidden="true">
+            ·
+          </span>
+          <button class="link-btn" disabled={busy} data-testid="see-finished" title="The whole paper fills itself in, in about 20 seconds" onClick={finished}>
+            See a finished answer sheet
+          </button>
+        </p>
+      ) : (
+        <p class="front-try">
+          <button class="link-btn strong" onClick={own} disabled={busy} data-testid="try-demo">
+            {inProgress ? 'Continue your exam' : 'I have a start code'}
+          </button>
+        </p>
+      )}
+
+      <ul class="trust-row" aria-label="What Bolpen promises">
+        <li>
+          <Icon name="shield" size={16} /> No generative AI writes answers
+        </li>
+        <li>
+          <Icon name="check" size={16} /> Every word signed
+        </li>
+        <li>
+          <Icon name="mic" size={16} /> English, हिंदी, मराठी, తెలుగు, ગુજરાતી
+        </li>
+        <li>
+          <Icon name="pencil" size={16} /> Free and open source
+        </li>
+      </ul>
+
+      {!hasRecognition && (
+        <p class="notice warn" role="status" style={{ marginTop: '16px', maxWidth: '60ch' }}>
+          {UNSUPPORTED_MESSAGE}
+        </p>
+      )}
 
       <section class="steps" aria-label="How it works">
         <div>
           <b>1. Speak</b>
-          <span>Answer in English or Hindi. Say "full stop", "x square", "lambda to the power 4", "point A at C3".</span>
+          <span>Answer in English, Hindi, Marathi, Telugu or Gujarati. Say "full stop", "x square", "point A at C3".</span>
         </div>
         <div>
           <b>2. Bolpen writes</b>
-          <span>Text, science, maths and diagrams appear as you speak. No AI adds or changes a word.</span>
+          <span>Text, science, maths and diagrams appear as you speak. Nothing adds or changes a word.</span>
         </div>
         <div>
           <b>3. A signed sheet</b>
@@ -242,32 +215,9 @@ export function Home() {
         </div>
       </section>
 
-      <section class="home-section" aria-labelledby="why-h">
-        <span class="eyebrow">Why it matters</span>
-        <h2 id="why-h">A scribe is hard to find, and can change the answer</h2>
-        <div class="why-grid">
-          <div class="why-card">
-            <b>Scribes are scarce</b>
-            <p>A Chennai college publicly appealed for scribes for 94 blind students, as well as students with cerebral palsy and orthopaedic conditions.</p>
-            <span class="src">The Statesman</span>
-          </div>
-          <div class="why-card">
-            <b>The scribe shapes the marks</b>
-            <p>“The scribe’s writing style, their level of comprehension, everything affects our marks.”</p>
-            <span class="src">India Development Review</span>
-          </div>
-          <div class="why-card">
-            <b>The rules already allow a computer</b>
-            <p>Candidates should get the option to write “in Braille or in the computer or in large print or even by recording the answers”.</p>
-            <span class="src">DEPwD guidelines, 2018</span>
-          </div>
-        </div>
-      </section>
-
       <section class="home-section" aria-labelledby="compare-h">
         <span class="eyebrow">How Bolpen compares</span>
         <h2 id="compare-h">Built for exams, not adapted to them</h2>
-        <p class="section-lede">Voice typing and maths dictation are good everyday tools. They were not made to prove, to an examiner, that nobody added a word.</p>
         <div class="compare-wrap" tabIndex={0} role="region" aria-labelledby="compare-h">
           <table class="compare" data-testid="compare">
             <caption class="sr-only">Bolpen compared with a human scribe, voice typing, maths dictation and AI chatbots</caption>
@@ -322,48 +272,12 @@ export function Home() {
         </div>
       </section>
 
-      <section class="home-section" aria-labelledby="a11y-h">
-        <span class="eyebrow">Accessible by design</span>
-        <h2 id="a11y-h">Nothing needs a hand</h2>
-        <ul class="chip-list">
-          <li>Every action by voice, including settings</li>
-          <li>Large text, up to 40 px</li>
-          <li>Light, dark and high contrast</li>
-          <li>Cream, peach or yellow paper</li>
-          <li>Read back aloud, slower or faster</li>
-          <li>Compensatory time</li>
-          <li>Screen reader friendly</li>
-          <li>Works on Android phones over https</li>
-          <li>Calm recovery when the microphone fails</li>
-        </ul>
-      </section>
-
-      {demo && (
-        <section class="home-cta" aria-labelledby="cta-h">
-          <div>
-            <h2 id="cta-h">Try it in five minutes</h2>
-            <p>Start the guided demo and say each line, or press Show me. To run it yourself: <code>docker compose up</code>, then open localhost:3000 in Chrome.</p>
-          </div>
-          <div class="home-cta-actions">
-            <button class="btn primary" onClick={guided} disabled={busy}>
-              Start the guided demo
-              <Icon name="arrow" />
-            </button>
-            <a class="btn" href="https://github.com/AHSharan/Bolpen" target="_blank" rel="noopener noreferrer">
-              Source on GitHub
-            </a>
-          </div>
-        </section>
-      )}
-
       <footer class="home-foot no-print">
-        {demo && (
-          <button class="link-btn" onClick={() => navigate('/start')} data-testid="choice-student">
-            I have a start code
-          </button>
-        )}
+        <button class="link-btn" onClick={() => navigate('/start')} data-testid="choice-student">
+          I have a start code
+        </button>
         <button class="link-btn" onClick={() => navigate('/setup')} data-testid="choice-setup">
-          Invigilator setup
+          Set up one laptop
         </button>
         <button class="link-btn" onClick={() => navigate('/verify')} data-testid="choice-verify">
           Verify an answer sheet
@@ -371,8 +285,11 @@ export function Home() {
         <button class="link-btn" onClick={() => navigate('/accuracy')} data-testid="choice-accuracy">
           Accuracy
         </button>
+        <a class="link-btn" href="https://github.com/AHSharan/Bolpen" target="_blank" rel="noopener noreferrer">
+          Source on GitHub
+        </a>
         <span class="spacer" />
-        <span>{demo ? 'This is the demo mode: sample paper, demo centre key. ' : ''}Chrome or Edge on a computer, or Chrome on Android.</span>
+        <span>{demo ? 'Demo mode: sample centre and demo key. ' : ''}Chrome or Edge on a computer, or Chrome on Android.</span>
       </footer>
       <ScreenVoice commands={voice} path="/" />
     </main>

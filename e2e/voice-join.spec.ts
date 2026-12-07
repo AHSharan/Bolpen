@@ -18,7 +18,10 @@ async function listeningOnStart(page: Page) {
     });
   });
   await page.reload();
-  await page.getByTestId('pill-student').click();
+  // No centre exam is live, so "join an exam" opens this laptop's own exam.
+  await page.request.post('/api/centre/reset');
+  await page.getByTestId('role-student').click();
+  await page.getByTestId('signin-pick').first().click();
   await page.getByTestId('voice-on').click();
   await expect(page.getByTestId('voice-orb')).toBeVisible();
   expect(await say(page, 'join an exam')).toBe(true);

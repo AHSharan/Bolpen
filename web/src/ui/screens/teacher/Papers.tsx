@@ -1,0 +1,101 @@
+import { useState } from 'preact/hooks';
+import type { CentrePaper } from '@shared/centre';
+import { LANGS } from '@shared/langs';
+import { centreApi } from '../../../api';
+import { parsePaper } from '../../../paper/parse';
+import { navigate } from '../../../router';
+import { useVoiceNav } from '../../../state/voice-nav';
+import { Icon } from '../../components/Icon';
+import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
+import { problem, useLoad } from '../../useLoad';
+
+/** What a paper holds, in one line: questions, marks and languages. */
+export function paperFacts(p: CentrePaper): { questions: number; marks: number; langs: string; pictures: number } {
+  const paper = parsePaper(p.source).paper;
+  const langs = [...new Set(paper.questions.map((q) => q.lang))].map((l) => LANGS[l].name).join(', ');
+  return { questions: paper.questions.length, marks: paper.questions.reduce((n, q) => n + q.marks, 0), langs, pictures: Object.keys(p.images ?? {}).length };
+}
+
+/** The teacher's home: the question papers, ready to set as exams. */
+export function Papers() {
+  const papers = useLoad(() => centreApi.papers());
+  const [msg, setMsg] = useState<string | null>(null);
+  const list = [...(papers.data ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  async function remove(p: CentrePaper) {
+    if (!confirm(`Delete the paper "${p.title}"? This cannot be undone.`)) return;
+    try {
+      await centreApi.deletePaper(p.id);
+      setMsg(null);
+      papers.reload();
+    } catch (e) {
+      setMsg(problem(e));
+    }
+  }
+
+  useVoiceNav(
+    [
+      { say: ['new paper', 'make a paper', 'make a new paper', 'add a paper', 'create a paper'], hint: 'New paper', run: () => navigate('/teacher/papers/new') },
+      { say: ['set an exam', 'set exam', 'new exam'], hint: 'Set an exam', run: () => navigate('/teacher/exams/new') },
+      ...spaceCommands('teacher'),
+    ],
+    [],
+  );
+
+  return (
+    <SpaceShell role="teacher">
+      <PageHead title="Papers" sub="Question papers you have made. Set any of them as an exam.">
+        <button class="btn primary" onClick={() => navigate('/teacher/papers/new')} data-testid="new-paper">
+          <Icon name="plus" /> New paper
+        </button>
+      </PageHead>
+      {(papers.error || msg) && (
+        <p class="notice error" role="alert">
+          {msg ?? papers.error}
+        </p>
+      )}
+      {papers.data && !list.length ? (
+        <Empty text="No papers yet." testid="no-papers">
+          <button class="btn primary" onClick={() => navigate('/teacher/papers/new')}>
+            Make your first paper
+          </button>
+        </Empty>
+      ) : (
+        <ul class="item-list" data-testid="papers">
+          {list.map((p) => {
+            const f = paperFacts(p);
+            return (
+              <li key={p.id} class="card item" data-testid="paper">
+                <div class="item-main">
+                  <h2 class="item-title">{p.title}</h2>
+                  <p class="muted small">
+                    {f.questions} questions · {f.marks} marks · {f.langs}
+                    {f.pictures ? ` · ${f.pictures} with pictures` : ''}
+                  </p>
+                  <details class="item-more">
+                    <summary>Questions</summary>
+                    <ol class="small">
+                      {parsePaper(p.source).paper.questions.map((q) => (
+                        <li key={q.id} lang={q.lang}>
+                          {q.text} <span class="faint">[{q.marks}]</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                </div>
+                <div class="item-actions">
+                  <button class="btn" onClick={() => navigate(`/teacher/exams/new?paper=${encodeURIComponent(p.id)}`)} data-testid="paper-set-exam">
+                    Set an exam
+                  </button>
+                  <button class="btn quiet" onClick={() => void remove(p)} aria-label={`Delete ${p.title}`}>
+                    Delete
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </SpaceShell>
+  );
+}

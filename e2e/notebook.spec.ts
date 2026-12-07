@@ -26,9 +26,13 @@ async function type(page: Page, line: string) {
 
 test('a notebook: pages written by voice, renamed, saved, reopened and exported', async ({ page }) => {
   await fresh(page);
+  // The student space: choose your name, then Practice.
   await page.getByTestId('role-student').click();
+  await page.getByTestId('signin-pick').first().click();
   await expect(page).toHaveURL(/\/student$/);
-  await expect(page.getByTestId('spacenav')).toContainText('Notebooks');
+  await page.getByTestId('nav-notebooks').click();
+  await expect(page).toHaveURL(/\/student\/practice$/);
+  await expect(page.getByTestId('spacenav')).toContainText('Practice');
   await expect(page.getByTestId('no-notebooks')).toBeVisible();
 
   await page.getByTestId('new-notebook').click();
@@ -58,7 +62,7 @@ test('a notebook: pages written by voice, renamed, saved, reopened and exported'
 
   // Closing saves it; it appears in the list and opens again where it was.
   await type(page, 'close notebook');
-  await expect(page).toHaveURL(/\/student$/);
+  await expect(page).toHaveURL(/\/student\/practice$/);
   await expect(page.getByTestId('notebook-card')).toContainText('Physics');
   await expect(page.getByTestId('notebook-card')).toContainText('2 pages');
   await page.reload();
@@ -78,7 +82,8 @@ test('notebooks stay closed while an exam is running on the laptop', async ({ pa
   await fresh(page);
   await page.getByTestId('try-demo').click();
   await expect(page.getByTestId('answer')).toBeVisible();
-  await page.goto('/student');
+  await page.goto('/student/practice');
+  await page.getByTestId('signin-pick').first().click();
   await expect(page.getByTestId('exam-lock')).toBeVisible();
   await expect(page.getByTestId('new-notebook')).toBeDisabled();
   await expect(page.getByTestId('join-exam')).toBeDisabled();
