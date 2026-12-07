@@ -1,6 +1,6 @@
 # Third-party notices
 
-Bolpen bundles these open-source packages. Versions are pinned in `package-lock.json`. Nothing is loaded from a CDN at runtime.
+Bolpen bundles these open-source packages. Versions are pinned in `package-lock.json`. Nothing is loaded from a CDN at runtime. The only other site Bolpen contacts is Hugging Face, to download a reading voice when one is needed.
 
 ## Shipped in the app or server
 
@@ -19,8 +19,14 @@ Bolpen bundles these open-source packages. Versions are pinned in `package-lock.
 | @fontsource/noto-sans | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-sans |
 | @fontsource/noto-sans-devanagari | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-sans-devanagari |
 | @fontsource/noto-serif | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-serif |
+| onnxruntime-web (runs the Piper reading voices) | 1.31.1 | MIT | https://onnxruntime.ai |
+| @diffusionstudio/piper-wasm (the Piper phonemizer, built to WebAssembly) | 1.0.0 | MIT; contains piper-phonemize (MIT) and espeak-ng with its language data (GPL-3.0-or-later) | https://github.com/diffusion-studio/piper-wasm |
 
 Transitive dependencies of these packages keep their own licences; see `node_modules/*/LICENSE` after `npm ci`.
+
+**espeak-ng.** The phonemizer that turns text into sounds for the Piper voices is espeak-ng, licensed GPL-3.0-or-later. Bolpen serves it unchanged, as its own files (`piper_phonemize-*.wasm` and `piper_phonemize-*.data`), run as a separate program in a background worker. Its source: https://github.com/rhasspy/espeak-ng and https://github.com/rhasspy/piper-phonemize (built as described in the piper-wasm package).
+
+**Reading voices.** The Piper voices are not shipped with Bolpen: a laptop downloads one from Hugging Face (https://huggingface.co/rhasspy/piper-voices) when it is needed. Each voice's dataset and licence is listed in the README, under "Credits: reading voices".
 
 ## Build and test tools (not shipped)
 
