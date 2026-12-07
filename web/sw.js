@@ -9,6 +9,12 @@ const CACHE = `bolpen-${VERSION}`;
 const INDEX = '/index.html';
 // On a slow connection the page should not hang: after this long, the saved copy opens.
 const NAVIGATION_TIMEOUT_MS = 4000;
+// The reading voices' engine (about 34 MB) is not in PRECACHE: the page saves it in this cache
+// with the first Piper voice, and it is kept across new versions (it is not named "bolpen-…").
+// The voices themselves come from Hugging Face, another site, which this worker never touches;
+// the page keeps them in the "piper-voices" cache. vite.config.ts has the same pattern.
+const ENGINE_CACHE = 'piper-engine';
+const VOICE_ENGINE = /^\/assets\/(?:ort-wasm|piper_phonemize)[^/]*$/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,6 +47,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(req));
     return;
   }
+  if (VOICE_ENGINE.test(url.pathname)) {
+    event.respondWith(engineFile(req));
+    return;
+  }
   if (url.pathname.startsWith('/assets/') || PRECACHE.includes(url.pathname)) event.respondWith(cacheFirst(req));
 });
 
@@ -66,6 +76,16 @@ async function cacheFirst(req) {
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok && new URL(req.url).pathname.startsWith('/assets/')) await cache.put(req, res.clone());
+  return res;
+}
+
+/** The voice engine: the saved copy, or the server's (then saved, so it works offline next time). */
+async function engineFile(req) {
+  const cache = await caches.open(ENGINE_CACHE);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && res.status === 200) await cache.put(req, res.clone());
   return res;
 }
 
