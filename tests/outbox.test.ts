@@ -115,6 +115,9 @@ describe('connection errors', () => {
     expect(isConnectionError(new TypeError('Failed to fetch'), true)).toBe(true);
     expect(isConnectionError(Object.assign(new Error('Bad gateway'), { status: 502 }), true)).toBe(true);
     expect(isConnectionError(refused(), true)).toBe(false);
-    expect(isConnectionError(new Error('anything'), false)).toBe(true);
+    // No internet, but the centre server answered (it runs on this laptop): its answer counts.
+    expect(isConnectionError(refused(), false)).toBe(false);
+    expect(isConnectionError(new DOMException('The operation was aborted.', 'AbortError'), false)).toBe(true);
+    expect(isConnectionError(new DOMException('The operation was aborted.', 'AbortError'), true)).toBe(false);
   });
 });

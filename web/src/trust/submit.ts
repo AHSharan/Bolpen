@@ -95,10 +95,7 @@ export async function uploadSubmission() {
     uploadState.value = { status: 'failed', message: `Could not save the answer sheet for sending (${e?.message ?? 'storage error'}).` };
     return null;
   }
-  if (navigator.onLine === false) {
-    uploadState.value = { status: 'waiting', message: SAVED_OFFLINE };
-    return null;
-  }
+  // Tried even with no internet: the centre server may be on this laptop or its own network.
   const report = await outbox.flush().catch((error) => ({ sent: [], waiting: [], failed: [{ entry: null, error }] }));
   const cur = session.value;
   if (cur?.id === s.id && cur.submission) {
@@ -123,7 +120,6 @@ export async function sendWaitingSheets() {
   // A sheet submitted but never queued (saved by an older version of Bolpen): queue it now.
   const stored = s ? null : await loadSession();
   if (stored?.submitted && !stored.submission) await queue(stored).catch(() => {});
-  if (navigator.onLine === false) return;
   await outbox.flush().catch(() => {});
 }
 

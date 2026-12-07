@@ -43,7 +43,6 @@ export async function loadServerConfig() {
   } catch {
     /* nothing saved yet */
   }
-  if (navigator.onLine === false) return;
   try {
     serverConfig.value = await api.config();
     localStorage.setItem(CONFIG_KEY, JSON.stringify(serverConfig.value));

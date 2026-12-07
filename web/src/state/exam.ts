@@ -376,6 +376,9 @@ speechHooks.after = () => engine.releaseAfterSpeech();
 watchOffline(engine, {
   switched: (lang) => {
     showChip('No internet. Speech now runs on this laptop.', 'info');
+    // It stays on the laptop when the internet is back (no restart mid-sentence); the menu
+    // offers cloud speech again.
+    onDeviceStatus.value = 'available';
     const s = session.value;
     if (s && !s.submitted && WRITING_SCREENS.test(route.value.split('#')[0]))
       void log({ type: 'command', questionId: currentQuestion.value?.id ?? null, data: { command: 'engine', onDevice: true, reason: 'offline', lang } });

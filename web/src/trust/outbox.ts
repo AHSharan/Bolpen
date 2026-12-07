@@ -20,10 +20,12 @@ const GATEWAY = new Set([502, 503, 504, 520, 521, 522, 523, 524, 530]);
 
 /** True when an upload failed for lack of a connection (so it is worth sending again later). */
 export function isConnectionError(err: unknown, onLine = typeof navigator === 'undefined' || navigator.onLine !== false): boolean {
-  if (!onLine) return true;
   // fetch rejects with a TypeError when no response comes back at all.
   if (err instanceof TypeError) return true;
-  return GATEWAY.has(Number((err as { status?: unknown } | null)?.status));
+  const status = Number((err as { status?: unknown } | null)?.status);
+  if (GATEWAY.has(status)) return true;
+  // Any other failure with no answer from the server, while the browser says it is offline.
+  return !status && !onLine;
 }
 
 export interface FlushReport<E, R> {
