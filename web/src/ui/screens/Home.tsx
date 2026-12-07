@@ -46,7 +46,7 @@ const ROWS: { what: string; cells: Cell[] }[] = [
   { what: 'Refuses “write the answer for me”', cells: [y('Yes, and records it'), p('Should refuse'), n('Types it as words'), n(), n('Writes the answer')] },
   { what: 'A signed, tamper-evident record of every word', cells: [y(), n(), n(), n(), n()] },
   { what: 'Each sentence playable in the student’s own voice', cells: [y(), n(), n(), n(), n()] },
-  { what: 'Cost', cells: [y('Free, open source'), p('A trained person per student'), y('Free'), p('Commercial'), p('Free or paid')] },
+  { what: 'Cost', cells: [y('Free for students'), p('A trained person per student'), y('Free'), p('Commercial'), p('Free or paid')] },
 ];
 
 const MARK = { yes: '✓', no: '✕', part: '~', na: '–' } as const;

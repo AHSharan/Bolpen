@@ -109,7 +109,7 @@ Voice typing and maths dictation are good everyday tools. They were not made to 
 | Refuses "write the answer for me" | **Yes, and records it** | Should refuse | Types it as words | No | Writes the answer |
 | A signed, tamper-evident record of every word | **Yes** | No | No | No | No |
 | Each sentence playable in the student's own voice | **Yes** | No | No | No | No |
-| Cost | **Free, open source** | A trained person per student | Free | Commercial | Free or paid |
+| Cost | **Free for students** | A trained person per student | Free | Commercial | Free or paid |
 
 From each product's public documentation, November 2026. EquatIO's speech commands list "open bracket" and "fraction" but not "under root" or "whole square". The same comparison is on the home page.
 
@@ -299,11 +299,9 @@ A question with `[mode: mcq]` and an `options: A) volt | B) ohm | C) ampere | D)
 
 ### A public demo on Render
 
-The public demo runs at **https://bolpen.onrender.com**. To run your own copy:
+The public demo runs at **https://bolpen.onrender.com**.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AHSharan/Bolpen)
-
-The repository includes a [render.yaml](render.yaml) Blueprint: one free web service built from the Dockerfile, in Singapore, with a health check, deployed only after the GitHub checks pass. The button creates a copy in the Render account of whoever clicks it; it gives no access to anyone else's. The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute to wake it) and keeps no files across restarts, so demo sheets and the demo signing key are temporary. A real exam runs on the exam centre's own computer.
+It is deployed from the [render.yaml](render.yaml) Blueprint: one free web service built from the Dockerfile, in Singapore, with a health check. The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute to wake it) and keeps no files across restarts, so demo sheets and the demo signing key are temporary. A real exam runs on the exam centre's own computer.
 
 Without Docker:
 
@@ -397,7 +395,7 @@ More Indian languages · a self-hosted speech model · full calculus · a locked
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Third-party licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Copyright (c) 2026 AHSharan. All rights reserved. The code is public so it can be viewed and evaluated; it may not be copied, modified, deployed or reused without written permission. See [LICENSE](LICENSE). Third-party licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Team
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Bolpen: a voice-first exam scribe that writes and draws exactly what you say. Nothing more.",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=22"
