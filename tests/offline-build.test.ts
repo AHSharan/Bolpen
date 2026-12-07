@@ -109,3 +109,114 @@ describe('offline plugin', () => {
     expect(a.version).not.toBe(b.version);
   });
 });
+
+describe('service worker behaviour', () => {
+  // The rendered worker, run against a fake browser: a cache store, and a network that can be
+  // switched off.
+  const ORIGIN = 'http://localhost:3000';
+  const source = renderWorker(
+    fs.readFileSync(fileURLToPath(new URL('../web/sw.js', import.meta.url)), 'utf8'),
+    ['/index.html', '/assets/index-AbCd1234.js', '/icon.svg'],
+    'v1',
+  );
+
+  function boot() {
+    const net = { online: true, calls: [] as string[] };
+    const stores = new Map<string, Map<string, Response>>();
+    const handlers: Record<string, (e: any) => void> = {};
+    const pathOf = (r: any) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).pathname;
+    const caches = {
+      async open(name: string) {
+        if (!stores.has(name)) stores.set(name, new Map());
+        const m = stores.get(name)!;
+        return {
+          async addAll(reqs: any[]) {
+            for (const r of reqs) m.set(pathOf(r), await fetch(r));
+          },
+          async match(r: any) {
+            return m.get(pathOf(r))?.clone();
+          },
+          async put(r: any, res: Response) {
+            m.set(pathOf(r), res);
+          },
+        };
+      },
+      keys: async () => [...stores.keys()],
+      delete: async (k: string) => stores.delete(k),
+    };
+    async function fetch(r: any) {
+      const p = pathOf(r);
+      net.calls.push(p);
+      if (!net.online) throw new TypeError('Failed to fetch');
+      return new Response(`body of ${p}`, { status: 200 });
+    }
+    class FakeRequest {
+      url: string;
+      constructor(url: string) {
+        this.url = new URL(url, ORIGIN).href;
+      }
+    }
+    const self = {
+      location: { origin: ORIGIN },
+      addEventListener: (type: string, fn: (e: any) => void) => (handlers[type] = fn),
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} },
+    };
+    new Function('self', 'caches', 'fetch', 'Request', source)(self, caches, fetch, FakeRequest);
+
+    async function install() {
+      let done: Promise<unknown> = Promise.resolve();
+      handlers.install({ waitUntil: (p: Promise<unknown>) => (done = p) });
+      await done;
+    }
+    /** The response text, or null when the worker leaves the request to the browser. */
+    async function request(url: string, init: { method?: string; mode?: string } = {}) {
+      let res: Promise<Response> | null = null;
+      handlers.fetch({
+        request: { url: new URL(url, ORIGIN).href, method: init.method ?? 'GET', mode: init.mode ?? 'cors' },
+        respondWith: (p: Promise<Response>) => (res = p),
+      });
+      return res ? (await (res as Promise<Response>)).text() : null;
+    }
+    return { net, stores, install, request };
+  }
+
+  it('saves every listed file when installed', async () => {
+    const w = boot();
+    await w.install();
+    expect([...w.stores.get('bolpen-v1')!.keys()].sort()).toEqual(['/assets/index-AbCd1234.js', '/icon.svg', '/index.html']);
+  });
+
+  it('opens any screen from the saved index.html when offline', async () => {
+    const w = boot();
+    await w.install();
+    w.net.online = false;
+    expect(await w.request('/exam', { mode: 'navigate' })).toBe('body of /index.html');
+    expect(await w.request('/sheet/abc123', { mode: 'navigate' })).toBe('body of /index.html');
+  });
+
+  it('asks the server first for screens when online', async () => {
+    const w = boot();
+    await w.install();
+    expect(await w.request('/start', { mode: 'navigate' })).toBe('body of /start');
+  });
+
+  it('serves built files from the cache without the network', async () => {
+    const w = boot();
+    await w.install();
+    w.net.calls.length = 0;
+    w.net.online = false;
+    expect(await w.request('/assets/index-AbCd1234.js')).toBe('body of /assets/index-AbCd1234.js');
+    expect(w.net.calls).toEqual([]);
+  });
+
+  it('never touches the API or other sites', async () => {
+    const w = boot();
+    await w.install();
+    expect(await w.request('/api/config')).toBeNull();
+    expect(await w.request('/api/submissions', { method: 'POST' })).toBeNull();
+    expect(await w.request('/api/submissions/abc', { mode: 'navigate' })).toBeNull();
+    expect(await w.request('https://example.org/x.js')).toBeNull();
+    expect([...w.stores.get('bolpen-v1')!.keys()].some((k) => k.startsWith('/api'))).toBe(false);
+  });
+});
