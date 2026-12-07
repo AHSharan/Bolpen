@@ -12,7 +12,7 @@ import { resetExamState, resumeSession, session } from '../../state/exam';
 import { resetDemo } from '../../state/reset';
 import { serverConfig } from '../../state/setup';
 import { playUtterances } from '../../trust/playback';
-import { buildBundle, uploadState, uploadSubmission } from '../../trust/submit';
+import { buildBundle, SAVED_OFFLINE, uploadState, uploadSubmission } from '../../trust/submit';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { AnswerView } from '../exam/AnswerView';
@@ -104,13 +104,21 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
         <span class="eyebrow">{source === 'local' ? (sub ? 'Submitted and signed' : 'Submitted') : 'From the centre server'}</span>
         <h1 style={{ margin: '8px 0 14px' }}>{source === 'local' ? 'Your answer sheet' : 'Answer sheet'}</h1>
         {source === 'local' && !sub && (
-          <div class={`notice ${uploadState.value.status === 'failed' ? 'error' : 'warn'}`} role="status" style={{ marginBottom: '12px' }}>
+          <div
+            class={`notice ${uploadState.value.status === 'failed' ? 'error' : 'warn'}`}
+            role="status"
+            style={{ marginBottom: '12px' }}
+            data-testid="upload-status"
+            data-status={uploadState.value.status}
+          >
             {uploadState.value.status === 'uploading'
               ? 'Sending your answers to the centre for signing…'
-              : `Your answers are saved and locked on this computer, but not signed yet. ${uploadState.value.message ?? ''}`}
-            {uploadState.value.status === 'failed' && (
+              : uploadState.value.status === 'waiting'
+                ? SAVED_OFFLINE
+                : `Your answers are saved and locked on this computer, but not signed yet. ${uploadState.value.message ?? ''}`}
+            {(uploadState.value.status === 'failed' || uploadState.value.status === 'waiting') && (
               <button class="btn" style={{ marginLeft: '12px' }} onClick={() => uploadSubmission()}>
-                Try again
+                {uploadState.value.status === 'waiting' ? 'Try now' : 'Try again'}
               </button>
             )}
           </div>

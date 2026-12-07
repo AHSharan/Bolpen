@@ -42,6 +42,11 @@ npm run e2e     # Playwright: the whole demo script through the typed box
 | Maths in Hindi and Marathi | `tests/indic-maths.test.ts` | Devanagari maths lines (Hindi words, Marathi words, English words in Devanagari, number words, Devanagari digits) give the expected LaTeX; Hindi word order ("16 का वर्गमूल", "x को 2 से भाग दो", "x 5 से बड़ा है"); unknown words kept; "x or one?" asked only where x is far likelier or Chrome's guesses differ only by एक/एक्स; the one-word answer; English unchanged |
 | Diagrams in Hindi and Marathi | `tests/indic-diagram.test.ts` | each Hindi or Marathi drawing command parses exactly as its English command (points, lines, circles, circuit parts beside each other, series, across, labels, moving, turning); Devanagari grid letters and digits; labels keep their own words; the demo circuit drawn in Hindi |
 | Layout | `e2e/layout.spec.ts` | no sideways scrolling at 390 px and 768 px; the main button, Finish and Show me stay on screen |
+| Offline: saved app | `tests/offline-build.test.ts` | the build plugin's file list (every hashed chunk, lazy screens, index.html, fonts, icons; no source maps; older font formats dropped only beside a woff2); the version changes with any file; the worker itself in a simulated browser: install saves every file, screens open from the saved index.html with no network, built files come from the cache, `/api` and other sites are never touched |
+| Offline: speech | `tests/offline-speech.test.ts` | switching to on-device speech on a network error or the offline event; the plain message when the laptop has no offline speech for the language; no change when online without on-device speech; cloud speech tried again when the internet is back |
+| Offline: reading voice | `tests/offline-voice.test.ts` | with no internet only a voice on this laptop is chosen, or none (the words are shown) |
+| Offline: sending sheets | `tests/outbox.test.ts` | a sheet waits while offline and is sent oldest first when the internet is back; never sent twice at once; kept until its signature is stored; a refused sheet is reported and kept; connection errors told apart from a refused sheet |
+| Offline, end to end | `e2e/offline.spec.ts` | with Playwright's offline switch: the app opens from the saved copy, speech moves to the laptop and the student keeps answering, the plain message and typing when there is no offline speech, a sheet submitted offline survives a reload and is signed when the internet is back |
 
 ## Manual checklist (a real microphone)
 
@@ -82,6 +87,24 @@ Use Chrome or Edge on a laptop, at http://localhost:3000.
 - [ ] Print preview: one question per page, no buttons, page numbers.
 - [ ] On an Android phone (Chrome, over an `https://` address): start the guided demo and say each line. Every sentence is written once, and listening carries on after each one.
 - [ ] Verify page: green; Tamper test: red with the event number.
+
+## Offline checklist (Wi-Fi off)
+
+Use the built app (`npm run build`, then `npm start`, or Docker), in desktop Chrome 139 or newer. The dev server has no service worker. If the server runs on the same laptop, turning Wi-Fi off does not cut it off: use Chrome DevTools, **Network**, **Offline** to test the sheet waiting, or use the public demo.
+
+- [ ] Open Bolpen once with internet. In Invigilator setup, start a session and open **Get ready for offline**: the app line turns green within a minute (reload once if not).
+- [ ] Each language in the paper shows one of: speech works on this laptop (green), can be downloaded (red, with a **Download** button), or not offered. Press **Download** for each one offered and wait until it turns green. Write down which languages are offered on this laptop: it differs by Chrome version and computer.
+- [ ] Reading voices: each language says which voice on this laptop reads it, or that the words will be shown instead.
+- [ ] The same check appears at the bottom of the student's start screen.
+- [ ] Start the exam and dictate a sentence. Turn Wi-Fi off. Within a few seconds the pill reads **Offline · speech on this laptop** and a chip says speech now runs on this laptop. Keep dictating: the earlier sentence is untouched and new words are written.
+- [ ] Move to a question in a language without offline speech: the dock says "No internet, and this laptop has no offline speech for …. Type instead, or reconnect." and the typing box opens. Typing works the same as speaking.
+- [ ] "read my answer" with Wi-Fi off: a voice on this laptop reads it, or the words appear on screen.
+- [ ] Reload with Wi-Fi off (and DevTools offline if the server is on this laptop): the exam comes back from the saved copy with every answer.
+- [ ] Submit with no connection: the sheet shows "Saved on this laptop. It will be sent when the internet is back."
+- [ ] Turn Wi-Fi back on with the sheet open: within seconds it is signed, and **Verify this sheet** shows green.
+- [ ] Submit offline again and close the tab. Turn Wi-Fi back on and open Bolpen: the sheet is sent by itself. Open `/sheet`: it is signed.
+- [ ] Submit offline again, then use **Reset the demo** before reconnecting: the sheet is still sent when the internet is back.
+- [ ] Turn Wi-Fi back on mid-exam: the warning clears; speech stays on the laptop until the menu's **Use cloud speech** is chosen.
 
 ## Docker
 

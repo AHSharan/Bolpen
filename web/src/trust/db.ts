@@ -1,6 +1,6 @@
-import { IDBPDatabase, openDB } from 'idb';
+import { deleteDB, IDBPDatabase, openDB } from 'idb';
 import type { Answer, Answers } from '@shared/answers';
-import type { SubmissionInfo } from '@shared/bundle';
+import type { Bundle, SubmissionInfo } from '@shared/bundle';
 import type { BolpenEvent, SessionHeader } from '@shared/events';
 import type { Lang, Paper } from '@shared/paper';
 
@@ -54,10 +54,21 @@ export interface StoredNotebook {
   session: StoredSession;
 }
 
+/** A submitted answer sheet waiting to be sent to the centre (see outbox.ts). */
+export interface StoredOutboxEntry {
+  /** The record's final hash: one entry per submission, and the key the server stores it under. */
+  finalHash: string;
+  sessionId: string;
+  bundle: Bundle;
+  /** The student's voice clips, copied, so starting a new exam cannot remove them before sending. */
+  audio: Record<string, Blob>;
+  queuedAt: number;
+}
+
 let dbp: Promise<IDBPDatabase> | null = null;
 
 function db() {
-  dbp ??= openDB('bolpen', 2, {
+  dbp ??= openDB('bolpen', 3, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) {
         d.createObjectStore('session');
@@ -65,9 +76,39 @@ function db() {
       }
       // Version 2 adds notebooks; an exam saved under version 1 is kept as it is.
       if (!d.objectStoreNames.contains('notebooks')) d.createObjectStore('notebooks', { keyPath: 'id' });
+      // Version 3 adds the outbox: answer sheets submitted with no internet.
+      if (!d.objectStoreNames.contains('outbox')) d.createObjectStore('outbox', { keyPath: 'finalHash' });
     },
   });
   return dbp;
+}
+
+export const outboxStore = {
+  async all(): Promise<StoredOutboxEntry[]> {
+    return (await db()).getAll('outbox');
+  },
+  async has(finalHash: string): Promise<boolean> {
+    return !!(await (await db()).getKey('outbox', finalHash));
+  },
+  async put(e: StoredOutboxEntry) {
+    await (await db()).put('outbox', e);
+  },
+  async remove(finalHash: string) {
+    await (await db()).delete('outbox', finalHash);
+  },
+};
+
+/** Clears everything Bolpen stored, except answer sheets still waiting to be sent. */
+export async function clearAllData() {
+  const d = await db();
+  if (await d.count('outbox')) {
+    for (const name of ['session', 'audio', 'notebooks']) await d.clear(name);
+    return;
+  }
+  // Close this page's own connection first, so deleting is not blocked by it.
+  d.close();
+  dbp = null;
+  await deleteDB('bolpen');
 }
 
 export async function listNotebooks(): Promise<StoredNotebook[]> {

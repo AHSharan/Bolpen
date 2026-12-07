@@ -21,6 +21,11 @@ export async function createApp() {
       setHeaders(res, file) {
         // Hashed assets can be cached for a long time; index.html must not be.
         if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        // The offline worker: always checked for a newer build, and in charge of the whole site.
+        else if (path.basename(file) === 'sw.js') {
+          res.setHeader('Cache-Control', 'no-cache');
+          res.setHeader('Service-Worker-Allowed', '/');
+        }
       },
     }),
   );

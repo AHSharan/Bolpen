@@ -1,0 +1,11 @@
+{
+  "name": "Bolpen",
+  "short_name": "Bolpen",
+  "description": "Bolpen writes and draws exactly what you say. Nothing more.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f4ef",
+  "theme_color": "#0e6e6b",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -13,6 +13,7 @@ import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
 import { questionToSpeech } from '../paper/speech';
 import { SpeechEngine } from '../speech/engine';
+import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
 import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
@@ -384,6 +385,19 @@ export function boostPhrases(): string[] {
 
 speechHooks.before = () => engine.holdForSpeech();
 speechHooks.after = () => engine.releaseAfterSpeech();
+
+// The internet dropped: speech moves to this laptop when it can, and the record says so.
+watchOffline(engine, {
+  switched: (lang) => {
+    showChip('No internet. Speech now runs on this laptop.', 'info');
+    // It stays on the laptop when the internet is back (no restart mid-sentence); the menu
+    // offers cloud speech again.
+    onDeviceStatus.value = 'available';
+    const s = session.value;
+    if (s && !s.submitted && WRITING_SCREENS.test(route.value.split('#')[0]))
+      void log({ type: 'command', questionId: currentQuestion.value?.id ?? null, data: { command: 'engine', onDevice: true, reason: 'offline', lang } });
+  },
+});
 
 // ---------- utterances ----------
 

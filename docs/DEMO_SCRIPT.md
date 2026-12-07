@@ -12,6 +12,7 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 1. Open http://localhost:3000 in Chrome or Edge.
 2. Click **Try it on your own** under the main button (or follow the guided demo). The exam starts straight away (allow the microphone when Chrome asks). The demo paper has 7 questions and a 15-minute timer, plus 5 minutes of compensatory time.
 3. To show the real start, use **I have a start code** at the bottom of the home page instead: say or type the code, check the microphone, click **Begin exam** (or **Tune to my voice first** for the 60-second calibration).
+4. For the Wi-Fi-off moment (before **Submit**): use desktop Chrome 139 or newer and the built app. With internet, open **Get ready for offline** on the start screen, press **Download** for English speech if it is offered, and wait until it is green. If it is not offered on this laptop, the moment still works: the dock says so and the typing box opens.
 
 ## Q1 · Science, in English · "State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue."
 
@@ -117,6 +118,25 @@ line from C to A
 label line 1 as 5 cm
 label line 2 as 6 cm
 ```
+
+## The Wi-Fi-off moment
+
+Exam centres lose Wi-Fi. Show that the exam does not stop.
+
+1. Turn Wi-Fi off. Within a few seconds the pill at the top reads **Offline · speech on this laptop**, and the chip says speech now runs on this laptop.
+2. Go back to question 1 and say (not part of the automated script):
+
+   ```text
+   go to question 1
+   go to the end
+   this answer was written with the Wi-Fi off full stop
+   ```
+
+   Everything written before is still there, and the new sentence is added.
+3. Keep Wi-Fi off and submit (next section). The sheet says **Saved on this laptop. It will be sent when the internet is back.**
+4. Turn Wi-Fi back on. Within seconds the sheet is sent, signed, and **Verify this sheet** appears.
+
+If the server runs on this same laptop, it is still reachable with Wi-Fi off, so the sheet is signed straight away. To show step 3, also switch Chrome DevTools, **Network**, to **Offline** before submitting, and back to **No throttling** for step 4.
 
 ## Submit
 

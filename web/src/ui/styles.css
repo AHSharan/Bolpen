@@ -4203,3 +4203,58 @@ label.field.inline-field {
 .acc-sessions {
   padding-left: 18px;
 }
+
+/* ---------- get ready for offline (invigilator) ---------- */
+.offline-ready {
+  border: 1px solid var(--hair);
+  border-radius: var(--r-m);
+  background: var(--surface-2);
+  padding: 12px 16px;
+  text-align: left;
+  width: 100%;
+}
+.offline-ready > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ready-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ready-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.ready-item .dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.ready-item.ok .dot {
+  background: var(--green-tint);
+  color: var(--green);
+}
+.ready-item.bad .dot {
+  background: var(--red-tint);
+  color: var(--red);
+}
+.ready-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ready-btn {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
