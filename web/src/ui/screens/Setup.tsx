@@ -10,6 +10,7 @@ import { PAUSE_FULL_STOP_MS } from '../../state/pause-stop';
 import { AppHeader } from '../components/AppHeader';
 import { OfflineReady, paperLangs } from '../components/OfflineReady';
 import { PaperBuilder } from '../components/PaperBuilder';
+import { SpeakPaper } from '../components/SpeakPaper';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -97,12 +98,18 @@ export function Setup() {
       <span class="eyebrow">For invigilators</span>
       <h1 style={{ marginTop: '8px' }}>Set up an exam</h1>
       <p class="muted">
-        The demo paper is already loaded. Type or paste your own questions instead, or{' '}
+        The demo paper is already loaded. Speak your own paper, type or paste it, or{' '}
         <button class="link-btn" onClick={() => document.querySelector('[data-testid=paper-builder]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           make the paper from photos of the printed pages
         </button>
         .
       </p>
+      <SpeakPaper
+        onUse={(text) => {
+          setPaperText(text);
+          setImages({});
+        }}
+      />
       <div class="grid-2">
         <section class="card stack">
           <h2>Question paper</h2>

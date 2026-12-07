@@ -4270,3 +4270,52 @@ label.field.inline-field {
   text-indent: 0;
   font-weight: 600;
 }
+
+/* Speak the paper: what was said on the left, the questions Bolpen understood on the right. */
+.speak-paper {
+  margin-bottom: 20px;
+}
+.speak-paper-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.speak-paper-head h2 {
+  margin: 0;
+}
+.speak-paper-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .speak-paper-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.speak-paper-list {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 12px;
+  max-height: 340px;
+  overflow: auto;
+}
+.speak-paper-list:empty {
+  display: none;
+}
+.speak-paper-options {
+  margin: 4px 0 0;
+  padding-left: 22px;
+}
+
+/* Setup on a narrow window: the paper format example wraps instead of pushing the page sideways. */
+.grid-2 > * {
+  min-width: 0;
+}
+.format-example {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
