@@ -2,6 +2,7 @@ import { effect } from '@preact/signals';
 import type { Answer } from '@shared/answers';
 import { CENTRE_API, type Control, type LiveState, type LiveStatus } from '@shared/centre';
 import type { StoredSession } from '../trust/db';
+import { cameraOn, latestSnapshot } from './camera';
 import { clockNow, session } from './exam';
 import { addTime, endFromBoard, guardHooks, holdExam, releaseExam, unlockFromBoard } from './lock';
 
@@ -110,7 +111,7 @@ let lastSent: LiveState | null = null;
 /** Sends the status once and applies what comes back. False when the centre could not be reached. */
 export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean> {
   const s = session.value;
-  const body = s ? buildStatus(s, Date.now()) : null;
+  const body = s ? buildStatus(s, Date.now(), { snapshot: latestSnapshot.value, on: cameraOn() }) : null;
   if (!s || !body) return false;
   let controls: Control[];
   try {
@@ -168,12 +169,15 @@ export function startLive() {
   timer = setInterval(kickLive, LIVE_EVERY_MS);
   guardHooks.changed = kickLive;
   let last = '';
-  // At once on another question, a lock or unlock, a pause or a submit.
+  let lastShot: string | null = null;
+  // At once on another question, a lock or unlock, a pause, a submit, or a new picture.
   stopWatch = effect(() => {
     const cur = session.value;
+    const shot = latestSnapshot.value;
     const key = cur ? `${cur.id}|${cur.ui.current}|${!!cur.locked}|${!!cur.held}|${cur.submitted}` : '';
-    if (key === last) return;
+    if (key === last && shot === lastShot) return;
     last = key;
+    lastShot = shot;
     kickLive();
   });
 }

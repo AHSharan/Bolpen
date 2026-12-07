@@ -2,6 +2,18 @@ import { signal } from '@preact/signals';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { navigate } from '../../router';
+import {
+  askCamera,
+  cameraNote,
+  cameraState,
+  cameraStream,
+  closeCamera,
+  declineCamera,
+  noteCamera,
+  reopenCameraIfAllowed,
+  snapshotNow,
+  startSnapshots,
+} from '../../state/camera';
 import { currentQuestion, log, remainingMs, session, showChip } from '../../state/exam';
 import { startLive } from '../../state/live';
 import { blocked, CODE_WAIT_MS, codeTries, copyBlocked, leaveBlocked, leftExam, lockMode, REASONS, unlockWithCode } from '../../state/lock';
@@ -12,7 +24,7 @@ import { Icon } from '../components/Icon';
 import './guard.css';
 
 // Everything around an exam that is not the answer: noticing the student leave, lock mode's lock
-// screen, the invigilator's pause, and the live status to the invigilator's board.
+// screen, the invigilator's pause, the camera, and the live status to the invigilator's board.
 
 const fullscreen = signal(typeof document !== 'undefined' && !!document.fullscreenElement);
 const canFullscreen = () => typeof document !== 'undefined' && document.fullscreenEnabled !== false && !!document.documentElement.requestFullscreen;
@@ -35,12 +47,13 @@ export function ExamGuard() {
   const s = session.value;
   useLeaveWatch(!!s && !s.submitted && s.header.kind !== 'notebook');
   useLockWatch(lockMode.value);
-  useLive();
+  useExtras();
   if (!s || s.submitted || s.header.kind === 'notebook') return null;
   return createPortal(
     <>
+      <SelfView />
       {lockMode.value && !blocked.value && !fullscreen.value && canFullscreen() && <FullscreenBar />}
-      {s.locked ? <LockScreen /> : s.held ? <HoldScreen /> : null}
+      {s.locked ? <LockScreen /> : s.held ? <HoldScreen /> : s.camera ? <CameraConsent /> : null}
     </>,
     document.body,
   );
@@ -144,13 +157,31 @@ function useLockWatch(on: boolean) {
   }, [on]);
 }
 
-/** The live status, in an exam set by the exam centre. */
-function useLive() {
+/** The live status (an exam set by the exam centre) and the camera. */
+function useExtras() {
   const s = session.value;
-  const id = s && !s.submitted && s.centre ? s.id : null;
+  const id = s && !s.submitted ? s.id : null;
+  const centre = !!s?.centre;
+  const camera = !!s?.camera;
   useEffect(() => {
-    if (id) startLive();
-  }, [id]);
+    if (!id) return;
+    if (centre) startLive();
+    if (camera) {
+      void reopenCameraIfAllowed();
+      startSnapshots();
+    }
+    return () => {
+      // Submitted: the camera goes off with the exam.
+      if (session.value?.submitted) closeCamera();
+    };
+  }, [id, centre, camera]);
+  const state = cameraState.value;
+  useEffect(() => {
+    if (!id || !camera) return;
+    void noteCamera(state);
+    // Turned on during the exam: the invigilator gets a picture straight away.
+    if (state === 'on') void snapshotNow();
+  }, [id, camera, state]);
 }
 
 function FullscreenBar() {
@@ -266,6 +297,68 @@ function HoldScreen() {
           Time left: <span class="mono">{fmtClock(remainingMs.value)}</span>
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Asked once, before writing, when the exam uses the camera and it was not turned on before the start. */
+function CameraConsent() {
+  const s = session.value!;
+  const state = cameraState.value;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    // After a refresh the camera comes back by itself if it was allowed.
+    void reopenCameraIfAllowed().finally(() => setReady(true));
+  }, []);
+  if (!ready || (state !== 'off' && state !== 'asking')) return null;
+  return (
+    <div class="guard-overlay" role="dialog" aria-modal="true" aria-labelledby="camera-title" data-testid="camera-consent">
+      <div class="guard-panel">
+        <h1 id="camera-title">This exam uses your camera</h1>
+        <p class="guard-lead">{cameraNote(!!s.centre)}</p>
+        {state === 'asking' ? (
+          <p class="small muted" role="status">
+            Choose Allow in the browser prompt.
+          </p>
+        ) : (
+          <div class="row" style={{ justifyContent: 'center' }}>
+            <button class="btn primary big" autoFocus onClick={() => void askCamera()} data-testid="camera-on">
+              Turn on the camera
+            </button>
+            <button class="btn" onClick={declineCamera} data-testid="camera-decline">
+              Continue without it
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SelfView() {
+  const s = session.value!;
+  const stream = cameraStream.value;
+  const state = cameraState.value;
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = video.current;
+    if (!v || v.srcObject === stream) return;
+    v.srcObject = stream;
+    if (stream) void v.play().catch(() => {});
+  }, [stream]);
+  if (!s.camera) return null;
+  if (!stream) {
+    if (state === 'off' || state === 'asking') return null;
+    return (
+      <div class="selfview is-off" data-testid="selfview-off">
+        Camera off
+      </div>
+    );
+  }
+  return (
+    <div class="selfview" data-testid="selfview">
+      <video ref={video} muted playsInline autoPlay aria-hidden="true" />
+      <span>Camera on</span>
     </div>
   );
 }
