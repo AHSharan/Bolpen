@@ -3,6 +3,7 @@ import { matchChoice } from './choice';
 import { hasIndic, romanCommandKey } from './hinglish';
 import { explain, matchCommand } from './commands';
 import { parseDiagramCommand } from './diagram/parser';
+import { indicMaths } from './math/indic';
 import { commandKey, normaliseContent, removeFillers } from './normalise';
 import { lettersFromSpeech } from './text';
 import type { Action, Ctx } from './types';
@@ -96,6 +97,12 @@ export const MATHS_INSTRUCTION_HINT = 'nothing written: that sounds like an inst
 function content(textIn: string, ctx: Ctx, heard: string, literal = false): Action {
   if (ctx.mode === 'maths') {
     if (!literal && MATHS_INSTRUCTION.test(commandKey(textIn) + ' ')) return { type: 'ignored', reason: 'maths-instruction', explanation: explain(heard, MATHS_INSTRUCTION_HINT) };
+    // Hindi and Marathi maths arrives in Devanagari: read it back as the English maths words.
+    if (!literal && hasIndic(textIn)) {
+      const m = indicMaths(textIn, ctx.alternatives);
+      const said = { type: 'content_math' as const, words: m.words, heard: textIn };
+      return m.xOrOne ? { ...said, xOrOne: m.xOrOne, explanation: explain(heard, 'added to the equation. x or one?') } : { ...said, explanation: explain(heard, 'added to the equation') };
+    }
     return { type: 'content_math', words: textIn, explanation: explain(heard, 'added to the equation') };
   }
   if (ctx.mode === 'diagram') {
