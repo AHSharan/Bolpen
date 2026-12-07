@@ -20,6 +20,7 @@ vi.mock('../web/src/trust/db', () => ({
   putAudio: async () => {},
   getAudio: async () => undefined,
   allAudio: async () => [],
+  outboxStore: { all: async () => [], has: async () => false, put: async () => {}, remove: async () => {} },
 }));
 
 import { coverSummary, pauseStops } from '../shared/cover';
