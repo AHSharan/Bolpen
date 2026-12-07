@@ -130,10 +130,16 @@ Bolpen opens the review screen, asks "Are you sure? Say 'yes submit' or 'no'", a
 ## On the answer sheet
 
 1. Click any sentence to hear the student's own voice say it.
-2. Point out the cover summary: punctuation dictated, drawing commands, blocked requests, typed input.
+2. Point out the cover summary: punctuation dictated, full stops Bolpen added after a pause (listed under each answer), drawing commands, blocked requests, typed input.
 3. Click **Verify this sheet**: it shows green, **Untouched**.
 4. Click **Try the tamper test**: it shows red, **Tampered: event #N doesn't match**, and exactly what changed.
 5. Click **Print or PDF**.
+
+## Dictating a whole paragraph (no "full stop")
+
+Students do not have to say "full stop" after every sentence. On a text question, say a sentence, then pause for about 1.4 seconds: Bolpen ends it with a full stop (। on a Hindi question), the dock says 'Full stop added after a pause. Say "undo" to remove it.', and the next sentence starts with a capital. Keep talking through a short breath and nothing is added. The lines in this script all say "full stop", and Bolpen never doubles one, so following the script adds nothing extra.
+
+To show it: say `blue light scatters the most`, pause, `its wavelength is short`, pause, then `undo` (the second full stop goes). `stop adding full stops` turns it off and `add full stops on pauses` turns it back on; the invigilator can also untick **Full stops on pauses** in setup. Maths and diagrams never get one. On the answer sheet, the cover summary counts the full stops Bolpen added, and each answer lists them, so they are never mistaken for ones the student said.
 
 ## Extra phrases worth showing
 

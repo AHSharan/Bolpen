@@ -6,6 +6,8 @@ export const EVENT_TYPES = [
   'utterance',
   'command',
   'content_append',
+  // A full stop Bolpen added after a pause (the student did not say it).
+  'auto_full_stop',
   'edit',
   'math_append',
   'diagram_op',

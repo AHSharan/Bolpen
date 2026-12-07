@@ -21,6 +21,8 @@ export interface SetupConfig {
   images?: Record<string, string>;
   /** Whether students may do rough work by voice for each question (on unless the invigilator turns it off). */
   roughWork?: boolean;
+  /** A pause ends the sentence with a full stop (on unless the invigilator turns it off). */
+  pauseFullStops?: boolean;
 }
 
 /** The paper with each question's picture attached. */

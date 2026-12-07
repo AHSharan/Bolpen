@@ -39,7 +39,8 @@ import { diagramHandlers } from './exam-diagram';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
-import { cursor, editHandlers, selection } from './exam-edit';
+import { choice, cursor, editHandlers, selection } from './exam-edit';
+import { PAUSE_FULL_STOP_MS, pauseFullStop, pauseMayEndSentence, PauseWatch } from './pause-stop';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import { measureFrom, resetSpeed } from './speed';
 import { handleNavSoon } from './voice-nav';
@@ -146,9 +147,10 @@ export const notebookActions: { close?: () => void } = {};
 // ---------- answers and undo ----------
 
 /** What changed last on each question, so "scratch that" only removes what was just said. */
-const lastChange: Record<string, 'content' | 'other'> = {};
+type Change = 'content' | 'other' | 'pause_stop';
+const lastChange: Record<string, Change> = {};
 
-export function setAnswer(qid: string, next: Answer, kind: 'content' | 'other' = 'other') {
+export function setAnswer(qid: string, next: Answer, kind: Change = 'other') {
   const s = session.value!;
   s.undo[qid] = [...(s.undo[qid] ?? []), s.answers[qid]].slice(-200);
   s.redo[qid] = [];
@@ -185,14 +187,24 @@ function redo(qid: string): boolean {
   return true;
 }
 
+/** Answers made by a full stop Bolpen added after a pause, so undo can say what it removed, in the record too. */
+const pauseStopIn = new WeakMap<Answer, { sentenceId: string }>();
+const REMOVED_PAUSE_STOP = 'Removed the full stop Bolpen added after the pause.';
+
+/** For the edit event: the undo or redo took away (or brought back) a full stop Bolpen added after a pause. */
+function pauseStopNote(op: 'undid' | 'redid', stop: { sentenceId: string } | undefined) {
+  return stop ? { [op]: 'auto_full_stop', sentenceId: stop.sentenceId } : {};
+}
+
 /** The Undo button on the action chip. */
 export async function undoFromChip() {
   const q = currentQuestion.value;
   if (!q) return;
   await flushPending();
+  const stop = pauseStopIn.get(session.value!.answers[q.id]);
   if (undo(q.id)) {
-    await log({ type: 'edit', questionId: q.id, data: { op: 'undo', via: 'button' } });
-    showChip('Undid the last change', 'info');
+    await log({ type: 'edit', questionId: q.id, data: { op: 'undo', via: 'button', ...pauseStopNote('undid', stop) } });
+    showChip(stop ? REMOVED_PAUSE_STOP : 'Undid the last change', 'info');
     diagramHandlers.onUndoRedo(q.id);
   }
 }
@@ -240,6 +252,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     pauseMs: profile?.pauseMs ?? 1000,
     warned: [],
     roughAllowed: setup.roughWork !== false,
+    pauseFullStops: setup.pauseFullStops !== false,
   };
   await clearSession();
   calibration.value = profile;
@@ -256,6 +269,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       compensatoryMin: compMin,
       questions: paper.questions.length,
       roughWork: setup.roughWork !== false,
+      pauseFullStops: setup.pauseFullStops !== false,
       demoMode: serverConfig.value.demoMode,
       engine: engine.preferOnDevice ? 'on-device' : 'cloud',
       browser: navigator.userAgent,
@@ -377,6 +391,8 @@ speechHooks.after = () => engine.releaseAfterSpeech();
 const WRITING_SCREENS = /^\/(?:exam|review|notebook)\/?$/;
 
 engine.onFinal = (r) => {
+  // Speech again: whatever was said before it was not followed by a pause.
+  pauseWatch.heard();
   // Anywhere else, speech moves around the app: it is never written into a notebook or an
   // answer, and is not part of any record. Decided by the screen shown, so words said just
   // after leaving a notebook can never land in it.
@@ -409,6 +425,7 @@ engine.onFinal = (r) => {
 export function submitTyped(text: string, via?: 'guide') {
   const t = text.trim();
   if (!t) return;
+  pauseWatch.heard();
   const at = performance.now();
   const u: Utterance = { id: newId('u'), transcript: t, alternatives: [t], confidence: 1, startMs: at, endMs: at, source: 'typed', lang: LANGS[session.value?.ui.lang ?? 'en'].bcp47 };
   if (via) u.via = via;
@@ -433,6 +450,69 @@ function enqueue(u: Utterance) {
 
 export function whenIdle() {
   return queue.then(() => tail);
+}
+
+// ---------- full stops on pauses ----------
+
+/** The answer a pause would end, exactly as the student's words left it. */
+let pauseTarget: { questionId: string; answer: Answer } | null = null;
+/** What changed just before a pause's full stop: "scratch that" then removes both. */
+const beforePauseStop: Record<string, Change> = {};
+
+const pauseWatch = new PauseWatch((stillQuiet) => {
+  // In line with the utterances, so a final already on its way is handled first.
+  queue = queue.then(() => endSentenceAfterPause(stillQuiet)).catch((err) => console.error(err));
+});
+
+// Half-heard words count as speech: the student is still talking.
+engine.interim.subscribe((t) => {
+  if (t) pauseWatch.heard();
+});
+
+/** After words dictated at the end of a text answer, wait for a pause. */
+function waitForPause(q: Question, u: Utterance) {
+  const s = session.value;
+  pauseTarget = null;
+  pauseWatch.cancel();
+  // Typed lines have no pauses; at a cursor the sentence goes on after it.
+  if (!s || u.source !== 'voice' || s.pauseFullStops === false || s.ui.mode !== 'text' || cursor.value) return;
+  pauseTarget = { questionId: q.id, answer: s.answers[q.id] };
+  pauseWatch.arm();
+}
+
+export function stopWaitingForPause() {
+  pauseTarget = null;
+  pauseWatch.cancel();
+}
+
+async function endSentenceAfterPause(stillQuiet: () => boolean) {
+  const target = pauseTarget;
+  pauseTarget = null;
+  const s = session.value;
+  const q = currentQuestion.value;
+  if (!target || !s || s.submitted || !q || !stillQuiet()) return;
+  // Anything changed since the words were written (another question, an edit, undo): no full stop.
+  if (q.id !== target.questionId || s.answers[q.id] !== target.answer) return;
+  const allowed = pauseMayEndSentence({
+    on: s.pauseFullStops !== false,
+    mode: s.ui.mode,
+    paused: paused.value,
+    spelling: spelling.value !== null,
+    waiting: !!confirmPrompt.value || !!choice.value || !!selection.value || checkWords.active.value,
+    atCursor: !!cursor.value,
+  });
+  const r = allowed ? pauseFullStop(target.answer, s.ui.lang) : null;
+  if (!r) return;
+  const before = lastChange[q.id] ?? 'other';
+  setAnswer(q.id, r.answer, 'pause_stop');
+  beforePauseStop[q.id] = before;
+  pauseStopIn.set(r.answer, { sentenceId: r.sentenceId });
+  await log({
+    type: 'auto_full_stop',
+    questionId: q.id,
+    data: { mark: r.mark, after: r.after, sentenceId: r.sentenceId, pauseMs: PAUSE_FULL_STOP_MS, lang: s.ui.lang },
+  });
+  showChip('Full stop added after a pause. Say "undo" to remove it.', 'ok', true);
 }
 
 export function ctx() {
@@ -498,7 +578,8 @@ async function apply(action: Action, u: Utterance) {
       for (const a of action.actions) await apply(a, u);
       return;
     case 'content_text':
-      return editHandlers.write(q, action.text, u);
+      await editHandlers.write(q, action.text, u);
+      return waitForPause(q, u);
     case 'content_math':
       return mathHandlers.content(q, action.words, u, action.explanation);
     case 'diagram':
@@ -728,16 +809,23 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
 
     case 'undo':
     case 'redo': {
+      const removed = id === 'undo' ? pauseStopIn.get(a) : undefined;
       const ok = id === 'undo' ? undo(q.id) : redo(q.id);
       if (!ok) return showChip(id === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.', 'hint');
-      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: id } });
+      const back = id === 'redo' ? pauseStopIn.get(session.value!.answers[q.id]) : undefined;
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: id, ...pauseStopNote('undid', removed), ...pauseStopNote('redid', back) } });
       diagramHandlers.onUndoRedo(q.id);
-      showChip(explanation, 'ok');
+      showChip(removed ? REMOVED_PAUSE_STOP : explanation, 'ok');
       return;
     }
     case 'scratch': {
-      if (lastChange[q.id] !== 'content' || !undo(q.id)) return showChip('Scratch that removes only what you just said. Say "undo" to undo other changes.', 'hint');
-      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'scratch' } });
+      // Just after a pause, the full stop Bolpen added goes too, with the words before it.
+      const stop = lastChange[q.id] === 'pause_stop' ? pauseStopIn.get(a) : undefined;
+      const said = stop ? beforePauseStop[q.id] === 'content' : lastChange[q.id] === 'content';
+      if (!said) return showChip('Scratch that removes only what you just said. Say "undo" to undo other changes.', 'hint');
+      if (stop) undo(q.id);
+      if (!undo(q.id)) return showChip('Scratch that removes only what you just said. Say "undo" to undo other changes.', 'hint');
+      await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'scratch', ...pauseStopNote('undid', stop) } });
       diagramHandlers.onUndoRedo(q.id);
       showChip(explanation, 'ok', true);
       return;
@@ -862,6 +950,20 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       await logCommand(id, u);
       showChip(explanation, 'info');
       return;
+    case 'pause_full_stops': {
+      const on = args.on === 'yes';
+      const already = (s.pauseFullStops !== false) === on;
+      if (!on) stopWaitingForPause();
+      // Saved with the session (the log saves it), so it stays as set after a refresh.
+      s.pauseFullStops = on;
+      session.value = { ...s };
+      await logCommand(id, u, { on });
+      if (already)
+        return showChip(on ? 'Full stops on pauses are already on.' : 'Full stops on pauses are already off. Say "full stop" to end each sentence.', 'info');
+      earcon('recognised');
+      showChip(explanation, 'info');
+      return;
+    }
     case 'end_spell': {
       const word = spelling.value ?? '';
       spelling.value = null;
@@ -956,6 +1058,7 @@ export function resetExamState(opts: { keepListening?: boolean } = {}) {
     engine.stop();
     mic.close();
   }
+  stopWaitingForPause();
   session.value = null;
   paused.value = false;
   confirmPrompt.value = null;
