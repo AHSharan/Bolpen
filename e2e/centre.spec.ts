@@ -133,7 +133,7 @@ test('teacher sets an exam, the invigilator starts it, the student joins with th
 
   // The invigilator sees her on the board, then ends the exam.
   await page.goto(room);
-  await expect(page.getByTestId('board-row')).toContainText('Asha Rao');
+  await expect(page.getByTestId('live-board')).toContainText('Asha Rao');
   page.once('dialog', (d) => void d.accept());
   await page.getByTestId('end-exam').click();
   await expect(page.getByTestId('room-status')).toHaveText(/Ended/);
