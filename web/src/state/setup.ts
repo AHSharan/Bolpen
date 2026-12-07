@@ -33,11 +33,22 @@ const KEY = 'bolpen.setup';
 
 export const serverConfig = signal<ServerConfig>({ demoMode: true, centreName: 'Demo Exam Centre', appVersion: '0.1.0' });
 
+const CONFIG_KEY = 'bolpen.serverConfig';
+
 export async function loadServerConfig() {
+  // The last config seen, so the app opens straight away with no internet (and keeps the centre's name).
+  try {
+    const saved = localStorage.getItem(CONFIG_KEY);
+    if (saved) serverConfig.value = { ...serverConfig.value, ...JSON.parse(saved) };
+  } catch {
+    /* nothing saved yet */
+  }
+  if (navigator.onLine === false) return;
   try {
     serverConfig.value = await api.config();
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(serverConfig.value));
   } catch {
-    /* offline or server down: keep defaults */
+    /* offline or server down: keep the last known config, or the defaults */
   }
 }
 
