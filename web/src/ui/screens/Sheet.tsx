@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
 import { OPTION_LETTERS } from '@shared/paper';
-import { coverSummary, pauseStops, type PauseStop } from '@shared/cover';
+import { coverSummary, fmtDuration, leftWindowLine, pauseStops, type PauseStop } from '@shared/cover';
 import { shortFingerprint } from '@shared/hash';
 import { api } from '../../api';
 import { navigate } from '../../router';
@@ -76,6 +76,18 @@ function PauseStopsNote({ stops }: { stops: PauseStop[] }) {
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 const yesNo = (n: number, what: string) => (n ? `Yes: ${n} ${what}` : 'No');
+
+/** How the locks were opened: "unlocked 1 time with the start code, 1 time from the invigilator's board". */
+function unlockedHow(c: { locks: number; unlockedByCode: number; unlockedFromBoard: number }) {
+  const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
+  const how = [
+    c.unlockedByCode ? `${times(c.unlockedByCode)} with the start code` : '',
+    c.unlockedFromBoard ? `${times(c.unlockedFromBoard)} from the invigilator's board` : '',
+  ].filter(Boolean);
+  const parts = how.length ? [`unlocked ${how.join(', ')}`] : [];
+  if (c.locks > c.unlockedByCode + c.unlockedFromBoard) parts.push('still locked when submitted');
+  return parts.join('; ');
+}
 
 export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' | 'server' }) {
   const [qr, setQr] = useState<string | null>(null);
@@ -174,6 +186,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               <td>
                 {start ? fmt(start.ts) : '-'} · {end ? fmt(end.ts) : '-'}
                 {cover.autoSubmitted ? ' (automatically, time up)' : ''}
+                {cover.endedByInvigilator ? ' (the invigilator ended the exam)' : ''}
               </td>
             </tr>
             <tr>
@@ -234,8 +247,44 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
             </tr>
             <tr>
               <th>Left the exam window</th>
-              <td>{cover.focusLost} times</td>
+              <td data-testid="cover-left-window">
+                {leftWindowLine(cover)}
+                {cover.locks ? ` (${unlockedHow(cover)})` : ''}
+              </td>
             </tr>
+            {cover.lockMode && (
+              <tr>
+                <th>Lock mode</th>
+                <td data-testid="cover-lock-mode">
+                  On · {cover.copyBlocked} copy or drop attempts blocked · {cover.leaveBlocked} times Back or closing the tab was caught
+                  {cover.unlockFailures ? ` · ${cover.unlockFailures} wrong unlock codes` : ''}
+                </td>
+              </tr>
+            )}
+            {(cover.timeAddedMin > 0 || cover.invigilatorPauses > 0) && (
+              <tr>
+                <th>Invigilator</th>
+                <td data-testid="cover-invigilator">
+                  {[
+                    cover.timeAddedMin ? `added ${cover.timeAddedMin} min` : '',
+                    cover.invigilatorPauses
+                      ? `paused the exam ${cover.invigilatorPauses} ${cover.invigilatorPauses === 1 ? 'time' : 'times'} (clock stopped for ${fmtDuration(cover.invigilatorPausedMs)})`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </td>
+              </tr>
+            )}
+            {cover.cameraUsed && (
+              <tr>
+                <th>Camera</th>
+                <td data-testid="cover-camera">
+                  {cover.cameraSnapshots} pictures sent to the invigilator (only their fingerprints are in this record)
+                  {cover.cameraOff ? ` · off ${cover.cameraOff} ${cover.cameraOff === 1 ? 'time' : 'times'}` : ''}
+                </td>
+              </tr>
+            )}
             <tr>
               <th>Requests for answers (blocked)</th>
               <td>{cover.blockedRequests}</td>

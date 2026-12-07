@@ -29,9 +29,66 @@ export interface CoverSummary {
   minutesUsed: number;
   compensatoryUsedMin: number;
   autoSubmitted: boolean;
+  /** Lock mode was on for this exam. */
+  lockMode: boolean;
+  /** Times the exam locked, and for how long in all (milliseconds), from the lock and unlock events. */
+  locks: number;
+  lockedMs: number;
+  /** How the locks were opened: the start code typed on this laptop, or the invigilator's board. */
+  unlockedByCode: number;
+  unlockedFromBoard: number;
+  /** Wrong codes typed on the lock screen. */
+  unlockFailures: number;
+  /** Copying, cutting or dropping text, blocked. */
+  copyBlocked: number;
+  /** Back, closing or reloading the tab, caught. */
+  leaveBlocked: number;
+  /** Minutes added by the invigilator. */
+  timeAddedMin: number;
+  /** Times the invigilator paused the exam (the clock stopped), and for how long in all. */
+  invigilatorPauses: number;
+  invigilatorPausedMs: number;
+  /** The invigilator ended the exam (it was submitted for the candidate). */
+  endedByInvigilator: boolean;
+  /** The exam used the camera: pictures sent (only their fingerprints are in the record), and times it went off. */
+  cameraUsed: boolean;
+  cameraSnapshots: number;
+  cameraOff: number;
 }
 
-const PUNCT_WORDS = /\b(full stop|fullstop|period|comma|question mark|exclamation (?:mark|point)|colon|semi ?colon|open bracket|close bracket|bracket (?:open|close)|hyphen|dash|quote|unquote|end quote|poorn viram|purn viram|alp ?viram|prashnavachak chinh)\b|पूर्ण विराम|अल्पविराम|प्रश्नवाचक/gi;
+/** "45 s", "1 min 10 s", "1 h 2 min". */
+export function fmtDuration(ms: number): string {
+  const sec = Math.round(Math.max(0, ms) / 1000);
+  if (sec < 60) return `${sec} s`;
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h) return m ? `${h} h ${m} min` : `${h} h`;
+  return s ? `${m} min ${s} s` : `${m} min`;
+}
+
+/** The cover line for leaving the exam window: "2 times, locked for 1 min 10 s". */
+export function leftWindowLine(c: Pick<CoverSummary, 'focusLost' | 'locks' | 'lockedMs'>): string {
+  const times = `${c.focusLost} ${c.focusLost === 1 ? 'time' : 'times'}`;
+  return c.locks ? `${times}, locked for ${fmtDuration(c.lockedMs)}` : times;
+}
+
+/** Each lock and how long it lasted: until its unlock, or until the exam was submitted. */
+function lockSpans(ev: BolpenEvent[]): { reason: string; ms: number; how: string | null }[] {
+  const out: { reason: string; ms: number; how: string | null }[] = [];
+  let open: { at: number; reason: string } | null = null;
+  for (const e of ev) {
+    if (e.type === 'exam_locked' && !open) open = { at: Date.parse(e.ts), reason: String(e.data.reason ?? '') };
+    else if ((e.type === 'exam_unlocked' || e.type === 'submit') && open) {
+      out.push({ reason: open.reason, ms: Math.max(0, Date.parse(e.ts) - open.at), how: e.type === 'exam_unlocked' ? String(e.data.how ?? '') : null });
+      open = null;
+    }
+  }
+  return out;
+}
+
+const PUNCT_WORDS =
+  /\b(full stop|fullstop|period|comma|question mark|exclamation (?:mark|point)|colon|semi ?colon|open bracket|close bracket|bracket (?:open|close)|hyphen|dash|quote|unquote|end quote|poorn viram|purn viram|alp ?viram|prashnavachak chinh)\b|पूर्ण विराम|अल्पविराम|प्रश्नवाचक/gi;
 
 /** One full stop Bolpen added after a pause. */
 export interface PauseStop {
@@ -83,6 +140,8 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
   const start = ev.find((e) => e.type === 'session_start');
   const submit = [...ev].reverse().find((e) => e.type === 'submit');
   const minutesUsed = start && submit ? Math.max(0, Math.round((Date.parse(submit.ts) - Date.parse(start.ts)) / 60000)) : 0;
+  const locks = lockSpans(ev);
+  const controls = (action: string) => ev.filter((e) => e.type === 'invigilator_control' && e.data.action === action);
   return {
     voiceUtterances: count('utterance'),
     typedInputs: count('typed_input'),
@@ -105,5 +164,20 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
     minutesUsed,
     compensatoryUsedMin: Math.max(0, minutesUsed - bundle.header.durationMin),
     autoSubmitted: submit?.data.auto === true,
+    lockMode: start?.data.lock === true,
+    locks: count('exam_locked'),
+    lockedMs: locks.reduce((n, l) => n + l.ms, 0),
+    unlockedByCode: locks.filter((l) => l.how === 'code').length,
+    unlockedFromBoard: locks.filter((l) => l.how === 'invigilator').length,
+    unlockFailures: count('unlock_failed'),
+    copyBlocked: count('copy_blocked'),
+    leaveBlocked: count('leave_blocked'),
+    timeAddedMin: controls('add_time').reduce((n, e) => n + (Number(e.data.minutes) || 0), 0),
+    invigilatorPauses: controls('pause').length,
+    invigilatorPausedMs: controls('resume').reduce((n, e) => n + (Number(e.data.clockStoppedMs) || 0), 0),
+    endedByInvigilator: submit?.data.endedBy === 'invigilator',
+    cameraUsed: start?.data.camera === true,
+    cameraSnapshots: count('camera_snapshot'),
+    cameraOff: ev.filter((e) => e.type === 'camera' && e.data.on === false).length,
   };
 }

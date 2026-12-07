@@ -1,0 +1,133 @@
+/* ---------- lock mode, the invigilator's pause, the camera ---------- */
+
+/* Text can be selected only in the answer and in boxes to type in. */
+.lock-mode .exam {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lock-mode .exam .answer,
+.lock-mode .exam input,
+.lock-mode .exam textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.guard-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  overflow-y: auto;
+  animation: fade-in var(--fast) var(--ease);
+}
+
+.guard-overlay.is-locked {
+  background: color-mix(in srgb, var(--red-tint) 55%, var(--bg));
+}
+
+.guard-panel {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow-3);
+  max-width: 520px;
+  width: 100%;
+  padding: 32px 32px 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.guard-panel h1 {
+  margin: 4px 0 0;
+}
+
+.guard-lead {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.guard-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--red-tint);
+  color: var(--red);
+}
+.is-held .guard-icon {
+  background: var(--amber-tint);
+  color: var(--amber);
+}
+.guard-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.guard-form {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.guard-form .field {
+  align-items: center;
+}
+
+.guard-form select {
+  min-width: 200px;
+}
+
+.guard-form input[type='password'] {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--hair-2);
+  padding: 10px 14px;
+  width: 100%;
+}
+
+.guard-for {
+  font-family: var(--sans);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0;
+}
+
+.guard-bar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 999px;
+  background: var(--amber-tint);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  box-shadow: var(--shadow-2);
+  font-size: 0.75rem;
+}
+
+.guard-bar .btn {
+  min-height: 34px;
+  padding: 4px 14px;
+}

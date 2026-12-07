@@ -20,6 +20,9 @@ export function Setup() {
   const [duration, setDuration] = useState(initial.durationMin);
   const [comp, setComp] = useState(initial.compensatory);
   const [pauseStops, setPauseStops] = useState(initial.pauseFullStops !== false);
+  // Lock mode is on unless the invigilator turns it off; the camera only when turned on.
+  const [lock, setLock] = useState(initial.lock !== false);
+  const [camera, setCamera] = useState(!!initial.camera);
   const [name, setName] = useState(initial.candidateName);
   const [roll, setRoll] = useState(initial.roll);
   const [started, setStarted] = useState<SetupConfig | null>(null);
@@ -44,6 +47,8 @@ export function Setup() {
       createdAt: new Date().toISOString(),
       preferOnDevice: false,
       pauseFullStops: pauseStops,
+      lock,
+      camera,
     };
     try {
       saveSetup(s);
@@ -69,6 +74,11 @@ export function Setup() {
             {started.candidateName} ({started.roll}) · {started.paper.questions.length} questions · {started.durationMin} min
             {compMin ? ` + ${compMin} min compensatory time` : ''}
           </p>
+          {started.lock && (
+            <p class="small muted" style={{ margin: 0 }} data-testid="lock-note">
+              Lock mode is on. Keep this code: typing it on this laptop unlocks the exam if the student leaves it.
+            </p>
+          )}
           <div class="row" style={{ justifyContent: 'center' }}>
             <button
               class="btn primary big"
@@ -179,6 +189,20 @@ export function Setup() {
           <p class="small muted" style={{ margin: 0 }}>
             When the student pauses for about {PAUSE_FULL_STOP_MS / 1000} seconds after a sentence, Bolpen ends it with a full stop, shows it, and records it on
             the answer sheet. The student can say "undo" to remove one, or "stop adding full stops".
+          </p>
+          <label class="toggle">
+            <input type="checkbox" checked={lock} onChange={(e) => setLock(e.currentTarget.checked)} data-testid="lock-mode" />
+            Lock mode
+          </label>
+          <p class="small muted" style={{ margin: 0 }}>
+            Full screen. If the student leaves the exam, it locks until you type the start code. Every time is recorded on the answer sheet.
+          </p>
+          <label class="toggle">
+            <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.currentTarget.checked)} data-testid="camera-mode" />
+            Camera
+          </label>
+          <p class="small muted" style={{ margin: 0 }}>
+            The student sees a small picture of themselves in a corner. No pictures are kept or sent from this laptop.
           </p>
           <ol class="small muted" style={{ paddingLeft: '20px', margin: 0 }}>
             {parsed.paper.questions.map((q) => (

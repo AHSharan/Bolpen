@@ -36,6 +36,20 @@ export interface StoredSession {
   roughAllowed?: boolean;
   /** False when full stops on pauses are off (turned off in setup, or by the student's voice). */
   pauseFullStops?: boolean;
+  /** Lock mode (see state/lock.ts). */
+  lock?: boolean;
+  /** SHA-256 of the session id and the start code: typing the code on the lock screen unlocks. */
+  lockCodeHash?: string;
+  /** The exam uses the camera (see state/camera.ts). */
+  camera?: boolean;
+  /** An exam set by the exam centre: the live status goes to the invigilator's board. */
+  centre?: { examId: string; studentId: string };
+  /** Locked now: since when and why. Kept through a refresh. */
+  locked?: { at: number; reason: string };
+  /** Paused by the invigilator now: the clock is stopped. */
+  held?: { at: number };
+  /** Ids of the invigilator's controls already applied, so none is applied twice. */
+  controlsSeen?: string[];
 }
 
 export interface StoredAudio {

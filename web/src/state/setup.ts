@@ -23,6 +23,12 @@ export interface SetupConfig {
   roughWork?: boolean;
   /** A pause ends the sentence with a full stop (on unless the invigilator turns it off). */
   pauseFullStops?: boolean;
+  /** Lock mode: full screen, and the exam locks when the student leaves it until the invigilator unlocks it. */
+  lock?: boolean;
+  /** A small self-view; with an exam centre, a small picture to the invigilator every 30 seconds. */
+  camera?: boolean;
+  /** Set when the student joined an exam set by the exam centre (live status goes to the invigilator's board). */
+  centre?: { examId: string; studentId: string };
 }
 
 /** The paper with each question's picture attached. */
