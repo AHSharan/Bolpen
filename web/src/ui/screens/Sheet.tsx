@@ -101,12 +101,12 @@ function download(bundle: Bundle) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/** Which full stops in this answer auto punctuation added after a pause; every other mark the candidate said. */
+/** Which full stops in this answer were added after a pause; every other mark the candidate said. */
 function PauseStopsNote({ stops }: { stops: PauseStop[] }) {
   if (!stops.length) return null;
   return (
     <p class="pause-stops" data-testid="sheet-pause-stops">
-      Full stops added by auto punctuation, at the end of:{' '}
+      Full stops added automatically after pauses, at the end of:{' '}
       {stops.map((p, i) => (
         <span key={i}>
           {i ? '; ' : ''}“{p.after}
@@ -255,7 +255,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               <td>{yesNo(cover.punctuationDictated, 'punctuation marks spoken')}</td>
             </tr>
             <tr>
-              <th>Full stops added by auto punctuation</th>
+              <th>Full stops added automatically after pauses</th>
               <td data-testid="cover-pause-stops">
                 {cover.pauseFullStops
                   ? `${cover.pauseFullStops}${cover.pauseFullStopsRemoved ? `, of which ${cover.pauseFullStopsRemoved} removed by the candidate` : ''}. Listed under each answer.`

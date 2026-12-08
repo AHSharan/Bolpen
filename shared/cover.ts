@@ -12,7 +12,7 @@ export interface CoverSummary {
   guidedInputs: number;
   commands: number;
   punctuationDictated: number;
-  /** Full stops added by auto punctuation after the candidate paused (never said by the candidate). */
+  /** Full stops added automatically after the candidate paused (never said by the candidate). */
   pauseFullStops: number;
   /** Of those, how many the candidate removed again with "undo" (or "scratch that"). */
   pauseFullStopsRemoved: number;

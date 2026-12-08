@@ -166,10 +166,11 @@ export function CandidateLogin({ id }: { id: string }) {
               {demo && (
                 <p class="cbt-demo" data-testid="login-demo">
                   <span>
-                    Demo: roll number <strong class="mono">{demo.roll}</strong>
+                    Demo: <strong class="mono">{demo.roll}</strong>
                     {demo.dob ? (
                       <>
-                        , date of birth <strong>{dobText(demo.dob)}</strong>
+                        {' · '}
+                        <strong>{dobText(demo.dob)}</strong>
                       </>
                     ) : null}
                   </span>

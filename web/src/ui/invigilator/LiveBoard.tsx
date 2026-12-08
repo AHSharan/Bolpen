@@ -242,7 +242,7 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
       {confirmEnd && (
         <div class="lb-confirm" role="alertdialog" aria-labelledby="end-title" aria-describedby="end-desc" data-testid="end-confirm">
           <strong id="end-title">End the exam for everyone?</strong>
-          <span id="end-desc">Every computer submits its answers now. This cannot be undone.</span>
+          <span id="end-desc">Every computer submits now. This cannot be undone.</span>
           <span class="spacer" />
           <button class="btn danger" autoFocus onClick={() => void endForAll()} data-testid="end-yes">
             Yes, end the exam
@@ -273,7 +273,7 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
 
       {unreachable && (
         <p class="notice warn" role="status">
-          Cannot reach the centre’s server. Trying again every few seconds.
+          Cannot reach the centre’s server.
         </p>
       )}
       <p class="sr-only" role="status" aria-live="polite">
@@ -321,10 +321,7 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                   </li>
                 </ul>
               )}
-              {shown === 'locked' && st?.lockReason && (
-                <p class="lb-why">{st.lockReason === BOARD_LOCK ? 'Locked from this board' : `Locked: ${st.lockReason}`}</p>
-              )}
-              {shown === 'not_connected' && <p class="lb-why">Not connected. The exam carries on; the computer reports again when it can.</p>}
+              {shown === 'locked' && st?.lockReason && st.lockReason !== BOARD_LOCK && <p class="lb-why">Locked: {st.lockReason}</p>}
               {usable && (
                 <div class="row lb-actions">
                   {st!.state === 'locked' && (

@@ -128,7 +128,7 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await expect(page.getByTestId('board-card')).toHaveCount(2);
   await expect(page.getByTestId('board-state')).toHaveText(['Not logged in', 'Not logged in']);
   await expect(page.getByTestId('pause-all')).toHaveCount(0);
-  await expect(page.locator('.tags .tag')).toHaveText(['Compensatory time', 'Auto punctuation', 'Lock mode']);
+  await expect(page.locator('.tags .tag')).toHaveText(['Compensatory time', 'Lock mode']);
   await audit(page, 'exam room, before the start');
 
   // Asha's computer: her exam is coming up; the exam room asks for her roll number and date of birth.
@@ -155,7 +155,7 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await expect(asha.getByTestId('room-name')).toHaveText('Asha Rao');
   await expect(asha.getByTestId('room-roll')).toHaveText('10A-21');
   await expect(asha.getByTestId('room-duration')).toHaveText('40 min (includes 10 min compensatory time)');
-  await expect(asha.getByTestId('waiting-status')).toContainText('Waiting for the invigilator to start the exam.');
+  await expect(asha.getByTestId('waiting-status')).toHaveText('Waiting for the invigilator to start the exam');
   await expect.poll(() => isFullscreen(asha)).toBe(true);
   await expect(asha.getByTestId('question-text')).toHaveCount(0);
   await asha.getByTestId('room-mic-test').click();

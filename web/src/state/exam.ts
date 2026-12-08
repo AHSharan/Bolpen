@@ -196,7 +196,6 @@ function redo(qid: string): boolean {
 
 /** Answers made by a full stop Bolpen added after a pause, so undo can say what it removed, in the record too. */
 const pauseStopIn = new WeakMap<Answer, { sentenceId: string }>();
-const REMOVED_PAUSE_STOP = 'Removed the automatic full stop.';
 
 /** For the edit event: the undo or redo took away (or brought back) a full stop Bolpen added after a pause. */
 function pauseStopNote(op: 'undid' | 'redid', stop: { sentenceId: string } | undefined) {
@@ -211,7 +210,7 @@ export async function undoFromChip() {
   const stop = pauseStopIn.get(session.value!.answers[q.id]);
   if (undo(q.id)) {
     await log({ type: 'edit', questionId: q.id, data: { op: 'undo', via: 'button', ...pauseStopNote('undid', stop) } });
-    showChip(stop ? REMOVED_PAUSE_STOP : 'Undid the last change', 'info');
+    showChip('Undid the last change', 'info');
     diagramHandlers.onUndoRedo(q.id);
   }
 }
@@ -494,7 +493,9 @@ export function whenIdle() {
   return queue.then(() => tail);
 }
 
-// ---------- auto punctuation: a pause ends the sentence with a full stop ----------
+// ---------- full stops after pauses ----------
+// A pause after a sentence ends it with a full stop, as dictation apps do. It is not a setting the
+// user sees: the full stop is simply there, "undo" removes it, and the record lists each one.
 
 /** The answer a pause would end, exactly as the student's words left it. */
 let pauseTarget: { questionId: string; answer: Answer } | null = null;
@@ -554,7 +555,6 @@ async function endSentenceAfterPause(stillQuiet: () => boolean) {
     questionId: q.id,
     data: { mark: r.mark, after: r.after, sentenceId: r.sentenceId, pauseMs: PAUSE_FULL_STOP_MS, lang: s.ui.lang },
   });
-  showChip('Full stop added. Say "undo" to remove it.', 'ok', true);
 }
 
 export function ctx() {
@@ -858,7 +858,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       const back = id === 'redo' ? pauseStopIn.get(session.value!.answers[q.id]) : undefined;
       await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: id, ...pauseStopNote('undid', removed), ...pauseStopNote('redid', back) } });
       diagramHandlers.onUndoRedo(q.id);
-      showChip(removed ? REMOVED_PAUSE_STOP : explanation, 'ok');
+      showChip(explanation, 'ok');
       return;
     }
     case 'scratch': {
@@ -1010,7 +1010,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       session.value = { ...s };
       await logCommand(id, u, { on });
       if (already)
-        return showChip(on ? 'Auto punctuation is already on.' : 'Auto punctuation is already off. Say "full stop" to end each sentence.', 'info');
+        return showChip(on ? 'Full stops after pauses are already on.' : 'Full stops after pauses are already off.', 'info');
       earcon('recognised');
       showChip(explanation, 'info');
       return;

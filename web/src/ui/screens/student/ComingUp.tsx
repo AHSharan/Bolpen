@@ -66,12 +66,12 @@ export function ComingUp() {
 
   return (
     <SpaceShell role="student">
-      <PageHead title={`Hello, ${me.name.split(' ')[0]}`} sub="Your exams, and a sample exam to practise on." />
+      <PageHead title={`Hello, ${me.name.split(' ')[0]}`} />
 
       {inProgress && (
         <div class="notice warn row" role="status" data-testid="exam-running">
           <span style={{ flex: 1 }}>
-            <b>An exam is in progress on this laptop.</b> Your answers are saved.
+            <b>An exam is in progress on this computer.</b>
           </span>
           <button class="btn primary" onClick={() => navigate('/exam')} data-testid="continue-exam-link">
             Continue your exam
@@ -92,13 +92,13 @@ export function ComingUp() {
       <section class="section" aria-labelledby="coming-h">
         <h2 id="coming-h">Coming up</h2>
         {!me.studentId ? (
-          <Empty text="Exams are set for students on the class list. You are using Bolpen as a guest.">
+          <Empty text="Signed in as a guest.">
             <button class="btn" onClick={() => signOut('student', '/student')}>
               Choose my name
             </button>
           </Empty>
         ) : exams.data && !later.length ? (
-          <Empty text={live.length ? 'Nothing else is coming up.' : 'Nothing is coming up. Your teacher sets exams here.'} testid="nothing-coming" />
+          <Empty text="Nothing coming up." testid="nothing-coming" />
         ) : (
           <ul class="exam-list" data-testid="coming-up">
             {later.map((e) => (
@@ -121,7 +121,6 @@ export function ComingUp() {
       <section class="card try-card" aria-labelledby="try-h">
         <div>
           <h2 id="try-h">Try a sample exam</h2>
-          <p class="muted">A short science and maths paper, with a guide that shows what to say. Nothing is marked.</p>
         </div>
         <div class="row">
           <button class="btn primary" disabled={busy || inProgress} onClick={() => void sample(true)} data-testid="student-guide">
@@ -150,7 +149,6 @@ export function ComingUp() {
       )}
 
       <p class="small muted">
-        Has the invigilator set up this laptop for you?{' '}
         <button class="link-btn small" onClick={() => navigate('/start')} data-testid="join-laptop">
           Start with this laptop's code
         </button>
@@ -177,7 +175,7 @@ function LiveExamCard({ exam, student, disabled }: { exam: CentreExam; student: 
           <Icon name="arrow" />
         </button>
       </div>
-      {disabled && <p class="small muted">Another exam is open on this computer. Finish it first.</p>}
+      {disabled && <p class="small muted">Another exam is open on this computer.</p>}
     </section>
   );
 }

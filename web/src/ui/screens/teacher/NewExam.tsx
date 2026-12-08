@@ -20,7 +20,6 @@ export function NewExam() {
   const [time, setTime] = useState(start.time);
   const [duration, setDuration] = useState(60);
   const [comp, setComp] = useState(true);
-  const [stops, setStops] = useState(true);
   const [locked, setLocked] = useState(true);
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -67,7 +66,7 @@ export function NewExam() {
         startsAt: when.toISOString(),
         durationMin: duration,
         compensatory: comp,
-        fullStopsOnPauses: stops,
+        fullStopsOnPauses: true,
         locked,
         camera,
       });
@@ -104,7 +103,7 @@ export function NewExam() {
       { say: ['cancel'], run: () => navigate('/teacher/exams') },
       ...spaceCommands('teacher'),
     ],
-    [ready, all, chosen, paperId, title, date, time, duration, comp, stops, locked, camera],
+    [ready, all, chosen, paperId, title, date, time, duration, comp, locked, camera],
   );
 
   return (
@@ -220,24 +219,15 @@ export function NewExam() {
             </span>
           </label>
           <label class="toggle">
-            <input type="checkbox" checked={stops} onChange={(e) => setStops(e.currentTarget.checked)} data-testid="exam-stops" />
-            <span>
-              Auto punctuation
-              <span class="toggle-note">A pause ends the sentence with a full stop</span>
-            </span>
-          </label>
-          <label class="toggle">
             <input type="checkbox" checked={locked} onChange={(e) => setLocked(e.currentTarget.checked)} data-testid="exam-lock" />
             <span>
               Lock mode
-              <span class="toggle-note">Full screen; leaving the exam pauses it until the invigilator unlocks</span>
             </span>
           </label>
           <label class="toggle">
             <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.currentTarget.checked)} data-testid="exam-camera" />
             <span>
               Camera
-              <span class="toggle-note">Occasional snapshots to the invigilator's board</span>
             </span>
           </label>
         </section>

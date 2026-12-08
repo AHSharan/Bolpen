@@ -6,7 +6,7 @@ import { earcon } from '../speech/earcons';
 import { speak, stopSpeaking } from '../speech/speaker';
 import { hasRecognition } from '../speech/support';
 import { loadSetup } from './setup';
-import { currentQuestion, doSubmit, engine, log, resumeSession, session, showChip, startListening } from './exam';
+import { announce, currentQuestion, doSubmit, engine, log, resumeSession, session, showChip, startListening } from './exam';
 
 // Lock mode. The exam runs in full screen; leaving it (Esc, another tab, Alt+Tab, the window
 // losing focus) covers the exam at once and stops listening, until the invigilator unlocks it.
@@ -219,7 +219,8 @@ export async function startFromBoard(startedAt: string, skewMs: number) {
   session.value = { ...s };
   await log({ type: 'invigilator_control', questionId: currentQuestion.value?.id ?? null, data: { action: 'start', startedAt } });
   guardHooks.changed?.();
-  showChip('The exam has started.', 'info');
+  // The first question appearing shows it; screen readers are told.
+  announce.value = 'The exam has started.';
   if (!blocked.value) carryOn();
 }
 

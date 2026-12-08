@@ -213,12 +213,11 @@ function CentreLockScreen() {
         <h1 id="lock-title">Exam paused</h1>
         <p class="guard-lead">{byInvigilator ? 'Your invigilator locked this computer.' : 'Your invigilator has been told.'}</p>
         <p class="small muted" id="lock-why" data-testid="lock-reason">
-          {byInvigilator ? '' : `You ${lock.reason} at ${timeOf(lock.at)}. `}
-          {s.waiting ? (
-            'The exam has not started.'
-          ) : (
+          {byInvigilator ? '' : `You ${lock.reason} at ${timeOf(lock.at)}`}
+          {!byInvigilator && !s.waiting ? ' · ' : ''}
+          {!s.waiting && (
             <>
-              The clock keeps running: <span class="mono">{fmtClock(remainingMs.value)}</span> left.
+              <span class="mono">{fmtClock(remainingMs.value)}</span> left
             </>
           )}
         </p>
@@ -324,9 +323,9 @@ function HoldScreen() {
           <Icon name="micOff" />
         </span>
         <h1 id="hold-title">Your invigilator paused the exam</h1>
-        <p class="guard-lead">The clock is stopped. It starts again when your invigilator resumes the exam.</p>
+        <p class="guard-lead">The clock is stopped.</p>
         <p class="small muted">
-          Time left: <span class="mono">{fmtClock(remainingMs.value)}</span>
+          <span class="mono">{fmtClock(remainingMs.value)}</span> left
         </p>
       </div>
     </div>

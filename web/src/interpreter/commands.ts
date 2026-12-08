@@ -90,7 +90,7 @@ const DEFS: CommandDef[] = [
       'do not add full stops',
       'no automatic full stops',
     ],
-    explain: 'auto punctuation is off. Say "full stop" to end each sentence',
+    explain: 'full stops after pauses are off',
   },
   {
     id: 'pause_full_stops',
@@ -107,7 +107,7 @@ const DEFS: CommandDef[] = [
       'start adding full stops',
       'add full stops when i pause',
     ],
-    explain: 'auto punctuation is on. A pause ends the sentence',
+    explain: 'full stops after pauses are on',
   },
   { id: 'check_words', phrases: ['check words', 'check the words', 'shabd jaancho', 'shabd jancho', 'शब्द जांचो'], explain: 'checking the words I was unsure about' },
   { id: 'focus', phrases: ['focus mode', 'focus'], explain: 'toggled focus mode' },

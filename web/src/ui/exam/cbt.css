@@ -37,13 +37,9 @@
 .cbt-main {
   flex: 1;
   width: 100%;
-  max-width: 1040px;
+  max-width: 520px;
   margin: 0 auto;
-  padding: 28px 24px;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 20px;
-  align-items: start;
+  padding: 20px 20px 24px;
 }
 
 .cbt-card {
@@ -51,15 +47,10 @@
   border: 1px solid var(--hair);
   border-radius: var(--r-l);
   box-shadow: var(--shadow-2);
-  padding: 24px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.cbt-card h2 {
-  margin: 0;
-  font-size: 1.1rem;
+  gap: 10px;
 }
 
 .cbt-candidate {
@@ -73,14 +64,14 @@
 }
 
 .cbt-avatar {
-  width: 88px;
-  height: 88px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--accent-tint);
   color: var(--accent);
-  font-size: 1.8rem;
+  font-size: 1.3rem;
   font-weight: 700;
 }
 
@@ -97,7 +88,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--hair);
   font-size: 0.8rem;
 }
@@ -112,14 +103,29 @@
   text-align: right;
 }
 
-.cbt-rules {
+.cbt-before {
+  width: 100%;
+  text-align: left;
+}
+
+.cbt-before h2 {
+  margin: 4px 0 6px;
+  font-size: 1rem;
+}
+
+.cbt-before ul {
   margin: 0;
   padding-left: 1.2em;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 0.85rem;
+  gap: 4px;
+  font-size: 0.8rem;
   color: var(--ink-2);
+}
+
+.cbt-mic {
+  width: 100%;
+  text-align: left;
 }
 
 .cbt-mic-text {
@@ -131,6 +137,9 @@
 }
 
 .cbt-status {
+  /* Always in view, however tall the card. */
+  position: sticky;
+  bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -210,7 +219,6 @@
 
 @media (max-width: 760px) {
   .cbt-main {
-    grid-template-columns: 1fr;
     padding: 20px 16px;
   }
   .cbt-bar {

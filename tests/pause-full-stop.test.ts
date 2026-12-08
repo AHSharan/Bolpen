@@ -229,14 +229,14 @@ describe('in an exam', () => {
     vi.useRealTimers();
   });
 
-  it('a pause ends the sentence, says so in the dock, logs it, and the next words start with a capital', async () => {
+  it('a pause ends the sentence quietly, logs it, and the next words start with a capital', async () => {
     await say('blue light scatters the most');
     await pause(PAUSE_FULL_STOP_MS - 1);
     expect(answer()).toBe('Blue light scatters the most');
     await pause(1);
     expect(answer()).toBe('Blue light scatters the most.');
-    expect(chip.value?.text).toBe('Full stop added. Say "undo" to remove it.');
-    expect(chip.value?.undoable).toBe(true);
+    // Nothing announces it: the full stop is simply there.
+    expect(chip.value?.text ?? '').not.toMatch(/full stop/i);
     const [e] = events('auto_full_stop');
     expect(e.data).toMatchObject({ mark: '.', after: 'Blue light scatters the most', pauseMs: PAUSE_FULL_STOP_MS, lang: 'en' });
     expect(e.prevHash).toBe(session.value!.events[e.seq - 1].hash);
@@ -310,7 +310,7 @@ describe('in an exam', () => {
     await pause();
     await say('undo');
     expect(answer()).toBe('Blue light scatters the most');
-    expect(chip.value?.text).toBe('Removed the automatic full stop.');
+    expect(chip.value?.text).toBe('Heard "undo" → undid the last change');
     expect(events('edit').at(-1)!.data).toMatchObject({ op: 'undo', undid: 'auto_full_stop' });
     await pause(5000);
     expect(answer()).toBe('Blue light scatters the most');
@@ -319,7 +319,7 @@ describe('in an exam', () => {
     expect(answer()).toBe('Blue light scatters the most.');
     expect(events('edit').at(-1)!.data).toMatchObject({ op: 'redo', redid: 'auto_full_stop' });
     expect(pauseStops(session.value!.events)).toMatchObject([{ removed: false }]);
-    // The Undo button on the dock message does the same.
+    // The dock's Undo button does the same.
     await undoFromChip();
     expect(answer()).toBe('Blue light scatters the most');
     expect(events('edit').at(-1)!.data).toMatchObject({ op: 'undo', via: 'button', undid: 'auto_full_stop' });

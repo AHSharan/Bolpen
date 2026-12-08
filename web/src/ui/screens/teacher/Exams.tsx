@@ -89,11 +89,9 @@ export function Exams() {
   );
 }
 
-/** The exam's switches that are on, as small tags. In the exam room only the three the invigilator needs. */
+/** The exam's switches that are on, as small tags. In the exam room only the two the invigilator needs. */
 export function ExamFlags({ exam, room = false }: { exam: CentreExam; room?: boolean }) {
-  const tags = [exam.compensatory && 'Compensatory time', exam.fullStopsOnPauses && 'Auto punctuation', exam.locked && 'Lock mode', !room && exam.camera && 'Camera'].filter(
-    Boolean,
-  ) as string[];
+  const tags = [exam.compensatory && 'Compensatory time', exam.locked && 'Lock mode', !room && exam.camera && 'Camera'].filter(Boolean) as string[];
   if (!tags.length) return null;
   return (
     <ul class="tags" aria-label="Settings">

@@ -22,7 +22,7 @@ export interface SetupConfig {
   images?: Record<string, string>;
   /** Whether students may do rough work by voice for each question (on unless the invigilator turns it off). */
   roughWork?: boolean;
-  /** Auto punctuation: a pause ends the sentence with a full stop (on unless the invigilator turns it off). */
+  /** A pause ends the sentence with a full stop. On unless set false (older setups); not shown as a setting. */
   pauseFullStops?: boolean;
   /** Set when the candidate logged in to an exam set by the exam centre: which exam (its title and start time), and which student. */
   centre?: { examId: string; studentId: string; title?: string; startsAt?: string };

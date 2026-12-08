@@ -121,7 +121,6 @@ test('the live board: a card per student, an alert when one locks, and the contr
   // Lock all: every computer that is writing; no alerts, since the invigilator did it. Then unlock all.
   await page.getByTestId('lock-all').click();
   await expect(card('s1').getByTestId('board-state')).toHaveText('Locked');
-  await expect(card('s1')).toContainText('Locked from this board');
   await expect(page.getByTestId('board-alert')).toHaveCount(0);
   await expect(page.getByTestId('lock-all')).toBeDisabled();
   await page.getByTestId('unlock-all').click();

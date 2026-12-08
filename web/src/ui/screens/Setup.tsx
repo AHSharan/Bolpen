@@ -6,7 +6,6 @@ import { hasRecognition } from '../../speech/support';
 import { startListening } from '../../state/exam';
 import { enterFullscreen } from '../begin';
 import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig, withImages } from '../../state/setup';
-import { PAUSE_FULL_STOP_MS } from '../../state/pause-stop';
 import { AppHeader } from '../components/AppHeader';
 import { OfflineReady, paperLangs } from '../components/OfflineReady';
 import { PaperBuilder } from '../components/PaperBuilder';
@@ -19,7 +18,6 @@ export function Setup() {
   const [paperText, setPaperText] = useState(initial.paperText);
   const [duration, setDuration] = useState(initial.durationMin);
   const [comp, setComp] = useState(initial.compensatory);
-  const [pauseStops, setPauseStops] = useState(initial.pauseFullStops !== false);
   // Lock mode is on unless the invigilator turns it off; the camera only when turned on.
   const [lock, setLock] = useState(initial.lock !== false);
   const [camera, setCamera] = useState(!!initial.camera);
@@ -46,7 +44,6 @@ export function Setup() {
       code: newStartCode(),
       createdAt: new Date().toISOString(),
       preferOnDevice: false,
-      pauseFullStops: pauseStops,
       lock,
       camera,
     };
@@ -66,7 +63,6 @@ export function Setup() {
         <AppHeader />
         <div class="card stack start-card" style={{ textAlign: 'center', alignItems: 'center' }}>
           <h1>Session ready</h1>
-          <p class="muted">Give this start code to the candidate. They can say it or type it.</p>
           <div class="code-display" data-testid="start-code">
             {started.code}
           </div>
@@ -76,7 +72,7 @@ export function Setup() {
           </p>
           {started.lock && (
             <p class="small muted" style={{ margin: 0 }} data-testid="lock-note">
-              Lock mode is on. Keep this code: typing it on this laptop unlocks the exam if the student leaves it.
+              Lock mode on. This code also unlocks the exam.
             </p>
           )}
           <div class="row" style={{ justifyContent: 'center' }}>
@@ -183,26 +179,13 @@ export function Setup() {
             Compensatory time, 20 minutes per hour {comp && compMin ? `(+${compMin} min)` : ''}
           </label>
           <label class="toggle">
-            <input type="checkbox" checked={pauseStops} onChange={(e) => setPauseStops(e.currentTarget.checked)} data-testid="pause-full-stops" />
-            Auto punctuation
-          </label>
-          <p class="small muted" style={{ margin: 0 }}>
-            A pause of {PAUSE_FULL_STOP_MS / 1000} seconds ends the sentence with a full stop. Each one is marked on the answer sheet.
-          </p>
-          <label class="toggle">
             <input type="checkbox" checked={lock} onChange={(e) => setLock(e.currentTarget.checked)} data-testid="lock-mode" />
             Lock mode
           </label>
-          <p class="small muted" style={{ margin: 0 }}>
-            Full screen. If the student leaves the exam, it locks until you type the start code. Every time is recorded on the answer sheet.
-          </p>
           <label class="toggle">
             <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.currentTarget.checked)} data-testid="camera-mode" />
             Camera
           </label>
-          <p class="small muted" style={{ margin: 0 }}>
-            The student sees a small picture of themselves in a corner. No pictures are kept or sent from this laptop.
-          </p>
           <ol class="small muted" style={{ paddingLeft: '20px', margin: 0 }}>
             {parsed.paper.questions.map((q) => (
               <li key={q.id}>

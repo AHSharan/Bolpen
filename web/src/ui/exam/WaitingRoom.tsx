@@ -12,8 +12,8 @@ import { ExamGuard } from './ExamGuard';
 import './cbt.css';
 
 // A centre computer after the candidate logged in and before the invigilator starts the exam: who
-// is sitting here, the exam, how to answer, a microphone check. Full screen and locked like the
-// exam itself; the exam opens on every computer at once when the invigilator starts it.
+// is sitting here, the exam, its start time, what to do and a microphone check. Full screen and locked like
+// the exam itself; the exam opens on every computer at once when the invigilator starts it.
 
 type MicCheck = 'idle' | 'asking' | 'ok' | 'denied' | 'none';
 
@@ -89,36 +89,32 @@ export function WaitingRoom() {
               </div>
             )}
           </dl>
-        </section>
-
-        <section class="cbt-card" aria-labelledby="before-h">
-          <h2 id="before-h">Before you begin</h2>
-          <ul class="cbt-rules">
-            <li>Answer by speaking. Bolpen writes exactly what you say.</li>
-            <li>Say "help" at any time to see the commands.</li>
-            <li>Say "next question" or "go to question 3" to move between questions.</li>
-            <li>Say "submit exam" when you have finished.</li>
-            <li>Need help? Raise your hand. Do not leave this window: the exam locks.</li>
-          </ul>
+          <div class="cbt-before">
+            <h2>Before you begin</h2>
+            <ul>
+              <li>Stay on this screen. The exam opens by itself.</li>
+              <li>Answer by speaking. Say "help" for the commands.</li>
+              <li>Raise your hand if you need help.</li>
+              <li>Leaving this window locks the exam.</li>
+            </ul>
+          </div>
           <div class={`check-row cbt-mic${micCheck === 'ok' ? ' ok' : ''}`} data-testid="room-mic">
             <span class="dot">
               <Icon name={micCheck === 'ok' ? 'check' : 'mic'} />
             </span>
             <div class="cbt-mic-text">
               <strong>Microphone</strong>
-              <span class="small muted">
-                {micCheck === 'ok'
-                  ? recognitionSharesMic()
-                    ? 'Working. Speak and watch the bar move.'
-                    : 'Allowed.'
-                  : micCheck === 'denied'
-                    ? 'Blocked. Raise your hand.'
-                    : micCheck === 'none'
-                      ? 'No microphone found. Raise your hand.'
-                      : micCheck === 'asking'
-                        ? 'Choose Allow in the browser prompt.'
-                        : 'Check it before the exam starts.'}
-              </span>
+              {micCheck !== 'idle' && (
+                <span class="small muted">
+                  {micCheck === 'ok'
+                    ? 'Working'
+                    : micCheck === 'denied'
+                      ? 'Blocked. Raise your hand.'
+                      : micCheck === 'none'
+                        ? 'No microphone found. Raise your hand.'
+                        : 'Choose Allow in the browser prompt.'}
+                </span>
+              )}
               {micCheck === 'ok' && recognitionSharesMic() && <MicMeter />}
             </div>
             {(micCheck === 'idle' || micCheck === 'asking') && (
@@ -132,7 +128,7 @@ export function WaitingRoom() {
 
       <div class="cbt-status" role="status" data-testid="waiting-status">
         <span class="pulse" aria-hidden="true" />
-        Waiting for the invigilator to start the exam.
+        Waiting for the invigilator to start the exam
       </div>
       <ExamGuard />
     </div>

@@ -105,7 +105,6 @@ export function ExamRoom({ id }: { id: string }) {
               <strong id="start-title">
                 {notReady} {notReady === 1 ? 'candidate is' : 'candidates are'} not ready. Start anyway?
               </strong>
-              <span>They start with the time left when they log in.</span>
               <span class="spacer" />
               <button class="btn primary" autoFocus onClick={() => void start(true)} data-testid="start-yes">
                 Start anyway
@@ -120,7 +119,6 @@ export function ExamRoom({ id }: { id: string }) {
               {msg}
             </p>
           )}
-          {e.status === 'ended' && <p class="notice ok">This exam has ended. Answer sheets are under the teacher's Results.</p>}
           <LiveBoard examId={e.id} inRoom onReady={(r, total) => setReady({ ready: r, total })} />
         </>
       )}

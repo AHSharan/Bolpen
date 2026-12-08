@@ -42,7 +42,7 @@ export interface CentreExam {
   durationMin: number;
   /** 20 minutes per hour for students whose record says so. */
   compensatory: boolean;
-  /** Auto punctuation: a pause after a sentence ends it with a full stop. (The field keeps its first name, for exams already stored.) */
+  /** A pause after a sentence ends it with a full stop. Always on for new exams; not shown as a setting (an older exam may have it off). */
   fullStopsOnPauses: boolean;
   /** Lock mode: fullscreen, pause on leaving the exam, invigilator unlocks. */
   locked: boolean;
