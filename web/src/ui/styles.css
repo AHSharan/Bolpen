@@ -5017,23 +5017,6 @@ input[type='time'] {
   margin: 0;
 }
 
-.join-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.join-form .field {
-  flex: 0 1 300px;
-}
-
-.join-form .code-input {
-  max-width: 300px;
-  width: 100%;
-  letter-spacing: 0.35em;
-}
-
 .exam-list {
   list-style: none;
   margin: 0;
@@ -5494,35 +5477,25 @@ input[type='time'] {
 
 .room-actions {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 16px;
 }
 
-.code-card {
-  text-align: center;
-  margin-bottom: 20px;
-  border-top: 4px solid var(--accent);
+.room-ready {
+  font-size: 0.85rem;
+  color: var(--ink-2);
 }
 
-.code-card h2 {
-  font-size: 0.7rem;
-  font-family: var(--sans);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin: 0;
-}
-
-.big-code {
-  font-size: clamp(3rem, 9vw, 5.5rem);
-  letter-spacing: 0.2em;
-  padding-left: 0.2em;
-  line-height: 1.15;
-  margin: 6px 0;
+.room-ready strong {
+  font-size: 1.3rem;
   color: var(--ink);
 }
 
-.code-card p {
-  margin: 0;
+/* Starting with candidates still to log in: asked first, in amber (nothing is wrong). */
+.lb-confirm.room-confirm {
+  margin-bottom: 16px;
+  border-color: color-mix(in srgb, var(--amber) 45%, transparent);
+  background: var(--amber-tint);
 }
 
 .board-list {

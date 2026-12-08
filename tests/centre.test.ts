@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { CentreExam, CentrePaper, Control, LiveStatus, Student } from '../shared/centre';
-import { CentreError, CentreStore, LiveRoom, sampleCentre } from '../server/centre';
+import type { CentreExam, CentrePaper, Control, LiveReply, LiveStatus, LoginReply, Student } from '../shared/centre';
+import { CentreError, CentreStore, dateOfBirth, LiveRoom, sampleCentre } from '../server/centre';
 import { apiRouter } from '../server/routes';
 import { SAMPLE_PAPERS } from '../web/src/paper/sample';
 
@@ -31,12 +31,13 @@ const fails = (fn: () => unknown, status: number) => {
 };
 
 describe('the sample centre', () => {
-  it('has a class of eight, two with compensatory time, every sample paper, and an exam today', () => {
+  it('has a class of eight with dates of birth, two with compensatory time, every sample paper, and an exam today', () => {
     const now = new Date(2026, 11, 13, 9, 7);
     const s = sampleCentre(now);
     expect(s.students).toHaveLength(8);
     expect(s.students.every((x) => x.group === '10 A')).toBe(true);
     expect(s.students.filter((x) => x.compensatory)).toHaveLength(2);
+    expect(s.students.every((x) => dateOfBirth(x.dob) === x.dob)).toBe(true);
     expect(s.papers.map((p) => p.source)).toEqual(SAMPLE_PAPERS.map((p) => p.text));
     expect(s.papers.every((p) => p.title.length > 0)).toBe(true);
     const today = s.exams.find((e) => e.id === 'e-today')!;
@@ -44,7 +45,8 @@ describe('the sample centre', () => {
     expect(at.toDateString()).toBe(now.toDateString());
     expect(at.getTime()).toBeGreaterThan(now.getTime());
     expect(today.status).toBe('scheduled');
-    expect(today.startCode).toMatch(/^\d{6}$/);
+    expect(today.startedAt).toBeUndefined();
+    expect('startCode' in today).toBe(false);
     expect(today.studentIds).toHaveLength(8);
   });
 
@@ -64,6 +66,16 @@ describe('CentreStore', () => {
     const b = new CentreStore(dir);
     expect(b.students()).toHaveLength(9);
     expect(b.students().find((s) => s.id === added.id)?.lang).toBe('hi');
+  });
+
+  it('reads dates of birth written either way, and only real past dates', () => {
+    expect(dateOfBirth('2010-03-14')).toBe('2010-03-14');
+    expect(dateOfBirth('14/03/2010')).toBe('2010-03-14');
+    expect(dateOfBirth('4-3-2010')).toBe('2010-03-04');
+    expect(dateOfBirth('2010-02-30')).toBeNull();
+    expect(dateOfBirth('3000-01-01')).toBeNull();
+    expect(dateOfBirth('soon')).toBeNull();
+    expect(dateOfBirth(20100314)).toBeNull();
   });
 
   it('checks students: name, roll, a known language and a roll number nobody else has', () => {
@@ -110,7 +122,7 @@ describe('CentreStore', () => {
     const e = s.addExam(base);
     expect(e).toMatchObject({ status: 'scheduled', studentIds: ['s03', 's04'], compensatory: true, fullStopsOnPauses: true, locked: false, camera: false });
     expect(e.title.length).toBeGreaterThan(0);
-    expect(e.startCode).toMatch(/^\d{6}$/);
+    expect('startCode' in e).toBe(false);
     fails(() => s.addExam({ ...base, paperId: 'nope' }), 400);
     fails(() => s.addExam({ ...base, studentIds: [] }), 400);
     fails(() => s.addExam({ ...base, studentIds: ['ghost'] }), 400);
@@ -122,7 +134,10 @@ describe('CentreStore', () => {
   it('starts and ends an exam in order', () => {
     const { store: s } = store();
     fails(() => s.end('e-today'), 409);
-    expect(s.start('e-today').status).toBe('live');
+    const at = new Date('2026-12-13T04:30:00.000Z');
+    expect(s.start('e-today', at)).toMatchObject({ status: 'live', startedAt: at.toISOString() });
+    // Starting again keeps the first start time: every clock counts from it.
+    expect(s.start('e-today').startedAt).toBe(at.toISOString());
     fails(() => s.deleteExam('e-today'), 409);
     expect(s.end('e-today').status).toBe('ended');
     fails(() => s.start('e-today'), 409);
@@ -142,12 +157,12 @@ describe('LiveRoom', () => {
     expect(room.take('e1', 's2').map((x) => x.id)).toEqual(['c1']);
   });
 
-  it('holds back a student after too many wrong codes, for a minute', () => {
+  it('holds back a roll number after too many wrong logins, for a minute', () => {
     const room = new LiveRoom();
-    for (let i = 0; i < 8; i++) room.wrongCode('e1', 's1', 1000);
-    expect(room.codeBlocked('e1', 's1', 2000)).toBe(true);
-    expect(room.codeBlocked('e1', 's1', 70_000)).toBe(false);
-    expect(room.codeBlocked('e1', 's2', 2000)).toBe(false);
+    for (let i = 0; i < 8; i++) room.wrongLogin('e1', '10A-01', 1000);
+    expect(room.loginBlocked('e1', '10a-01', 2000)).toBe(true);
+    expect(room.loginBlocked('e1', '10A-01', 70_000)).toBe(false);
+    expect(room.loginBlocked('e1', '10A-02', 2000)).toBe(false);
   });
 });
 
@@ -175,8 +190,10 @@ describe('/api/centre', () => {
   it('lists, adds, changes and deletes students', async () => {
     const list = await call<Student[]>('GET', '/students');
     expect(list.body).toHaveLength(8);
-    const added = await call<Student>('POST', '/students', { name: 'Asha Rao', roll: 'A123', group: '10 B', compensatory: false, lang: 'en' });
+    const added = await call<Student>('POST', '/students', { name: 'Asha Rao', roll: 'A123', group: '10 B', compensatory: false, lang: 'en', dob: '02/09/2010' });
     expect(added.status).toBe(201);
+    expect(added.body.dob).toBe('2010-09-02');
+    expect((await call('POST', '/students', { name: 'Someone', roll: 'A124', group: '10 B', dob: '31/02/2010' })).status).toBe(400);
     expect((await call('POST', '/students', { name: 'Twin', roll: 'a123', group: '10 B' })).status).toBe(409);
     const changed = await call<Student>('PUT', `/students/${added.body.id}`, { ...added.body, compensatory: true });
     expect(changed.body.compensatory).toBe(true);
@@ -194,52 +211,69 @@ describe('/api/centre', () => {
     expect((await call('DELETE', `/papers/${p.body.id}`)).status).toBe(200);
   });
 
-  it('runs an exam: set, start, join with the code, live status and controls, end', async () => {
+  it('runs an exam: set, candidates log in and wait, start for everyone, live status and controls, end', async () => {
     const set = await call<CentreExam>('POST', '/exams', { paperId: 'p-demo', title: 'Mock', studentIds: ['s01', 's02'], startsAt: new Date().toISOString(), durationMin: 30, locked: true });
     expect(set.status).toBe(201);
     const id = set.body.id;
-    const code = set.body.startCode;
-
-    // A student sees the exam, but never its code.
-    const mine = await call<CentreExam[]>('GET', '/exams?studentId=s01');
-    expect(mine.body.find((e) => e.id === id)?.startCode).toBe('');
+    expect((await call<CentreExam[]>('GET', '/exams?studentId=s01')).body.some((e) => e.id === id)).toBe(true);
     expect((await call<CentreExam[]>('GET', '/exams?studentId=s03')).body.some((e) => e.id === id)).toBe(false);
 
-    // Not before the invigilator starts it.
-    expect((await call('POST', `/exams/${id}/join`, { studentId: 's01', code })).status).toBe(409);
-    expect((await call<CentreExam>('POST', `/exams/${id}/start`)).body.status).toBe('live');
-    expect((await call('POST', `/exams/${id}/join`, { studentId: 's01', code: '000000' === code ? '111111' : '000000' })).status).toBe(403);
-    expect((await call('POST', `/exams/${id}/join`, { studentId: 's03', code })).status).toBe(403);
-    const joined = await call<{ exam: CentreExam; paper: CentrePaper }>('POST', `/exams/${id}/join`, { studentId: 's01', code: code.split('').join(' ') });
+    // Candidates log in at the computer with roll number and date of birth, before the start.
+    const login = (roll: string, dob: string) => call<LoginReply>('POST', `/exams/${id}/login`, { roll, dob });
+    expect((await login('10A-01', '2010-03-15')).status).toBe(403);
+    expect((await login('10A-03', '2009-11-23')).status).toBe(403); // not set this exam
+    expect((await login('', '2010-03-14')).status).toBe(400);
+    const before = Date.now();
+    const joined = await login(' 10a-01 ', '14/03/2010');
     expect(joined.status).toBe(200);
+    expect(joined.body.student.id).toBe('s01');
     expect(joined.body.paper.id).toBe('p-demo');
-    expect(joined.body.exam.locked).toBe(true);
+    expect(joined.body.exam).toMatchObject({ status: 'scheduled', locked: true });
+    expect(joined.body.serverNow).toBeGreaterThanOrEqual(before);
 
-    // On the board as soon as they join, then with what their laptop sends.
+    // Ready on the board as soon as they log in; the computer waits, and is told when the exam starts.
     let board = await call<LiveStatus[]>('GET', `/exams/${id}/live`);
     expect(board.body).toMatchObject([{ studentId: 's01', state: 'waiting' }]);
+    const waiting = { examId: id, studentId: 's01', state: 'waiting', question: 1, questions: 6, words: 0, secondsLeft: 2400, leftWindow: 0 };
+    expect((await call<LiveReply>('POST', '/live', waiting)).body).toMatchObject({ controls: [], exam: { status: 'scheduled' } });
+    const started = await call<CentreExam>('POST', `/exams/${id}/start`);
+    expect(started.body.status).toBe('live');
+    const reply = (await call<LiveReply>('POST', '/live', waiting)).body;
+    expect(reply.exam).toEqual({ status: 'live', startedAt: started.body.startedAt });
+    expect(Math.abs(reply.serverNow - Date.now())).toBeLessThan(5000);
+    // A candidate who logs in after the start gets the start time too.
+    expect((await login('10A-02', '2010-07-02')).body.exam.startedAt).toBe(started.body.startedAt);
+
     const status = { examId: id, studentId: 's01', state: 'writing', question: 2, questions: 6, words: 41, secondsLeft: 1500, leftWindow: 1 };
-    expect((await call('POST', '/live', status)).body).toEqual({ controls: [] });
+    expect((await call<LiveReply>('POST', '/live', status)).body.controls).toEqual([]);
     expect((await call('POST', '/live', { ...status, studentId: 's09' })).status).toBe(403);
     expect((await call('POST', '/live', { ...status, state: 'dancing' })).status).toBe(400);
     expect((await call('POST', '/live', { ...status, snapshot: 'javascript:alert(1)' })).status).toBe(400);
 
-    // Controls reach the right laptop once.
+    // Controls reach the right computer once.
     expect((await call('POST', `/exams/${id}/control`, { studentId: 's01', do: { action: 'add_time', minutes: 10 } })).status).toBe(201);
+    expect((await call('POST', `/exams/${id}/control`, { do: { action: 'lock' } })).status).toBe(201);
     expect((await call('POST', `/exams/${id}/control`, { do: { action: 'add_time', minutes: 0 } })).status).toBe(400);
     expect((await call('POST', `/exams/${id}/control`, { do: { action: 'explode' } })).status).toBe(400);
     expect((await call('POST', `/exams/${id}/control`, { studentId: 's07', do: { action: 'pause' } })).status).toBe(403);
     const got = await call<{ controls: Control[] }>('POST', '/live', status);
-    expect(got.body.controls.map((c) => c.do)).toEqual([{ action: 'add_time', minutes: 10 }]);
+    expect(got.body.controls.map((c) => c.do)).toEqual([{ action: 'add_time', minutes: 10 }, { action: 'lock' }]);
     expect((await call<{ controls: Control[] }>('POST', '/live', status)).body.controls).toEqual([]);
     board = await call<LiveStatus[]>('GET', `/exams/${id}/live`);
     expect(board.body[0]).toMatchObject({ state: 'writing', words: 41, leftWindow: 1 });
     expect(Date.parse(board.body[0].seenAt)).toBeGreaterThan(0);
 
-    // Ending tells every laptop, and nobody can join after.
+    // Ending tells every computer, and nobody can log in after.
     expect((await call<CentreExam>('POST', `/exams/${id}/end`)).body.status).toBe('ended');
     expect((await call<{ controls: Control[] }>('POST', '/live', status)).body.controls.map((c) => c.do.action)).toEqual(['end']);
-    expect((await call('POST', `/exams/${id}/join`, { studentId: 's02', code })).status).toBe(409);
+    expect((await login('10A-02', '2010-07-02')).status).toBe(409);
+  });
+
+  it('holds back a roll number after too many wrong dates of birth', async () => {
+    const set = await call<CentreExam>('POST', '/exams', { paperId: 'p-demo', studentIds: ['s04'], startsAt: new Date().toISOString(), durationMin: 30 });
+    const login = (dob: string) => call<{ error?: string }>('POST', `/exams/${set.body.id}/login`, { roll: '10A-04', dob });
+    for (let i = 0; i < 8; i++) expect((await login('2000-01-01')).body.error).toBe('The roll number or date of birth is wrong.');
+    expect((await login('2010-01-30')).status).toBe(429);
   });
 
   it('turns away bad exams and unknown ids', async () => {

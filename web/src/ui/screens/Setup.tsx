@@ -184,11 +184,10 @@ export function Setup() {
           </label>
           <label class="toggle">
             <input type="checkbox" checked={pauseStops} onChange={(e) => setPauseStops(e.currentTarget.checked)} data-testid="pause-full-stops" />
-            Full stops on pauses
+            Auto punctuation
           </label>
           <p class="small muted" style={{ margin: 0 }}>
-            When the student pauses for about {PAUSE_FULL_STOP_MS / 1000} seconds after a sentence, Bolpen ends it with a full stop, shows it, and records it on
-            the answer sheet. The student can say "undo" to remove one, or "stop adding full stops".
+            A pause of {PAUSE_FULL_STOP_MS / 1000} seconds ends the sentence with a full stop. Each one is marked on the answer sheet.
           </p>
           <label class="toggle">
             <input type="checkbox" checked={lock} onChange={(e) => setLock(e.currentTarget.checked)} data-testid="lock-mode" />

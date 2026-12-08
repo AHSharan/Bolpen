@@ -34,7 +34,7 @@ export interface StoredSession {
   warned: number[];
   /** False when the invigilator turned rough work off for this exam. */
   roughAllowed?: boolean;
-  /** False when full stops on pauses are off (turned off in setup, or by the student's voice). */
+  /** False when auto punctuation is off (turned off in setup, or by the student's voice). */
   pauseFullStops?: boolean;
   /** Lock mode (see state/lock.ts). */
   lock?: boolean;
@@ -43,7 +43,9 @@ export interface StoredSession {
   /** The exam uses the camera (see state/camera.ts). */
   camera?: boolean;
   /** An exam set by the exam centre: the live status goes to the invigilator's board. */
-  centre?: { examId: string; studentId: string };
+  centre?: { examId: string; studentId: string; title?: string; startsAt?: string };
+  /** Logged in at a centre computer, waiting for the invigilator to start the exam: the clock has not started. */
+  waiting?: boolean;
   /** Locked now: since when and why. Kept through a refresh. */
   locked?: { at: number; reason: string };
   /** Paused by the invigilator now: the clock is stopped. */

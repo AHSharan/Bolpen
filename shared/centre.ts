@@ -15,6 +15,8 @@ export interface Student {
   compensatory: boolean;
   /** Preferred answer language for practice; papers set their own languages. */
   lang: Lang;
+  /** Date of birth (YYYY-MM-DD). With the roll number, how the candidate logs in at the exam computer. */
+  dob?: string;
 }
 
 export interface CentrePaper {
@@ -40,14 +42,15 @@ export interface CentreExam {
   durationMin: number;
   /** 20 minutes per hour for students whose record says so. */
   compensatory: boolean;
+  /** Auto punctuation: a pause after a sentence ends it with a full stop. (The field keeps its first name, for exams already stored.) */
   fullStopsOnPauses: boolean;
   /** Lock mode: fullscreen, pause on leaving the exam, invigilator unlocks. */
   locked: boolean;
   /** Camera proctoring: a small self-view and occasional snapshots to the invigilator. */
   camera: boolean;
   status: ExamStatus;
-  /** Six digits the invigilator reads out; students type it to begin. */
-  startCode: string;
+  /** When the invigilator started it (server time, ISO). Every computer's clock counts from here. */
+  startedAt?: string;
   createdAt: string;
 }
 
@@ -75,8 +78,17 @@ export interface LiveStatus {
   seenAt: string;
 }
 
+/** The lock reason when the invigilator locked a computer from the board (Lock all). */
+export const BOARD_LOCK = 'locked by the invigilator';
+
 /** What the invigilator can do to one student's exam, or to everyone's (studentId omitted). */
-export type ControlAction = { action: 'unlock' } | { action: 'pause' } | { action: 'resume' } | { action: 'add_time'; minutes: number } | { action: 'end' };
+export type ControlAction =
+  | { action: 'lock' }
+  | { action: 'unlock' }
+  | { action: 'pause' }
+  | { action: 'resume' }
+  | { action: 'add_time'; minutes: number }
+  | { action: 'end' };
 
 export interface Control {
   id: string;
@@ -85,6 +97,21 @@ export interface Control {
   at: string;
   by: 'invigilator';
   do: ControlAction;
+}
+
+/** A candidate logged in at an exam computer. serverNow (ms) lets the computer set its clock by the server's. */
+export interface LoginReply {
+  exam: CentreExam;
+  paper: CentrePaper;
+  student: Student;
+  serverNow: number;
+}
+
+/** The centre's answer to a computer's live status: the invigilator's new controls, and whether the exam has started. */
+export interface LiveReply {
+  controls: Control[];
+  exam: { status: ExamStatus; startedAt?: string };
+  serverNow: number;
 }
 
 // API (all JSON, under /api/centre):
@@ -96,11 +123,11 @@ export interface Control {
 //   POST   /papers                   { title, source, images? } -> CentrePaper
 //   DELETE /papers/:id
 //   GET    /exams                    -> CentreExam[]            (?studentId= filters to one student)
-//   POST   /exams                    CentreExam fields (without id, status, startCode, createdAt) -> CentreExam
-//   POST   /exams/:id/start          -> CentreExam (status live)
+//   POST   /exams                    CentreExam fields (without id, status, startedAt, createdAt) -> CentreExam
+//   POST   /exams/:id/start          -> CentreExam (status live, startedAt set): every waiting computer starts
 //   POST   /exams/:id/end            -> CentreExam (status ended)
-//   POST   /exams/:id/join           { studentId, code } -> { exam, paper } or 403 if the code is wrong
-//   POST   /live                     LiveStatus (without seenAt) -> { controls: Control[] }  (controls not yet seen by that student)
+//   POST   /exams/:id/login          { roll, dob } -> LoginReply, or 403 if the roll number or date of birth is wrong
+//   POST   /live                     LiveStatus (without seenAt) -> LiveReply  (controls not yet seen by that student)
 //   GET    /exams/:id/live           -> LiveStatus[]
 //   POST   /exams/:id/control        { studentId?, do: ControlAction } -> Control
 //   POST   /reset                    demo only: back to the sample centre

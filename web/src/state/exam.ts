@@ -94,8 +94,11 @@ export const currentAnswer = computed<Answer | null>(() => {
   const q = currentQuestion.value;
   return s && q ? s.answers[q.id] : null;
 });
-/** The exam clock: it stops only while the invigilator has paused the exam (a lock does not stop it). */
-export const clockNow = (s: StoredSession, at: number) => (s.held ? Math.min(at, s.held.at) : at);
+/**
+ * The exam clock: it stops only while the invigilator has paused the exam (a lock does not stop
+ * it). In a centre's waiting room it has not started: the whole time is still left.
+ */
+export const clockNow = (s: StoredSession, at: number) => (s.waiting ? s.startedAtMs : s.held ? Math.min(at, s.held.at) : at);
 export const remainingMs = computed(() => (session.value ? Math.max(0, session.value.endsAtMs - clockNow(session.value, now.value)) : 0));
 
 let chipSeq = 0;
@@ -193,7 +196,7 @@ function redo(qid: string): boolean {
 
 /** Answers made by a full stop Bolpen added after a pause, so undo can say what it removed, in the record too. */
 const pauseStopIn = new WeakMap<Answer, { sentenceId: string }>();
-const REMOVED_PAUSE_STOP = 'Removed the full stop Bolpen added after the pause.';
+const REMOVED_PAUSE_STOP = 'Removed the automatic full stop.';
 
 /** For the edit event: the undo or redo took away (or brought back) a full stop Bolpen added after a pause. */
 function pauseStopNote(op: 'undid' | 'redid', stop: { sentenceId: string } | undefined) {
@@ -223,7 +226,14 @@ export function recogniserLang(lang: Lang): string {
   return LANGS[lang].bcp47;
 }
 
-export async function startSession(setup: SetupConfig, profile: CalibrationProfile | null) {
+/**
+ * When the clock starts. A centre exam either waits for the invigilator (the computer is told
+ * when the exam starts), or has already started: its clock then counts from the server's start
+ * time (as a time on this computer), so every candidate's exam ends together.
+ */
+export type ExamClock = { waiting: true } | { startedAtMs: number; startedAt: string };
+
+export async function startSession(setup: SetupConfig, profile: CalibrationProfile | null, clockFrom?: ExamClock) {
   const paper = setup.paper;
   const compMin = compensatoryMinutes(setup.durationMin, setup.compensatory);
   const header: SessionHeader = {
@@ -240,6 +250,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     calibrationHash: profile ? await sha256Canonical(profile) : null,
   };
   const first = paper.questions[0];
+  const startMs = clockFrom && 'startedAtMs' in clockFrom ? clockFrom.startedAtMs : Date.now();
   const s: StoredSession = {
     id: header.sessionId,
     header,
@@ -250,8 +261,8 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     undo: {},
     redo: {},
     ui: { current: 0, mode: first.mode === 'mcq' ? 'text' : first.mode, lang: first.lang, modeByQuestion: {} },
-    startedAtMs: Date.now(),
-    endsAtMs: Date.now() + (setup.durationMin + compMin) * 60_000,
+    startedAtMs: startMs,
+    endsAtMs: startMs + (setup.durationMin + compMin) * 60_000,
     submitted: false,
     pauseMs: profile?.pauseMs ?? 1000,
     warned: [],
@@ -260,10 +271,12 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
   };
   if (setup.lock) {
     s.lock = true;
-    s.lockCodeHash = await sha256Hex(`${s.id}:${setup.code}`);
+    // A centre exam has no code: only the invigilator's board unlocks it.
+    if (!setup.centre) s.lockCodeHash = await sha256Hex(`${s.id}:${setup.code}`);
   }
   if (setup.camera) s.camera = true;
-  if (setup.centre) s.centre = { examId: setup.centre.examId, studentId: setup.centre.studentId };
+  if (setup.centre) s.centre = { ...setup.centre };
+  if (clockFrom && 'waiting' in clockFrom) s.waiting = true;
   await clearSession();
   calibration.value = profile;
   resetSpeed();
@@ -283,6 +296,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       ...(setup.lock ? { lock: true } : {}),
       ...(setup.camera ? { camera: true } : {}),
       ...(setup.centre ? { centreExam: setup.centre.examId, studentId: setup.centre.studentId } : {}),
+      ...(s.waiting ? { waiting: true } : {}),
       demoMode: serverConfig.value.demoMode,
       engine: engine.preferOnDevice ? 'on-device' : 'cloud',
       browser: navigator.userAgent,
@@ -302,6 +316,8 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       },
     });
   }
+  // Logged in after the invigilator started the exam: it starts at once, with the time left.
+  if (clockFrom && 'startedAt' in clockFrom) await log({ type: 'invigilator_control', questionId: null, data: { action: 'start', startedAt: clockFrom.startedAt, late: true } });
   startClock();
 }
 
@@ -333,7 +349,7 @@ function startClock() {
 function tick() {
   now.value = Date.now();
   const s = session.value;
-  if (!s || s.submitted || s.header.kind === 'notebook') return;
+  if (!s || s.submitted || s.waiting || s.header.kind === 'notebook') return;
   const left = s.endsAtMs - clockNow(s, now.value);
   for (const min of [10, 5]) {
     if (left <= min * 60_000 && left > 0 && !s.warned.includes(min)) {
@@ -478,7 +494,7 @@ export function whenIdle() {
   return queue.then(() => tail);
 }
 
-// ---------- full stops on pauses ----------
+// ---------- auto punctuation: a pause ends the sentence with a full stop ----------
 
 /** The answer a pause would end, exactly as the student's words left it. */
 let pauseTarget: { questionId: string; answer: Answer } | null = null;
@@ -538,7 +554,7 @@ async function endSentenceAfterPause(stillQuiet: () => boolean) {
     questionId: q.id,
     data: { mark: r.mark, after: r.after, sentenceId: r.sentenceId, pauseMs: PAUSE_FULL_STOP_MS, lang: s.ui.lang },
   });
-  showChip('Full stop added after a pause. Say "undo" to remove it.', 'ok', true);
+  showChip('Full stop added. Say "undo" to remove it.', 'ok', true);
 }
 
 export function ctx() {
@@ -557,8 +573,8 @@ export function ctx() {
 /** Handles one utterance; returns false when there was no exam to apply it to. */
 async function handleUtterance(u: Utterance): Promise<boolean> {
   const s = session.value;
-  // Nothing is written while the exam is locked or paused by the invigilator.
-  if (!s || s.submitted || s.locked || s.held) return false;
+  // Nothing is written while the exam is locked, paused by the invigilator, or not started.
+  if (!s || s.submitted || s.locked || s.held || s.waiting) return false;
   const q = currentQuestion.value!;
   await log({
     type: u.source === 'typed' ? 'typed_input' : 'utterance',
@@ -994,7 +1010,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       session.value = { ...s };
       await logCommand(id, u, { on });
       if (already)
-        return showChip(on ? 'Full stops on pauses are already on.' : 'Full stops on pauses are already off. Say "full stop" to end each sentence.', 'info');
+        return showChip(on ? 'Auto punctuation is already on.' : 'Auto punctuation is already off. Say "full stop" to end each sentence.', 'info');
       earcon('recognised');
       showChip(explanation, 'info');
       return;

@@ -1,4 +1,3 @@
-import type { Student } from '@shared/centre';
 import { centreApi } from '../api';
 import { navigate } from '../router';
 import { hasRecognition } from '../speech/support';
@@ -47,13 +46,22 @@ export async function beginGuidedDemo() {
 }
 
 /**
- * Joins an exam set in the centre: the server checks the start code, then the exam starts on this
- * laptop the same way as a single-laptop exam (the setup saved here, then the exam screen).
+ * A candidate logs in at a centre computer (roll number and date of birth, checked by the
+ * server). Before the start the computer goes to the waiting room, in full screen and locked,
+ * until the invigilator starts the exam; after the start the exam opens at once, its clock
+ * counting from the server's start time. Runs inside the click, for full screen.
  */
-export async function joinCentreExam(examId: string, student: Student, code: string) {
-  const { exam, paper } = await centreApi.join(examId, student.id, code);
-  const setup = setupFromCentre(exam, paper, student, code);
+export async function loginToCentreExam(examId: string, roll: string, dob: string) {
+  const sentAt = Date.now();
+  const { exam, paper, student, serverNow } = await centreApi.login(examId, roll, dob);
+  // The server's clock minus this computer's (half the round trip either way is close enough).
+  const skew = Number.isFinite(serverNow) ? serverNow - (sentAt + Date.now()) / 2 : 0;
+  const setup = setupFromCentre(exam, paper, student);
   saveSetup(setup);
   resetExamState();
-  await beginExam(undefined, { setup });
+  enterFullscreen();
+  const started = exam.status === 'live' && exam.startedAt;
+  await startSession(setup, defaultProfile(setup.roll), started ? { startedAtMs: Math.min(Date.now(), Date.parse(started) - skew), startedAt: started } : { waiting: true });
+  navigate('/exam');
+  if (started && hasRecognition) void startListening();
 }

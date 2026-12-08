@@ -18,7 +18,7 @@ const GROUPS: { title: string; ids: string[] }[] = [
 const EXTRA: Record<string, string[]> = {
   Writing: [
     'full stop · comma · question mark · open bracket … close bracket',
-    `or just pause: after about ${PAUSE_FULL_STOP_MS / 1000} seconds Bolpen ends the sentence with a full stop (say "undo" to remove it)`,
+    `auto punctuation: pause for about ${PAUSE_FULL_STOP_MS / 1000} seconds to end the sentence (say "undo" to remove the full stop)`,
     'poorn viram (।) · alpviram (,)',
     'literally full stop (writes the words)',
     'science as words: I is proportional to 1 over lambda to the power 4 → I ∝ 1/λ⁴',

@@ -222,8 +222,8 @@ export function NewExam() {
           <label class="toggle">
             <input type="checkbox" checked={stops} onChange={(e) => setStops(e.currentTarget.checked)} data-testid="exam-stops" />
             <span>
-              Full stops on pauses
-              <span class="toggle-note">A pause after a sentence ends it with a full stop</span>
+              Auto punctuation
+              <span class="toggle-note">A pause ends the sentence with a full stop</span>
             </span>
           </label>
           <label class="toggle">

@@ -3,7 +3,7 @@ import { LANGS, type Lang } from '@shared/langs';
 import type { Mode } from '../interpreter/types';
 import { punctuateAt } from './textedit';
 
-// Full stops on pauses. A student dictating a paragraph pauses between sentences instead of
+// Auto punctuation. A student dictating a paragraph pauses between sentences instead of
 // saying "full stop". After a pause, Bolpen ends the sentence with the language's full stop,
 // says so in the dock (with Undo) and logs it, so the signed record shows every full stop
 // Bolpen added. A fixed rule, no AI: it only ever adds that one mark, never a word.
@@ -16,7 +16,7 @@ export const PAUSE_MIN_WORDS = 3;
 
 /** What is going on when the pause ends. */
 export interface PauseCtx {
-  /** Full stops on pauses are turned on for this exam or notebook. */
+  /** Auto punctuation is turned on for this exam or notebook. */
   on: boolean;
   mode: Mode;
   paused: boolean;

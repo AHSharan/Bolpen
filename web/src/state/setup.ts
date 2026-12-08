@@ -22,18 +22,18 @@ export interface SetupConfig {
   images?: Record<string, string>;
   /** Whether students may do rough work by voice for each question (on unless the invigilator turns it off). */
   roughWork?: boolean;
-  /** A pause ends the sentence with a full stop (on unless the invigilator turns it off). */
+  /** Auto punctuation: a pause ends the sentence with a full stop (on unless the invigilator turns it off). */
   pauseFullStops?: boolean;
-  /** Set when the exam was joined from the exam centre: which exam, and which student. */
-  centre?: { examId: string; studentId: string };
+  /** Set when the candidate logged in to an exam set by the exam centre: which exam (its title and start time), and which student. */
+  centre?: { examId: string; studentId: string; title?: string; startsAt?: string };
   /** Lock mode: fullscreen, pause on leaving the exam, the invigilator unlocks. */
   lock?: boolean;
   /** Camera proctoring for this exam. */
   camera?: boolean;
 }
 
-/** The exam laptop's setup for an exam joined from the centre (after the start code was accepted). */
-export function setupFromCentre(exam: CentreExam, paper: CentrePaper, student: Student, code: string): SetupConfig {
+/** The exam computer's setup for an exam set by the centre, after the candidate logged in. There is no start code: the invigilator starts every computer. */
+export function setupFromCentre(exam: CentreExam, paper: CentrePaper, student: Student): SetupConfig {
   const parsed = parsePaper(paper.source).paper;
   return {
     paperText: paper.source,
@@ -44,11 +44,11 @@ export function setupFromCentre(exam: CentreExam, paper: CentrePaper, student: S
     compensatory: exam.compensatory && student.compensatory,
     candidateName: student.name,
     roll: student.roll,
-    code: code.replace(/\D/g, ''),
+    code: '',
     createdAt: new Date().toISOString(),
     preferOnDevice: false,
     pauseFullStops: exam.fullStopsOnPauses,
-    centre: { examId: exam.id, studentId: student.id },
+    centre: { examId: exam.id, studentId: student.id, title: exam.title, startsAt: exam.startsAt },
     lock: exam.locked,
     camera: exam.camera,
   };

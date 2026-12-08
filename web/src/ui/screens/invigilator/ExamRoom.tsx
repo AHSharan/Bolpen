@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
-import { lengthText, STATUS_TEXT, whenText } from '../../../state/centre';
+import { lengthText, STATUS_TEXT, timeText, whenText } from '../../../state/centre';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { LiveBoard } from '../../invigilator/LiveBoard';
 import { Icon } from '../../components/Icon';
@@ -9,16 +9,25 @@ import { SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { ExamFlags } from '../teacher/Exams';
 import { problem, useLoad } from '../../useLoad';
 
-/** One exam in the room: start it (the code shows large), watch the board, end it. */
+/**
+ * One exam in the room, run like a computer-based test centre: candidates log in at their
+ * computers and wait; Start exam starts every computer at once; the board below controls them.
+ */
 export function ExamRoom({ id }: { id: string }) {
   const exam = useLoad(() => centreApi.exam(id), [id], 5000);
   const papers = useLoad(() => centreApi.papers());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [ready, setReady] = useState<{ ready: number; total: number } | null>(null);
+  const [confirmStart, setConfirmStart] = useState(false);
   const e = exam.data;
   const paper = papers.data?.find((p) => p.id === e?.paperId);
+  const notReady = ready ? ready.total - ready.ready : 0;
 
-  async function start() {
+  async function start(sure = false) {
+    // Not everyone is logged in: ask first. Candidates who log in later start with the time left.
+    if (!sure && notReady > 0) return setConfirmStart(true);
+    setConfirmStart(false);
     setBusy(true);
     try {
       exam.setData(await centreApi.startExam(id));
@@ -31,7 +40,7 @@ export function ExamRoom({ id }: { id: string }) {
   }
 
   async function end() {
-    if (!confirm('End the exam for everyone? Each laptop submits what is written.')) return;
+    if (!confirm('End the exam for everyone? Every computer submits its answers.')) return;
     setBusy(true);
     try {
       exam.setData(await centreApi.endExam(id));
@@ -46,16 +55,11 @@ export function ExamRoom({ id }: { id: string }) {
   useVoiceNav(
     [
       ...(e?.status === 'scheduled' ? [{ say: ['start exam', 'start the exam', 'begin the exam'], hint: 'Start exam', run: () => void start() }] : []),
-      ...(e?.status === 'live'
-        ? [
-            { say: ['end exam', 'end the exam', 'stop the exam'], hint: 'End exam', run: () => void end() },
-            { say: ['read the code', 'what is the code', 'say the code'], hint: 'Read the code', run: () => `The start code is ${e.startCode.split('').join(' ')}.` },
-          ]
-        : []),
+      ...(e?.status === 'live' ? [{ say: ['end exam', 'end the exam', 'stop the exam'], hint: 'End exam', run: () => void end() }] : []),
       { say: ['back to today', "today's exams", 'all exams'], run: () => navigate('/invigilator') },
       ...spaceCommands('invigilator'),
     ],
-    [e?.status, e?.startCode],
+    [e?.status, notReady],
   );
 
   return (
@@ -77,40 +81,47 @@ export function ExamRoom({ id }: { id: string }) {
                 {STATUS_TEXT[e.status]}
               </span>
               <h1>{e.title}</h1>
-              <p class="muted">
-                {whenText(e.startsAt)} · {lengthText(e)} · {e.studentIds.length} students{paper ? ` · ${paper.title}` : ''}
+              <p class="muted" data-testid="room-details">
+                {e.startedAt ? `Started ${timeText(e.startedAt)}` : whenText(e.startsAt)} · {lengthText(e)} · {e.studentIds.length} candidates
+                {paper && paper.title !== e.title ? ` · ${paper.title}` : ''}
               </p>
-              <ExamFlags exam={e} />
+              <ExamFlags exam={e} room />
             </div>
-            <div class="room-actions">
-              {e.status === 'scheduled' && (
+            {e.status === 'scheduled' && (
+              <div class="room-actions">
+                {ready && (
+                  <span class="room-ready" data-testid="room-ready">
+                    <strong>{ready.ready}</strong> of {ready.total} ready
+                  </span>
+                )}
                 <button class="btn primary big" onClick={() => void start()} disabled={busy} data-testid="start-exam">
                   <Icon name="play" /> Start exam
                 </button>
-              )}
-              {e.status === 'live' && (
-                <button class="btn danger" onClick={() => void end()} disabled={busy} data-testid="end-exam">
-                  End exam
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
+          {confirmStart && (
+            <div class="lb-confirm room-confirm" role="alertdialog" aria-labelledby="start-title" data-testid="start-confirm">
+              <strong id="start-title">
+                {notReady} {notReady === 1 ? 'candidate is' : 'candidates are'} not ready. Start anyway?
+              </strong>
+              <span>They start with the time left when they log in.</span>
+              <span class="spacer" />
+              <button class="btn primary" autoFocus onClick={() => void start(true)} data-testid="start-yes">
+                Start anyway
+              </button>
+              <button class="btn" onClick={() => setConfirmStart(false)}>
+                Cancel
+              </button>
+            </div>
+          )}
           {msg && (
             <p class="notice error" role="alert">
               {msg}
             </p>
           )}
-          {e.status === 'live' && (
-            <section class="card code-card" aria-labelledby="code-h">
-              <h2 id="code-h">Start code</h2>
-              <div class="code-display big-code" data-testid="exam-code">
-                {e.startCode}
-              </div>
-              <p class="muted">Read it out. Students type or say it to begin.</p>
-            </section>
-          )}
           {e.status === 'ended' && <p class="notice ok">This exam has ended. Answer sheets are under the teacher's Results.</p>}
-          {e.status !== 'scheduled' && <LiveBoard examId={e.id} inRoom />}
+          <LiveBoard examId={e.id} inRoom onReady={(r, total) => setReady({ ready: r, total })} />
         </>
       )}
     </SpaceShell>

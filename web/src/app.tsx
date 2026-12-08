@@ -6,6 +6,7 @@ import { Start } from './ui/screens/Start';
 import {
   Accuracy,
   Calibrate,
+  CandidateLogin,
   ComingUp,
   Exam,
   LiveBoardScreen,
@@ -55,6 +56,8 @@ const screens: Screen[] = [
   // The invigilator's space
   { pattern: '/invigilator', role: 'invigilator', render: () => <Today /> },
   { pattern: '/invigilator/exams/:id', role: 'invigilator', render: (p) => <ExamRoom id={p.id} /> },
+  // A centre computer: the candidate logs in, then waits for the invigilator to start the exam
+  { pattern: '/exam-room/:id', render: (p) => <CandidateLogin id={p.id} /> },
   // Writing, on any laptop
   { pattern: '/notebook', render: () => <Exam /> },
   { pattern: '/notebook/print', render: () => <NotebookPrint /> },

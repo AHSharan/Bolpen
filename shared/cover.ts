@@ -1,4 +1,5 @@
 import type { Bundle } from './bundle';
+import { BOARD_LOCK } from './centre';
 import type { BolpenEvent } from './events';
 
 // The cover summary, modelled on the UK scribe cover sheet. Derived only from the
@@ -11,7 +12,7 @@ export interface CoverSummary {
   guidedInputs: number;
   commands: number;
   punctuationDictated: number;
-  /** Full stops Bolpen added after the candidate paused (never said by the candidate). */
+  /** Full stops added by auto punctuation after the candidate paused (never said by the candidate). */
   pauseFullStops: number;
   /** Of those, how many the candidate removed again with "undo" (or "scratch that"). */
   pauseFullStopsRemoved: number;
@@ -31,9 +32,14 @@ export interface CoverSummary {
   autoSubmitted: boolean;
   /** Lock mode was on for this exam. */
   lockMode: boolean;
-  /** Times the exam locked, and for how long in all (milliseconds), from the lock and unlock events. */
+  /** Times the exam locked because the candidate left it, and for how long in all (milliseconds), from the lock and unlock events. */
   locks: number;
   lockedMs: number;
+  /** Times the invigilator locked this computer from the board, and for how long in all. */
+  boardLocks: number;
+  boardLockedMs: number;
+  /** An exam set by the centre that the invigilator started (the computer waited, or the candidate logged in late). */
+  startedByInvigilator: boolean;
   /** How the locks were opened: the start code typed on this laptop, or the invigilator's board. */
   unlockedByCode: number;
   unlockedFromBoard: number;
@@ -138,10 +144,14 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
   const stops = pauseStops(ev);
   const cal = ev.find((e) => e.type === 'calibration_applied');
   const start = ev.find((e) => e.type === 'session_start');
-  const submit = [...ev].reverse().find((e) => e.type === 'submit');
-  const minutesUsed = start && submit ? Math.max(0, Math.round((Date.parse(submit.ts) - Date.parse(start.ts)) / 60000)) : 0;
-  const locks = lockSpans(ev);
   const controls = (action: string) => ev.filter((e) => e.type === 'invigilator_control' && e.data.action === action);
+  // A centre exam's time counts from the invigilator's start, not from the login.
+  const begun = controls('start')[0] ?? start;
+  const submit = [...ev].reverse().find((e) => e.type === 'submit');
+  const minutesUsed = begun && submit ? Math.max(0, Math.round((Date.parse(submit.ts) - Date.parse(begun.ts)) / 60000)) : 0;
+  const spans = lockSpans(ev);
+  const locks = spans.filter((l) => l.reason !== BOARD_LOCK);
+  const boardLocks = spans.filter((l) => l.reason === BOARD_LOCK);
   return {
     voiceUtterances: count('utterance'),
     typedInputs: count('typed_input'),
@@ -165,8 +175,11 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
     compensatoryUsedMin: Math.max(0, minutesUsed - bundle.header.durationMin),
     autoSubmitted: submit?.data.auto === true,
     lockMode: start?.data.lock === true,
-    locks: count('exam_locked'),
+    locks: ev.filter((e) => e.type === 'exam_locked' && e.data.reason !== BOARD_LOCK).length,
     lockedMs: locks.reduce((n, l) => n + l.ms, 0),
+    boardLocks: boardLocks.length,
+    boardLockedMs: boardLocks.reduce((n, l) => n + l.ms, 0),
+    startedByInvigilator: controls('start').length > 0,
     unlockedByCode: locks.filter((l) => l.how === 'code').length,
     unlockedFromBoard: locks.filter((l) => l.how === 'invigilator').length,
     unlockFailures: count('unlock_failed'),

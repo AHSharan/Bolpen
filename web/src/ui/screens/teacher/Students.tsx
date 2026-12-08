@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Student } from '@shared/centre';
 import { LANG_CODES, LANGS } from '@shared/langs';
 import { centreApi } from '../../../api';
+import { dobText } from '../../../state/centre';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
@@ -75,6 +76,7 @@ export function Students() {
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Roll number</th>
+                  <th scope="col">Date of birth</th>
                   <th scope="col">Class</th>
                   <th scope="col">Compensatory time</th>
                   <th scope="col">Language</th>
@@ -88,6 +90,7 @@ export function Students() {
                   <tr key={s.id} data-testid="student-row">
                     <th scope="row">{s.name}</th>
                     <td class="mono">{s.roll}</td>
+                    <td>{s.dob ? dobText(s.dob) : <span class="faint">Not set</span>}</td>
                     <td>{s.group}</td>
                     <td>{s.compensatory ? <span class="tag">20 min per hour</span> : <span class="faint">No</span>}</td>
                     <td>{LANGS[s.lang]?.name ?? s.lang}</td>
@@ -132,6 +135,16 @@ function StudentForm({ draft, onChange, onSave, onCancel, busy }: { draft: Draft
         <label class="field">
           Roll number
           <input type="text" value={draft.roll} onInput={(e) => set({ roll: e.currentTarget.value })} autocomplete="off" data-testid="student-roll" />
+        </label>
+        <label class="field">
+          Date of birth
+          <input
+            type="date"
+            value={draft.dob ?? ''}
+            max={new Date().toISOString().slice(0, 10)}
+            onInput={(e) => set({ dob: e.currentTarget.value })}
+            data-testid="student-dob"
+          />
         </label>
         <label class="field">
           Class

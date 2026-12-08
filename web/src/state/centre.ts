@@ -31,6 +31,11 @@ export function lengthText(exam: Pick<CentreExam, 'durationMin' | 'compensatory'
   return extra ? `${exam.durationMin} min + ${extra} min compensatory` : `${exam.durationMin} min`;
 }
 
+/** "14 Mar 2010" for a date of birth (YYYY-MM-DD). */
+export function dobText(dob: string): string {
+  return new Date(`${dob}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
 export const STATUS_TEXT: Record<ExamStatus, string> = { scheduled: 'Scheduled', live: 'Live now', ended: 'Ended' };
 
 /** The date and time inputs' values for a moment (local time). */

@@ -29,7 +29,7 @@ import { coverSummary } from '../shared/cover';
 import { appendText, emptyAnswer } from '../web/src/state/editor';
 import { goToQuestion, now, remainingMs, resetExamState, session, startSession } from '../web/src/state/exam';
 import { applyControls, buildStatus, pushLive, wordsWritten, type ControlHandlers } from '../web/src/state/live';
-import { blocked, leftExam, REASONS } from '../web/src/state/lock';
+import { BOARD_LOCK, blocked, leftExam, REASONS } from '../web/src/state/lock';
 import { defaultSetup } from '../web/src/state/setup';
 
 const me = { examId: 'E1', studentId: 'S7' };
@@ -46,6 +46,7 @@ const control = (d: ControlAction, extra: Partial<Control> = {}): Control => ({
 function recorder() {
   const calls: string[] = [];
   const h: ControlHandlers = {
+    lock: (c) => void calls.push(`lock ${c.id}`),
     unlock: (c) => void calls.push(`unlock ${c.id}`),
     pause: (c) => void calls.push(`pause ${c.id}`),
     resume: (c) => void calls.push(`resume ${c.id}`),
@@ -63,11 +64,12 @@ describe('applying the invigilator’s controls', () => {
     early.at = new Date(0).toISOString();
     const other = control({ action: 'unlock' }, { studentId: 'S8' });
     const otherExam = control({ action: 'unlock' }, { examId: 'E2' });
+    const lock = control({ action: 'lock' });
     const mine = control({ action: 'unlock' }, { studentId: 'S7' });
     const seen = control({ action: 'add_time', minutes: 5 });
-    const applied = await applyControls([late, other, mine, early, otherExam, seen], me, [seen.id], h);
-    expect(calls).toEqual([`pause ${early.id}`, `resume ${late.id}`, `unlock ${mine.id}`]);
-    expect(applied).toEqual([early.id, late.id, mine.id]);
+    const applied = await applyControls([late, other, mine, lock, early, otherExam, seen], me, [seen.id], h);
+    expect(calls).toEqual([`pause ${early.id}`, `resume ${late.id}`, `lock ${lock.id}`, `unlock ${mine.id}`]);
+    expect(applied).toEqual([early.id, late.id, lock.id, mine.id]);
   });
 
   it('adds whole minutes only within reason, and nothing after an end', async () => {
@@ -78,6 +80,64 @@ describe('applying the invigilator’s controls', () => {
     const after = control({ action: 'add_time', minutes: 5 });
     await applyControls([add, silly, end, after], me, [], h);
     expect(calls).toEqual([`add 10 ${add.id}`, `end ${end.id}`]);
+  });
+});
+
+describe('the waiting room of a centre exam', () => {
+  let clock = Date.parse('2026-12-13T09:00:00Z');
+  const at = (ms: number) => {
+    clock += ms;
+    vi.setSystemTime(clock);
+    now.value = clock;
+  };
+  const posted: Omit<LiveStatus, 'seenAt'>[] = [];
+  let reply: unknown = {};
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+    posted.push(JSON.parse(String(init?.body)));
+    return new Response(JSON.stringify(reply), { status: 200 });
+  });
+  const send = () => pushLive(fetchMock as unknown as typeof fetch);
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    at(60 * 60_000);
+    posted.length = 0;
+    resetExamState({ keepListening: true });
+  });
+  afterEach(() => {
+    resetExamState({ keepListening: true });
+    vi.useRealTimers();
+  });
+
+  it('waits with the whole time left, then starts by the server’s start time when the invigilator starts', async () => {
+    await startSession({ ...defaultSetup(), code: '', lock: true, compensatory: true, centre: { ...me } }, null, { waiting: true });
+    const total = (session.value!.header.durationMin + session.value!.header.compensatoryMin) * 60_000;
+    reply = { controls: [], exam: { status: 'scheduled' }, serverNow: clock };
+    at(5 * 60_000);
+    await send();
+    expect(posted.at(-1)).toMatchObject({ state: 'waiting', secondsLeft: total / 1000 });
+    expect(remainingMs.value).toBe(total);
+    // Nothing said in the waiting room is written.
+    expect(session.value!.waiting).toBe(true);
+
+    // Started 10 s ago, by the server's clock, which is 3 s ahead of this computer's.
+    const serverNow = clock + 3000;
+    reply = { controls: [control({ action: 'pause' })], exam: { status: 'live', startedAt: new Date(serverNow - 10_000).toISOString() }, serverNow };
+    await send();
+    const s = session.value!;
+    expect(s.waiting).toBeUndefined();
+    expect(s.startedAtMs).toBe(clock - 10_000);
+    expect(s.held).toBeTruthy();
+    expect(s.events.filter((e) => e.type === 'invigilator_control').map((e) => e.data.action)).toEqual(['start', 'pause']);
+    expect(remainingMs.value).toBe(total - 10_000);
+  });
+
+  it('a candidate who logs in after the start begins at once, with the time left', async () => {
+    const startedAt = new Date(clock - 5 * 60_000).toISOString();
+    await startSession({ ...defaultSetup(), code: '', compensatory: false, centre: { ...me } }, null, { startedAtMs: clock - 5 * 60_000, startedAt });
+    expect(session.value!.waiting).toBeUndefined();
+    expect(remainingMs.value).toBe((session.value!.header.durationMin - 5) * 60_000);
+    expect(session.value!.events.find((e) => e.type === 'invigilator_control')?.data).toEqual({ action: 'start', startedAt, late: true });
   });
 });
 
@@ -200,6 +260,20 @@ describe('the live status', () => {
     expect(submit.data).toMatchObject({ auto: false, endedBy: 'invigilator' });
     expect(coverSummary(s).endedByInvigilator).toBe(true);
     expect(buildStatus(s, Date.now())!.state).toBe('submitted');
+  });
+
+  it('the invigilator can lock a computer from the board; only the board unlocks it', async () => {
+    const lock = control({ action: 'lock' });
+    reply = ok([lock]);
+    await send();
+    expect(blocked.value).toBe(true);
+    expect(buildStatus(session.value!, Date.now())).toMatchObject({ state: 'locked', lockReason: BOARD_LOCK, leftWindow: 0 });
+    expect(events('exam_locked')[0].data).toEqual({ reason: BOARD_LOCK, controlId: lock.id });
+    // No start code: a centre exam has none.
+    expect(session.value!.lockCodeHash).toBeUndefined();
+    reply = ok([control({ action: 'unlock' })]);
+    await send();
+    expect(blocked.value).toBe(false);
   });
 
   it('with no connection the exam simply carries on', async () => {

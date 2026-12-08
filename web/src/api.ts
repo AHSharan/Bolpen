@@ -1,4 +1,4 @@
-import type { CentreExam, CentrePaper, ControlAction, LiveStatus, Student } from '@shared/centre';
+import type { CentreExam, CentrePaper, ControlAction, LiveStatus, LoginReply, Student } from '@shared/centre';
 
 // Calls to our own server only. No other network access happens from the app
 // (apart from the browser's cloud speech service, when that mode is on).
@@ -65,12 +65,11 @@ export const centreApi = {
   deletePaper: (id: string) => request(`${C}/papers/${encodeURIComponent(id)}`, send('DELETE')).then((r) => json<unknown>(r)),
   exams: (studentId?: string) => request(`${C}/exams${studentId ? `?studentId=${encodeURIComponent(studentId)}` : ''}`).then((r) => json<CentreExam[]>(r)),
   exam: (id: string) => request(at(id)).then((r) => json<CentreExam>(r)),
-  addExam: (e: Omit<CentreExam, 'id' | 'status' | 'startCode' | 'createdAt'>) => request(`${C}/exams`, send('POST', e)).then((r) => json<CentreExam>(r)),
+  addExam: (e: Omit<CentreExam, 'id' | 'status' | 'startedAt' | 'createdAt'>) => request(`${C}/exams`, send('POST', e)).then((r) => json<CentreExam>(r)),
   deleteExam: (id: string) => request(at(id), send('DELETE')).then((r) => json<unknown>(r)),
   startExam: (id: string) => request(`${at(id)}/start`, send('POST')).then((r) => json<CentreExam>(r)),
   endExam: (id: string) => request(`${at(id)}/end`, send('POST')).then((r) => json<CentreExam>(r)),
-  join: (id: string, studentId: string, code: string) =>
-    request(`${at(id)}/join`, send('POST', { studentId, code }), 1).then((r) => json<{ exam: CentreExam; paper: CentrePaper }>(r)),
+  login: (id: string, roll: string, dob: string) => request(`${at(id)}/login`, send('POST', { roll, dob }), 1).then((r) => json<LoginReply>(r)),
   live: (id: string) => request(`${at(id)}/live`, undefined, 1).then((r) => json<LiveStatus[]>(r)),
   control: (id: string, d: ControlAction, studentId?: string) => request(`${at(id)}/control`, send('POST', { studentId, do: d })).then((r) => json<unknown>(r)),
   reset: () => request(`${C}/reset`, send('POST')).then((r) => json<unknown>(r)),

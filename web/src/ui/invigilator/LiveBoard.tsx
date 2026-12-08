@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CENTRE_API, type CentreExam, type ControlAction, type LiveState, type LiveStatus, type Student } from '@shared/centre';
+import { BOARD_LOCK, CENTRE_API, type CentreExam, type ControlAction, type LiveState, type LiveStatus, type Student } from '@shared/centre';
 import { earcon } from '../../speech/earcons';
 import { AppHeader } from '../components/AppHeader';
 import './board.css';
 
-// The invigilator's live board: one card per student, refreshed every 3 seconds. A student who
-// locks (left the exam) shows at the top until unlocked. Everything here is a request to the
-// centre's server; each student's laptop picks it up with its next live status (every 5 s).
+// The invigilator's live board: one card per candidate, refreshed every 3 seconds. Before the
+// start it shows who has logged in and is ready; after, what each computer is doing. A candidate
+// who locks (left the exam) shows at the top until unlocked. Everything here is a request to the
+// centre's server; each computer picks it up with its next live status (every 2 to 5 s).
 
 export const BOARD_EVERY_MS = 3000;
 /** A laptop that has not been heard from for this long shows as not connected. */
@@ -15,13 +16,13 @@ export const STALE_MS = 15_000;
 type Shown = LiveState | 'not_joined' | 'not_connected';
 
 const LABEL: Record<Shown, string> = {
+  waiting: 'Ready',
   writing: 'Writing',
   locked: 'Locked',
   paused: 'Paused',
-  waiting: 'Waiting',
   offline: 'Offline',
   submitted: 'Submitted',
-  not_joined: 'Not joined yet',
+  not_joined: 'Not logged in',
   not_connected: 'Not connected',
 };
 
@@ -68,8 +69,11 @@ export function LiveBoardScreen({ id }: { id: string }) {
   );
 }
 
-/** inRoom: shown under the exam's own title, so the board is headed "Students" rather than repeating it. */
-export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?: boolean }) {
+/**
+ * inRoom: shown under the exam's own title, so the board is headed "Students" rather than
+ * repeating it. onReady hears how many candidates are logged in and ready, of how many.
+ */
+export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string; inRoom?: boolean; onReady?: (ready: number, total: number) => void }) {
   const [statuses, setStatuses] = useState<Record<string, LiveStatus>>({});
   const [students, setStudents] = useState<Record<string, Student>>({});
   const [exam, setExam] = useState<CentreExam | null>(null);
@@ -84,15 +88,19 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
   const [, redraw] = useState(0);
 
   async function poll() {
+    // The exam too: whether it has started.
+    void getJson<CentreExam>(`/exams/${encodeURIComponent(examId)}`)
+      .then(({ body }) => body?.id && setExam(body))
+      .catch(() => {});
     try {
       const { body, serverNow } = await getJson<LiveStatus[]>(`/exams/${encodeURIComponent(examId)}/live`);
       skew.current = serverNow - Date.now();
       const next: Record<string, LiveStatus> = {};
       for (const st of Array.isArray(body) ? body : []) if (st?.studentId) next[st.studentId] = st;
-      // Newly locked students go to the top; an alert goes away once that student is unlocked.
+      // Newly locked students go to the top (not those the invigilator locked); an alert goes away once that student is unlocked.
       const fresh: Alert[] = [];
       for (const st of Object.values(next)) {
-        if (st.state === 'locked' && last.current[st.studentId] !== 'locked')
+        if (st.state === 'locked' && last.current[st.studentId] !== 'locked' && st.lockReason !== BOARD_LOCK)
           fresh.push({ studentId: st.studentId, reason: st.lockReason ?? 'left the exam', at: Date.now() });
       }
       last.current = Object.fromEntries(Object.values(next).map((st) => [st.studentId, st.state]));
@@ -110,9 +118,6 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
     let alive = true;
     void getJson<Student[]>('/students')
       .then(({ body }) => alive && setStudents(Object.fromEntries((Array.isArray(body) ? body : []).map((s) => [s.id, s]))))
-      .catch(() => {});
-    void getJson<CentreExam[]>('/exams')
-      .then(({ body }) => alive && setExam((Array.isArray(body) ? body : []).find((e) => e.id === examId) ?? null))
       .catch(() => {});
     void poll();
     const t = setInterval(() => void poll(), BOARD_EVERY_MS);
@@ -150,6 +155,21 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
   const counts = rows.reduce<Partial<Record<Shown, number>>>((c, r) => ({ ...c, [r.shown]: (c[r.shown] ?? 0) + 1 }), {});
   const live = rows.filter((r) => r.status && r.shown !== 'submitted');
   const anyPaused = live.some((r) => r.shown === 'paused');
+  const anyLocked = live.some((r) => r.status?.state === 'locked');
+  const allLocked = live.length > 0 && live.every((r) => r.status?.state === 'locked');
+  // Before the start: who is logged in and ready, and only the lock is in use.
+  const before = exam?.status === 'scheduled';
+  const ready = counts.waiting ?? 0;
+  const countsText = rows.length
+    ? [
+        ...(before ? [`${ready} of ${rows.length} ready`] : []),
+        ...(Object.keys(LABEL) as Shown[]).filter((k) => counts[k] && !(before && (k === 'waiting' || k === 'not_joined'))).map((k) => `${counts[k]} ${LABEL[k].toLowerCase()}`),
+      ].join(' · ')
+    : 'No students yet';
+
+  useEffect(() => {
+    if (exam) onReady?.(ready, rows.length);
+  }, [ready, rows.length, !!exam]);
 
   return (
     <section class="lb" aria-labelledby="board-title" data-testid="live-board">
@@ -158,16 +178,24 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
           <span class="eyebrow">Live</span>
           {inRoom ? <h2 id="board-title">Students</h2> : <h1 id="board-title">{exam?.title ?? 'Exam'}</h1>}
           <p class="small muted lb-counts" data-testid="board-counts">
-            {rows.length
-              ? (Object.keys(LABEL) as Shown[])
-                  .filter((k) => counts[k])
-                  .map((k) => `${counts[k]} ${LABEL[k].toLowerCase()}`)
-                  .join(' · ')
-              : 'No students yet'}
+            {countsText}
           </p>
         </div>
         <div class="row lb-all" role="group" aria-label="Everyone">
-          {anyPaused ? (
+          {anyLocked && (
+            <button class="btn primary" disabled={busy} onClick={() => void send({ action: 'unlock' }, undefined, 'Unlocking every computer.')} data-testid="unlock-all">
+              Unlock all
+            </button>
+          )}
+          <button
+            class="btn"
+            disabled={busy || !live.length || allLocked}
+            onClick={() => void send({ action: 'lock' }, undefined, 'Locking every computer.')}
+            data-testid="lock-all"
+          >
+            Lock all
+          </button>
+          {before ? null : anyPaused ? (
             <button
               class="btn"
               disabled={busy || !live.length}
@@ -186,24 +214,28 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
               Pause all
             </button>
           )}
-          <button
-            class="btn"
-            disabled={busy || !live.length}
-            onClick={() => void send({ action: 'add_time', minutes: 10 }, undefined, 'Adding 10 minutes for everyone.')}
-            data-testid="add-all"
-          >
-            +10 min all
-          </button>
-          <button class="btn danger" disabled={busy || !live.length} onClick={() => setConfirmEnd(true)} data-testid="end-all">
-            End exam for all
-          </button>
+          {!before && (
+            <button
+              class="btn"
+              disabled={busy || !live.length}
+              onClick={() => void send({ action: 'add_time', minutes: 10 }, undefined, 'Adding 10 minutes for everyone.')}
+              data-testid="add-all"
+            >
+              +10 min all
+            </button>
+          )}
+          {!before && (
+            <button class="btn danger" disabled={busy || exam?.status === 'ended'} onClick={() => setConfirmEnd(true)} data-testid="end-all">
+              End exam for all
+            </button>
+          )}
         </div>
       </header>
 
       {confirmEnd && (
         <div class="lb-confirm" role="alertdialog" aria-labelledby="end-title" aria-describedby="end-desc" data-testid="end-confirm">
           <strong id="end-title">End the exam for everyone?</strong>
-          <span id="end-desc">Every answer sheet is submitted now. This cannot be undone.</span>
+          <span id="end-desc">Every computer submits its answers now. This cannot be undone.</span>
           <span class="spacer" />
           <button class="btn danger" autoFocus onClick={() => void endForAll()} data-testid="end-yes">
             Yes, end the exam
@@ -244,7 +276,7 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
       <ul class="lb-grid" aria-label="Students">
         {rows.map(({ id, student, status: st, shown }) => {
           const name = nameOf(id);
-          const usable = !!st && shown !== 'submitted' && shown !== 'not_joined';
+          const usable = !!st && shown !== 'submitted' && shown !== 'not_joined' && !(before && st.state !== 'locked');
           return (
             <li key={id} class={`lb-card is-${shown}`} data-testid="board-card" data-student={id} data-state={shown}>
               <div class="lb-card-top">
@@ -263,7 +295,14 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
                   {LABEL[shown]}
                 </span>
               </div>
-              {st && (
+              {st && shown === 'waiting' && st.leftWindow > 0 && (
+                <ul class="lb-facts">
+                  <li class="is-warn">
+                    Left the window {st.leftWindow} {st.leftWindow === 1 ? 'time' : 'times'}
+                  </li>
+                </ul>
+              )}
+              {st && shown !== 'waiting' && (
                 <ul class="lb-facts">
                   <li>
                     Question {st.question} of {st.questions}
@@ -275,8 +314,8 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
                   </li>
                 </ul>
               )}
-              {shown === 'locked' && st?.lockReason && <p class="lb-why">Locked: {st.lockReason}</p>}
-              {shown === 'not_connected' && <p class="lb-why">Not connected. The exam carries on; the laptop reports again when it can.</p>}
+              {shown === 'locked' && st?.lockReason && <p class="lb-why">{st.lockReason === BOARD_LOCK ? 'Locked from this board' : `Locked: ${st.lockReason}`}</p>}
+              {shown === 'not_connected' && <p class="lb-why">Not connected. The exam carries on; the computer reports again when it can.</p>}
               {usable && (
                 <div class="row lb-actions">
                   {st!.state === 'locked' && (
@@ -289,7 +328,7 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
                       Unlock
                     </button>
                   )}
-                  {st!.state === 'paused' ? (
+                  {before ? null : st!.state === 'paused' ? (
                     <button class="btn" disabled={busy} onClick={() => void send({ action: 'resume' }, id, `Resuming ${name}.`)} aria-label={`Resume ${name}`}>
                       Resume
                     </button>
@@ -298,14 +337,16 @@ export function LiveBoard({ examId, inRoom = false }: { examId: string; inRoom?:
                       Pause
                     </button>
                   )}
-                  <button
-                    class="btn"
-                    disabled={busy}
-                    onClick={() => void send({ action: 'add_time', minutes: 5 }, id, `Adding 5 minutes for ${name}.`)}
-                    aria-label={`+5 min for ${name}`}
-                  >
-                    +5 min
-                  </button>
+                  {!before && (
+                    <button
+                      class="btn"
+                      disabled={busy}
+                      onClick={() => void send({ action: 'add_time', minutes: 5 }, id, `Adding 5 minutes for ${name}.`)}
+                      aria-label={`+5 min for ${name}`}
+                    >
+                      +5 min
+                    </button>
+                  )}
                 </div>
               )}
             </li>
