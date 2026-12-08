@@ -163,7 +163,9 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
   const countsText = rows.length
     ? [
         ...(before ? [`${ready} of ${rows.length} ready`] : []),
-        ...(Object.keys(LABEL) as Shown[]).filter((k) => counts[k] && !(before && (k === 'waiting' || k === 'not_joined'))).map((k) => `${counts[k]} ${LABEL[k].toLowerCase()}`),
+        ...(Object.keys(LABEL) as Shown[])
+          .filter((k) => counts[k] && !(before && (k === 'waiting' || k === 'not_joined')))
+          .map((k) => `${counts[k]} ${LABEL[k].toLowerCase()}`),
       ].join(' · ')
     : 'No students yet';
 
@@ -175,7 +177,7 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
     <section class="lb" aria-labelledby="board-title" data-testid="live-board">
       <header class="lb-head">
         <div>
-          <span class="eyebrow">Live</span>
+          <span class="eyebrow">{before ? 'Before the start' : 'Live'}</span>
           {inRoom ? <h2 id="board-title">Students</h2> : <h1 id="board-title">{exam?.title ?? 'Exam'}</h1>}
           <p class="small muted lb-counts" data-testid="board-counts">
             {countsText}
@@ -183,7 +185,12 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
         </div>
         <div class="row lb-all" role="group" aria-label="Everyone">
           {anyLocked && (
-            <button class="btn primary" disabled={busy} onClick={() => void send({ action: 'unlock' }, undefined, 'Unlocking every computer.')} data-testid="unlock-all">
+            <button
+              class="btn primary"
+              disabled={busy}
+              onClick={() => void send({ action: 'unlock' }, undefined, 'Unlocking every computer.')}
+              data-testid="unlock-all"
+            >
               Unlock all
             </button>
           )}
@@ -314,7 +321,9 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                   </li>
                 </ul>
               )}
-              {shown === 'locked' && st?.lockReason && <p class="lb-why">{st.lockReason === BOARD_LOCK ? 'Locked from this board' : `Locked: ${st.lockReason}`}</p>}
+              {shown === 'locked' && st?.lockReason && (
+                <p class="lb-why">{st.lockReason === BOARD_LOCK ? 'Locked from this board' : `Locked: ${st.lockReason}`}</p>
+              )}
               {shown === 'not_connected' && <p class="lb-why">Not connected. The exam carries on; the computer reports again when it can.</p>}
               {usable && (
                 <div class="row lb-actions">

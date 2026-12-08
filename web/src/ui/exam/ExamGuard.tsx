@@ -214,7 +214,13 @@ function CentreLockScreen() {
         <p class="guard-lead">{byInvigilator ? 'Your invigilator locked this computer.' : 'Your invigilator has been told.'}</p>
         <p class="small muted" id="lock-why" data-testid="lock-reason">
           {byInvigilator ? '' : `You ${lock.reason} at ${timeOf(lock.at)}. `}
-          {s.waiting ? 'The exam has not started.' : <>The clock keeps running: <span class="mono">{fmtClock(remainingMs.value)}</span> left.</>}
+          {s.waiting ? (
+            'The exam has not started.'
+          ) : (
+            <>
+              The clock keeps running: <span class="mono">{fmtClock(remainingMs.value)}</span> left.
+            </>
+          )}
         </p>
       </div>
     </div>

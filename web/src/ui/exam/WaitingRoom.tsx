@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { LANGS } from '@shared/langs';
 import { initials } from '../../state/account';
-import { timeText, whenText } from '../../state/centre';
+import { whenText } from '../../state/centre';
 import { mic, session } from '../../state/exam';
 import { blocked } from '../../state/lock';
 import { recognitionSharesMic } from '../../speech/support';
@@ -133,7 +133,6 @@ export function WaitingRoom() {
       <div class="cbt-status" role="status" data-testid="waiting-status">
         <span class="pulse" aria-hidden="true" />
         Waiting for the invigilator to start the exam.
-        {centre?.startsAt && new Date(centre.startsAt) > clock && <span class="muted"> Scheduled for {timeText(centre.startsAt)}.</span>}
       </div>
       <ExamGuard />
     </div>

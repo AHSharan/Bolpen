@@ -176,12 +176,19 @@
 
 .cbt-demo {
   margin: 0;
-  padding: 10px 12px;
+  padding: 2px 4px 2px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   border-radius: var(--r-s);
   background: var(--surface-2);
   border: 1px dashed var(--hair-2);
   font-size: 0.72rem;
   color: var(--ink-2);
+}
+
+.cbt-demo > span {
+  flex: 1;
 }
 
 /* The end of a centre exam: nothing more to do on this computer. */

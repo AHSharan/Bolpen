@@ -38,7 +38,10 @@ export function CandidateLogin({ id }: { id: string }) {
 
   // In the demo: the details of the student signed in here, or of the first student on the exam.
   const mine = accounts.value.student?.studentId;
-  const demo = e && students.data ? (students.data.find((s) => s.id === mine && e.studentIds.includes(s.id)) ?? students.data.find((s) => e.studentIds.includes(s.id))) : null;
+  const demo =
+    e && students.data
+      ? (students.data.find((s) => s.id === mine && e.studentIds.includes(s.id)) ?? students.data.find((s) => e.studentIds.includes(s.id)))
+      : null;
 
   async function login(r = roll, d = dob): Promise<string | void> {
     if (busy || !r.trim()) return;
@@ -144,7 +147,13 @@ export function CandidateLogin({ id }: { id: string }) {
               </label>
               <label class="field">
                 Date of birth
-                <input type="date" value={dob} max={new Date().toISOString().slice(0, 10)} onInput={(x) => setDob(x.currentTarget.value)} data-testid="login-dob" />
+                <input
+                  type="date"
+                  value={dob}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onInput={(x) => setDob(x.currentTarget.value)}
+                  data-testid="login-dob"
+                />
               </label>
               {msg && (
                 <p class="notice error" role="alert" data-testid="login-msg">
@@ -156,13 +165,14 @@ export function CandidateLogin({ id }: { id: string }) {
               </button>
               {demo && (
                 <p class="cbt-demo" data-testid="login-demo">
-                  Demo: roll number <strong class="mono">{demo.roll}</strong>
-                  {demo.dob ? (
-                    <>
-                      , date of birth <strong>{dobText(demo.dob)}</strong>
-                    </>
-                  ) : null}
-                  .{' '}
+                  <span>
+                    Demo: roll number <strong class="mono">{demo.roll}</strong>
+                    {demo.dob ? (
+                      <>
+                        , date of birth <strong>{dobText(demo.dob)}</strong>
+                      </>
+                    ) : null}
+                  </span>
                   <button
                     class="link-btn small"
                     type="button"

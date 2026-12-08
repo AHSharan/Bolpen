@@ -83,12 +83,7 @@ export const BOARD_LOCK = 'locked by the invigilator';
 
 /** What the invigilator can do to one student's exam, or to everyone's (studentId omitted). */
 export type ControlAction =
-  | { action: 'lock' }
-  | { action: 'unlock' }
-  | { action: 'pause' }
-  | { action: 'resume' }
-  | { action: 'add_time'; minutes: number }
-  | { action: 'end' };
+  { action: 'lock' } | { action: 'unlock' } | { action: 'pause' } | { action: 'resume' } | { action: 'add_time'; minutes: number } | { action: 'end' };
 
 export interface Control {
   id: string;
