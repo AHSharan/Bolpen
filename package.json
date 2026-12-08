@@ -23,7 +23,8 @@
   },
   "dependencies": {
     "@noble/ed25519": "^3.2.0",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -36,6 +37,7 @@
     "@preact/signals": "^2.11.4",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",

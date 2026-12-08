@@ -301,7 +301,7 @@ A question with `[mode: mcq]` and an `options: A) volt | B) ohm | C) ampere | D)
 
 The public demo runs at **https://bolpen.onrender.com**.
 
-It is deployed from the [render.yaml](render.yaml) Blueprint: one free web service built from the Dockerfile, in Singapore, with a health check. The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute to wake it) and keeps no files across restarts, so demo sheets and the demo signing key are temporary. A real exam runs on the exam centre's own computer.
+With `DATABASE_URL` set (a Postgres database), Bolpen copies its data folder into the database as it changes and restores it on start, so exams, sheets and the signing key survive the free plan's restarts; without it, files stay on the disk as before. It is deployed from the [render.yaml](render.yaml) Blueprint: one free web service built from the Dockerfile, in Singapore, with a health check. The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute to wake it) and keeps no files across restarts, so demo sheets and the demo signing key are temporary. A real exam runs on the exam centre's own computer.
 
 Without Docker:
 

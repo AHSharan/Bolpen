@@ -3,7 +3,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { config } from './config';
+import { connect, restore, saveAll, watch } from './mirror';
 import { apiRouter } from './routes';
+
+/** The reason a database step failed, even when the error has no message (a refused connection). */
+const why = (e: unknown) => (e as Error)?.message || (e as { code?: string })?.code || (e as AggregateError)?.errors?.[0]?.message || String(e);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The bundled server lives in dist/server; the built web app in dist/web.
@@ -43,7 +47,28 @@ export async function createApp() {
   return app;
 }
 
+// On hosts that wipe the disk on restart, DATABASE_URL keeps DATA_DIR in Postgres (see mirror.ts).
+// The address is read here only, never put in the config, so no route can show it.
+const db = await connect(process.env.DATABASE_URL).catch((e: unknown) => {
+  console.warn(`Could not connect to the database, so files stay on this disk only: ${why(e)}`);
+  return null;
+});
+let mirrored = false;
+if (db) {
+  try {
+    fs.mkdirSync(config.dataDir, { recursive: true });
+    console.log(`Restored ${await restore(db, config.dataDir)} files from the database`);
+    mirrored = true;
+  } catch (e) {
+    console.warn(`Could not restore from the database, so files stay on this disk only: ${why(e)}`);
+  }
+}
+
 const app = await createApp();
 app.listen(config.port, '0.0.0.0', () => {
-  console.log(`Bolpen listening on http://localhost:${config.port} (data: ${config.dataDir}, demo: ${config.demoMode})`);
+  console.log(`Bolpen listening on http://localhost:${config.port} (data: ${config.dataDir}, demo: ${config.demoMode}${mirrored ? ', kept in the database' : ''})`);
 });
+if (db && mirrored) {
+  await saveAll(db, config.dataDir).catch((e: unknown) => console.warn(`Could not copy files to the database: ${why(e)}`));
+  watch(db, config.dataDir);
+}
