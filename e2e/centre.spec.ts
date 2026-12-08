@@ -1,9 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, Page, test } from '@playwright/test';
+import { Browser, expect, Page, test } from '@playwright/test';
+import { FAKE, say } from './fake-speech';
 
-// The exam centre end to end, in its three spaces: a teacher makes a paper, adds a student and
-// sets an exam; the invigilator starts it and reads out the code; the student joins with the code
-// and the exam opens with their allowances; the invigilator sees them on the board and ends it.
+// The exam centre end to end, like a computer-based test centre: a teacher makes a paper, adds a
+// student and sets an exam; at each computer a candidate logs in with roll number and date of
+// birth and waits, locked; the invigilator starts every computer at once from the exam room,
+// locks and unlocks them, and ends the exam, which submits every computer's answers. No code.
+
+// The microphone check in the waiting room needs a microphone: Chromium's stand-in.
+test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 
 async function fresh(page: Page) {
   await page.goto('/');
@@ -30,7 +35,21 @@ test.afterAll(async ({ request }) => {
   await request.post('/api/centre/reset');
 });
 
-test('teacher sets an exam, the invigilator starts it, the student joins with the code', async ({ page }) => {
+/** Another computer in the room: a browser of its own (its own storage), signed in as a student from the class list. */
+async function computer(browser: Browser, name: string): Promise<Page> {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1366, height: 768 }, locale: 'en-IN', colorScheme: 'light' });
+  const page = await context.newPage();
+  await page.addInitScript(FAKE);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByTestId('role-student').click();
+  await page.getByTestId('signin-pick').filter({ hasText: name }).click();
+  return page;
+}
+
+const isFullscreen = (page: Page) => page.evaluate(() => !!document.fullscreenElement);
+
+test('teacher sets an exam; candidates log in and wait; the invigilator starts, locks and ends every computer', async ({ page, browser }) => {
   await fresh(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
@@ -65,10 +84,12 @@ test('teacher sets an exam, the invigilator starts it, the student joins with th
   await page.getByTestId('add-student').click();
   await page.getByTestId('student-name').fill('Asha Rao');
   await page.getByTestId('student-roll').fill('10A-21');
+  await page.getByTestId('student-dob').fill('2010-09-02');
   await page.getByTestId('student-comp').check();
   await page.getByTestId('student-save').click();
   await expect(page.getByTestId('student-row')).toHaveCount(9);
   await expect(page.getByTestId('student-row').last()).toContainText('20 min per hour');
+  await expect(page.getByTestId('student-row').last()).toContainText('2 Sept 2010');
   await audit(page, 'students');
 
   // Set the exam for two students.
@@ -94,49 +115,134 @@ test('teacher sets an exam, the invigilator starts it, the student joins with th
   await page.getByTestId('sign-out').click();
   await expect(page).toHaveURL(/\/$/);
 
-  // Invigilator: today's exams, start one, the code shows large.
+  // Invigilator: today's exams, then the exam room. No code: candidates log in at their computers.
   await page.getByTestId('role-invigilator').click();
   await page.getByTestId('signin-submit').click();
   await expect(page.getByTestId('today-exam').filter({ hasText: 'Light, Friday test' })).toBeVisible();
   await audit(page, "today's exams");
   await page.getByTestId('today-exam').filter({ hasText: 'Light, Friday test' }).click();
   await expect(page).toHaveURL(/\/invigilator\/exams\/e-[0-9a-f]+$/);
-  const room = page.url();
+  const examId = page.url().split('/').pop()!;
+  await expect(page.getByTestId('room-status')).toHaveText(/Scheduled/);
+  await expect(page.getByTestId('room-ready')).toHaveText('0 of 2 ready');
+  await expect(page.getByTestId('board-card')).toHaveCount(2);
+  await expect(page.getByTestId('board-state')).toHaveText(['Not logged in', 'Not logged in']);
+  await expect(page.getByTestId('pause-all')).toHaveCount(0);
+  await expect(page.locator('.tags .tag')).toHaveText(['Compensatory time', 'Auto punctuation', 'Lock mode']);
+  await audit(page, 'exam room, before the start');
+
+  // Asha's computer: her exam is coming up; the exam room asks for her roll number and date of birth.
+  const asha = await computer(browser, 'Asha Rao');
+  const coming = asha.getByTestId('coming-exam').filter({ hasText: 'Light, Friday test' });
+  await expect(coming).toContainText('30 min + 10 min compensatory');
+  await coming.getByTestId('enter-room').click();
+  await expect(asha).toHaveURL(new RegExp(`/exam-room/${examId}$`));
+  await expect(asha.getByTestId('login-exam')).toHaveText('Light, Friday test');
+  await expect(asha.getByTestId('login-demo')).toContainText('10A-21');
+  await expect(asha.getByTestId('login-demo')).toContainText('2 Sept 2010');
+  await audit(asha, 'candidate login');
+  await asha.getByTestId('login-roll').fill('10A-21');
+  await asha.getByTestId('login-dob').fill('2010-09-03');
+  await asha.getByTestId('login-submit').click();
+  await expect(asha.getByTestId('login-msg')).toHaveText('The roll number or date of birth is wrong.');
+  await asha.getByTestId('login-dob').fill('2010-09-02');
+  await asha.getByTestId('login-submit').click();
+
+  // The waiting room: full screen and locked, her details, no code anywhere.
+  await expect(asha).toHaveURL(/\/exam$/);
+  const waiting = asha.getByTestId('waiting-room');
+  await expect(waiting).toBeVisible();
+  await expect(asha.getByTestId('room-name')).toHaveText('Asha Rao');
+  await expect(asha.getByTestId('room-roll')).toHaveText('10A-21');
+  await expect(asha.getByTestId('room-duration')).toHaveText('40 min (includes 10 min compensatory time)');
+  await expect(asha.getByTestId('waiting-status')).toContainText('Waiting for the invigilator to start the exam.');
+  await expect.poll(() => isFullscreen(asha)).toBe(true);
+  await expect(asha.getByTestId('question-text')).toHaveCount(0);
+  await asha.getByTestId('room-mic-test').click();
+  await expect(asha.getByTestId('room-mic')).toContainText('Working');
+  await audit(asha, 'waiting room');
+  const setup = await asha.evaluate(() => JSON.parse(localStorage.getItem('bolpen.setup') || '{}'));
+  expect(setup).toMatchObject({ candidateName: 'Asha Rao', roll: '10A-21', durationMin: 30, compensatory: true, pauseFullStops: true, lock: true, camera: false, code: '' });
+  expect(setup.centre.examId).toBe(examId);
+
+  // The board: Asha is ready, Ananya is not logged in. Starting asks first.
+  const card = (name: string) => page.getByTestId('board-card').filter({ hasText: name });
+  await expect(card('Asha Rao').getByTestId('board-state')).toHaveText('Ready', { timeout: 8000 });
+  await expect(page.getByTestId('room-ready')).toHaveText('1 of 2 ready');
+  await expect(page.getByTestId('board-counts')).toContainText('1 of 2 ready');
   await page.getByTestId('start-exam').click();
+  await expect(page.getByTestId('start-confirm')).toContainText('1 candidate is not ready. Start anyway?');
+  await audit(page, 'exam room, starting');
+  await page.getByTestId('start-yes').click();
   await expect(page.getByTestId('room-status')).toHaveText(/Live now/);
-  const code = (await page.getByTestId('exam-code').innerText()).replace(/\D/g, '');
-  expect(code).toMatch(/^\d{6}$/);
-  await audit(page, 'exam room');
 
-  // Student: choose your name; the live exam is at the top.
-  await page.goto('/');
-  await page.getByTestId('role-student').click();
-  await audit(page, 'student sign-in');
-  await page.getByTestId('signin-pick').filter({ hasText: 'Asha Rao' }).click();
-  await expect(page.getByTestId('live-exam')).toContainText('Light, Friday test');
-  await expect(page.getByTestId('live-exam')).toContainText('30 min + 10 min compensatory');
-  await audit(page, 'coming up');
+  // Asha's computer starts by itself, her clock counting from the start.
+  await expect(asha.getByTestId('question-text')).toContainText('What is refraction?', { timeout: 8000 });
+  await expect(asha.getByTestId('timer')).toContainText(/^(40|39):/);
+  await expect(card('Asha Rao').getByTestId('board-state')).toHaveText('Writing', { timeout: 8000 });
 
-  // A wrong code is refused; the right one opens the exam with her name and time.
-  const wrong = code === '000000' ? '111111' : '000000';
-  await page.getByTestId('join-code').fill(wrong);
-  await page.getByTestId('join-begin').click();
-  await expect(page.getByTestId('join-msg')).toContainText('not the start code');
-  await page.getByTestId('join-code').fill(code);
-  await page.getByTestId('join-begin').click();
-  await expect(page).toHaveURL(/\/exam$/);
-  await expect(page.getByTestId('question-text')).toContainText('What is refraction?');
-  await expect(page.getByTestId('timer')).toContainText(/^(40|39):/);
-  const setup = await page.evaluate(() => JSON.parse(localStorage.getItem('bolpen.setup') || '{}'));
-  expect(setup).toMatchObject({ candidateName: 'Asha Rao', roll: '10A-21', durationMin: 30, compensatory: true, pauseFullStops: true, lock: true, camera: false });
-  expect(setup.centre.examId).toBe(room.split('/').pop());
+  // Ananya logs in after the start, by voice: straight into the exam, with the time left.
+  const ananya = await computer(browser, 'Ananya Iyer');
+  await ananya.getByTestId('voice-on').click();
+  await expect(ananya.getByTestId('voice-orb')).toBeVisible();
+  expect(await say(ananya, 'enter the exam room')).toBe(true);
+  await expect(ananya.getByTestId('login-exam')).toHaveText('Light, Friday test');
+  expect(await say(ananya, 'my roll number is 10 a 0 2')).toBe(true);
+  await expect(ananya.getByTestId('login-roll')).toHaveValue('10A02');
+  expect(await say(ananya, 'my date of birth is 2nd July 2010')).toBe(true);
+  await expect(ananya.getByTestId('login-dob')).toHaveValue('2010-07-02');
+  expect(await say(ananya, 'sign in')).toBe(true);
+  await expect(ananya.getByTestId('question-text')).toContainText('What is refraction?');
+  await expect(ananya.getByTestId('waiting-room')).toHaveCount(0);
+  await expect(ananya.getByTestId('timer')).toContainText(/^(30|29):/);
 
-  // The invigilator sees her on the board, then ends the exam.
-  await page.goto(room);
-  await expect(page.getByTestId('live-board')).toContainText('Asha Rao');
-  page.once('dialog', (d) => void d.accept());
-  await page.getByTestId('end-exam').click();
-  await expect(page.getByTestId('room-status')).toHaveText(/Ended/);
+  // Lock all: every computer is covered, with no code box; only the board unlocks it.
+  await page.getByTestId('lock-all').click();
+  const lock = asha.getByTestId('lock-screen');
+  await expect(lock).toContainText('Your invigilator locked this computer.', { timeout: 8000 });
+  await expect(asha.getByTestId('unlock-code')).toHaveCount(0);
+  await expect(ananya.getByTestId('lock-screen')).toBeVisible({ timeout: 8000 });
+  await expect(card('Asha Rao').getByTestId('board-state')).toHaveText('Locked', { timeout: 8000 });
+  await expect(page.getByTestId('board-alert')).toHaveCount(0);
+  await page.getByTestId('unlock-all').click();
+  await expect(lock).toBeHidden({ timeout: 8000 });
+  await expect(ananya.getByTestId('lock-screen')).toBeHidden({ timeout: 8000 });
+
+  // Asha leaves full screen: locked at once, the board is told, and unlocks her.
+  await asha.waitForTimeout(1600);
+  await asha.evaluate(() => document.exitFullscreen());
+  await expect(lock).toContainText('Exam paused');
+  await expect(lock).toContainText('Your invigilator has been told.');
+  await expect(asha.getByTestId('unlock-code')).toHaveCount(0);
+  await audit(asha, 'lock screen, centre exam');
+  const alert = page.getByTestId('board-alert');
+  await expect(alert).toContainText('Asha Rao', { timeout: 8000 });
+  await expect(alert).toContainText('left full screen');
+  await alert.getByRole('button', { name: 'Unlock Asha Rao' }).click();
+  await expect(lock).toBeHidden({ timeout: 8000 });
+
+  // End exam for all: every computer submits, and says the exam is over.
+  await page.getByTestId('end-all').click();
+  await page.getByTestId('end-yes').click();
+  for (const p of [asha, ananya]) {
+    await expect(p.getByTestId('exam-over')).toContainText('Your exam is over', { timeout: 10_000 });
+    await expect(p.getByTestId('exam-over-sent')).toHaveText('Your answers are saved and sent.', { timeout: 10_000 });
+  }
+  await audit(asha, 'exam over');
+  await asha.goBack();
+  await expect(asha.getByTestId('exam-over')).toBeVisible();
+  await expect(page.getByTestId('room-status')).toHaveText(/Ended/, { timeout: 8000 });
+  await expect(card('Asha Rao').getByTestId('board-state')).toHaveText('Submitted', { timeout: 8000 });
+
+  // Asha's answer sheet at the centre: the invigilator started, locked and ended it.
+  const sheets = (await (await page.request.get('/api/submissions?roll=10A-21')).json()) as { id: string }[];
+  await page.goto(`/sheet/${sheets[0].id}`);
+  await expect(page.getByTestId('sheet')).toContainText('the invigilator ended the exam');
+  await expect(page.getByTestId('cover-left-window')).toContainText("1 time, locked for");
+  await expect(page.getByTestId('cover-left-window')).toContainText("unlocked 1 time from the invigilator's board");
+  await expect(page.getByTestId('cover-invigilator')).toContainText('locked this computer 1 time');
+  await asha.context().close();
+  await ananya.context().close();
 });
 
 test('a student who is not on the list continues as a guest, and practice still works', async ({ page }) => {

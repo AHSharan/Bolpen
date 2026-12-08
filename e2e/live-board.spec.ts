@@ -47,6 +47,7 @@ test('the live board: a card per student, an alert when one locks, and the contr
     const path = new URL(route.request().url()).pathname.replace('/api/centre', '');
     if (path === '/students') return route.fulfill({ json: students });
     if (path === '/exams') return route.fulfill({ json: [exam] });
+    if (path === '/exams/X1') return route.fulfill({ json: exam });
     if (path === '/exams/X1/live')
       return route.fulfill({
         json: Object.values(live).map(({ stale, ...st }) => ({ ...st, seenAt: stale ? new Date(Date.now() - 60_000).toISOString() : at() })),
@@ -58,6 +59,7 @@ test('the live board: a card per student, an alert when one locks, and the contr
       for (const st of Object.values(live)) {
         if (body.studentId && body.studentId !== st.studentId) continue;
         if (st.state === 'submitted') continue;
+        if (body.do.action === 'lock') Object.assign(st, { state: 'locked', lockReason: 'locked by the invigilator' });
         if (body.do.action === 'unlock' && st.state === 'locked') st.state = 'writing';
         if (body.do.action === 'pause') st.state = 'paused';
         if (body.do.action === 'resume' && st.state === 'paused') st.state = 'writing';
@@ -84,7 +86,8 @@ test('the live board: a card per student, an alert when one locks, and the contr
   await expect(card('s2').getByTestId('board-camera-off')).toBeVisible();
   await expect(card('s3').getByTestId('board-state')).toHaveText('Not connected');
   await expect(card('s4').getByTestId('board-state')).toHaveText('Submitted');
-  await expect(card('s5').getByTestId('board-state')).toHaveText('Not joined yet');
+  await expect(card('s5').getByTestId('board-state')).toHaveText('Not logged in');
+  await expect(page.getByTestId('unlock-all')).toHaveCount(0);
   await expect(page.getByTestId('board-alert')).toHaveCount(0);
   await audit(page, 'live board');
 
@@ -115,6 +118,17 @@ test('the live board: a card per student, an alert when one locks, and the contr
     { studentId: 's1', do: { action: 'add_time', minutes: 5 } },
   ]);
 
+  // Lock all: every computer that is writing; no alerts, since the invigilator did it. Then unlock all.
+  await page.getByTestId('lock-all').click();
+  await expect(card('s1').getByTestId('board-state')).toHaveText('Locked');
+  await expect(card('s1')).toContainText('Locked from this board');
+  await expect(page.getByTestId('board-alert')).toHaveCount(0);
+  await expect(page.getByTestId('lock-all')).toBeDisabled();
+  await page.getByTestId('unlock-all').click();
+  await expect(card('s1').getByTestId('board-state')).toHaveText('Writing');
+  await expect(page.getByTestId('unlock-all')).toHaveCount(0);
+  expect(sent.slice(-2)).toEqual([{ do: { action: 'lock' } }, { do: { action: 'unlock' } }]);
+
   // Everyone.
   await page.getByTestId('pause-all').click();
   await expect(page.getByTestId('resume-all')).toBeVisible();
@@ -135,9 +149,14 @@ test('the live board: a card per student, an alert when one locks, and the contr
   expect(sent.slice(before)).toEqual([{ do: { action: 'end' } }]);
 });
 
+test.afterAll(async ({ request }) => {
+  await request.post('/api/centre/reset');
+});
+
 test('a centre exam: live status, camera pictures to the centre only, and the board’s controls', async ({ page }) => {
   await page.addInitScript(FAKE);
   await page.goto('/');
+  await page.request.post('/api/centre/reset');
   await page.evaluate(async () => {
     localStorage.clear();
     await new Promise((r) => {
@@ -145,11 +164,19 @@ test('a centre exam: live status, camera pictures to the centre only, and the bo
       q.onsuccess = q.onerror = q.onblocked = r;
     });
   });
+  // An exam with lock mode and the camera, already started: Aarav logs in after the start.
+  const set = await page.request.post('/api/centre/exams', {
+    data: { paperId: 'p-demo', title: 'Camera check', studentIds: ['s01'], startsAt: new Date().toISOString(), durationMin: 30, locked: true, camera: true },
+  });
+  const examId = ((await set.json()) as { id: string }).id;
+  await page.request.post(`/api/centre/exams/${examId}/start`);
+
+  // The centre's live status is stood in for here; the invigilator's controls come from this queue.
   const posted: (Omit<LiveStatus, 'seenAt'> & { url: string })[] = [];
   const queue: Control[] = [];
   const otherBodies: string[] = [];
   let n = 0;
-  const give = (d: Control['do']) => queue.push({ id: `c${++n}`, examId: 'X1', studentId: 's1', at: new Date().toISOString(), by: 'invigilator', do: d });
+  const give = (d: Control['do']) => queue.push({ id: `c${++n}`, examId, studentId: 's01', at: new Date().toISOString(), by: 'invigilator', do: d });
   await page.route('**/api/centre/live', async (route) => {
     posted.push({ ...route.request().postDataJSON(), url: route.request().url() });
     await route.fulfill({ json: { controls: queue.splice(0) } });
@@ -158,33 +185,27 @@ test('a centre exam: live status, camera pictures to the centre only, and the bo
     if (!r.url().includes('/api/centre/live')) otherBodies.push(r.postData() ?? '');
   });
 
-  // The exam centre's join screen leaves this setup on the laptop; here it is made through the setup screen.
-  await page.goto('/setup');
-  await page.getByTestId('camera-mode').check();
-  await page.getByTestId('start-session').click();
-  const code = ((await page.getByTestId('start-code').innerText()).match(/\d{4}/) ?? [''])[0];
-  await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('bolpen.setup')!);
-    localStorage.setItem('bolpen.setup', JSON.stringify({ ...s, centre: { examId: 'X1', studentId: 's1' } }));
-  });
-  await page.getByRole('button', { name: /Hand over to the student/ }).click();
-  await expect(page.getByTestId('step-camera')).toContainText('Your invigilator sees a small picture every 30 seconds.');
-  await page.getByTestId('camera-allow').click();
-  await expect(page.getByTestId('camera-note')).toHaveText('Camera on.');
-  await page.getByTestId('code-input').fill(code);
-  await page.getByTestId('begin-exam').click();
+  await page.goto(`/exam-room/${examId}`);
+  await page.getByTestId('login-roll').fill('10A-01');
+  await page.getByTestId('login-dob').fill('2010-03-14');
+  await page.getByTestId('login-submit').click();
   await expect(page).toHaveURL(/\/exam$/);
+  await expect(page.getByTestId('camera-consent')).toContainText('Your invigilator sees a small picture every 30 seconds.');
+  await page.getByTestId('camera-on').click();
   await expect(page.getByTestId('selfview')).toBeVisible();
+  await expect(page.getByTestId('question-text')).toBeVisible();
 
   // The status goes out at once, then every 5 seconds; the first picture comes a moment later.
   await expect.poll(() => posted.length).toBeGreaterThan(0);
-  expect(posted[0]).toMatchObject({ examId: 'X1', studentId: 's1', state: 'writing', question: 1, cameraOn: true, leftWindow: 0 });
-  await expect.poll(() => posted.some((p) => p.snapshot?.startsWith('data:image/jpeg')), { timeout: 10_000 }).toBe(true);
+  expect(posted[0]).toMatchObject({ examId, studentId: 's01', state: 'writing', question: 1, leftWindow: 0 });
+  await expect.poll(() => posted.some((p) => p.cameraOn && p.snapshot?.startsWith('data:image/jpeg')), { timeout: 10_000 }).toBe(true);
   await audit(page, 'centre exam with the camera');
 
   // Leaving locks, and the board hears at once.
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
   await page.evaluate(() => document.exitFullscreen());
   await expect(page.getByTestId('lock-screen')).toContainText('Your invigilator has been told.');
+  await expect(page.getByTestId('unlock-code')).toHaveCount(0);
   await expect.poll(() => posted.at(-1)?.state).toBe('locked');
   expect(posted.at(-1)).toMatchObject({ lockReason: 'left full screen', leftWindow: 1 });
   await audit(page, 'lock screen');
@@ -201,15 +222,21 @@ test('a centre exam: live status, camera pictures to the centre only, and the bo
   await expect(page.getByTestId('hold-screen')).toBeHidden({ timeout: 8000 });
   await expect(page.getByTestId('last-action')).toContainText('Your invigilator added 5 minutes.');
 
+  // The end: the answers are submitted and sent, and the computer says the exam is over.
   give({ action: 'end' });
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 10_000 });
+  await expect(page.getByTestId('exam-over')).toContainText('Your exam is over');
+  await expect(page.getByTestId('exam-over-sent')).toHaveText('Your answers are saved and sent.', { timeout: 10_000 });
+  await expect.poll(() => posted.at(-1)?.state).toBe('submitted');
+  // The answer sheet at the centre says what happened.
+  const sheets = (await (await page.request.get('/api/submissions?roll=10A-01')).json()) as { id: string }[];
+  await page.goto(`/sheet/${sheets[0].id}`);
   await expect(page.getByTestId('sheet')).toContainText('the invigilator ended the exam');
   await expect(page.getByTestId('cover-left-window')).toContainText('1 time, locked for');
   await expect(page.getByTestId('cover-left-window')).toContainText("unlocked 1 time from the invigilator's board");
   await expect(page.getByTestId('cover-invigilator')).toContainText('added 5 min');
   await expect(page.getByTestId('cover-invigilator')).toContainText('paused the exam 1 time');
   await expect(page.getByTestId('cover-camera')).toContainText('pictures sent to the invigilator');
-  await expect.poll(() => posted.at(-1)?.state).toBe('submitted');
   // The pictures went to the centre's live status only: never in the answer sheet or anywhere else.
   expect(otherBodies.some((b) => b.includes('data:image/jpeg'))).toBe(false);
   expect(otherBodies.some((b) => b.includes('camera_snapshot'))).toBe(true);

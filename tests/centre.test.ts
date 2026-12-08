@@ -224,7 +224,7 @@ describe('/api/centre', () => {
     expect((await login('10A-03', '2009-11-23')).status).toBe(403); // not set this exam
     expect((await login('', '2010-03-14')).status).toBe(400);
     const before = Date.now();
-    const joined = await login(' 10a-01 ', '14/03/2010');
+    const joined = await login(' 10a 01 ', '14/03/2010');
     expect(joined.status).toBe(200);
     expect(joined.body.student.id).toBe('s01');
     expect(joined.body.paper.id).toBe('p-demo');

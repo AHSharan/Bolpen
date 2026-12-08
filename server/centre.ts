@@ -51,8 +51,8 @@ export function dateOfBirth(v: unknown): string | null {
   return date.toISOString().slice(0, 10);
 }
 
-/** Roll numbers match whatever their case and spacing. */
-const rollKey = (roll: string) => roll.replace(/\s+/g, '').toLowerCase();
+/** Roll numbers match whatever their case, spacing and dashes ("10A-01" is "10a 01" is "10A01"). */
+const rollKey = (roll: string) => roll.replace(/[\s\-/.]+/g, '').toLowerCase();
 
 function count(v: unknown, what: string, max = 1_000_000): number {
   const n = Number(v);

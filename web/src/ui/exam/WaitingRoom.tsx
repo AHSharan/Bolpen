@@ -100,7 +100,7 @@ export function WaitingRoom() {
             <li>Say "submit exam" when you have finished.</li>
             <li>Need help? Raise your hand. Do not leave this window: the exam locks.</li>
           </ul>
-          <div class={`check-row cbt-mic${micCheck === 'ok' ? ' ok' : ''}`} data-testid="cbt-mic">
+          <div class={`check-row cbt-mic${micCheck === 'ok' ? ' ok' : ''}`} data-testid="room-mic">
             <span class="dot">
               <Icon name={micCheck === 'ok' ? 'check' : 'mic'} />
             </span>

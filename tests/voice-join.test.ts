@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extractDigits } from '../web/src/interpreter/numbers';
-import { matchCode, spokenName, spokenRoll } from '../web/src/state/voice-match';
+import { matchCode, spokenDate, spokenName, spokenRoll } from '../web/src/state/voice-match';
 
 // Joining an exam by voice: the start code, the student's name and roll number.
 
@@ -40,5 +40,24 @@ describe('details said aloud', () => {
     ['cbse dash 2026 dash 14', 'CBSE-2026-14'],
   ])('roll number "%s" → %s', (said, roll) => {
     expect(spokenRoll(said)).toBe(roll);
+  });
+});
+
+describe('a date of birth said aloud', () => {
+  it.each([
+    ['14 March 2010', '2010-03-14'],
+    ['14th March 2010', '2010-03-14'],
+    ['the fourteenth of march two thousand ten', '2010-03-14'],
+    ['March 14th, 2010', '2010-03-14'],
+    ['second of september two thousand and nine', '2009-09-02'],
+    ['twenty first june twenty ten', '2010-06-21'],
+    ['31 Dec nineteen ninety nine', '1999-12-31'],
+    ['14 3 2010', '2010-03-14'],
+    ['14/03/2010', '2010-03-14'],
+  ])('"%s" → %s', (said, iso) => {
+    expect(spokenDate(said)).toBe(iso);
+  });
+  it.each(['30 February 2010', '14 March', 'my birthday', '14 March 3010', '45 March 2010'])('"%s" is not a date of birth', (said) => {
+    expect(spokenDate(said)).toBeNull();
   });
 });

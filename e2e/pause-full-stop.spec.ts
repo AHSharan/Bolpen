@@ -25,7 +25,7 @@ async function freshDemo(page: Page) {
 
 const active = (page: Page) => page.evaluate(() => !!(window as any).__fake.active);
 
-test('full stops on pauses: added, shown, undone, turned off and on, and on the answer sheet', async ({ page }) => {
+test('auto punctuation: added, shown, undone, turned off and on, and on the answer sheet', async ({ page }) => {
   await freshDemo(page);
   const answer = page.getByTestId('answer');
   const chip = page.getByTestId('last-action');
@@ -33,7 +33,7 @@ test('full stops on pauses: added, shown, undone, turned off and on, and on the 
   // A pause after a sentence ends it; the next words start with a capital.
   expect(await say(page, 'blue light scatters the most')).toBe(true);
   await expect(answer).toContainText('Blue light scatters the most.', { timeout: 4000 });
-  await expect(chip).toContainText('Full stop added after a pause. Say "undo" to remove it.');
+  await expect(chip).toContainText('Full stop added. Say "undo" to remove it.');
   expect(await say(page, 'its wavelength is short')).toBe(true);
   // Sentence numbers sit between sentences on screen, so each sentence is checked on its own.
   await expect(answer).toContainText('Blue light scatters the most.');
@@ -48,7 +48,7 @@ test('full stops on pauses: added, shown, undone, turned off and on, and on the 
 
   // "undo" removes it, and it does not come back by itself.
   expect(await say(page, 'undo')).toBe(true);
-  await expect(chip).toContainText('Removed the full stop Bolpen added after the pause.');
+  await expect(chip).toContainText('Removed the automatic full stop.');
   await page.waitForTimeout(2000);
   await expect(answer).toContainText('compared with red light');
   await expect(answer).not.toContainText('red light.');
@@ -63,15 +63,15 @@ test('full stops on pauses: added, shown, undone, turned off and on, and on the 
   await page.waitForTimeout(2000);
   await expect(answer).not.toContainText('The sky.');
 
-  // Off by voice, then on again.
-  expect(await say(page, 'stop adding full stops')).toBe(true);
-  await expect(chip).toContainText('full stops on pauses are off');
+  // Off by voice, then on again (the older words still work).
+  expect(await say(page, 'turn off auto punctuation')).toBe(true);
+  await expect(chip).toContainText('auto punctuation is off');
   expect(await say(page, 'looks blue in the day')).toBe(true);
   await page.waitForTimeout(2000);
   await expect(answer).toContainText('The sky looks blue in the day');
   await expect(answer).not.toContainText('in the day.');
   expect(await say(page, 'add full stops on pauses')).toBe(true);
-  await expect(chip).toContainText('full stops on pauses are on');
+  await expect(chip).toContainText('auto punctuation is on');
   expect(await say(page, 'and red at sunset')).toBe(true);
   await expect(answer).toContainText('The sky looks blue in the day and red at sunset.', { timeout: 4000 });
 
@@ -81,22 +81,22 @@ test('full stops on pauses: added, shown, undone, turned off and on, and on the 
   await page.waitForTimeout(2000);
   await expect(chip).not.toContainText('Full stop added');
 
-  // The answer sheet says which full stops Bolpen added, and which one the student removed.
+  // The answer sheet says which full stops auto punctuation added, and which one the student removed.
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
   await say(page, 'submit exam');
   await expect(page.getByTestId('review')).toBeVisible();
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/);
-  await expect(page.getByTestId('cover-pause-stops')).toContainText('Yes: 3, of which 1 removed again by the candidate');
+  await expect(page.getByTestId('cover-pause-stops')).toContainText('3, of which 1 removed by the candidate');
   const note = page.getByTestId('sheet-pause-stops').first();
-  await expect(note).toContainText('Full stops added by Bolpen after a pause');
+  await expect(note).toContainText('Full stops added by auto punctuation');
   await expect(note).toContainText('Blue light scatters the most');
   await expect(note).toContainText('(removed again by the candidate)');
   await expect(page.getByTestId('sheet')).toContainText('The sky looks blue in the day and red at sunset.');
 });
 
-test('full stops on pauses can be turned off by the invigilator', async ({ page }) => {
+test('auto punctuation can be turned off by the invigilator', async ({ page }) => {
   await page.addInitScript(FAKE);
   await page.goto('/setup');
   const box = page.getByTestId('pause-full-stops');

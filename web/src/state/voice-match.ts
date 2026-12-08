@@ -1,7 +1,7 @@
 import { stripPrefix } from '../interpreter/commands';
 import { phraseMatches } from '../interpreter/fuzzy';
 import { commandKey, tokens } from '../interpreter/normalise';
-import { extractDigits } from '../interpreter/numbers';
+import { extractDigits, readInteger } from '../interpreter/numbers';
 
 // Matching what was said against a screen's voice commands. Pure: no DOM, no state.
 
@@ -74,6 +74,71 @@ export function spokenName(said: string): string {
     .filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join(' ');
+}
+
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const ORDINALS: Record<string, number> = {
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12,
+  thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18, nineteenth: 19, twentieth: 20, thirtieth: 30,
+};
+
+/** A year said aloud: "2010", "two thousand ten", "two thousand and nine", "twenty ten", "nineteen ninety nine". */
+function readYear(toks: string[]): number | null {
+  if (toks.length === 1 && /^\d{4}$/.test(toks[0])) return Number(toks[0]);
+  if (toks[0] === 'two' && toks[1] === 'thousand') {
+    const rest = toks.slice(toks[2] === 'and' ? 3 : 2);
+    if (!rest.length) return 2000;
+    const r = readInteger(rest, 0);
+    return r && r.next === rest.length && r.value < 100 ? 2000 + r.value : null;
+  }
+  const hi = readInteger(toks, 0);
+  if (!hi || (hi.value !== 19 && hi.value !== 20)) return null;
+  const lo = readInteger(toks, hi.next);
+  return lo && lo.next === toks.length && lo.value < 100 ? hi.value * 100 + lo.value : null;
+}
+
+/**
+ * A date of birth said aloud, as YYYY-MM-DD: "14 March 2010", "the fourteenth of March two
+ * thousand ten", "March 14th 2010", "14 3 2010", "14/03/2010". Null when it is not a real date.
+ */
+export function spokenDate(said: string): string | null {
+  let t = said.toLowerCase().replace(/[,.!?]/g, ' ');
+  const numeric = /\b(\d{1,2})\s*[/\- ]\s*(\d{1,2})\s*[/\- ]\s*(\d{4})\b/.exec(t);
+  let day: number;
+  let month: number;
+  let year: number | null;
+  if (numeric) [day, month, year] = [Number(numeric[1]), Number(numeric[2]), Number(numeric[3])];
+  else {
+    t = t.replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/g, '$1');
+    const toks = t.split(/\s+/).filter((w) => w && w !== 'the' && w !== 'of');
+    const m = toks.findIndex((w) => MONTHS.some((name) => name === w || (w.length >= 3 && name.startsWith(w))));
+    if (m < 0) return null;
+    month = MONTHS.findIndex((name) => name === toks[m] || name.startsWith(toks[m])) + 1;
+    // The day: before the month ("14 March") or after it ("March 14 2010").
+    const dayAt = (i: number): { value: number; next: number } | null => {
+      const w = toks[i];
+      if (w === undefined) return null;
+      if (ORDINALS[w]) return { value: ORDINALS[w], next: i + 1 };
+      if ((w === 'twenty' || w === 'thirty') && ORDINALS[toks[i + 1]] && ORDINALS[toks[i + 1]] < 10) return { value: (w === 'twenty' ? 20 : 30) + ORDINALS[toks[i + 1]], next: i + 2 };
+      const n = readInteger(toks, i);
+      return n && n.value >= 1 && n.value <= 31 ? n : null;
+    };
+    const before = toks.slice(0, m);
+    const d1 = before.length ? dayAt(0) : null;
+    if (d1 && d1.next === m) {
+      day = d1.value;
+      year = readYear(toks.slice(m + 1));
+    } else {
+      const d2 = dayAt(m + 1);
+      if (!d2) return null;
+      day = d2.value;
+      year = readYear(toks.slice(d2.next));
+    }
+  }
+  if (!day || !month || !year) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCDate() !== day || date.getUTCMonth() !== month - 1 || year < 1900 || date.getTime() > Date.now()) return null;
+  return date.toISOString().slice(0, 10);
 }
 
 /** A roll number said aloud: "two three one four" → "2314", "a one two" → "A12", "double seven" → "77". */

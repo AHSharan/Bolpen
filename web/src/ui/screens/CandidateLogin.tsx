@@ -3,9 +3,13 @@ import { centreApi } from '../../api';
 import { navigate } from '../../router';
 import { accounts } from '../../state/account';
 import { dobText, lengthText, whenText } from '../../state/centre';
+import { engine } from '../../state/exam';
 import { examInProgress } from '../../state/notebooks';
 import { serverConfig } from '../../state/setup';
+import { spokenDate, spokenRoll } from '../../state/voice-match';
+import { useVoiceNav } from '../../state/voice-nav';
 import { loginToCentreExam } from '../begin';
+import { VoiceBar } from '../components/VoiceBar';
 import { problem, useLoad } from '../useLoad';
 import '../exam/cbt.css';
 
@@ -36,18 +40,57 @@ export function CandidateLogin({ id }: { id: string }) {
   const mine = accounts.value.student?.studentId;
   const demo = e && students.data ? (students.data.find((s) => s.id === mine && e.studentIds.includes(s.id)) ?? students.data.find((s) => e.studentIds.includes(s.id))) : null;
 
-  async function login(ev: Event) {
-    ev.preventDefault();
-    if (busy || !roll.trim()) return;
+  async function login(r = roll, d = dob): Promise<string | void> {
+    if (busy || !r.trim()) return;
     setBusy(true);
     setMsg(null);
     try {
-      await loginToCentreExam(id, roll, dob);
+      await loginToCentreExam(id, r, d);
     } catch (err) {
       setMsg(problem(err));
       setBusy(false);
+      return problem(err);
     }
   }
+
+  // The same by voice: "my roll number is …", "my date of birth is …", "sign in".
+  const said = useRef({ roll, dob });
+  said.current = { roll, dob };
+  useVoiceNav(
+    [
+      {
+        sayWith: ['my roll number is', 'roll number is', 'my roll number', 'roll number', 'my roll is', 'roll'],
+        hint: 'My roll number is …',
+        run: (rest) => {
+          const r = spokenRoll(rest);
+          if (!r) return 'Say "my roll number is" and then the number.';
+          setRoll(r);
+          said.current.roll = r;
+          return `Roll number ${r.split('').join(' ')}. Now say your date of birth.`;
+        },
+      },
+      {
+        sayWith: ['my date of birth is', 'date of birth is', 'my date of birth', 'date of birth', 'i was born on', 'born on'],
+        hint: 'My date of birth is …',
+        run: (rest) => {
+          const d = spokenDate(rest);
+          if (!d) return 'Say the date like "14 March 2010".';
+          setDob(d);
+          said.current.dob = d;
+          return `Date of birth ${dobText(d)}. Say "sign in".`;
+        },
+      },
+      {
+        say: ['sign in', 'sign me in', 'log in', 'login', 'enter'],
+        hint: 'Sign in',
+        run: async () => {
+          if (!said.current.roll) return 'First say your roll number.';
+          return (await login(said.current.roll, said.current.dob)) ?? undefined;
+        },
+      },
+    ],
+    [id, busy],
+  );
 
   return (
     <div class="cbt">
@@ -56,7 +99,14 @@ export function CandidateLogin({ id }: { id: string }) {
         <span class="cbt-title">{e?.title ?? ''}</span>
       </header>
       <main class="cbt-login" id="main">
-        <form class="cbt-login-card" onSubmit={login} data-testid="candidate-login">
+        <form
+          class="cbt-login-card"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void login();
+          }}
+          data-testid="candidate-login"
+        >
           <div>
             <span class="eyebrow">Candidate login</span>
             <h1 style={{ marginTop: '6px' }} data-testid="login-exam">
@@ -133,6 +183,12 @@ export function CandidateLogin({ id }: { id: string }) {
           </button>
         </form>
       </main>
+      {engine.state.value !== 'off' && (
+        <>
+          <div class="voicebar-spacer" aria-hidden="true" />
+          <VoiceBar />
+        </>
+      )}
     </div>
   );
 }
