@@ -7,6 +7,8 @@ import { accounts, signOut } from '../../../state/account';
 import { lengthText, whenText } from '../../../state/centre';
 import { resetExamState } from '../../../state/exam';
 import { examInProgress } from '../../../state/notebooks';
+import { loadSetup } from '../../../state/setup';
+import { clearSession } from '../../../trust/db';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { beginExam, beginGuidedDemo, joinCentreExam } from '../../begin';
 import { Icon } from '../../components/Icon';
@@ -21,6 +23,8 @@ export function ComingUp() {
   const exams = useLoad(() => (me.studentId ? centreApi.exams(me.studentId) : Promise.resolve([] as CentreExam[])), [me.studentId], 5000);
   const record = useLoad(() => (me.studentId ? centreApi.students().then((all) => all.find((s) => s.id === me.studentId) ?? null) : Promise.resolve(null)), [me.studentId]);
   const [inProgress, setInProgress] = useState(false);
+  // Only a real exam (joined from the centre) blocks joining another; a practice or sample exam can be closed.
+  const openIsPractice = inProgress && !loadSetup()?.centre;
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -94,7 +98,22 @@ export function ComingUp() {
       )}
 
       {live.map((e, i) => (
-        <LiveExamCard key={e.id} exam={e} student={student} disabled={inProgress || busy} openElsewhere={inProgress} onCode={i === 0 ? (fn) => (codeFor.current = fn) : undefined} />
+        <LiveExamCard
+          key={e.id}
+          exam={e}
+          student={student}
+          disabled={inProgress || busy}
+          openElsewhere={inProgress}
+          onClosePractice={
+            openIsPractice
+              ? async () => {
+                  if (!confirm('Close the practice exam on this laptop? Its answers are not kept.')) return;
+                  resetExamState();
+                  await clearSession();
+                  setInProgress(false);
+                }
+              : undefined
+          } onCode={i === 0 ? (fn) => (codeFor.current = fn) : undefined} />
       ))}
 
       <section class="section" aria-labelledby="coming-h">
@@ -166,7 +185,21 @@ export function ComingUp() {
 }
 
 /** A live exam: the code the invigilator reads out, then the exam starts. */
-function LiveExamCard({ exam, student, disabled, openElsewhere = false, onCode }: { exam: CentreExam; student: Student | null; disabled: boolean; openElsewhere?: boolean; onCode?: (fn: (digits: string) => void) => void }) {
+function LiveExamCard({
+  exam,
+  student,
+  disabled,
+  openElsewhere = false,
+  onClosePractice,
+  onCode,
+}: {
+  exam: CentreExam;
+  student: Student | null;
+  disabled: boolean;
+  openElsewhere?: boolean;
+  onClosePractice?: () => Promise<void>;
+  onCode?: (fn: (digits: string) => void) => void;
+}) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -228,7 +261,17 @@ function LiveExamCard({ exam, student, disabled, openElsewhere = false, onCode }
           <Icon name="arrow" />
         </button>
       </form>
-      {openElsewhere && <p class="small muted">Another exam is open on this laptop. Finish it first.</p>}
+      {openElsewhere &&
+        (onClosePractice ? (
+          <p class="small muted row">
+            A practice exam is open on this laptop.{' '}
+            <button class="btn" onClick={() => void onClosePractice()} data-testid="close-practice">
+              Close it
+            </button>
+          </p>
+        ) : (
+          <p class="small muted">Another exam is open on this laptop. Finish it first.</p>
+        ))}
       {msg && (
         <p class="notice error" role="alert" data-testid="join-msg">
           {msg}
