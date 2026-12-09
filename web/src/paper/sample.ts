@@ -80,6 +80,31 @@ vocab: ન્યૂટન, જડત્વ, બળ, ગતિ
 Q6 [4 marks] [lang: gu] [mode: text]: "મારા પ્રિય વૈજ્ઞાનિક" વિષય પર આઠથી દસ વાક્યો લખો.
 vocab: વૈજ્ઞાનિક, શોધ, પ્રયોગ`;
 
+// A GATE-style paper: General Aptitude, then Engineering Mathematics, with multiple choice,
+// multiple select and numerical answers, and GATE's marking rule in the paper's own words. A
+// sample written for this demo, not a real GATE paper. Bolpen records answers; it does not mark them.
+const GATE_PAPER_TEXT = `title: GATE-style practice paper (demo) · Marking: a wrong multiple-choice answer loses 1/3 mark (1-mark) or 2/3 mark (2-mark); multiple select and numerical answer have no negative marks
+# Section A: General Aptitude (Q1 to Q5). Section B: Engineering Mathematics (Q6 to Q10).
+# MCQ: one option is right; a wrong answer loses 1/3 of a mark for 1-mark questions and 2/3 for 2-mark questions.
+# MSQ: one or more options are right; no negative marks. NAT: type or say a number; no negative marks.
+Q1 [1 marks] [lang: en] [mode: mcq]: Section A, General Aptitude. Choose the word closest in meaning to "candid".
+options: A) frank | B) careful | C) secret | D) proud
+Q2 [1 marks] [lang: en] [mode: mcq]: Section A, General Aptitude. If 3 pens cost ₹45, how much do 7 pens cost?
+options: A) ₹95 | B) ₹105 | C) ₹115 | D) ₹135
+Q3 [2 marks] [lang: en] [mode: msq]: Section A, General Aptitude. Which of these numbers are prime?
+options: A) 21 | B) 29 | C) 37 | D) 51
+Q4 [2 marks] [lang: en] [mode: nat]: Section A, General Aptitude. A train covers 180 km in 2.5 hours. Its average speed, in km per hour, is
+Q5 [2 marks] [lang: en] [mode: mcq]: Section A, General Aptitude. All roses are flowers, and some flowers fade quickly. Which statement must be true?
+options: A) All roses fade quickly | B) Some roses fade quickly | C) No rose fades quickly | D) None of these must be true
+Q6 [1 marks] [lang: en] [mode: mcq]: Section B, Engineering Mathematics. The derivative of x³ with respect to x is
+options: A) x² | B) 3x² | C) 3x | D) x⁴/4
+Q7 [1 marks] [lang: en] [mode: msq]: Section B, Engineering Mathematics. Which of these matrices are symmetric?
+options: A) [[1, 2], [2, 1]] | B) [[1, 2], [3, 4]] | C) [[0, 5], [5, 0]] | D) [[2, 0], [1, 2]]
+Q8 [1 marks] [lang: en] [mode: nat]: Section B, Engineering Mathematics. The value of the determinant of [[2, 1], [4, 3]] is
+Q9 [2 marks] [lang: en] [mode: msq]: Section B, Engineering Mathematics. For f(x) = x² − 4x + 3, which statements are true?
+options: A) f(1) = 0 | B) f has its minimum at x = 2 | C) f(3) = 3 | D) the roots of f add up to 4
+Q10 [2 marks] [lang: en] [mode: nat]: Section B, Engineering Mathematics. A fair die is thrown once. The probability of a number greater than 4, to two decimal places, is`;
+
 /** The sample papers a teacher can load, the mixed demo paper first. */
 export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
   { id: 'demo', label: 'Science and Maths demo (English, with one Hindi question)', text: SAMPLE_PAPER_TEXT },
@@ -87,6 +112,7 @@ export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
   { id: 'mr', label: 'मराठी · Marathi science paper', text: MARATHI_PAPER_TEXT },
   { id: 'te', label: 'తెలుగు · Telugu science paper', text: TELUGU_PAPER_TEXT },
   { id: 'gu', label: 'ગુજરાતી · Gujarati science paper', text: GUJARATI_PAPER_TEXT },
+  { id: 'gate', label: 'GATE-style paper: multiple choice, multiple select and numerical answer', text: GATE_PAPER_TEXT },
 ];
 
 /** The demo exam is short enough to try in one sitting: 15 minutes plus the 5 minutes of compensatory time. */

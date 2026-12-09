@@ -28,7 +28,8 @@ describe('papers', () => {
     const { paper, errors } = parsePaper(text);
     expect(errors).toEqual([]);
     expect(paper.questions.length).toBeGreaterThanOrEqual(6);
-    if (id !== 'demo') {
+    // The papers in one language each.
+    if (id in LANGS) {
       expect(paper.questions.every((q) => q.lang === id)).toBe(true);
       expect(paper.questions.some((q) => q.mode === 'mcq')).toBe(true);
       expect(paper.questions.every((q) => LANGS[q.lang].script!.test(q.text))).toBe(true);

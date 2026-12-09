@@ -122,3 +122,37 @@ test('the palette is reachable by keyboard', async ({ page }) => {
   await expect(page.getByTestId('palette-3')).toHaveAttribute('aria-current', 'step');
   await expect(page.getByTestId('mode-pill')).toHaveText('Numerical answer');
 });
+
+test('the GATE-style sample paper: loaded from Setup, sections of MCQ, MSQ and NAT, taken by voice', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    await new Promise((r) => {
+      const q = indexedDB.deleteDatabase('bolpen');
+      q.onsuccess = q.onerror = q.onblocked = r;
+    });
+  });
+  await page.goto('/setup');
+  await page.getByTestId('sample-paper').selectOption('gate');
+  await expect(page.getByLabel('Question paper text')).toHaveValue(/no negative marks/);
+  await expect(page.getByTestId('paper-summary')).toContainText('10 questions, 15 marks');
+  await page.getByTestId('start-session').click();
+  const code = (await page.getByTestId('start-code').innerText()).trim();
+  await page.getByRole('button', { name: 'Hand over to the student' }).click();
+  await page.getByTestId('code-input').fill(code);
+  await page.getByTestId('begin-exam').click();
+
+  await expect(page.getByTestId('palette').locator('.cbt-palette > li')).toHaveCount(10);
+  await expect(page.getByTestId('question-text')).toContainText('Section A, General Aptitude');
+  await say(page, 'option A');
+  await say(page, 'save and next');
+  await say(page, 'question 3');
+  await expect(page.getByTestId('mode-pill')).toHaveText('Multiple select');
+  await say(page, 'options B and C');
+  await say(page, 'save and next');
+  await expect(page.getByTestId('mode-pill')).toHaveText('Numerical answer');
+  await say(page, '72');
+  await expect(page.getByTestId('nat-input')).toHaveValue('72');
+  await expect(page.getByTestId('count-answered')).toHaveAttribute('data-count', '3');
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { interpret } from '../web/src/interpreter';
 import { parsePaper } from '../web/src/paper/parse';
+import { SAMPLE_PAPERS } from '../web/src/paper/sample';
 import { countsToSpeech, statusCounts, statusOf } from '../web/src/state/palette';
 import type { Lang } from '@shared/paper';
 
@@ -86,5 +87,25 @@ describe('the GATE exam screen', () => {
     expect(id('how much time is left')).toBe('time_left');
     // Marathi, Telugu and Gujarati match only as listed: a near miss is written.
     expect(id('सेव्ह करा आणि पुढे लिहा', 'mr')).toBe('content_text');
+  });
+});
+
+describe('the GATE-style sample paper', () => {
+  const sample = SAMPLE_PAPERS.find((p) => p.id === 'gate')!;
+  const { paper, errors } = parsePaper(sample.text);
+
+  it('parses cleanly and mixes multiple choice, multiple select and numerical answer, in sections', () => {
+    expect(errors).toEqual([]);
+    const modes = paper.questions.map((q) => q.mode);
+    for (const m of ['mcq', 'msq', 'nat'] as const) expect(modes).toContain(m);
+    expect(paper.questions.filter((q) => q.mode === 'mcq').every((q) => q.marks === 1 || q.marks === 2)).toBe(true);
+    expect(paper.questions.filter((q) => q.mode === 'mcq').map((q) => q.marks)).toEqual(expect.arrayContaining([1, 2]));
+    expect(paper.questions.every((q) => /^Section [AB], /.test(q.text))).toBe(true);
+    expect(paper.questions.filter((q) => q.mode === 'nat').every((q) => !q.options)).toBe(true);
+  });
+
+  it('states the GATE marking rule in its own words', () => {
+    expect(paper.title).toContain('a wrong multiple-choice answer loses 1/3 mark (1-mark) or 2/3 mark (2-mark)');
+    expect(paper.title).toContain('multiple select and numerical answer have no negative marks');
   });
 });
