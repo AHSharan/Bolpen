@@ -24,6 +24,8 @@
   --red-tint: #fdecea;
   --green: #1f7a3a;
   --green-tint: #e6f4ea;
+  /* Marked for review in the question palette (violet, as on GATE). */
+  --mark: #5b3aa0;
   --shadow-1: 0 1px 2px rgba(16, 32, 30, 0.05);
   --shadow-2: 0 1px 2px rgba(16, 32, 30, 0.04), 0 14px 34px -18px rgba(16, 32, 30, 0.22);
   --shadow-3: 0 2px 6px rgba(16, 32, 30, 0.06), 0 26px 60px -26px rgba(16, 32, 30, 0.32);
@@ -59,6 +61,7 @@
   --red-tint: #3b1a18;
   --green: #7fd69b;
   --green-tint: #13301d;
+  --mark: #c3b0f5;
   --shadow-1: none;
   --shadow-2: 0 12px 32px -16px rgba(0, 0, 0, 0.6);
   --shadow-3: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
@@ -86,6 +89,8 @@
     --red-tint: #3b1a18;
     --green: #7fd69b;
     --green-tint: #13301d;
+    --mark: #c3b0f5;
+  --mark: #c3b0f5;
     --shadow-1: none;
     --shadow-2: 0 12px 32px -16px rgba(0, 0, 0, 0.6);
     --shadow-3: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
@@ -113,6 +118,7 @@
   --red-tint: #ffe0e0;
   --green: #00552a;
   --green-tint: #d6f3e2;
+  --mark: #3d1f80;
   --shadow-1: none;
   --shadow-2: none;
   --shadow-3: none;
@@ -5892,4 +5898,193 @@ textarea.desc-text {
 .voices-noted ul {
   margin: 0;
   padding-left: 18px;
+}
+
+/* ---------- the computer-based-test controls: actions, question palette, legend ---------- */
+.cbt {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 0;
+}
+
+.cbt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cbt-actions .spacer {
+  flex: 1;
+}
+
+.cbt-palette {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each status has its own shape, drawn behind the number so focus rings stay visible:
+   not visited a square, not answered a pentagon pointing down, answered one pointing up,
+   marked for review a circle, answered and marked a circle with a tick. */
+.st-shape {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+button.st-shape {
+  cursor: pointer;
+}
+
+.st-shape::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.st-not_visited::before {
+  border: 2px solid var(--hair-2);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.st-not_answered {
+  color: var(--surface);
+}
+
+.st-not_answered::before {
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+
+.st-answered {
+  color: var(--surface);
+}
+
+.st-answered::before {
+  background: var(--green);
+  clip-path: polygon(50% 0, 100% 38%, 100% 100%, 0 100%, 0 38%);
+}
+
+.st-marked,
+.st-answered_marked {
+  color: var(--surface);
+}
+
+.st-marked::before,
+.st-answered_marked::before {
+  background: var(--mark);
+  border-radius: 50%;
+}
+
+.st-answered_marked::after {
+  content: '✓';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--surface);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.cbt-palette .st-shape.current {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.cbt-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  font-size: 0.65rem;
+  color: var(--ink-2);
+}
+
+.cbt-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cbt-legend .st-shape {
+  width: 30px;
+  height: 30px;
+  font-size: 0.6rem;
+}
+
+.cbt-legend .st-answered_marked::after {
+  width: 14px;
+  height: 14px;
+  font-size: 9px;
+}
+
+/* The summary before submitting. */
+.submit-summary {
+  border-collapse: collapse;
+  margin: 4px 0 18px;
+  min-width: min(100%, 420px);
+}
+
+.submit-summary caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 6px;
+}
+
+.submit-summary th,
+.submit-summary td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+
+.submit-summary th[scope='row'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+}
+
+.submit-summary td {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.submit-summary .st-shape {
+  width: 26px;
+  height: 26px;
+}
+
+.submit-summary .st-answered_marked::after {
+  width: 12px;
+  height: 12px;
+  font-size: 8px;
 }

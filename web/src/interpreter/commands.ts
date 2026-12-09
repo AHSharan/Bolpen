@@ -24,6 +24,28 @@ interface CommandDef {
 const DEFS: CommandDef[] = [
   { id: 'next', phrases: ['next question', 'move on', 'skip this question', 'skip this one', 'go next', 'go to next', 'go to the next one', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'next page', 'go to the next page', 'turn the page', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
   { id: 'prev', phrases: ['previous question', 'go back', 'go to the previous one', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'previous page', 'go to the previous page', 'go back a page', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
+  // The buttons of a computer-based test (GATE, JEE), by voice.
+  {
+    id: 'save_next',
+    phrases: ['save and next', 'save and next question', 'save and go next', 'save and go to the next question', 'save next', 'save and continue', 'save karo aur aage', 'save aur agla', 'सेव करो और आगे', 'सेव करें और आगे बढ़ें', 'सेव और अगला', 'सहेजें और आगे'],
+    explain: 'saved and moved to the next question',
+  },
+  {
+    id: 'mark_next',
+    phrases: ['mark for review and next', 'mark for review', 'mark for review and go next', 'mark this for review', 'mark it for review', 'mark and next', 'review later', 'review ke liye mark karo', 'रिव्यू के लिए मार्क करो', 'समीक्षा के लिए चिह्नित करें', 'समीक्षा के लिए चिह्नित करो और आगे'],
+    explain: 'marked for review and moved to the next question',
+  },
+  {
+    id: 'clear_response',
+    phrases: ['clear response', 'clear the response', 'clear my response', 'clear this response', 'response clear karo', 'रिस्पॉन्स क्लियर करो', 'उत्तर मिटाओ', 'उत्तर मिटाएं'],
+    explain: 'clearing the response to this question',
+    exactOnly: true,
+  },
+  {
+    id: 'status_counts',
+    phrases: ['how many are left', 'how many questions are left', 'how many left', 'how many have i answered', 'how many are answered', 'question status', 'status of questions', 'show the status', 'kitne baaki hain', 'kitne prashn baaki hain', 'कितने बाकी हैं', 'कितने प्रश्न बाकी हैं', 'कितने सवाल बाकी हैं'],
+    explain: 'telling you how many questions are in each state',
+  },
   { id: 'read_question', phrases: ['read question', 'read the question', 'repeat the question', 'read the question again', 'say the question again', 'what is the question', "what's the question", 'what was the question', 'prashn padho', 'prashna padho', 'sawal padho', 'प्रश्न पढ़ो', 'सवाल पढ़ो'], explain: 'reading the question aloud' },
   { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'read it', 'read it to me', 'read what i wrote', 'read back what i wrote', 'read the whole answer', 'read everything', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
   { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'read what i just wrote', 'read the last line', 'what did i just say', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud', modes: ['text', 'maths'] },
@@ -175,6 +197,10 @@ const DEFS: CommandDef[] = [
 // The Gujarati phrases await a native speaker's check. "આગળનો પ્રશ્ન" is taken as the next
 // question, though "આગળનો" can also mean "the earlier one".
 const MORE_PHRASES: Partial<Record<CommandId, string[]>> = {
+  save_next: ['सेव्ह करा आणि पुढे', 'जतन करा आणि पुढे', 'सेव्ह करा आणि पुढचा प्रश्न', 'సేవ్ చేసి తదుపరి', 'సేవ్ చేసి తర్వాతి ప్రశ్న', 'భద్రపరిచి తదుపరి', 'સેવ કરો અને આગળ', 'સાચવો અને આગળ', 'સેવ કરો અને પછીનો પ્રશ્ન'],
+  mark_next: ['पुनरावलोकनासाठी चिन्हांकित करा', 'रिव्ह्यूसाठी मार्क करा', 'पुनरावलोकनासाठी खूण करा', 'సమీక్ష కోసం గుర్తించు', 'రివ్యూ కోసం మార్క్ చేయి', 'సమీక్షకు గుర్తు పెట్టు', 'સમીક્ષા માટે ચિહ્નિત કરો', 'રિવ્યૂ માટે માર્ક કરો', 'સમીક્ષા માટે નિશાની કરો'],
+  clear_response: ['उत्तर पुसा', 'प्रतिसाद पुसा', 'సమాధానం తుడిచివేయి', 'ప్రతిస్పందన తొలగించు', 'જવાબ ભૂંસો', 'પ્રતિભાવ સાફ કરો'],
+  status_counts: ['किती बाकी आहेत', 'किती प्रश्न बाकी आहेत', 'ఎన్ని మిగిలాయి', 'ఎన్ని ప్రశ్నలు మిగిలాయి', 'કેટલા બાકી છે', 'કેટલા પ્રશ્નો બાકી છે'],
   next: ['पुढचा प्रश्न', 'पुढील प्रश्न', 'తదుపరి ప్రశ్న', 'తర్వాతి ప్రశ్న', 'తరువాతి ప్రశ్న', 'తర్వాత ప్రశ్న', 'પછીનો પ્રશ્ન', 'પછી નો પ્રશ્ન', 'આગળનો પ્રશ્ન', 'આગળ નો પ્રશ્ન'],
   prev: ['मागचा प्रश्न', 'मागील प्रश्न', 'आधीचा प्रश्न', 'మునుపటి ప్రశ్న', 'ముందటి ప్రశ్న', 'వెనుకటి ప్రశ్న', 'પાછલો પ્રશ્ન', 'પાછળનો પ્રશ્ન', 'પાછળ નો પ્રશ્ન', 'અગાઉનો પ્રશ્ન', 'પહેલાંનો પ્રશ્ન', 'પહેલાનો પ્રશ્ન'],
   read_question: ['प्रश्न वाचा', 'प्रश्न वाच', 'प्रश्न पुन्हा वाचा', 'ప్రశ్న చదువు', 'ప్రశ్న చదవండి', 'ప్రశ్నను చదువు', 'ప్రశ్న మళ్ళీ చదువు', 'પ્રશ્ન વાંચો', 'પ્રશ્ન વાંચ', 'પ્રશ્ન ફરી વાંચો', 'સવાલ વાંચો'],

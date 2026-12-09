@@ -9,6 +9,8 @@ import { Icon } from '../components/Icon';
 import { Wordmark } from '../components/Wordmark';
 import { ExamGuard } from '../exam/ExamGuard';
 import { ConfirmBar, Dock } from './Exam';
+import { STATUS_LABEL, STATUSES, statusCounts } from '../../state/palette';
+import { StatusShape } from '../exam/QuestionPalette';
 
 // Before submitting: what is missing, what to double-check, then one button.
 export function Review() {
@@ -25,6 +27,7 @@ export function Review() {
   const qs = s.paper.questions;
   const empty = qs.filter((q) => !isAnswered(s.answers[q.id]));
   const unsure = qs.flatMap((q) => uncertainList(s.answers[q.id]).map((u) => ({ q, ...u })));
+  const counts = statusCounts(qs, s);
 
   return (
     <div class="exam" inert={blocked}>
@@ -49,6 +52,26 @@ export function Review() {
             </div>
           </header>
           <div style={{ padding: '10px 30px 26px' }}>
+            <table class="submit-summary" data-testid="submit-summary">
+              <caption>Exam summary</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Status</th>
+                  <th scope="col">Questions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {STATUSES.map((st) => (
+                  <tr key={st}>
+                    <th scope="row">
+                      <StatusShape status={st} />
+                      {STATUS_LABEL[st]}
+                    </th>
+                    <td data-testid={`summary-${st}`}>{counts[st]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <ul class="review-list">
               {qs.map((q, i) => {
                 const a = s.answers[q.id];

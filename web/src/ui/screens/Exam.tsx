@@ -58,8 +58,10 @@ import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
+import { STATUS_LABEL, statusOf } from '../../state/palette';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 import { NatKeypad } from '../exam/NatKeypad';
+import { QuestionPalette } from '../exam/QuestionPalette';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -181,7 +183,7 @@ function ExamRunning() {
             <button
               key={x.id}
               class={`${i === s.ui.current ? 'current' : ''} ${isAnswered(s.answers[x.id]) ? 'answered' : ''}`}
-              aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : `Question ${x.number}${isAnswered(s.answers[x.id]) ? ', answered' : ', no answer yet'}`}
+              aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : `Question ${x.number}, ${STATUS_LABEL[statusOf(x, s)].toLowerCase()}`}
               aria-current={i === s.ui.current ? 'step' : undefined}
               onClick={() => goToQuestion(i)}
             >
@@ -331,6 +333,7 @@ function ExamRunning() {
             {mode === 'text' && <KeyboardEdit key={q.id} answer={a} />}
           </section>
         </article>
+        {!notebook && <QuestionPalette />}
       </main>
 
       <Dock />

@@ -15,6 +15,7 @@ import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
 import { NO_DETAIL, NO_PICTURE, pictureToSpeech, questionToSpeech } from '../paper/speech';
 import { QUESTION_WORDS } from '../speech/reading-words';
+import { countsToSpeech, STATUS_LABEL, STATUSES, statusCounts } from './palette';
 import { SpeechEngine } from '../speech/engine';
 import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
@@ -272,6 +273,8 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     undo: {},
     redo: {},
     ui: { current: 0, mode: writingMode(first.mode), lang: first.lang, modeByQuestion: {} },
+    visited: [first.id],
+    marked: [],
     startedAtMs: startMs,
     endsAtMs: startMs + (setup.durationMin + compMin) * 60_000,
     submitted: false,
@@ -753,6 +756,7 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   // A multiple-choice question is answered by ticking; anything else said is rough work, as text.
   // Moving to a question always lands on its answer, not its rough work.
   s.ui = { ...s.ui, current: index, rough: false, mode: s.ui.modeByQuestion[q.id] ?? writingMode(q.mode), lang: q.lang };
+  if (!s.visited?.includes(q.id)) s.visited = [...(s.visited ?? []), q.id];
   session.value = { ...s };
   engine.setLang(recogniserLang(q.lang));
   editHandlers.reset();
@@ -853,7 +857,7 @@ export async function renamePage(title: string, u?: Utterance) {
   showChip(`This page is now called "${named}".`, 'ok');
 }
 
-async function runCommand(id: CommandId, args: Record<string, string | number>, u: Utterance, explanation: string) {
+async function runCommand(id: CommandId, args: Record<string, string | number>, u: Utterance, explanation: string): Promise<void> {
   const s = session.value!;
   const q = currentQuestion.value!;
   const a = s.answers[q.id];
@@ -865,7 +869,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     await logCommand(id, u);
     return showChip('That works in a notebook. This is an exam: say "next question" to move on.', 'hint');
   }
-  if (notebook && (id === 'submit' || id === 'review' || id === 'time_left')) {
+  if (notebook && (id === 'submit' || id === 'review' || id === 'time_left' || id === 'status_counts')) {
     await logCommand(id, u);
     return showChip(
       id === 'time_left' ? 'A notebook has no time limit.' : 'A notebook has nothing to submit: every page is saved as you speak. Say "close notebook" when you are done.',
@@ -901,6 +905,28 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     }
     case 'next':
       return goToQuestion(s.ui.current + 1, u, explanation);
+    case 'save_next':
+    case 'mark_next':
+      return saveOrMarkAndNext(id === 'mark_next', u, explanation);
+    case 'clear_response': {
+      const pq = paperQuestion.value!;
+      if (notebook) return showChip('That works in an exam. In a notebook, say "clear answer".', 'hint');
+      await logCommand(id, u);
+      if (s.ui.rough) await switchArea(false, u);
+      const pa = session.value!.answers[pq.id];
+      // An option or a number clears at once (undo brings it back); writing asks first, as "clear answer" does.
+      if (pq.mode === 'mcq') return pa.choice ? runCommand('clear_choice', {}, u, explanation) : showChip('No option is ticked.', 'hint');
+      if (pq.mode === 'msq') return chooseMany(pq, pa, 'set', [], u, explanation);
+      if (pq.mode === 'nat') return setNumber(pq, pa, '', 'voice', u, explanation);
+      return runCommand('clear', {}, u, explanation);
+    }
+    case 'status_counts': {
+      await logCommand(id, u);
+      const counts = statusCounts(s.paper.questions, s);
+      showChip(STATUSES.map((st) => `${STATUS_LABEL[st]} ${counts[st]}`).join(' · '), 'info');
+      void speak(countsToSpeech(counts, s.ui.lang), s.ui.lang);
+      return;
+    }
     case 'prev':
       return goToQuestion(s.ui.current - 1, u, explanation);
     case 'goto':
@@ -1198,7 +1224,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'confirm_yes': {
       const kind = confirmPrompt.value?.kind;
       confirmPrompt.value = null;
-      if (kind === 'submit') return doSubmit(false, u);
+      if (kind === 'submit') return void (await doSubmit(false, u));
       if (kind === 'clear') {
         setAnswer(q.id, clearAnswer(a));
         await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'clear_answer' } });
@@ -1228,9 +1254,30 @@ export async function openReview(fromSubmit: boolean) {
   askSubmitConfirmation();
 }
 
+/** Before submitting: how many questions are in each state, said aloud, then "are you sure?". */
 export function askSubmitConfirmation() {
   confirmPrompt.value = { kind: 'submit', text: 'Are you sure? Say "yes submit" or "no".' };
-  void speak('Are you sure? Say yes submit, or no.', 'en');
+  const s = session.value;
+  const summary = s && s.header.kind !== 'notebook' ? `${countsToSpeech(statusCounts(s.paper.questions, s))} ` : '';
+  void speak(`${summary}Are you sure? Say yes submit, or no.`, 'en');
+}
+
+/**
+ * Save and next, or Mark for review and next. Every word is already saved as it is said, so "save"
+ * is the student's word that this answer is final: any review mark comes off. Marking puts one on.
+ * Both are logged, then the next question opens (after the last, the first, as in GATE).
+ */
+async function saveOrMarkAndNext(mark: boolean, u: Utterance, explanation: string) {
+  const s = session.value!;
+  if (s.header.kind === 'notebook') return showChip('That works in an exam. In a notebook, say "next page".', 'hint');
+  const q = paperQuestion.value!;
+  await flushPending();
+  const was = !!s.marked?.includes(q.id);
+  s.marked = mark ? [...new Set([...(s.marked ?? []), q.id])] : (s.marked ?? []).filter((id) => id !== q.id);
+  session.value = { ...s };
+  await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: mark ? 'mark_next' : 'save_next', question: q.id, marked: mark, wasMarked: was } });
+  const last = s.ui.current >= s.paper.questions.length - 1;
+  await goToQuestion(last ? 0 : s.ui.current + 1, u, explanation);
 }
 
 let submitting = false;

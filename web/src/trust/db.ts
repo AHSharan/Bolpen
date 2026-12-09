@@ -27,6 +27,10 @@ export interface StoredSession {
   undo: Record<string, Answer[]>;
   redo: Record<string, Answer[]>;
   ui: UiState;
+  /** Questions that have been on screen, for the question palette. */
+  visited?: string[];
+  /** Questions the student marked for review. */
+  marked?: string[];
   startedAtMs: number;
   endsAtMs: number;
   submitted: boolean;
