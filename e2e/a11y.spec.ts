@@ -21,7 +21,13 @@ async function fresh(page: Page) {
 async function audit(page: Page, name: string) {
   await page.waitForTimeout(400);
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  const problems = r.violations.map((v) => `${name}: ${v.id} (${v.impact}) ${v.help} → ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  const problems = r.violations.map(
+    (v) =>
+      `${name}: ${v.id} (${v.impact}) ${v.help} → ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(' '))
+        .join(' | ')}`,
+  );
   expect(problems, problems.join('\n')).toEqual([]);
 }
 
@@ -65,6 +71,28 @@ test('home, guided exam, diagram, sheet and verify pass the WCAG A/AA checks', a
   await page.getByTestId('open-verify').click();
   await expect(page.getByTestId('verdict')).toBeVisible();
   await audit(page, 'verify');
+});
+
+test('Compare voices passes the WCAG A/AA checks, in English and Hindi, with a sentence noted as read wrongly', async ({ page }) => {
+  await page.addInitScript(() => {
+    // One browser voice that can read English, so a sentence can be played and noted.
+    const voice = { lang: 'en-IN', name: 'Test voice', voiceURI: 'test', localService: true, default: true };
+    const synth = { speaking: false, getVoices: () => [voice], addEventListener() {}, cancel() {}, speak: (u: any) => setTimeout(() => u.onend?.({}), 50) };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+  });
+  await fresh(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/voices');
+  await expect(page.getByTestId('voices-sentence').first()).toBeVisible();
+  await audit(page, 'compare voices');
+  await page.getByTestId('voices-lang-hi').check();
+  await expect(page.getByTestId('voices-sentence').first()).toContainText('प्रकाश संश्लेषण');
+  await audit(page, 'compare voices, Hindi');
+  await page.getByTestId('voices-lang-en').check();
+  await page.getByTestId('voices-sentence').first().getByRole('button', { name: 'Play with Test voice' }).click();
+  await page.getByTestId('voices-wrong-0').click();
+  await expect(page.getByTestId('voices-noted')).toContainText('Read wrongly (1)');
+  await audit(page, 'compare voices, a sentence noted');
 });
 
 test('dark, high-contrast, every paper colour and the colour-blind-safe colours pass the colour-contrast check on the exam screen', async ({ page }) => {

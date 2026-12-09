@@ -87,7 +87,14 @@ export function NewPaper() {
 
       <div class="seg" role="tablist" aria-label="How to make the paper">
         {WAYS.map((w) => (
-          <button key={w.id} role="tab" aria-selected={way === w.id} class={`seg-btn${way === w.id ? ' on' : ''}`} onClick={() => setWay(w.id)} data-testid={`way-${w.id}`}>
+          <button
+            key={w.id}
+            role="tab"
+            aria-selected={way === w.id}
+            class={`seg-btn${way === w.id ? ' on' : ''}`}
+            onClick={() => setWay(w.id)}
+            data-testid={`way-${w.id}`}
+          >
             <Icon name={w.icon} />
             {w.text}
           </button>
@@ -133,7 +140,9 @@ export function NewPaper() {
               <details class="small muted">
                 <summary>How to write a paper</summary>
                 <pre class="format-example">
-                  {'title: the paper\'s name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nModes: text, maths, diagram, mcq. Languages: en, hi, mr, te, gu.'}
+                  {
+                    "title: the paper's name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nModes: text, maths, diagram, mcq. Languages: en, hi, mr, te, gu."
+                  }
                 </pre>
               </details>
             </section>
@@ -141,7 +150,13 @@ export function NewPaper() {
               <h2>Check</h2>
               <label class="field">
                 Title
-                <input type="text" value={title} placeholder={parsed.paper.title || 'Taken from the paper'} onInput={(e) => setTitle(e.currentTarget.value)} data-testid="paper-title" />
+                <input
+                  type="text"
+                  value={title}
+                  placeholder={parsed.paper.title || 'Taken from the paper'}
+                  onInput={(e) => setTitle(e.currentTarget.value)}
+                  data-testid="paper-title"
+                />
               </label>
               <p class="muted small" data-testid="paper-summary" style={{ margin: 0 }}>
                 {parsed.paper.questions.length} {parsed.paper.questions.length === 1 ? 'question' : 'questions'}, {marks} marks
@@ -174,6 +189,7 @@ export function NewPaper() {
                         number={q.number}
                         short={q.describe ?? ''}
                         detailed={q.describeMore ?? ''}
+                        lang={q.lang}
                         onChange={(d) => setText((t) => setDescriptions(t, q.number, d))}
                       />
                     </div>
