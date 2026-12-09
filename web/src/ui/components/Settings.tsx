@@ -121,9 +121,10 @@ export function SettingsPanel() {
   const open = settingsOpen.value;
   const s = session.value;
   const here = route.value.split('#')[0];
-  // In the exam (or a notebook) and still writing: the exam's own settings show too.
-  const writing = !!s && !s.submitted && (here === '/exam' || here === '/notebook');
-  const exam = writing && s!.header.kind !== 'notebook';
+  // In an exam (the waiting room too) or a notebook; writing once it has started: the exam's own settings show too.
+  const inExam = !!s && !s.submitted && (here === '/exam' || here === '/notebook');
+  const writing = inExam && !s!.waiting;
+  const exam = inExam && s!.header.kind !== 'notebook';
   const fixed = writing && settingsFixed(s);
   const lang: Lang = writing ? s!.ui.lang : 'en';
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -137,12 +138,16 @@ export function SettingsPanel() {
     if (open && !d.open) {
       d.showModal?.();
       setMicCheck('idle');
-      void voicesFor(lang).then(setVoices);
     } else if (!open && d.open) d.close?.();
     if (!open && micOpenedHere.current) {
       micOpenedHere.current = false;
       if (engine.state.value === 'off') mic.close();
     }
+  }, [open]);
+
+  // The voices that read the language being written.
+  useEffect(() => {
+    if (open) void voicesFor(lang).then(setVoices);
   }, [open, lang]);
 
   // A locked exam covers everything, Settings too.
