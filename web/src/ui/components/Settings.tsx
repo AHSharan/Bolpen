@@ -19,7 +19,9 @@ import { route } from '../../router';
 import { chooseRate, chooseReadingVoice, pickVoice, voicesFor } from '../../speech/speaker';
 import { recognitionSharesMic } from '../../speech/support';
 import { voiceLabel } from '../../speech/voices';
+import { onDeviceAvailability } from '../../speech/engine';
 import { engine, helpOpen, mic, onDeviceStatus, session, setAnswerLanguage, settingsChanged, settingsFixed, toggleOnDevice } from '../../state/exam';
+import { loadSetup, saveSetup } from '../../state/setup';
 import { blocked } from '../../state/lock';
 import {
   answerSize,
@@ -377,9 +379,30 @@ export function SettingsPanel() {
                 </select>
               </label>
             )}
-            {writing && onDeviceStatus.value === 'available' && (
-              <Check label="On-device speech" on={engine.usingOnDevice.value} onChange={() => void toggleOnDevice()} testid="set-on-device" />
-            )}
+            {writing &&
+              (onDeviceStatus.value === 'available' ? (
+                <Check label="On-device speech" on={engine.usingOnDevice.value} onChange={() => void toggleOnDevice()} testid="set-on-device" />
+              ) : (
+                <div class="set-row">
+                  <button
+                    class="btn"
+                    onClick={async () => {
+                      const st = await onDeviceAvailability(engine.lang);
+                      onDeviceStatus.value = st;
+                      const setup = loadSetup();
+                      if (setup) saveSetup({ ...setup, onDeviceStatus: st });
+                    }}
+                    data-testid="set-on-device-check"
+                  >
+                    Check for on-device speech
+                  </button>
+                  {onDeviceStatus.value !== 'unknown' && (
+                    <span class="small muted" role="status">
+                      Not available in this browser
+                    </span>
+                  )}
+                </div>
+              ))}
             <button
               class="btn"
               onClick={() => {

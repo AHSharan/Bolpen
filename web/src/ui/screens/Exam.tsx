@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { OPTION_LETTERS } from '@shared/paper';
 import { LANGS } from '@shared/langs';
 import { isAnswered } from '../../state/editor';
+import { hasPicture } from '../../paper/parse';
 import {
   addPage,
   announce,
@@ -446,6 +447,10 @@ export function Dock() {
                 ? 'mcq'
                 : s.ui.mode;
   const pinned = !!(choice.value || selection.value);
+  // A question with a picture: its description is one thing to say.
+  const pictured = !!currentQuestion.value && hasPicture(currentQuestion.value);
+  const hintList = (key: typeof hintKey, at: number) =>
+    pictured && ['text', 'maths', 'diagram', 'mcq'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2)] : hintsFor(key, at, 3);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {
@@ -507,7 +512,7 @@ export function Dock() {
           </div>
           {!statusText && (
             <div class="hints" aria-label="You can say">
-              Try: {hintsFor(hintKey, pinned ? 0 : tick, 3).map((h, i) => (
+              Try: {hintList(hintKey, pinned ? 0 : tick).map((h, i) => (
                 <>
                   {i ? ' · ' : ''}
                   <b>"{h}"</b>

@@ -55,8 +55,8 @@ Each person signs in to their own space, with its own navigation and colour. The
 | Space | Places | What it is for |
 |---|---|---|
 | **Student** | Coming up · Practice · My sheets | Exams set for you (when, how long, with your compensatory time). **Enter the exam room** opens the candidate login: roll number and date of birth. A sample exam with the guide. Notebooks for practice. Your signed answer sheets. |
-| **Teacher** | Papers · Students · Exams · Results | Make papers (speak, type, or from photos), keep the class list (with dates of birth) and each student's allowances, set an exam (paper, students, date and time, duration, compensatory time, lock mode, camera), and open submitted sheets on the verify page. |
-| **Invigilator** | Today's exams | Open an exam: the board shows who has logged in ("6 of 8 ready"). **Start exam** starts every computer at once; **Lock all**, **Unlock all**, **Pause all**, **+10 min all** and **End exam for all** control them. **Set up one laptop** is the single-laptop exam (no class list needed). |
+| **Teacher** | Papers · Students · Exams · Results | Make papers (speak, type, or from photos), keep the class list (with dates of birth) and each student's allowances and accessibility profile, set an exam (paper, students, date and time, duration, compensatory time, lock mode, camera), and open submitted sheets on the verify page. |
+| **Invigilator** | Today's exams | Open an exam: the board shows who has logged in ("6 of 8 ready"). **Start exam** starts every computer at once; **Lock all**, **Unlock all**, **Pause all**, **+10 min all** and **End exam for all** control them. Before the start, **Settings** on a candidate's card checks and changes that computer's settings. **Set up one laptop** is the single-laptop exam (no class list needed). |
 
 The centre's data is plain JSON in `DATA_DIR/centre/` (students, papers, exams); what each computer is doing during an exam is kept in memory. A new centre starts with a sample class of eight in 10 A, the sample papers and an exam today; in demo mode `POST /api/centre/reset` restores it. The API is listed in [shared/centre.ts](shared/centre.ts).
 
@@ -76,7 +76,8 @@ The centre's data is plain JSON in `DATA_DIR/centre/` (students, papers, exams);
 - **No AI writes anything.** No LLM APIs at all. Requests for answers are refused, said aloud, and recorded.
 - **Lock mode, a live board and an optional camera**: leaving the exam (Esc, another tab, Alt+Tab) covers it at once until the invigilator unlocks it (from the live board in a centre exam; with the start code on a single laptop); every lock is on the answer sheet. The board shows each candidate's state, question, words and time left, with Unlock, Pause and +5 min, and Lock all and Unlock all. See [Lock mode and proctoring](#lock-mode-and-proctoring) for what a web page can and cannot stop.
 - **A signed, tamper-evident record**: every utterance, command and edit in a hash chain, the student's own voice for each sentence, an Ed25519 signature, a cover summary like the UK scribe form, and a verify page that names the exact event that changed.
-- **Accessible by design**: one main action per screen, everything by voice (no mouse needed), large text, light, dark and high-contrast themes, a choice of paper colour (cream by default, or peach, yellow or white: warm tints read fastest in a study of 341 readers, 89 with dyslexia, and the British Dyslexia Association advises against pure white), all set by voice ("peach paper", "dark mode", "speak slower"), a screen-reader live region, compensatory time, and calm recovery when there is no microphone.
+- **Accessible by design**: one main action per screen, everything by voice (no mouse needed), one **Settings** panel on every screen (the gear, or say "settings") with light, dark and high-contrast themes, a choice of paper colour (cream by default, or peach, yellow, blue or white: warm tints read fastest in a study of 341 readers, 89 with dyslexia, and the British Dyslexia Association advises against pure white), large print (18 pt, and 24 pt bold, the sizes of JCQ modified enlarged papers), line spacing, the Atkinson Hyperlegible font, colour-blind-safe status colours and reduce motion; also by voice ("peach paper", "dark mode", "bigger text", "speak slower"). A teacher sets each student's **accessibility profile** once, and it is in place at the exam computer from the candidate login. A screen-reader live region, compensatory time, and calm recovery when there is no microphone. See [Settings and accessibility profiles](#settings-and-accessibility-profiles).
+- **Picture descriptions, written by people**: a teacher describes each question picture in words (short and detailed), and a blind or low-vision student hears it with the question, or on asking ("describe the picture", "more detail"). Nothing is generated. See [Picture descriptions](#picture-descriptions).
 
 ## Why
 
@@ -260,6 +261,33 @@ On a Hindi or Marathi question, Chrome writes what the student says in Devanagar
 - **Camera** (optional, off by default). The student is asked first: "This exam uses your camera. Your invigilator sees a small picture every 30 seconds." A small self-view shows in a corner. In an exam set by the exam centre, a JPEG about 240 px wide goes with the live status every 30 seconds. Only its SHA-256 goes into the record; the picture is never stored in the answer sheet, and goes only to the centre's own server. The camera being turned off or not allowed is recorded and shown on the board. There is no face detection and nothing automatic: a person looks.
 - **Honest limits.** A web page cannot lock the whole computer: it cannot block Alt+Tab, the Windows key, other apps, a second screen or a phone. In a real centre each computer runs Bolpen in Chrome kiosk mode (or a managed exam browser), so there is no address bar, no tabs and no Esc out of full screen; Bolpen detects, locks and records every escape, and the invigilator controls every computer from the board. For example `chrome --kiosk https://your-centre.example/exam-room/<examId>` (on Windows: `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk https://your-centre.example/exam-room/<examId>`). For a full lockdown of the operating system as well, use a locked-down device (Windows Assigned Access, or a managed Chromebook in kiosk mode). Lock mode does not replace the invigilator in the room.
 
+## Settings and accessibility profiles
+
+- **One Settings panel.** The gear in the header of every screen (the three spaces, the waiting room and the exam) opens it at the side of the screen; so does saying "settings" or "open settings" ("close settings" or "close" shuts it). It is a modal dialog: the keyboard stays inside it, Esc closes it and the focus goes back to the gear, and every choice is a labelled radio button, checkbox or list. Everything applies at once and is kept in this browser.
+  - **Display**: theme (automatic, light, dark, high contrast); paper colour (white, cream, peach, yellow, blue; in high contrast the tint stays, with black ink and black lines); text size (standard, large print 18 pt, large print 24 pt bold: the question paper is set at those sizes, as JCQ modified enlarged papers are, and the rest of the screen grows a little); the answer's own size (bigger and smaller, also by voice); line spacing 1, 1.5 or 2; the standard font or Atkinson Hyperlegible (Braille Institute, SIL Open Font License, bundled); colour-blind-safe status colours (blue for good and vermilion for a problem, after Okabe and Ito, instead of green and red); reduce motion; focus mode in the exam.
+  - **Reading**: the reading voice (most natural first), reading speed, reading questions aloud automatically, and picture descriptions off, short or detailed.
+  - **Voice**: a microphone test with a level meter, the answer language and on-device speech in the exam, and "What can I say?".
+  - The menus keep only places (Home, the three spaces, checking an answer sheet), Sign out and, in the demo, Reset the demo.
+- **A student's profile.** In **Students**, next to compensatory time, the teacher sets any of these for a student (anything left "Not set" stays at the everyday value). A paper can carry display defaults too (for example large print for everyone sitting it), set in **New paper**; a student's own profile wins over the paper's. At the exam computer the profile is put in place at the candidate login, so the waiting room is already in the student's settings, and it is written into the hash-chained record (`settings_applied`).
+- **The invigilator, before the start.** Each waiting candidate's card on the live board shows the settings that computer is using, and a **Settings** button opens them; **Apply now** changes them on that computer within about two seconds, and the record says the invigilator did it. Once the exam has started the settings stay as they are: the server refuses a late change, the computer ignores one, and in the exam the student can still change the text size and the reading speed (and nothing that weakens lock mode).
+- **One laptop.** **Set up one laptop** has the same profile for its one candidate, in place from the moment the laptop is handed over.
+- Every combination keeps WCAG 2.2 AA colour contrast; the axe-core tests check high contrast in large print on every paper colour, and the layout at 1366 × 768 and 390 px.
+
+## Picture descriptions
+
+A student who cannot see a question's picture hears it described, in the teacher's words. Bolpen never writes a description itself: there is no image recognition and no AI.
+
+- **In the paper**, after the question, a short and a detailed description:
+  ```
+  Q2 [3 marks]: The graph shows the distance a trolley travels. Find its speed.
+  describe: A straight-line graph of distance against time.
+  describe-more: Title: Distance and time. The x-axis shows time from 0 to 10 seconds. The y-axis shows distance from 0 to 50 metres. Key points: the line rises steadily from 0 to 50 metres.
+  ```
+  Both are part of the paper, so they are in the paper's fingerprint and the signed record.
+- **Writing them.** Under each question picture, in the photo builder and in **New paper**'s check, there is a short and a detailed field, typed or dictated (Wispr Flow types into it; **Dictate** uses Bolpen's microphone). Fixed templates for a graph (title, axes and ranges, key points), a circuit (parts and how they connect), a table (rows, columns, values) and anything else (what it shows and why it is there) follow the NCAM/WGBH *Guidelines for Describing Images for Assessments*. As those guidelines say, the writer should know the subject and must not give away the answer; one short line beside the fields says so. A spoken paper can carry them too: "Picture description, …. Detailed description, …." at the end of the question.
+- **In the exam**, for a student whose profile (or the one-laptop setup) has picture descriptions on, reading a question aloud also reads its picture's description, short or detailed. "describe the picture" says it again, "more detail" gives the detailed one; in Hindi "चित्र का वर्णन करो" and "और विस्तार से". The picture's alt text, for screen readers, is the short description. A picture with no description says plainly "This picture has no description." to that student; the invigilator's board shows nothing special.
+- **Papers** lists the questions whose pictures have no description yet ("No picture description: Q2").
+
 ## Run it
 
 ```bash
@@ -289,7 +317,7 @@ In the teacher's space (**Papers → New paper**), or in **Set up one laptop**, 
 
 1. **Add pages**: photos or scans of the printed paper (JPG or PNG; save PDF pages as pictures first).
 2. **Draw a box** around each question. That piece of the page becomes the question's picture, shown to the student exactly as printed, and printed on the answer sheet.
-3. **Type or paste the question's words**, so Bolpen can read it aloud, and choose the marks, language and how it is answered (writing, maths working or drawing).
+3. **Type or paste the question's words**, so Bolpen can read it aloud, and choose the marks, language and how it is answered (writing, maths working or drawing). Describe the picture, short and detailed, for students who cannot see it (see [Picture descriptions](#picture-descriptions)).
 4. **Use these questions**, then start the session.
 
 Bolpen does not read the pictures itself: there is no OCR and no AI, so the paper is exactly what the invigilator checked. The pictures are part of the paper, so the paper's fingerprint in the signed record covers them too.

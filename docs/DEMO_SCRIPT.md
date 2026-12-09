@@ -149,6 +149,26 @@ Show that leaving the exam is caught, and that only the invigilator can open it 
 
 Say it plainly: a web page cannot stop Alt+Tab, so Bolpen locks and records every time; for real exams the centre runs Chrome in kiosk mode.
 
+## The settings and picture moment
+
+Show that each student sits the exam the way they read best, set once, and that a blind student hears the pictures in the teacher's words. Two laptops: the teacher and invigilator on one, the student's exam computer on the other. Not part of the automated script.
+
+1. On any screen, say "settings" (or press the gear). Choose **High contrast** and **Large print 24 pt bold**: the screen changes behind the panel. Say "close settings".
+2. Teacher, **Papers → New paper → From photos**: upload a page with a graph, **Use the whole page as one question**, type the question's words, then under the picture choose the **Graph** template and fill in the title, the axes and the key points; one short line is enough for **Short**. Save. **Papers** lists any question whose picture still has no description.
+3. Teacher, **Students**: **Edit** Priya Nair. Her profile is already there (high contrast, large print 18 pt, questions read aloud, detailed picture descriptions). Set an exam with the new paper for her.
+4. On the student's laptop, Priya logs in at the exam room (roll number **10A-04**, date of birth **30 Jan 2010**): the waiting room is already high contrast and large print.
+5. Invigilator, the exam room: Priya's card says what her computer shows. **Settings → Text size → Large print 24 pt bold → Apply now**: her waiting room changes within two seconds.
+6. **Start exam**. Priya's laptop reads the first question and its picture aloud. She says:
+
+   ```text
+   describe the picture
+   more detail
+   चित्र का वर्णन करो
+   ```
+
+   A picture with no description says plainly "This picture has no description."
+7. After submitting, the record holds the settings in place at the login and the invigilator's change.
+
 ## Submit
 
 ```bolpen
