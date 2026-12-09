@@ -265,7 +265,7 @@ On a Hindi or Marathi question, Chrome writes what the student says in Devanagar
 
 - **One Settings panel.** The gear in the header of every screen (the three spaces, the waiting room and the exam) opens it at the side of the screen; so does saying "settings" or "open settings" ("close settings" or "close" shuts it). It is a modal dialog: the keyboard stays inside it, Esc closes it and the focus goes back to the gear (in a locked exam Esc also leaves full screen, so close it with × or by voice there), and every choice is a labelled radio button, checkbox or list. Everything applies at once and is kept in this browser.
   - **Display**: theme (automatic, light, dark, high contrast); paper colour (white, cream, peach, yellow, blue; in high contrast the tint stays, with black ink and black lines); text size (standard, large print 18 pt, large print 24 pt bold: the question paper is set at those sizes, as JCQ modified enlarged papers are, and the rest of the screen grows a little); the answer's own size (bigger and smaller, also by voice); line spacing 1, 1.5 or 2; the standard font or Atkinson Hyperlegible (Braille Institute, SIL Open Font License, bundled); colour-blind-safe status colours (blue for good and vermilion for a problem, after Okabe and Ito, instead of green and red); reduce motion; focus mode in the exam.
-  - **Reading**: the reading voice (most natural first), reading speed, reading questions aloud automatically, and picture descriptions off, short or detailed.
+  - **Reading**: the reading voice (the language's Piper voices and the browser's voices), reading speed, reading questions aloud automatically, picture descriptions off, short or detailed, the voices saved on this laptop with their size and **Remove**, and **Compare voices** (see [Reading voices](#reading-voices)).
   - **Voice**: a microphone test with a level meter, the answer language and on-device speech in the exam, and "What can I say?".
   - The menus keep only places (Home, the three spaces, checking an answer sheet), Sign out and, in the demo, Reset the demo.
 - **A student's profile.** In **Students**, next to compensatory time, the teacher sets any of these for a student (anything left "Not set" stays at the everyday value). A paper can carry display defaults too (for example large print for everyone sitting it), set in **New paper**; a student's own profile wins over the paper's. At the exam computer the profile is put in place at the candidate login, so the waiting room is already in the student's settings, and it is written into the hash-chained record (`settings_applied`).
@@ -284,7 +284,8 @@ A student who cannot see a question's picture hears it described, in the teacher
   describe-more: Title: Distance and time. The x-axis shows time from 0 to 10 seconds. The y-axis shows distance from 0 to 50 metres. Key points: the line rises steadily from 0 to 50 metres.
   ```
   Both are part of the paper, so they are in the paper's fingerprint and the signed record.
-- **Writing them.** Under each question picture, in the photo builder and in **New paper**'s check, there is a short and a detailed field, typed or dictated (Wispr Flow types into it; **Dictate** uses Bolpen's microphone). Fixed templates for a graph (title, axes and ranges, key points), a circuit (parts and how they connect), a table (rows, columns, values) and anything else (what it shows and why it is there) follow the NCAM/WGBH *Guidelines for Describing Images for Assessments*. As those guidelines say, the writer should know the subject and must not give away the answer; one short line beside the fields says so. A spoken paper can carry them too: "Picture description, …. Detailed description, …." at the end of the question.
+- **Saying them, in seconds.** Under each question picture, in the photo builder and in **New paper**'s check, one microphone button: tap **Say what the picture shows**, say it, and the words become the short description; listening ends by itself when the teacher stops. Tap again (**Say the detail**) and the words are added to the detailed description. Bolpen's own speech recognition, in the question's language, the same way as **Speak the paper**; Wispr Flow can still type into either field, and both can be typed or corrected by hand. **Hear it** beside each field plays it exactly as the student will hear it: "Picture: …", through the reading layer, in the chosen reading voice.
+- **Writing them.** The same two fields take typing. Fixed templates for a graph (title, axes and ranges, key points), a circuit (parts and how they connect), a table (rows, columns, values) and anything else (what it shows and why it is there) follow the NCAM/WGBH *Guidelines for Describing Images for Assessments*. As those guidelines say, the writer should know the subject and must not give away the answer; one short line beside the fields says so. A spoken paper can carry them too: "Picture description, …. Detailed description, …." at the end of the question.
 - **In the exam**, for a student whose profile (or the one-laptop setup) has picture descriptions on, reading a question aloud also reads its picture's description, short or detailed. "describe the picture" says it again, "more detail" gives the detailed one; in Hindi "चित्र का वर्णन करो" and "और विस्तार से". The picture's alt text, for screen readers, is the short description. A picture with no description says plainly "This picture has no description." to that student; the invigilator's board shows nothing special.
 - **Papers** lists the questions whose pictures have no description yet ("No picture description: Q2").
 
@@ -365,7 +366,7 @@ server/    Express: health, centre key, submissions, audio, verify; the exam cen
            papers, exams, candidate logins, live statuses); serves the app
 web/src/
   speech/       recognition engine, mic capture to WAV, text-to-speech (browser voices, and Piper
-                voices in a worker), earcons
+                voices in a worker), the reading layer (what a voice says), earcons
   interpreter/  commands, text formatter, cheat detector, math/ (Peggy grammar), diagram/
   state/        exam controller, answer editor, calibration, setup
   trust/        IndexedDB, submit, playback, tamper test
@@ -378,7 +379,7 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DESIGN.md](docs/DESI
 
 ## Reading voices
 
-Bolpen reads questions, options and the student's own answer aloud. Reading aloud never writes or changes an answer.
+Bolpen reads questions, options, picture descriptions and the student's own answer aloud. Reading aloud never writes or changes an answer.
 
 - **Piper voices on this laptop.** Natural-sounding open-source voices ([Piper](https://github.com/rhasspy/piper)), run inside the browser: Cori (English), Rohan (Hindi), a Marathi voice, Padmavathi and Venkatesh (Telugu) and a Gujarati voice. Each is 63 to 77 MB; the first one also brings Bolpen's voice engine (34 MB: ONNX Runtime and the espeak-ng phonemizer, served by Bolpen itself, never from a CDN). The text never leaves the laptop.
 - **The browser's own voice** (Chrome's and Edge's, as before), when no Piper voice is saved for the language, or when the student picks it.
@@ -387,7 +388,26 @@ Bolpen reads questions, options and the student's own answer aloud. Reading alou
 
 **Choosing.** **Settings > Reading > Reading voice** lists the language's Piper voices ("Cori (natural)", or "Rohan (natural, 97 MB to download)") next to the browser's voices, and remembers the choice. **Best available** shows who reads when nothing is chosen. **Reading speed** applies to both. If a Piper voice cannot run (no WebAssembly, no space, a failed download, sound blocked), Bolpen says so once and uses the browser's voice, or shows the words in the **Bolpen says** panel.
 
-Honest limits: the Piper voices are "medium" quality and native speakers have not yet checked them for each language; English words and symbols inside an Indian-language question are read with that language's sounds. Who made each voice and its licence: [Credits: reading voices](#credits-reading-voices).
+**Voices that stay.** A voice and the engine are downloaded once, with progress, and kept in the browser's Cache Storage, in caches of their own that a new version of Bolpen does not clear; the service worker serves the engine's files from there, so a voice reads with no internet after a reload. With the first voice saved, Bolpen asks the browser once (`navigator.storage.persist()`) to keep this storage when the disk fills up. **Settings > Reading** lists the voices on this laptop with their size, and **Remove** deletes one (the engine goes with the last voice).
+
+**The reading layer.** Before any voice, Piper's or the browser's, reads exam text, Bolpen turns it into what should be said, the way students in India hear it in class ([web/src/speech/reading.ts](web/src/speech/reading.ts)). The words on screen never change.
+
+| Written | Said (English) | Said (Hindi) |
+|---|---|---|
+| H₂O, CO₂, Ca(OH)₂, SO₄²⁻ | H 2 O, C O 2, C A (O H) 2, S O 4 2 minus | एच 2 ओ, सी ओ 2, … |
+| x², y³, 10⁸, 10⁻³, (a + b)² | x squared, y cubed, 10 to the power 8, 10 to the power minus 3, A plus b, whole squared | एक्स का वर्ग, … 10 की घात 8 |
+| 3 × 10⁸ m/s | 3 times 10 to the power 8 metres per second | 3 गुणा 10 की घात 8 मीटर प्रति सेकंड |
+| 6 cm, 9.8 m/s², 37 °C, 500 nm, 10 Ω, 2 kΩ, 5 kg, 2 mol | 6 centimetres, 9.8 metres per second squared, 37 degrees Celsius, … | 6 सेंटीमीटर, 9 दशमलव 8 …, 37 डिग्री सेल्सियस |
+| λ, θ, π, Δx, △ABC, ∠ABC | lambda, theta, pi, delta x, triangle A B C, angle A B C | लैम्ब्डा, थीटा, पाई, … त्रिभुज ए बी सी |
+| ∝, ≈, ≤, ≥, ≠, √2, ± | is proportional to, is approximately, is less than or equal to, …, square root of 2, plus or minus | समानुपाती, लगभग बराबर, …, 2 का वर्गमूल |
+| 1/2, ½, (x + 1)/2, 2:3 | 1 by 2, 1 by 2, x plus 1, all by 2, 2 is to 3 | 1 बटा 2, …, 2 अनुपात 3 |
+| (a), (ii), ₹1,50,000 | part A, part 2, 1 lakh 50 thousand rupees | भाग ए, …, 1 लाख 50 हज़ार रुपये |
+
+LaTeX from a maths line (`\frac{1}{2}mv^2`) is read the same way; a maths answer is read from its own spoken form. In Hindi, Marathi, Telugu and Gujarati the same symbols are said in that language, Latin letters by their names in its script (x is "एक्स", "ఎక్స్", "એક્સ") and decimals with the language's word for the point. A question is read with its number and marks in its own language ("Question 3, 3 marks.", "प्रश्न 2, 1 अंक।"). Each language also has a short fix list of words a voice says wrongly, and how to say them ([web/src/speech/reading-fixes.ts](web/src/speech/reading-fixes.ts)). `tests/reading.test.ts` holds over 150 cases across the five languages.
+
+**Compare voices.** **Settings > Reading > Compare voices** (or `/voices`) lists real exam sentences in each language (science words, formulas, units, numbers, maths), each shown as written and as it will be said, with a play button for every voice that can read it, Piper's and the browser's. **This was read wrongly** notes the sentence and the voice on this laptop; **Copy the list** gives them to whoever fixes the reading layer or the fix list.
+
+Honest limits: the Piper voices are "medium" quality and native speakers have not yet checked them, or the reading layer's words, for each language; how natural each voice sounds is for a listener to judge on **Compare voices**. Who made each voice and its licence: [Credits: reading voices](#credits-reading-voices).
 
 ## Offline
 

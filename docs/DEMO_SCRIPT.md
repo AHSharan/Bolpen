@@ -154,7 +154,7 @@ Say it plainly: a web page cannot stop Alt+Tab, so Bolpen locks and records ever
 Show that each student sits the exam the way they read best, set once, and that a blind student hears the pictures in the teacher's words. Two laptops: the teacher and invigilator on one, the student's exam computer on the other. Not part of the automated script.
 
 1. On any screen, say "settings" (or press the gear). Choose **High contrast** and **Large print 24 pt bold**: the screen changes behind the panel. Say "close settings".
-2. Teacher, **Papers → New paper → From photos**: upload a page with a graph, **Use the whole page as one question**, type the question's words, then under the picture choose the **Graph** template and fill in the title, the axes and the key points; one short line is enough for **Short**. Save. **Papers** lists any question whose picture still has no description.
+2. Teacher, **Papers → New paper → From photos**: upload a page with a graph, **Use the whole page as one question**, type the question's words. Under the picture, tap **Say what the picture shows** and say "a straight line graph of distance against time": it is the short description, and listening stops by itself. Tap **Say the detail** and say the title, the axes and the key points. **Hear it** plays it the way the student will hear it. Save. **Papers** lists any question whose picture still has no description.
 3. Teacher, **Students**: **Edit** Priya Nair. Her profile is already there (high contrast, large print 18 pt, questions read aloud, detailed picture descriptions). Set an exam with the new paper for her.
 4. On the student's laptop, Priya logs in at the exam room (roll number **10A-04**, date of birth **30 Jan 2010**): the waiting room is already high contrast and large print.
 5. Invigilator, the exam room: Priya's card says what her computer shows. **Settings → Text size → Large print 24 pt bold → Apply now**: her waiting room changes within two seconds.
@@ -168,6 +168,23 @@ Show that each student sits the exam the way they read best, set once, and that 
 
    A picture with no description says plainly "This picture has no description."
 7. After submitting, the record holds the settings in place at the login and the invigilator's change.
+
+## The blind-student moment: a picture read aloud, offline
+
+Show a student who cannot see the page hearing a question and its picture in a natural voice, with the Wi-Fi off. Not part of the automated script.
+
+1. Before: on the student's laptop, with internet, open **Settings > Reading**, choose **Cori (natural, 97 MB to download)** under **Reading voice** and wait until she reads the sample ("This is how I will read your questions."). **Settings** now lists Cori under **Voices on this laptop**. For a Hindi paper, do the same with **Get ready for offline** (Rohan).
+2. Give the student a profile with **Read questions aloud automatically** and **Picture descriptions: Detailed**, and use the paper from the settings and picture moment (a graph described by speaking).
+3. Turn the Wi-Fi off. Start the exam. Bolpen reads, in Cori's voice: "Question 1, 3 marks. The graph shows the distance a trolley travels. Find its speed. Picture: Title: Distance and time. The x-axis shows time from 0 to 10 seconds…". Formulas and units are said as a teacher says them: "3 × 10⁸ m/s" is "3 times 10 to the power 8 metres per second".
+4. The student says:
+
+   ```text
+   describe the picture
+   read the question
+   ```
+
+   Each is read again at once, with no internet. "stop" stops it.
+5. Say it plainly: the voice and its engine are on this laptop; nothing was sent anywhere to read this aloud.
 
 ## Submit
 
