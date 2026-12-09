@@ -249,6 +249,13 @@ describe('/api/centre', () => {
     expect((await call('POST', '/live', { ...status, studentId: 's09' })).status).toBe(403);
     expect((await call('POST', '/live', { ...status, state: 'dancing' })).status).toBe(400);
     expect((await call('POST', '/live', { ...status, snapshot: 'javascript:alert(1)' })).status).toBe(400);
+    // A camera picture is sent once; the board keeps it while the camera is on.
+    const shot = 'data:image/jpeg;base64,AAAA';
+    await call('POST', '/live', { ...status, cameraOn: true, snapshot: shot });
+    await call('POST', '/live', { ...status, cameraOn: true });
+    expect((await call<LiveStatus[]>('GET', `/exams/${id}/live`)).body.find((x) => x.studentId === 's01')?.snapshot).toBe(shot);
+    await call('POST', '/live', status);
+    expect((await call<LiveStatus[]>('GET', `/exams/${id}/live`)).body.find((x) => x.studentId === 's01')).not.toHaveProperty('snapshot');
 
     // Controls reach the right computer once.
     expect((await call('POST', `/exams/${id}/control`, { studentId: 's01', do: { action: 'add_time', minutes: 10 } })).status).toBe(201);

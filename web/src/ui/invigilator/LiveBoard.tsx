@@ -6,12 +6,12 @@ import { AccessFields } from '../components/AccessFields';
 import { AppHeader } from '../components/AppHeader';
 import './board.css';
 
-// The invigilator's live board: one card per candidate, refreshed every 3 seconds. Before the
+// The invigilator's live board: one card per candidate, refreshed every 2 seconds. Before the
 // start it shows who has logged in and is ready; after, what each computer is doing. A candidate
 // who locks (left the exam) shows at the top until unlocked. Everything here is a request to the
-// centre's server; each computer picks it up with its next live status (every 2 to 5 s).
+// centre's server; each computer picks it up with its next live status (about a second).
 
-export const BOARD_EVERY_MS = 3000;
+export const BOARD_EVERY_MS = 2000;
 /** A laptop that has not been heard from for this long shows as not connected. */
 export const STALE_MS = 15_000;
 

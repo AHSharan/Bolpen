@@ -82,6 +82,14 @@ describe('commands in Marathi', () => {
     expect(cmd('वनस्पती सूर्यप्रकाशात अन्न तयार करतात', 'mr')).toBeNull();
     expect(cmd('हरितद्रव्य प्रकाश शोषून घेते', 'mr')).toBeNull();
   });
+
+  it('a near miss of a Marathi command is written, never run', () => {
+    // "write the last sentence", "read my question", "how much time does it take", "new paragraph write"
+    for (const said of ['शेवटचे वाक्य लिहा', 'माझे उत्तर लिहा', 'किती वेळ लागतो आहे', 'प्रश्न पुन्हा लिहा']) {
+      expect(cmd(said, 'mr'), said).toBeNull();
+      expect(interpret(said, ctx('mr')).type, said).toBe('content_text');
+    }
+  });
 });
 
 describe('commands in Telugu', () => {
@@ -113,6 +121,14 @@ describe('commands in Telugu', () => {
   it('dictation is written, not taken as a command', () => {
     expect(cmd('మొక్కలు సూర్యకాంతి సహాయంతో ఆహారం తయారు చేసుకుంటాయి', 'te')).toBeNull();
     expect(cmd('పత్రహరితం కాంతిని గ్రహిస్తుంది', 'te')).toBeNull();
+  });
+
+  it('a near miss of a Telugu command is written, never run', () => {
+    // "my answer is this", "write the last sentence", "how much time is needed"
+    for (const said of ['నా సమాధానం ఇది', 'చివరి వాక్యం రాయి', 'ఎంత సమయం కావాలి']) {
+      expect(cmd(said, 'te'), said).toBeNull();
+      expect(interpret(said, ctx('te')).type, said).toBe('content_text');
+    }
   });
 });
 

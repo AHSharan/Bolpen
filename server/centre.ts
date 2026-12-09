@@ -548,6 +548,9 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
       const s = liveFields(req.body);
       if (!ID.test(s.examId)) throw new CentreError(404, 'No exam with that id.');
       const { exam } = inExam(s.examId, s.studentId);
+      // A camera picture is sent only when it is new: the board keeps showing the last one.
+      const before = room.get(s.examId, s.studentId);
+      if (!s.snapshot && s.cameraOn && before?.snapshot) s.snapshot = before.snapshot;
       room.put({ ...s, seenAt: new Date().toISOString() });
       // Waiting computers learn here that the invigilator has started the exam.
       const status = { status: exam.status, ...(exam.startedAt ? { startedAt: exam.startedAt } : {}) };

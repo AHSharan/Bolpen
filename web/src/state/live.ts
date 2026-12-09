@@ -8,14 +8,17 @@ import { clockNow, session } from './exam';
 import { addTime, endFromBoard, guardHooks, holdExam, lockFromBoard, releaseExam, settingsFromBoard, startFromBoard, unlockFromBoard } from './lock';
 import { currentAccess } from './prefs';
 
-// The live status of an exam set by the exam centre: every 5 seconds (and at once when it locks,
+// The live status of an exam set by the exam centre: every second (and at once when it locks,
 // unlocks, moves to another question or is submitted) the student's computer tells the centre
-// what is happening, and takes back the invigilator's controls. In the waiting room it asks every
-// 2 seconds, and starts when the centre says the invigilator has started the exam. With no
-// connection the exam carries on exactly the same; the board shows the student as not connected.
+// what is happening, and takes back the invigilator's controls, so Start, Lock, Unlock, Pause and
+// End reach it within about a second. Each check is one small request (a camera picture is sent
+// only when it is new; the centre keeps the last one), never two at once, and every 5 seconds
+// while the centre cannot be reached. With no connection the exam carries on exactly the same;
+// the board shows the student as not connected.
 
-export const LIVE_EVERY_MS = 5000;
-export const WAITING_EVERY_MS = 2000;
+export const LIVE_EVERY_MS = 1000;
+/** While the centre cannot be reached: try again every 5 seconds. */
+export const OFFLINE_EVERY_MS = 5000;
 
 /** Words written in the answers (rough work and drawings not counted). */
 export function wordsWritten(answers: Record<string, Answer>): number {
@@ -122,11 +125,14 @@ const handlers: ControlHandlers = {
 
 /** The state the centre last heard from this laptop. */
 let lastSent: LiveState | null = null;
+/** The camera picture the centre already has (it keeps the last one): not sent again. */
+let lastShotSent: string | null = null;
 
 /** Sends the status once and applies what comes back. False when the centre could not be reached. */
 export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean> {
   const s = session.value;
-  const body = s ? buildStatus(s, Date.now(), { snapshot: latestSnapshot.value, on: cameraOn() }) : null;
+  const shot = latestSnapshot.value;
+  const body = s ? buildStatus(s, Date.now(), { snapshot: shot && shot !== lastShotSent ? shot : null, on: cameraOn() }) : null;
   if (!s || !body) return false;
   // The settings showing on this computer now, for the invigilator to check.
   body.access = currentAccess();
@@ -135,6 +141,7 @@ export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean
     const res = await fetchImpl(`${CENTRE_API}/live`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!res.ok) return false;
     lastSent = body.state;
+    if (body.snapshot) lastShotSent = body.snapshot;
     reply = (await res.json().catch(() => ({}))) as Partial<LiveReply>;
   } catch {
     return false;
@@ -160,11 +167,19 @@ export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean
 }
 
 let timer: ReturnType<typeof setInterval> | null = null;
-let waitTimer: ReturnType<typeof setInterval> | null = null;
 let stopWatch: (() => void) | null = null;
 let inFlight: Promise<unknown> | null = null;
 let again = false;
 let sessionId: string | null = null;
+/** No reply from the centre since then: the next regular check waits OFFLINE_EVERY_MS. */
+let unreachableSince = 0;
+
+/** The regular check: every second, or every 5 seconds while the centre cannot be reached. Never two at once. */
+function tickLive() {
+  if (inFlight) return;
+  if (unreachableSince && Date.now() - unreachableSince < OFFLINE_EVERY_MS) return;
+  kickLive();
+}
 
 /** Sends now, or right after the send already on its way. */
 export function kickLive() {
@@ -173,8 +188,9 @@ export function kickLive() {
     again = true;
     return;
   }
-  inFlight = pushLive().then(() => {
+  inFlight = pushLive().then((ok) => {
     inFlight = null;
+    unreachableSince = ok ? 0 : Date.now();
     const s = session.value;
     // Submitted and the centre told so: nothing more to send.
     if (!s || s.id !== sessionId || lastSent === 'submitted') return stopLive();
@@ -191,8 +207,9 @@ export function startLive() {
   if (!s?.centre || timer) return;
   sessionId = s.id;
   lastSent = null;
-  timer = setInterval(kickLive, LIVE_EVERY_MS);
-  waitTimer = setInterval(() => session.value?.waiting && kickLive(), WAITING_EVERY_MS);
+  lastShotSent = null;
+  unreachableSince = 0;
+  timer = setInterval(tickLive, LIVE_EVERY_MS);
   guardHooks.changed = kickLive;
   let last = '';
   let lastShot: string | null = null;
@@ -210,10 +227,8 @@ export function startLive() {
 
 export function stopLive() {
   if (timer) clearInterval(timer);
-  if (waitTimer) clearInterval(waitTimer);
   stopWatch?.();
   timer = null;
-  waitTimer = null;
   stopWatch = null;
   again = false;
   if (guardHooks.changed === kickLive) delete guardHooks.changed;

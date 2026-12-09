@@ -192,6 +192,14 @@ const MORE_PHRASES: Partial<Record<CommandId, string[]>> = {
 };
 for (const d of DEFS) if (!d.args) d.phrases.push(...(MORE_PHRASES[d.id] ?? []));
 
+// Marathi, Telugu and Gujarati commands match only as listed, never as a near miss: in these
+// languages the last word carries the meaning, so "शेवटचे वाक्य लिहा" (write the last sentence) or
+// "నా సమాధానం ఇది" (my answer is this) must be written, not run as "delete the last sentence" or
+// "read my answer". Marathi is written in Devanagari like Hindi, so its phrases are listed here.
+const MARATHI_IN_DEFS = ['पुढचा मुद्दा', 'इंग्रजीत लिहा', 'इंग्रजी मध्ये लिहा', 'मराठीत लिहा', 'मराठी मध्ये लिहा', 'मराठीमध्ये लिहा'];
+const EXACT_ONLY = new Set([...Object.values(MORE_PHRASES).flat(), ...MARATHI_IN_DEFS].map((p) => tokens(commandKey(p)).join(' ')));
+const exactOnlyPhrase = (k: string[]) => EXACT_ONLY.has(k.join(' ')) || LANGS.te.script.test(k[0]) || LANGS.gu.script.test(k[0]);
+
 const CONFIRM_YES: Record<string, string[]> = {
   submit: ['yes submit', 'haan jama karo', 'han jama karo', 'हां जमा करो', 'हो सबमिट करा', 'होय सबमिट करा', 'అవును సబ్మిట్ చేయి', 'అవును సబ్మిట్', 'હા સબમિટ કરો', 'હા સબમિટ'],
   clear: ['yes clear', 'haan clear karo', 'yes', 'हो', 'होय', 'అవును', 'હા'],
@@ -369,9 +377,8 @@ function matchKey(text: string, key: string, ctx: Ctx, opts: { fuzzy: boolean })
   for (const { def, keys } of TABLE) {
     if (def.exactOnly || (def.modes && !def.modes.includes(ctx.mode))) continue;
     for (const k of keys) {
-      // Gujarati phrases match only as listed: in Gujarati the last word carries the meaning, so a
-      // near miss ("છેલ્લું વાક્ય લખો", write the last sentence) must not delete the last sentence.
-      if (LANGS.gu.script.test(k[0])) continue;
+      // Marathi, Telugu and Gujarati phrases match only as listed (see EXACT_ONLY).
+      if (exactOnlyPhrase(k)) continue;
       // The first word carries the meaning ("delete" vs "read"): it must match.
       if (k.length > 1 && !sameWord(toks[0] ?? '', k[0])) continue;
       if (!phraseMatches(toks, k)) continue;

@@ -28,7 +28,8 @@ import type { Control, ControlAction, LiveStatus } from '../shared/centre';
 import { coverSummary } from '../shared/cover';
 import { appendText, emptyAnswer } from '../web/src/state/editor';
 import { goToQuestion, now, remainingMs, resetExamState, session, startSession } from '../web/src/state/exam';
-import { applyControls, buildStatus, pushLive, wordsWritten, type ControlHandlers } from '../web/src/state/live';
+import { applyControls, buildStatus, LIVE_EVERY_MS, pushLive, wordsWritten, type ControlHandlers } from '../web/src/state/live';
+import { latestSnapshot } from '../web/src/state/camera';
 import { BOARD_LOCK, blocked, leftExam, REASONS } from '../web/src/state/lock';
 import { defaultSetup } from '../web/src/state/setup';
 
@@ -207,6 +208,21 @@ describe('the live status', () => {
     session.value = { ...session.value!, camera: true };
     st = buildStatus(session.value!, Date.now(), { on: true, snapshot: 'data:image/jpeg;base64,AAAA' })!;
     expect(st).toMatchObject({ cameraOn: true, snapshot: 'data:image/jpeg;base64,AAAA' });
+  });
+
+  it('checks with the centre every second, and sends a camera picture only once', async () => {
+    // Start, Lock, Unlock, Pause and End reach the computer within about a second.
+    expect(LIVE_EVERY_MS).toBeLessThanOrEqual(1000);
+    session.value = { ...session.value!, camera: true };
+    latestSnapshot.value = 'data:image/jpeg;base64,BBBB';
+    await send();
+    expect(posted.at(-1)?.snapshot).toBe('data:image/jpeg;base64,BBBB');
+    await send();
+    expect(posted.at(-1)).not.toHaveProperty('snapshot');
+    latestSnapshot.value = 'data:image/jpeg;base64,CCCC';
+    await send();
+    expect(posted.at(-1)?.snapshot).toBe('data:image/jpeg;base64,CCCC');
+    latestSnapshot.value = null;
   });
 
   it('an unlock from the board unlocks, once, and the record says the invigilator did it', async () => {
