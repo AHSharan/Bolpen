@@ -1,4 +1,5 @@
 import { computed, signal } from '@preact/signals';
+import type { AccessProfile } from '@shared/access';
 import { BOARD_LOCK } from '@shared/centre';
 import { sha256Hex } from '@shared/hash';
 import { extractDigits } from '../interpreter/numbers';
@@ -7,6 +8,7 @@ import { speak, stopSpeaking } from '../speech/speaker';
 import { hasRecognition } from '../speech/support';
 import { loadSetup } from './setup';
 import { announce, currentQuestion, doSubmit, engine, log, resumeSession, session, showChip, startListening } from './exam';
+import { changeAccess } from './prefs';
 
 // Lock mode. The exam runs in full screen; leaving it (Esc, another tab, Alt+Tab, the window
 // losing focus) covers the exam at once and stops listening, until the invigilator unlocks it.
@@ -222,6 +224,21 @@ export async function startFromBoard(startedAt: string, skewMs: number) {
   // The first question appearing shows it; screen readers are told.
   announce.value = 'The exam has started.';
   if (!blocked.value) carryOn();
+}
+
+/**
+ * The invigilator changed a waiting candidate's settings from the board: they apply at once. Once
+ * the exam has started, settings stay as they are, so a late one is not applied.
+ */
+export async function settingsFromBoard(controlId: string, change: AccessProfile) {
+  const s = session.value;
+  if (!s || !s.waiting || s.submitted) return;
+  const access = changeAccess(change);
+  s.access = access;
+  session.value = { ...s };
+  await log({ type: 'settings_applied', questionId: null, data: { via: 'invigilator', controlId, change, profile: access } });
+  guardHooks.changed?.();
+  announce.value = 'Your invigilator changed your settings.';
 }
 
 /** The invigilator unlocked the exam from the live board. */

@@ -1,4 +1,5 @@
 import { deleteDB, IDBPDatabase, openDB } from 'idb';
+import type { AccessProfile } from '@shared/access';
 import type { Answer, Answers } from '@shared/answers';
 import type { Bundle, SubmissionInfo } from '@shared/bundle';
 import type { BolpenEvent, SessionHeader } from '@shared/events';
@@ -52,6 +53,8 @@ export interface StoredSession {
   held?: { at: number };
   /** Ids of the invigilator's controls already applied, so none is applied twice. */
   controlsSeen?: string[];
+  /** The accessibility profile in use (see shared/access.ts), when one was applied at the start. */
+  access?: Required<AccessProfile>;
 }
 
 export interface StoredAudio {

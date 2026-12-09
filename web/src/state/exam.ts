@@ -11,7 +11,7 @@ import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
 import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
-import { questionToSpeech } from '../paper/speech';
+import { NO_DETAIL, NO_PICTURE, pictureToSpeech, questionToSpeech } from '../paper/speech';
 import { SpeechEngine } from '../speech/engine';
 import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
@@ -33,8 +33,9 @@ import {
   newPoint,
   replaceLast,
 } from './editor';
-import { answerSize, cyclePaper, focusMode, paper, PAPER_NAME, showShapeNumbers, speechRate, theme } from './prefs';
+import { changeAccess, currentAccess, cyclePaper, focusMode, isDark, nudgeAnswerSize, paper, PAPER_NAME, pictureDescriptions, readAloud, settingsOpen, showShapeNumbers, speechRate, theme } from './prefs';
 import type { Paper } from './prefs';
+import type { AccessProfile } from '@shared/access';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
@@ -234,6 +235,8 @@ export type ExamClock = { waiting: true } | { startedAtMs: number; startedAt: st
 
 export async function startSession(setup: SetupConfig, profile: CalibrationProfile | null, clockFrom?: ExamClock) {
   const paper = setup.paper;
+  // The candidate's accessibility profile (from the class list, or the setup screen), in use from now on.
+  const access = setup.access ? changeAccess(setup.access) : null;
   const compMin = compensatoryMinutes(setup.durationMin, setup.compensatory);
   const header: SessionHeader = {
     app: 'bolpen',
@@ -275,6 +278,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
   }
   if (setup.camera) s.camera = true;
   if (setup.centre) s.centre = { ...setup.centre };
+  if (access) s.access = access;
   if (clockFrom && 'waiting' in clockFrom) s.waiting = true;
   await clearSession();
   calibration.value = profile;
@@ -301,6 +305,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       browser: navigator.userAgent,
     },
   });
+  if (access) await log({ type: 'settings_applied', questionId: null, data: { via: setup.centre ? 'login' : 'setup', profile: access } });
   if (profile) {
     await log({
       type: 'calibration_applied',
@@ -670,6 +675,26 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'goto', question: q.id, via: u ? 'voice' : 'click' } });
   earcon('recognised');
   showChip(explanation ?? (notebook ? q.text : `Question ${q.number}`), 'info');
+  if (readAloud.value && !notebook) readQuestionAloud(q);
+}
+
+/** Reads a question aloud, with its picture's description for a student who has them on. */
+export function readQuestionAloud(q: Question) {
+  void speak(questionToSpeech(q, pictureDescriptions.value), speechLangFor(q.text, q.lang));
+}
+
+/** A centre exam once it has started: the settings stay as they were set (text size and reading speed can still change). */
+export function settingsFixed(s: StoredSession | null = session.value): boolean {
+  return !!s && !!s.centre && !s.waiting && !s.submitted && s.header.kind !== 'notebook';
+}
+
+/** Settings changed from the Settings panel during an exam: kept with the exam, and in the record. */
+export async function settingsChanged(change: AccessProfile) {
+  const s = session.value;
+  if (!s || s.submitted || s.header.kind === 'notebook') return;
+  s.access = { ...currentAccess(), ...change };
+  session.value = { ...s };
+  await log({ type: 'settings_applied', questionId: currentQuestion.value?.id ?? null, data: { via: 'student', change } });
 }
 
 // ---------- rough work ----------
@@ -789,7 +814,22 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'read_question':
       await logCommand(id, u);
       showChip(explanation, 'info');
-      void speak(questionToSpeech(q), speechLangFor(q.text, q.lang));
+      readQuestionAloud(q);
+      return;
+    case 'describe_picture':
+    case 'more_detail': {
+      await logCommand(id, u);
+      const detailed = id === 'more_detail' || pictureDescriptions.value === 'detailed';
+      let text = pictureToSpeech(q, detailed ? 'detailed' : 'short') ?? NO_PICTURE;
+      if (id === 'more_detail' && q.describe && !q.describeMore) text = `${NO_DETAIL} ${text}`;
+      showChip(text === NO_PICTURE ? NO_PICTURE : explanation, text === NO_PICTURE ? 'hint' : 'info');
+      void speak(text, speechLangFor(text, q.lang));
+      return;
+    }
+    case 'settings':
+    case 'close_settings':
+      settingsOpen.value = id === 'settings';
+      showChip(explanation, 'info');
       return;
     case 'choose':
     case 'clear_choice': {
@@ -953,23 +993,26 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'close_help':
       helpOpen.value = false;
       helpTopic.value = null;
+      settingsOpen.value = false;
       showChip(explanation, 'info');
       return;
     case 'bigger':
     case 'smaller':
-      answerSize.value = Math.max(18, Math.min(40, answerSize.value + (id === 'bigger' ? 3 : -3)));
+      nudgeAnswerSize(id === 'bigger' ? 4 : -4);
       showChip(explanation, 'info');
       return;
     case 'paper':
-      if (args.paper === 'next') cyclePaper();
-      else paper.value = String(args.paper) as Paper;
-      // The paper colour shows in the light theme, so switch to it if needed.
-      if (theme.value === 'dark' || theme.value === 'contrast' || (theme.value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) theme.value = 'light';
-      showChip(args.paper === 'next' ? `${explanation}: ${PAPER_NAME[paper.value].toLowerCase()}` : explanation, 'info');
-      return;
     case 'theme':
-      theme.value = String(args.theme) as typeof theme.value;
-      showChip(explanation, 'info');
+      if (settingsFixed(s)) return showChip('Your settings are set for this exam. Text size and reading speed can still change.', 'hint');
+      if (id === 'theme') theme.value = String(args.theme) as typeof theme.value;
+      else {
+        if (args.paper === 'next') cyclePaper();
+        else paper.value = String(args.paper) as Paper;
+        // The paper colour shows in the light and high-contrast themes, so leave the dark one.
+        if (isDark()) theme.value = 'light';
+      }
+      await settingsChanged(id === 'theme' ? { theme: theme.value } : { theme: theme.value, paper: paper.value });
+      showChip(id === 'paper' && args.paper === 'next' ? `${explanation}: ${PAPER_NAME[paper.value].toLowerCase()}` : explanation, 'info');
       return;
     case 'slower':
     case 'faster':

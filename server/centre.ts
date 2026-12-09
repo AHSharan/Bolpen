@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Request, Response, Router } from 'express';
+import { cleanAccess, DISPLAY_KEYS } from '../shared/access';
 import type { CentreExam, CentrePaper, Control, ControlAction, LiveReply, LiveState, LiveStatus, LoginReply, Student } from '../shared/centre';
 import { isLang } from '../shared/langs';
 import { parsePaper } from '../web/src/paper/parse';
@@ -62,11 +63,12 @@ function count(v: unknown, what: string, max = 1_000_000): number {
 
 // ---------- the sample centre ----------
 
-const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], string][] = [
+const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], string, Student['access']?][] = [
   ['Aarav Sharma', '10A-01', true, 'en', '2010-03-14'],
   ['Ananya Iyer', '10A-02', false, 'en', '2010-07-02'],
   ['Rohan Patil', '10A-03', false, 'mr', '2009-11-23'],
-  ['Priya Nair', '10A-04', false, 'en', '2010-01-30'],
+  // Low vision: large print in high contrast, each question and its picture read aloud.
+  ['Priya Nair', '10A-04', false, 'en', '2010-01-30', { theme: 'contrast', textSize: 'large', readAloud: true, pictureDescriptions: 'detailed' }],
   ['Kabir Singh', '10A-05', true, 'hi', '2010-05-09'],
   ['Meera Reddy', '10A-06', false, 'te', '2009-12-18'],
   ['Ishaan Mehta', '10A-07', false, 'gu', '2010-08-21'],
@@ -76,7 +78,7 @@ const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], string][] = [
 /** The demo centre: one class, the sample papers, an exam later today and one next week. */
 export function sampleCentre(now = new Date()): { students: Student[]; papers: CentrePaper[]; exams: CentreExam[] } {
   const created = now.toISOString();
-  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang, dob], i) => ({
+  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang, dob, access], i) => ({
     id: `s${String(i + 1).padStart(2, '0')}`,
     name,
     roll,
@@ -84,6 +86,7 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
     compensatory,
     lang,
     dob,
+    ...(access ? { access } : {}),
   }));
   const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({ id: `p-${p.id}`, title: parsePaper(p.text).paper.title, source: p.text, createdAt: created }));
 
@@ -194,6 +197,9 @@ export class CentreStore {
       if (!d) throw new CentreError(400, 'The date of birth is not a real date.');
       s.dob = d;
     }
+    // Optional; null or an empty profile clears it.
+    const access = b.access === undefined ? base?.access : cleanAccess(b.access);
+    if (access) s.access = access;
     const clash = this.students().find((o) => o.id !== base?.id && o.roll.toLowerCase() === s.roll.toLowerCase());
     if (clash) throw new CentreError(409, `${clash.name} already has roll number ${s.roll}.`);
     return s;
@@ -252,11 +258,13 @@ export class CentreStore {
       }
       if (!Object.keys(images).length) images = undefined;
     }
+    const display = cleanAccess(body.display, DISPLAY_KEYS);
     const p: CentrePaper = {
       id: newId('p'),
       title: words(body.title || parsed.paper.title, 'Title', 120),
       source,
       ...(images ? { images } : {}),
+      ...(display ? { display } : {}),
       createdAt: new Date().toISOString(),
     };
     this.write('papers', [...this.papers(), p]);
@@ -416,6 +424,11 @@ function controlAction(v: any): ControlAction {
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) throw new CentreError(400, 'Add between 1 and 120 minutes.');
     return { action, minutes };
   }
+  if (action === 'settings') {
+    const access = cleanAccess(v.access);
+    if (!access) throw new CentreError(400, 'Choose at least one setting.');
+    return { action, access };
+  }
   throw new CentreError(400, 'Unknown control.');
 }
 
@@ -437,6 +450,8 @@ function liveFields(b: any): Omit<LiveStatus, 'seenAt'> {
     s.snapshot = b.snapshot;
   }
   if (typeof b.cameraOn === 'boolean') s.cameraOn = b.cameraOn;
+  const access = cleanAccess(b.access);
+  if (access) s.access = access;
   return s;
 }
 
@@ -555,6 +570,8 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
       const studentId = req.body?.studentId;
       if (studentId !== undefined && studentId !== null) inExam(exam.id, studentId);
       const c: Control = { id: newId('c'), examId: exam.id, at: new Date().toISOString(), by: 'invigilator', do: controlAction(req.body?.do) };
+      // Settings change only before the start: once the exam is running they stay as they are.
+      if (c.do.action === 'settings' && exam.status !== 'scheduled') throw new CentreError(409, 'The exam has started. Settings stay as they are.');
       if (typeof studentId === 'string') c.studentId = studentId;
       room.addControl(c);
       return c;

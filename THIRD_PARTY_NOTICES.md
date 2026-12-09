@@ -19,6 +19,7 @@ Bolpen bundles these open-source packages. Versions are pinned in `package-lock.
 | @fontsource/noto-sans | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-sans |
 | @fontsource/noto-sans-devanagari | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-sans-devanagari |
 | @fontsource/noto-serif | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/noto-serif |
+| @fontsource/atkinson-hyperlegible (Atkinson Hyperlegible, Braille Institute of America) | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/atkinson-hyperlegible |
 
 Transitive dependencies of these packages keep their own licences; see `node_modules/*/LICENSE` after `npm ci`.
 

@@ -4,6 +4,7 @@ import script from '../../../docs/DEMO_SCRIPT.md?raw';
 import { answerToSpeech } from './editor';
 import { goToQuestion, lastHeard, session, submitTyped, whenIdle } from './exam';
 import { matchLine } from './saymatch';
+import { motionReduced } from './prefs';
 
 // The guided demo: a short tour for someone seeing Bolpen for the first time (a judge, a
 // teacher). Each step shows the exact words to say; "Show me" types them into the same
@@ -241,7 +242,7 @@ export function endGuide() {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => motionReduced();
 
 /** Types the step's lines through the same pipeline as speech, one at a time. */
 export async function showMe() {

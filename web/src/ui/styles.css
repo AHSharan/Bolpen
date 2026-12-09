@@ -146,6 +146,84 @@
   --accent-tint: #eef0d8;
 }
 
+:root[data-paper='blue'] {
+  --bg: #e4ecf3;
+  --surface: #f2f7fb;
+  --surface-2: #eaf1f8;
+  --hair: #d2dce6;
+  --hair-2: #b9c8d6;
+  --accent-tint: #dcebea;
+}
+
+/* High contrast on coloured paper: black ink and black lines on the tint. */
+:root[data-theme='contrast'][data-paper] {
+  --hair: #000000;
+  --hair-2: #000000;
+  --accent-tint: #d6efec;
+}
+:root[data-theme='contrast'][data-paper='white'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+}
+:root[data-theme='contrast'][data-paper='cream'] {
+  --bg: #fdf8e8;
+  --surface: #fffcf2;
+  --surface-2: #fffcf2;
+}
+:root[data-theme='contrast'][data-paper='peach'] {
+  --bg: #fbe8d4;
+  --surface: #fdf1e5;
+  --surface-2: #fdf1e5;
+}
+:root[data-theme='contrast'][data-paper='yellow'] {
+  --bg: #fcf8c4;
+  --surface: #fffcd9;
+  --surface-2: #fffcd9;
+}
+:root[data-theme='contrast'][data-paper='blue'] {
+  --bg: #deedf9;
+  --surface: #edf5fc;
+  --surface-2: #edf5fc;
+}
+
+/* Colour-blind-safe status colours: blue for good, vermilion for a problem (Okabe and Ito),
+   never red against green. Every state also has its own words. */
+:root[data-colours='safe'] {
+  --green: #005a9c;
+  --green-tint: #e1edf8;
+  --red: #b33c00;
+  --red-tint: #fbe7dc;
+  --amber: #7a4a00;
+}
+:root[data-colours='safe'][data-theme='dark'] {
+  --green: #7cb9f0;
+  --green-tint: #12263a;
+  --red: #ffa477;
+  --red-tint: #3a2215;
+  --amber: #f2b955;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-colours='safe']:not([data-theme]) {
+    --green: #7cb9f0;
+    --green-tint: #12263a;
+    --red: #ffa477;
+    --red-tint: #3a2215;
+    --amber: #f2b955;
+  }
+}
+:root[data-colours='safe'][data-theme='contrast'] {
+  --green: #003c73;
+  --red: #8a2e00;
+  --amber: #5c3a00;
+}
+
+/* Atkinson Hyperlegible (Braille Institute): letters that cannot be mistaken for each other. */
+:root[data-font='legible'] {
+  --serif: 'Atkinson Hyperlegible', 'Noto Serif Devanagari', 'Noto Sans Devanagari', Georgia, serif;
+  --sans: 'Atkinson Hyperlegible', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
 /* ---------- base ---------- */
 *,
 *::before,
@@ -155,6 +233,32 @@
 
 html {
   font-size: 20px;
+}
+
+/* Large print. Everything grows a little; the question paper grows to 18 pt, or 24 pt bold
+   (the sizes of JCQ modified enlarged papers). */
+html[data-text='large'] {
+  font-size: 22px;
+}
+html[data-text='larger'] {
+  font-size: 24px;
+}
+html[data-text='large'] .qtext,
+html[data-text='large'] .mcq-option {
+  font-size: 24px;
+}
+html[data-text='larger'] .qtext,
+html[data-text='larger'] .mcq-option {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* Line spacing 1.5 and 2 for reading text: the question, the answer, paragraphs and lists. */
+html[data-spacing='1.5'] :is(p, li, dd, .qtext, .mcq-option, .answer, .sheet-answer) {
+  line-height: 1.9;
+}
+html[data-spacing='2'] :is(p, li, dd, .qtext, .mcq-option, .answer, .sheet-answer) {
+  line-height: 2.4;
 }
 
 body {
@@ -5524,4 +5628,32 @@ input[type='time'] {
   .board-row {
     grid-template-columns: 1fr auto;
   }
+}
+
+/* Reduce motion, chosen in Settings: the same as the computer's own setting. */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion='reduce'] :is(.speed, .coach-heard-dot, .pulse) {
+  animation: none !important;
+}
+:root[data-motion='reduce'] .art-cover {
+  transform: scaleX(0) !important;
+}
+:root[data-motion='reduce'] .art-tri {
+  stroke-dashoffset: 0 !important;
+}
+:root[data-motion='reduce'] :is(.art-after, .art-content, .art-bubble, .art-say1, .art-smile) {
+  opacity: 1 !important;
+}
+:root[data-motion='reduce'] .art-pencil {
+  transform: translate(372px, 300px) !important;
+}
+:root[data-motion='reduce'] :is(.art-say2, .art-say3, .art-mouth, .art-chip, .art-sound path) {
+  opacity: 0 !important;
 }

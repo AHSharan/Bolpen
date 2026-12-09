@@ -3,6 +3,7 @@
 // DATA_DIR/centre/) and the three spaces in the app: teacher, student and invigilator.
 // Demo mode has no passwords: people choose who they are, and the data is sample data.
 
+import type { AccessProfile } from './access';
 import type { Lang } from './langs';
 
 export interface Student {
@@ -17,6 +18,8 @@ export interface Student {
   lang: Lang;
   /** Date of birth (YYYY-MM-DD). With the roll number, how the candidate logs in at the exam computer. */
   dob?: string;
+  /** How this student sees and hears the exam, applied at the exam computer from the candidate login (see shared/access.ts). */
+  access?: AccessProfile;
 }
 
 export interface CentrePaper {
@@ -26,6 +29,8 @@ export interface CentrePaper {
   source: string;
   /** Question pictures, if the paper was made from photos (same as the setup screen's images). */
   images?: Record<string, string>;
+  /** Display defaults for everyone sitting this paper (e.g. large print), unless a student's profile says otherwise. */
+  display?: AccessProfile;
   createdAt: string;
 }
 
@@ -74,6 +79,8 @@ export interface LiveStatus {
   /** The latest camera snapshot (small JPEG data URL) when the exam uses the camera. */
   snapshot?: string;
   cameraOn?: boolean;
+  /** The settings in use on that computer, so the invigilator can check them before the start. */
+  access?: AccessProfile;
   /** Server time the status arrived (ISO). Older than 15 s on the board means "not connected". */
   seenAt: string;
 }
@@ -83,7 +90,14 @@ export const BOARD_LOCK = 'locked by the invigilator';
 
 /** What the invigilator can do to one student's exam, or to everyone's (studentId omitted). */
 export type ControlAction =
-  { action: 'lock' } | { action: 'unlock' } | { action: 'pause' } | { action: 'resume' } | { action: 'add_time'; minutes: number } | { action: 'end' };
+  | { action: 'lock' }
+  | { action: 'unlock' }
+  | { action: 'pause' }
+  | { action: 'resume' }
+  | { action: 'add_time'; minutes: number }
+  | { action: 'end' }
+  /** A waiting candidate's settings, changed from the board before the start (refused once the exam has started). */
+  | { action: 'settings'; access: AccessProfile };
 
 export interface Control {
   id: string;
@@ -115,7 +129,7 @@ export interface LiveReply {
 //   PUT    /students/:id             Student -> Student
 //   DELETE /students/:id
 //   GET    /papers                   -> CentrePaper[]
-//   POST   /papers                   { title, source, images? } -> CentrePaper
+//   POST   /papers                   { title, source, images?, display? } -> CentrePaper
 //   DELETE /papers/:id
 //   GET    /exams                    -> CentreExam[]            (?studentId= filters to one student)
 //   POST   /exams                    CentreExam fields (without id, status, startedAt, createdAt) -> CentreExam

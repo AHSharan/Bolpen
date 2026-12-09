@@ -52,6 +52,7 @@ function recorder() {
     resume: (c) => void calls.push(`resume ${c.id}`),
     addTime: (c, m) => void calls.push(`add ${m} ${c.id}`),
     end: (c) => void calls.push(`end ${c.id}`),
+    settings: (c, a) => void calls.push(`settings ${JSON.stringify(a)} ${c.id}`),
   };
   return { calls, h };
 }

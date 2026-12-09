@@ -2,6 +2,8 @@
 // Scrolls the page if it is taller than the window, otherwise the biggest scrolling area on
 // screen (the answer page in the exam), so the words work on every screen.
 
+import { motionReduced } from '../state/prefs';
+
 export type ScrollWay = 'down' | 'up' | 'top' | 'bottom';
 
 const SLACK = 4;
@@ -41,7 +43,7 @@ export function scrollView(way: ScrollWay): string {
   if ((way === 'up' || way === 'top') && at <= SLACK) return 'Already at the top.';
   const step = Math.round(view * 0.8);
   const to = way === 'top' ? 0 : way === 'bottom' ? max : way === 'down' ? Math.min(max, at + step) : Math.max(0, at - step);
-  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const smooth = !motionReduced();
   el.scrollTo({ top: to, behavior: smooth ? 'smooth' : 'auto' });
   return way === 'top' ? 'At the top.' : way === 'bottom' ? 'At the bottom.' : way === 'down' ? 'Scrolled down.' : 'Scrolled up.';
 }

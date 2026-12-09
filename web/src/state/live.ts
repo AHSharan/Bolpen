@@ -1,10 +1,12 @@
 import { effect } from '@preact/signals';
 import type { Answer } from '@shared/answers';
+import { cleanAccess, type AccessProfile } from '@shared/access';
 import { CENTRE_API, type Control, type LiveReply, type LiveState, type LiveStatus } from '@shared/centre';
 import type { StoredSession } from '../trust/db';
 import { cameraOn, latestSnapshot } from './camera';
 import { clockNow, session } from './exam';
-import { addTime, endFromBoard, guardHooks, holdExam, lockFromBoard, releaseExam, startFromBoard, unlockFromBoard } from './lock';
+import { addTime, endFromBoard, guardHooks, holdExam, lockFromBoard, releaseExam, settingsFromBoard, startFromBoard, unlockFromBoard } from './lock';
+import { currentAccess } from './prefs';
 
 // The live status of an exam set by the exam centre: every 5 seconds (and at once when it locks,
 // unlocks, moves to another question or is submitted) the student's computer tells the centre
@@ -51,6 +53,8 @@ export function buildStatus(s: StoredSession, at: number, camera: { snapshot?: s
     leftWindow: s.events.filter((e) => e.type === 'focus_lost').length,
   };
   if (s.locked) status.lockReason = s.locked.reason;
+  const access = cleanAccess(s.access);
+  if (access) status.access = access;
   if (s.camera) {
     status.cameraOn = !!camera.on;
     if (camera.snapshot) status.snapshot = camera.snapshot;
@@ -65,6 +69,7 @@ export interface ControlHandlers {
   resume: (c: Control) => Promise<void> | void;
   addTime: (c: Control, minutes: number) => Promise<void> | void;
   end: (c: Control) => Promise<void> | void;
+  settings: (c: Control, access: AccessProfile) => Promise<void> | void;
 }
 
 /**
@@ -94,6 +99,9 @@ export async function applyControls(
     else if (d.action === 'add_time') {
       const minutes = Math.round(Number(d.minutes));
       if (minutes > 0 && minutes <= 240) await h.addTime(c, minutes);
+    } else if (d.action === 'settings') {
+      const access = cleanAccess(d.access);
+      if (access) await h.settings(c, access);
     } else if (d.action === 'end') {
       await h.end(c);
       break;
@@ -109,6 +117,7 @@ const handlers: ControlHandlers = {
   resume: (c) => releaseExam(c.id),
   addTime: (c, minutes) => addTime(minutes, 'board', c.id),
   end: (c) => endFromBoard(c.id),
+  settings: (c, access) => settingsFromBoard(c.id, access),
 };
 
 /** The state the centre last heard from this laptop. */
@@ -119,6 +128,8 @@ export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean
   const s = session.value;
   const body = s ? buildStatus(s, Date.now(), { snapshot: latestSnapshot.value, on: cameraOn() }) : null;
   if (!s || !body) return false;
+  // The settings showing on this computer now, for the invigilator to check.
+  body.access = currentAccess();
   let reply: Partial<LiveReply>;
   try {
     const res = await fetchImpl(`${CENTRE_API}/live`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

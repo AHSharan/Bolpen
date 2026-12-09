@@ -78,6 +78,12 @@ export type CommandId =
   | 'export_notebook'
   | 'describe_diagram'
   | 'shape_numbers'
+  // the question's picture, described by the teacher
+  | 'describe_picture'
+  | 'more_detail'
+  // the Settings panel
+  | 'settings'
+  | 'close_settings'
   // editing anywhere (text mode)
   | 'move'
   | 'insert'

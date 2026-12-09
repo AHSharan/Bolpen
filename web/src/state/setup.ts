@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { mergeAccess, type AccessProfile } from '@shared/access';
 import type { CentreExam, CentrePaper, Student } from '@shared/centre';
 import type { Paper } from '@shared/paper';
 import { api, ServerConfig } from '../api';
@@ -30,6 +31,8 @@ export interface SetupConfig {
   lock?: boolean;
   /** Camera proctoring for this exam. */
   camera?: boolean;
+  /** The candidate's accessibility profile, applied when the exam opens: from the class list (with the paper's display defaults) or the setup screen. */
+  access?: AccessProfile;
 }
 
 /** The exam computer's setup for an exam set by the centre, after the candidate logged in. There is no start code: the invigilator starts every computer. */
@@ -51,6 +54,8 @@ export function setupFromCentre(exam: CentreExam, paper: CentrePaper, student: S
     centre: { examId: exam.id, studentId: student.id, title: exam.title, startsAt: exam.startsAt },
     lock: exam.locked,
     camera: exam.camera,
+    // Everyday settings, then the paper's display defaults, then the student's own profile.
+    access: mergeAccess(paper.display, student.access),
   };
 }
 

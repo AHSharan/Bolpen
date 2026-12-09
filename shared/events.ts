@@ -34,6 +34,9 @@ export const EVENT_TYPES = [
   // The camera turned on or off, and the fingerprint of each picture sent to the invigilator.
   'camera',
   'camera_snapshot',
+  // The accessibility profile put in place at the start (login or setup), changed by the
+  // invigilator before the start, or changed by the student during the exam.
+  'settings_applied',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];

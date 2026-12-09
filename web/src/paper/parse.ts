@@ -7,7 +7,11 @@ import { isLang, LANG_CODES } from '@shared/langs';
 //   Q1 [3 marks] [lang: en] [mode: text|maths|diagram]: question text
 //   vocab: word one, word two
 //   outline: heart
+//   options: A) … | B) …
+//   describe: the question's picture in a sentence, for students who cannot see it
+//   describe-more: the picture in detail
 const Q_LINE = /^Q(\d+)\s*((?:\[[^\]]*\]\s*)*):\s*(.+)$/i;
+const AFTER = ['vocab:', 'outline:', 'options:', 'describe:', 'describe-more:'];
 
 export interface ParseResult {
   paper: Paper;
@@ -27,11 +31,15 @@ export function parsePaper(source: string): ParseResult {
       title = line.slice(6).trim() || title;
       return;
     }
-    if (lower.startsWith('vocab:') || lower.startsWith('outline:') || lower.startsWith('options:')) {
+    if (AFTER.some((p) => lower.startsWith(p))) {
       const q = questions[questions.length - 1];
       if (!q) return void errors.push(`Line ${i + 1}: "${line.split(':')[0]}" must come after a question.`);
       const value = line.slice(line.indexOf(':') + 1).trim();
-      if (lower.startsWith('vocab:')) q.vocab.push(...value.split(',').map((w) => w.trim()).filter(Boolean));
+      if (lower.startsWith('describe:') || lower.startsWith('describe-more:')) {
+        const key = lower.startsWith('describe:') ? 'describe' : 'describeMore';
+        // Two lines of the same kind make one description.
+        if (value) q[key] = q[key] ? `${q[key]} ${value}` : value;
+      } else if (lower.startsWith('vocab:')) q.vocab.push(...value.split(',').map((w) => w.trim()).filter(Boolean));
       else if (lower.startsWith('options:')) {
         // "A) 2 ohm | B) 4 ohm | C) 6 ohm": the letters are optional; the order gives them.
         q.options = value
@@ -80,6 +88,45 @@ export function paperToText(paper: Paper): string {
     if (q.vocab.length) out.push(`vocab: ${q.vocab.join(', ')}`);
     if (q.outline) out.push(`outline: ${q.outline}`);
     if (q.options?.length) out.push(`options: ${q.options.map((o, i) => `${OPTION_LETTERS[i]}) ${o}`).join(' | ')}`);
+    if (q.describe) out.push(`describe: ${oneLine(q.describe)}`);
+    if (q.describeMore) out.push(`describe-more: ${oneLine(q.describeMore)}`);
   }
   return out.join('\n');
 }
+
+/** A description fits on its line in the paper. */
+export const oneLine = (t: string) => t.replace(/\s+/g, ' ').trim();
+
+/**
+ * The paper text with one question's picture descriptions set (an empty one is removed). The
+ * rest of the text is kept exactly as written. Returns the text unchanged if there is no such question.
+ */
+export function setDescriptions(source: string, number: number, d: { describe?: string; describeMore?: string }): string {
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((l) => {
+    const m = Q_LINE.exec(l.trim());
+    return !!m && Number(m[1]) === number;
+  });
+  if (start < 0) return source;
+  let end = start + 1;
+  while (end < lines.length && !Q_LINE.test(lines[end].trim())) end++;
+  const block = lines.slice(start + 1, end);
+  const isShort = (l: string) => l.trim().toLowerCase().startsWith('describe:');
+  const isMore = (l: string) => l.trim().toLowerCase().startsWith('describe-more:');
+  const current = (test: (l: string) => boolean) =>
+    block
+      .filter(test)
+      .map((l) => l.slice(l.indexOf(':') + 1).trim())
+      .join(' ');
+  const short = oneLine(d.describe ?? current(isShort));
+  const more = oneLine(d.describeMore ?? current(isMore));
+  const kept = block.filter((l) => !isShort(l) && !isMore(l));
+  // After the question's own lines, before any blank lines or comments that lead to the next one.
+  let at = kept.length;
+  while (at > 0 && (!kept[at - 1].trim() || kept[at - 1].trim().startsWith('#'))) at--;
+  const added = [...(short ? [`describe: ${short}`] : []), ...(more ? [`describe-more: ${more}`] : [])];
+  return [...lines.slice(0, start + 1), ...kept.slice(0, at), ...added, ...kept.slice(at), ...lines.slice(end)].join('\n');
+}
+
+/** A question that has a picture: printed on the paper, or described for it. */
+export const hasPicture = (q: Question) => !!(q.image || q.describe || q.describeMore);

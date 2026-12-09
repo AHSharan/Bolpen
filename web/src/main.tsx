@@ -8,6 +8,8 @@ import '@fontsource/noto-sans-devanagari/700.css';
 import '@fontsource/noto-serif/500.css';
 import '@fontsource/noto-serif/600.css';
 import '@fontsource/noto-serif/500-italic.css';
+import '@fontsource/atkinson-hyperlegible/400.css';
+import '@fontsource/atkinson-hyperlegible/700.css';
 import 'katex/dist/katex.min.css';
 import './ui/styles.css';
 import './state/prefs';
