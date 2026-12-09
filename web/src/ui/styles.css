@@ -4220,6 +4220,15 @@ label.field.inline-field {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* A list with long choices (the sample papers) stays inside its card, in large print too. */
+label.field.inline-field select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* ---------- Accuracy page ---------- */
