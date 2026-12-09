@@ -184,3 +184,22 @@
   min-height: 38px;
   padding: 6px 14px;
 }
+
+/* A waiting candidate's settings, over the board. */
+dialog.lb-settings {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 22px 24px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+}
+dialog.lb-settings::backdrop {
+  background: rgba(18, 18, 24, 0.45);
+}
+dialog.lb-settings h2 {
+  margin: 0;
+}

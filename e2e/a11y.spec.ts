@@ -67,20 +67,52 @@ test('home, guided exam, diagram, sheet and verify pass the WCAG A/AA checks', a
   await audit(page, 'verify');
 });
 
-test('dark, high-contrast and every paper colour pass the colour-contrast check on the exam screen', async ({ page }) => {
-  for (const theme of ['dark', 'contrast', 'light:cream', 'light:peach', 'light:yellow']) {
+test('dark, high-contrast, every paper colour and the colour-blind-safe colours pass the colour-contrast check on the exam screen', async ({ page }) => {
+  const combos: Record<string, unknown>[] = [
+    { theme: 'dark' },
+    { theme: 'contrast' },
+    ...['cream', 'peach', 'yellow', 'blue', 'white'].map((paper) => ({ theme: 'light', paper })),
+    { theme: 'light', paper: 'cream', colourSafe: true },
+    { theme: 'dark', colourSafe: true },
+    { theme: 'contrast', paper: 'yellow', colourSafe: true },
+  ];
+  for (const combo of combos) {
     await fresh(page);
-    const [t, paper] = theme.split(':');
-    await page.evaluate(([t, p]) => {
-      localStorage.setItem('bolpen.theme', JSON.stringify(t));
-      if (p) localStorage.setItem('bolpen.paper', JSON.stringify(p));
-    }, [t, paper] as const);
+    await page.evaluate((c) => {
+      for (const [k, v] of Object.entries(c)) localStorage.setItem(`bolpen.${k}`, JSON.stringify(v));
+    }, combo);
     await page.reload();
     await page.getByTestId('try-demo').click();
     await expect(page.getByTestId('question-text')).toBeVisible();
     await page.waitForTimeout(400);
     const r = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
-    const problems = r.violations.flatMap((v) => v.nodes.slice(0, 5).map((n) => `${theme}: ${n.target.join(' ')} ${n.failureSummary?.split('\n')[1] ?? ''}`));
+    const name = JSON.stringify(combo);
+    const problems = r.violations.flatMap((v) => v.nodes.slice(0, 5).map((n) => `${name}: ${n.target.join(' ')} ${n.failureSummary?.split('\n')[1] ?? ''}`));
     expect(problems, problems.join('\n')).toEqual([]);
+  }
+});
+
+test('high contrast in large print on every paper colour: the exam and the Settings panel pass the WCAG checks and nothing is cut off', async ({ page }) => {
+  for (const paper of ['white', 'cream', 'peach', 'yellow', 'blue']) {
+    await fresh(page);
+    await page.evaluate((p) => {
+      localStorage.setItem('bolpen.theme', JSON.stringify('contrast'));
+      localStorage.setItem('bolpen.paper', JSON.stringify(p));
+      // 18 pt on two colours, 24 pt bold on the rest.
+      localStorage.setItem('bolpen.textSize', JSON.stringify(p === 'cream' || p === 'blue' ? 'large' : 'larger'));
+      if (p === 'peach') localStorage.setItem('bolpen.lineSpacing', JSON.stringify(2));
+      if (p === 'yellow') localStorage.setItem('bolpen.font', JSON.stringify('legible'));
+    }, paper);
+    await page.reload();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('html')).toHaveAttribute('data-paper', paper);
+    await page.getByTestId('try-demo').click();
+    await expect(page.getByTestId('question-text')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await audit(page, `exam, high contrast, large print, ${paper} paper`);
+    await page.getByTestId('settings-open').click();
+    await expect(page.getByTestId('settings')).toBeVisible();
+    await audit(page, `settings, high contrast, large print, ${paper} paper`);
+    await page.getByTestId('settings-close').click();
   }
 });

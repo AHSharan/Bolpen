@@ -5094,6 +5094,12 @@ input[type='time'] {
   margin: 0;
 }
 
+/* Allowances in the class list: a few tags in a narrow cell. */
+.tags.cell-tags {
+  margin: 0;
+  max-width: 230px;
+}
+
 .small-btn {
   min-height: 36px;
   padding: 6px 12px;
@@ -5657,3 +5663,79 @@ input[type='time'] {
 :root[data-motion='reduce'] :is(.art-say2, .art-say3, .art-mouth, .art-chip, .art-sound path) {
   opacity: 0 !important;
 }
+
+/* A question picture described in words, by the teacher (Papers shows which have none). */
+.tag.warn {
+  background: var(--amber-tint);
+  color: var(--amber);
+}
+.paper-undescribed {
+  margin: 4px 0 0;
+  color: var(--amber);
+  font-weight: 600;
+}
+.desc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-m);
+  background: var(--surface-2);
+}
+.desc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+textarea.desc-text {
+  min-height: 0;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.desc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.desc-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.desc-label > label:first-child {
+  margin-right: auto;
+}
+.desc-label .btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.7rem;
+}
+.desc-label .btn svg {
+  width: 16px;
+  height: 16px;
+}
+.desc-template select {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.7rem;
+}
+.desc-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.desc-item img {
+  max-width: min(100%, 280px);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: #ffffff;
+}
+

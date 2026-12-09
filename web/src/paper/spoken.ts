@@ -6,6 +6,7 @@ import { OPTION_LETTERS } from '@shared/paper';
 // into the paper format. Fixed rules only: the teacher's question words are kept exactly as given.
 //   "Question 1, 3 marks. State Rayleigh's law. Question 2, 1 mark, multiple choice. What is the
 //    formula of water? Option A, H2O. Option B, CO2."
+// A question's picture can be described last: "Picture description, …. Detailed description, …."
 
 export interface SpokenQuestion {
   marks: number;
@@ -13,6 +14,9 @@ export interface SpokenQuestion {
   mode: 'text' | 'maths' | 'diagram' | 'mcq';
   text: string;
   options: string[];
+  /** The picture in words, short and detailed, as the teacher said them. */
+  describe?: string;
+  describeMore?: string;
 }
 
 export interface SpokenPaper {
@@ -58,6 +62,14 @@ const MARKS = new RegExp(`^(?:for\\s+|carries\\s+|carrying\\s+|worth\\s+|of\\s+)
 // Joining words between the parts of a question's header ("Question 2, 4 marks, and it is a diagram").
 const FILLER = /^(?:[\s,.;:।–—()-]+|and\b|it is\b|it's\b|this is\b|type\b|the\b)/i;
 const OPTION = /(?:^|[\s,.;:])option\s+([a-h])\b[\s,.:)\-–]*/gi;
+const PICTURE = /(?:^|[\s,.;:])picture description\b[\s,.:–-]*/i;
+const DETAIL = /(?:^|[\s,.;:])detailed description\b[\s,.:–-]*/i;
+
+/** Cuts "… Detailed description, …" (or the picture description) off the end of the words. */
+function cut(body: string, re: RegExp): [string, string] {
+  const m = re.exec(body);
+  return m ? [body.slice(0, m.index), body.slice(m.index + m[0].length)] : [body, ''];
+}
 
 function header(rest: string): { marks?: number; lang?: Lang; mode?: SpokenQuestion['mode']; text: string } {
   let s = rest;
@@ -118,7 +130,10 @@ export function spokenPaper(input: string): SpokenPaper {
   starts.forEach((s, k) => {
     const chunk = text.slice(s.end, starts[k + 1]?.at ?? text.length);
     const h = header(chunk);
-    let body = h.text;
+    // The picture's description comes last: "Picture description, …. Detailed description, …."
+    const [beforeMore, more] = cut(h.text, DETAIL);
+    const [words, short] = cut(beforeMore, PICTURE);
+    let body = words;
     // Options: "Option A, H2O. Option B, CO2."
     const opts: string[] = [];
     const found = [...body.matchAll(OPTION)];
@@ -151,6 +166,8 @@ export function spokenPaper(input: string): SpokenPaper {
       mode,
       text: qText,
       options: opts.slice(0, OPTION_LETTERS.length),
+      ...(tidyText(short) ? { describe: tidyText(short) } : {}),
+      ...(tidyText(more) ? { describeMore: tidyText(more) } : {}),
     });
   });
   if (text.trim() && !questions.length) notes.push('No questions yet. Start each one with "Question 1", "Question 2" and so on.');
@@ -159,6 +176,8 @@ export function spokenPaper(input: string): SpokenPaper {
   questions.forEach((q, k) => {
     lines.push(`Q${k + 1} [${q.marks} ${q.marks === 1 ? 'mark' : 'marks'}] [lang: ${q.lang}] [mode: ${q.mode}]: ${q.text}`);
     if (q.mode === 'mcq') lines.push(`options: ${q.options.map((o, j) => `${OPTION_LETTERS[j]}) ${o}`).join(' | ')}`);
+    if (q.describe) lines.push(`describe: ${q.describe}`);
+    if (q.describeMore) lines.push(`describe-more: ${q.describeMore}`);
   });
   return { title, questions, notes, source: lines.join('\n') };
 }

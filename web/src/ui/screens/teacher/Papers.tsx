@@ -1,19 +1,22 @@
 import { useState } from 'preact/hooks';
+import { accessSummary } from '@shared/access';
 import type { CentrePaper } from '@shared/centre';
 import { LANGS } from '@shared/langs';
 import { centreApi } from '../../../api';
 import { parsePaper } from '../../../paper/parse';
+import { withImages } from '../../../state/setup';
 import { navigate } from '../../../router';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
 
-/** What a paper holds, in one line: questions, marks and languages. */
-export function paperFacts(p: CentrePaper): { questions: number; marks: number; langs: string; pictures: number } {
-  const paper = parsePaper(p.source).paper;
+/** What a paper holds, in one line: questions, marks and languages; and the questions whose picture has no description. */
+export function paperFacts(p: CentrePaper): { questions: number; marks: number; langs: string; pictures: number; undescribed: number[] } {
+  const paper = withImages(parsePaper(p.source).paper, p.images);
   const langs = [...new Set(paper.questions.map((q) => q.lang))].map((l) => LANGS[l].name).join(', ');
-  return { questions: paper.questions.length, marks: paper.questions.reduce((n, q) => n + q.marks, 0), langs, pictures: Object.keys(p.images ?? {}).length };
+  const undescribed = paper.questions.filter((q) => q.image && !q.describe && !q.describeMore).map((q) => q.number);
+  return { questions: paper.questions.length, marks: paper.questions.reduce((n, q) => n + q.marks, 0), langs, pictures: Object.keys(p.images ?? {}).length, undescribed };
 }
 
 /** The teacher's home: the question papers, ready to set as exams. */
@@ -72,12 +75,32 @@ export function Papers() {
                     {f.questions} questions · {f.marks} marks · {f.langs}
                     {f.pictures ? ` · ${f.pictures} with pictures` : ''}
                   </p>
+                  {accessSummary(p.display).length > 0 && (
+                    <p class="tags" data-testid="paper-display-tags">
+                      {accessSummary(p.display).map((t) => (
+                        <span class="tag" key={t}>
+                          {t}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                  {f.undescribed.length > 0 && (
+                    <p class="small paper-undescribed" data-testid="paper-undescribed">
+                      No picture description: {f.undescribed.map((n) => `Q${n}`).join(', ')}
+                    </p>
+                  )}
                   <details class="item-more">
                     <summary>Questions</summary>
                     <ol class="small">
-                      {parsePaper(p.source).paper.questions.map((q) => (
+                      {withImages(parsePaper(p.source).paper, p.images).questions.map((q) => (
                         <li key={q.id} lang={q.lang}>
                           {q.text} <span class="faint">[{q.marks}]</span>
+                          {q.image && !q.describe && !q.describeMore && (
+                            <>
+                              {' '}
+                              <span class="tag warn">No picture description</span>
+                            </>
+                          )}
                         </li>
                       ))}
                     </ol>

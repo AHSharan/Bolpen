@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
+import { cleanAccess, type AccessProfile } from '@shared/access';
 import { parsePaper } from '../../paper/parse';
 import { SAMPLE_PAPERS } from '../../paper/sample';
 import { navigate } from '../../router';
@@ -6,6 +7,8 @@ import { hasRecognition } from '../../speech/support';
 import { startListening } from '../../state/exam';
 import { enterFullscreen } from '../begin';
 import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig, withImages } from '../../state/setup';
+import { changeAccess } from '../../state/prefs';
+import { AccessFields } from '../components/AccessFields';
 import { AppHeader } from '../components/AppHeader';
 import { OfflineReady, paperLangs } from '../components/OfflineReady';
 import { PaperBuilder } from '../components/PaperBuilder';
@@ -26,6 +29,8 @@ export function Setup() {
   const [started, setStarted] = useState<SetupConfig | null>(null);
   const [images, setImages] = useState<Record<string, string>>(initial.images ?? {});
   const [saveError, setSaveError] = useState<string | null>(null);
+  // This candidate's accessibility profile: in use from the moment the laptop is handed over.
+  const [access, setAccess] = useState<AccessProfile | undefined>(initial.access);
 
   const parsed = useMemo(() => parsePaper(paperText), [paperText]);
   const compMin = compensatoryMinutes(duration, comp);
@@ -47,6 +52,8 @@ export function Setup() {
       lock,
       camera,
     };
+    const profile = cleanAccess(access);
+    if (profile) s.access = profile;
     try {
       saveSetup(s);
     } catch (e: any) {
@@ -82,6 +89,7 @@ export function Setup() {
                 // The last click on this laptop: full screen, and listening, so the student
                 // joins by voice alone.
                 enterFullscreen();
+                if (started.access) changeAccess(started.access);
                 if (hasRecognition) void startListening();
                 navigate('/start');
               }}
@@ -122,7 +130,7 @@ export function Setup() {
           <div class="small muted">
             One question per line. Modes: <b>text</b>, <b>maths</b>, <b>diagram</b> or <b>mcq</b> (multiple choice).
             <pre class="format-example">
-              {'Q1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …'}
+              {'Q1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail'}
             </pre>
           </div>
           <textarea class="paper-text" {...noAssist} value={paperText} onInput={(e) => setPaperText(e.currentTarget.value)} aria-label="Question paper text" />
@@ -186,6 +194,7 @@ export function Setup() {
             <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.currentTarget.checked)} data-testid="camera-mode" />
             Camera
           </label>
+          <AccessFields value={access} onChange={setAccess} legend="Accessibility for this candidate" testid="setup-access" />
           <ol class="small muted" style={{ paddingLeft: '20px', margin: 0 }}>
             {parsed.paper.questions.map((q) => (
               <li key={q.id}>

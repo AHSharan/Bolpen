@@ -7,6 +7,7 @@ import type { NavCommand } from '../../state/voice-nav';
 import { appMenuItems, isCurrent, SPACES } from './AppHeader';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
+import { SettingsButton } from './Settings';
 import { VoiceBar } from './VoiceBar';
 import { Wordmark } from './Wordmark';
 
@@ -69,6 +70,7 @@ export function SpaceShell({ role, children, wide }: { role: Role; children: Com
               <span>Sign out</span>
             </button>
           )}
+          <SettingsButton />
           <Menu items={appMenuItems()} label="Menu" testid="app-menu" />
         </div>
         {role === 'student' && <div class="space-tabs">{nav}</div>}

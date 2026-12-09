@@ -697,6 +697,17 @@ export async function settingsChanged(change: AccessProfile) {
   await log({ type: 'settings_applied', questionId: currentQuestion.value?.id ?? null, data: { via: 'student', change } });
 }
 
+/** The answer language chosen in Settings: the same as saying "switch to Hindi". */
+export async function setAnswerLanguage(lang: Lang) {
+  const s = session.value;
+  if (!s || s.submitted || s.ui.lang === lang) return;
+  s.ui = { ...s.ui, lang };
+  session.value = { ...s };
+  engine.setLang(recogniserLang(lang));
+  await log({ type: 'language_switch', questionId: currentQuestion.value?.id ?? null, data: { lang, recogniser: recogniserLang(lang), via: 'settings' } });
+  showChip(`Now writing in ${LANGS[lang].name}`, 'info');
+}
+
 // ---------- rough work ----------
 
 /**

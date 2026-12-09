@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { accessSummary } from '@shared/access';
 import type { Student } from '@shared/centre';
 import { LANG_CODES, LANGS } from '@shared/langs';
 import { centreApi } from '../../../api';
 import { dobText } from '../../../state/centre';
 import { useVoiceNav } from '../../../state/voice-nav';
+import { AccessFields } from '../../components/AccessFields';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
@@ -78,7 +80,7 @@ export function Students() {
                   <th scope="col">Roll number</th>
                   <th scope="col">Date of birth</th>
                   <th scope="col">Class</th>
-                  <th scope="col">Compensatory time</th>
+                  <th scope="col">Allowances</th>
                   <th scope="col">Language</th>
                   <th scope="col">
                     <span class="sr-only">Actions</span>
@@ -92,7 +94,20 @@ export function Students() {
                     <td class="mono">{s.roll}</td>
                     <td>{s.dob ? dobText(s.dob) : <span class="faint">Not set</span>}</td>
                     <td>{s.group}</td>
-                    <td>{s.compensatory ? <span class="tag">20 min per hour</span> : <span class="faint">No</span>}</td>
+                    <td data-testid="student-access-summary">
+                      {s.compensatory || accessSummary(s.access).length ? (
+                        <span class="tags cell-tags">
+                          {s.compensatory && <span class="tag">20 min per hour</span>}
+                          {accessSummary(s.access).map((t) => (
+                            <span class="tag" key={t}>
+                              {t}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span class="faint">None</span>
+                      )}
+                    </td>
                     <td>{LANGS[s.lang]?.name ?? s.lang}</td>
                     <td class="cell-actions">
                       <button class="link-btn" onClick={() => setDraft({ ...s })} aria-label={`Edit ${s.name}`}>
@@ -166,6 +181,7 @@ function StudentForm({ draft, onChange, onSave, onCancel, busy }: { draft: Draft
         <input type="checkbox" checked={draft.compensatory} onChange={(e) => set({ compensatory: e.currentTarget.checked })} data-testid="student-comp" />
         Compensatory time (20 minutes per hour)
       </label>
+      <AccessFields value={draft.access} onChange={(access) => set({ access })} testid="student-access" />
       <div class="row">
         <button class="btn primary" type="submit" disabled={busy || !draft.name.trim() || !draft.roll.trim() || !draft.group.trim()} data-testid="student-save">
           {draft.id ? 'Save' : 'Add student'}

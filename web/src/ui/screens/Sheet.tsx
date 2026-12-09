@@ -363,7 +363,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               <div class="q-text" lang={q.lang}>
                 {q.text}
               </div>
-              {q.image && <img class="q-image" src={q.image} alt={`Question ${q.number} as printed on the paper`} />}
+              {q.image && <img class="q-image" src={q.image} alt={q.describe ?? `Question ${q.number} as printed on the paper`} />}
               {q.mode === 'mcq' && q.options?.length ? (
                 <>
                   <ol class="sheet-mcq" data-testid="sheet-mcq">

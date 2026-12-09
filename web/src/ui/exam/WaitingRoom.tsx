@@ -2,13 +2,15 @@ import { useEffect, useState } from 'preact/hooks';
 import { LANGS } from '@shared/langs';
 import { initials } from '../../state/account';
 import { whenText } from '../../state/centre';
-import { mic, session } from '../../state/exam';
+import { announce, mic, session } from '../../state/exam';
 import { blocked } from '../../state/lock';
 import { recognitionSharesMic } from '../../speech/support';
 import { serverConfig } from '../../state/setup';
 import { Icon } from '../components/Icon';
 import { MicMeter } from '../components/MicMeter';
+import { SettingsButton } from '../components/Settings';
 import { ExamGuard } from './ExamGuard';
+import { HelpOverlay } from './HelpOverlay';
 import './cbt.css';
 
 // A centre computer after the candidate logged in and before the invigilator starts the exam: who
@@ -51,6 +53,7 @@ export function WaitingRoom() {
         <span class="cbt-clock mono" aria-label="Time now">
           {clock.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
         </span>
+        <SettingsButton />
       </header>
 
       <main class="cbt-main" id="main">
@@ -130,6 +133,10 @@ export function WaitingRoom() {
         <span class="pulse" aria-hidden="true" />
         Waiting for the invigilator to start the exam
       </div>
+      <div class="sr-only" aria-live="polite" aria-atomic="true">
+        {announce.value}
+      </div>
+      <HelpOverlay />
       <ExamGuard />
     </div>
   );

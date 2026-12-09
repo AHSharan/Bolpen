@@ -276,6 +276,21 @@ describe('/api/centre', () => {
     expect((await login('2010-01-30')).status).toBe(429);
   });
 
+  it('changes a waiting candidate’s settings before the start only, and keeps what each computer shows', async () => {
+    const set = await call<CentreExam>('POST', '/exams', { paperId: 'p-demo', studentIds: ['s06'], startsAt: new Date().toISOString(), durationMin: 30 });
+    const id = set.body.id;
+    const waiting = { examId: id, studentId: 's06', state: 'waiting', question: 1, questions: 6, words: 0, secondsLeft: 1800, leftWindow: 0, access: { theme: 'contrast', textSize: 'huge' } };
+    await call('POST', '/live', waiting);
+    expect((await call<LiveStatus[]>('GET', `/exams/${id}/live`)).body[0].access).toEqual({ theme: 'contrast' });
+    expect((await call('POST', `/exams/${id}/control`, { studentId: 's06', do: { action: 'settings', access: { textSize: 'larger', junk: true } } })).status).toBe(201);
+    expect((await call('POST', `/exams/${id}/control`, { studentId: 's06', do: { action: 'settings', access: { textSize: 'tiny' } } })).status).toBe(400);
+    expect((await call<{ controls: Control[] }>('POST', '/live', waiting)).body.controls.map((c) => c.do)).toEqual([{ action: 'settings', access: { textSize: 'larger' } }]);
+    await call('POST', `/exams/${id}/start`);
+    const late = await call<{ error: string }>('POST', `/exams/${id}/control`, { studentId: 's06', do: { action: 'settings', access: { theme: 'dark' } } });
+    expect(late.status).toBe(409);
+    expect(late.body.error).toBe('The exam has started. Settings stay as they are.');
+  });
+
   it('turns away bad exams and unknown ids', async () => {
     expect((await call('POST', '/exams', { paperId: 'p-demo', studentIds: [], startsAt: 'x', durationMin: 30 })).status).toBe(400);
     expect((await call('POST', '/exams/nope/start')).status).toBe(404);

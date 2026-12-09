@@ -39,6 +39,27 @@ export function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
   return chooseVoice(voices, lang, isOffline(), voiceChoice.value[lang]);
 }
 
+/** The voices that can read this language, most natural first (for choosing one in Settings). */
+export async function voicesFor(lang: Lang): Promise<SpeechSynthesisVoice[]> {
+  await voicesReady();
+  return rankVoices(voices, lang, isOffline());
+}
+
+/** A reading voice chosen in Settings (null: the most natural one), heard straight away. */
+export function chooseReadingVoice(lang: Lang, name: string | null) {
+  const next = { ...voiceChoice.value };
+  if (name) next[lang] = name;
+  else delete next[lang];
+  voiceChoice.value = next;
+  void speak(SAMPLE[lang], lang);
+}
+
+/** A reading speed chosen in Settings, heard straight away. */
+export function chooseRate(rate: number, lang: Lang = 'en') {
+  speechRate.value = rate;
+  void speak(SAMPLE[lang], lang);
+}
+
 const SAMPLE: Record<Lang, string> = {
   en: 'This is how I will read your questions.',
   hi: 'मैं आपके प्रश्न इसी आवाज़ में पढ़ूँगा।',

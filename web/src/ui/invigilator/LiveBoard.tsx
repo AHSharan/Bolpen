@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { accessSummary, type AccessProfile } from '@shared/access';
 import { BOARD_LOCK, CENTRE_API, type CentreExam, type ControlAction, type LiveState, type LiveStatus, type Student } from '@shared/centre';
 import { earcon } from '../../speech/earcons';
+import { AccessFields } from '../components/AccessFields';
 import { AppHeader } from '../components/AppHeader';
 import './board.css';
 
@@ -82,6 +84,8 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  // A waiting candidate's settings, open to check and change before the start.
+  const [editing, setEditing] = useState<{ id: string; access: AccessProfile } | null>(null);
   // Server time minus this computer's time, from the Date header, so "not connected" is right even if the clocks differ.
   const skew = useRef(0);
   const last = useRef<Record<string, LiveState>>({});
@@ -280,6 +284,19 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
         {note}
       </p>
 
+      {editing && (
+        <BoardSettings
+          name={nameOf(editing.id)}
+          access={editing.access}
+          onCancel={() => setEditing(null)}
+          onSave={(access) => {
+            const id = editing.id;
+            setEditing(null);
+            void send({ action: 'settings', access }, id, `Settings sent to ${nameOf(id)}.`);
+          }}
+        />
+      )}
+
       <ul class="lb-grid" aria-label="Students">
         {rows.map(({ id, student, status: st, shown }) => {
           const name = nameOf(id);
@@ -302,12 +319,32 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                   {LABEL[shown]}
                 </span>
               </div>
-              {st && shown === 'waiting' && st.leftWindow > 0 && (
+              {st && shown === 'waiting' && (st.leftWindow > 0 || accessSummary(st.access).length > 0) && (
                 <ul class="lb-facts">
-                  <li class="is-warn">
-                    Left the window {st.leftWindow} {st.leftWindow === 1 ? 'time' : 'times'}
-                  </li>
+                  {accessSummary(st.access).map((t) => (
+                    <li key={t} data-testid="board-access-fact">
+                      {t}
+                    </li>
+                  ))}
+                  {st.leftWindow > 0 && (
+                    <li class="is-warn">
+                      Left the window {st.leftWindow} {st.leftWindow === 1 ? 'time' : 'times'}
+                    </li>
+                  )}
                 </ul>
+              )}
+              {st && before && shown === 'waiting' && (
+                <div class="row lb-actions">
+                  <button
+                    class="btn"
+                    disabled={busy}
+                    onClick={() => setEditing({ id, access: st.access ?? student?.access ?? {} })}
+                    aria-label={`Settings for ${name}`}
+                    data-testid="board-settings"
+                  >
+                    Settings
+                  </button>
+                </div>
               )}
               {st && shown !== 'waiting' && (
                 <ul class="lb-facts">
@@ -360,5 +397,37 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
         })}
       </ul>
     </section>
+  );
+}
+
+/** One waiting candidate's settings, checked and changed by the invigilator; their computer applies them at once. */
+function BoardSettings({ name, access, onSave, onCancel }: { name: string; access: AccessProfile; onSave: (a: AccessProfile) => void; onCancel: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [value, setValue] = useState<AccessProfile>(access);
+  useEffect(() => {
+    ref.current?.showModal?.();
+  }, []);
+  return (
+    <dialog ref={ref} class="lb-settings" aria-labelledby="lb-settings-title" onClose={onCancel} data-testid="board-settings-dialog">
+      <form
+        method="dialog"
+        class="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave(value);
+        }}
+      >
+        <h2 id="lb-settings-title">Settings for {name}</h2>
+        <AccessFields value={value} onChange={setValue} legend="Display and reading" testid="board-access" />
+        <div class="row">
+          <button class="btn primary" type="submit" data-testid="board-settings-save">
+            Apply now
+          </button>
+          <button class="btn" type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }

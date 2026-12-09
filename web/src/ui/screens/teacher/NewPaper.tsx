@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'preact/hooks';
+import { cleanAccess, DISPLAY_KEYS, type AccessProfile } from '@shared/access';
 import { centreApi } from '../../../api';
-import { parsePaper } from '../../../paper/parse';
+import { hasPicture, parsePaper, setDescriptions } from '../../../paper/parse';
 import { SAMPLE_PAPERS } from '../../../paper/sample';
 import { navigate } from '../../../router';
 import { useVoiceNav } from '../../../state/voice-nav';
+import { AccessFields } from '../../components/AccessFields';
 import { Icon } from '../../components/Icon';
 import { PaperBuilder } from '../../components/PaperBuilder';
+import { PictureDescription } from '../../components/PictureDescription';
 import { PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { SpeakPaper } from '../../components/SpeakPaper';
 import { problem } from '../../useLoad';
@@ -26,6 +29,8 @@ export function NewPaper() {
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // Display defaults for everyone sitting the paper (e.g. large print), unless a student's profile says otherwise.
+  const [display, setDisplay] = useState<AccessProfile | undefined>(undefined);
 
   const parsed = useMemo(() => parsePaper(text), [text]);
   const ready = text.trim() !== '' && parsed.errors.length === 0 && parsed.paper.questions.length > 0;
@@ -42,7 +47,12 @@ export function NewPaper() {
     if (!ready || busy) return;
     setBusy(true);
     try {
-      await centreApi.addPaper({ title: title.trim() || parsed.paper.title, source: text, images: Object.keys(images).length ? images : undefined });
+      await centreApi.addPaper({
+        title: title.trim() || parsed.paper.title,
+        source: text,
+        images: Object.keys(images).length ? images : undefined,
+        display: cleanAccess(display, DISPLAY_KEYS),
+      });
       navigate('/teacher');
     } catch (e) {
       setMsg(problem(e));
@@ -59,8 +69,10 @@ export function NewPaper() {
       { say: ['cancel'], run: () => navigate('/teacher') },
       ...spaceCommands('teacher'),
     ],
-    [ready, text, title, images],
+    [ready, text, title, images, display],
   );
+  // Questions with a picture: printed (from photos) or described in the text.
+  const pictured = parsed.paper.questions.filter((q) => images[q.id] || hasPicture(q));
 
   return (
     <SpaceShell role="teacher" wide>
@@ -121,7 +133,7 @@ export function NewPaper() {
               <details class="small muted">
                 <summary>How to write a paper</summary>
                 <pre class="format-example">
-                  {'title: the paper\'s name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\nModes: text, maths, diagram, mcq. Languages: en, hi, mr, te, gu.'}
+                  {'title: the paper\'s name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nModes: text, maths, diagram, mcq. Languages: en, hi, mr, te, gu.'}
                 </pre>
               </details>
             </section>
@@ -152,6 +164,23 @@ export function NewPaper() {
                   </li>
                 ))}
               </ol>
+              {pictured.length > 0 && (
+                <div class="stack" data-testid="paper-pictures">
+                  <h3>Pictures</h3>
+                  {pictured.map((q) => (
+                    <div class="desc-item" key={q.id} data-testid="desc-item">
+                      {images[q.id] ? <img src={images[q.id]} alt={q.describe ?? `Question ${q.number} as printed`} /> : <b>Q{q.number}</b>}
+                      <PictureDescription
+                        number={q.number}
+                        short={q.describe ?? ''}
+                        detailed={q.describeMore ?? ''}
+                        onChange={(d) => setText((t) => setDescriptions(t, q.number, d))}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <AccessFields value={display} onChange={setDisplay} keys={DISPLAY_KEYS} legend="Display for everyone" testid="paper-display" />
             </section>
           </div>
         )}

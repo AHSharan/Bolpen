@@ -1,6 +1,8 @@
 import { useRef, useState } from 'preact/hooks';
 import type { Lang, QuestionMode } from '@shared/paper';
 import { LANG_CODES, LANGS } from '@shared/langs';
+import { oneLine } from '../../paper/parse';
+import { PictureDescription } from './PictureDescription';
 
 // Turns photos or scans of a printed question paper into a Bolpen paper. The invigilator draws
 // a box around each question; that piece of the page becomes the question's picture, and they
@@ -16,6 +18,9 @@ export interface BuiltQuestion {
   lang: Lang;
   /** Multiple choice: one option per line. */
   options?: string;
+  /** The picture in words for students who cannot see it: short, and detailed. */
+  describe?: string;
+  describeMore?: string;
 }
 
 interface Page {
@@ -62,6 +67,8 @@ export function questionsToPaperText(title: string, qs: BuiltQuestion[]): string
       .map((o) => o.replace(/\|/g, '/').trim())
       .filter(Boolean);
     if (q.mode === 'mcq') lines.push(`options: ${options.join(' | ')}`);
+    if (q.describe?.trim()) lines.push(`describe: ${oneLine(q.describe)}`);
+    if (q.describeMore?.trim()) lines.push(`describe-more: ${oneLine(q.describeMore)}`);
   });
   return lines.join('\n');
 }
@@ -254,10 +261,11 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                     Remove
                   </button>
                 </div>
-                <img class="builder-crop" src={q.image} alt={`Question ${i + 1} as printed`} />
+                <img class="builder-crop" src={q.image} alt={q.describe?.trim() || `Question ${i + 1} as printed`} />
+                <PictureDescription number={i + 1} short={q.describe ?? ''} detailed={q.describeMore ?? ''} onChange={(d) => update(q.key, d)} />
                 <label class="field">
                   Question words (read aloud to the student)
-                  <textarea rows={3} value={q.text} placeholder="Type or paste the question exactly as printed" onInput={(e) => update(q.key, { text: e.currentTarget.value })} />
+                  <textarea rows={3} value={q.text} placeholder="Type or paste the question exactly as printed" onInput={(e) => update(q.key, { text: e.currentTarget.value })} data-testid="builder-words" />
                 </label>
                 <div class="row builder-opts">
                   <label class="field">

@@ -4,6 +4,7 @@ import { findByName, matchNav, navKey, NavCommand } from './voice-match';
 import { navigate } from '../router';
 import { earcon } from '../speech/earcons';
 import { SCROLL_PHRASES, scrollView } from '../ui/scroll';
+import { settingsOpen } from './prefs';
 
 export { findByName, matchNav };
 export type { NavCommand };
@@ -36,7 +37,15 @@ const NO = ['no', 'cancel', 'no thanks', 'nahin', 'नहीं'];
 export function globalCommands(): NavCommand[] {
   return [
     { say: ['what can i say', 'help', 'show commands', 'show me the commands'], hint: 'What can I say', run: () => void (navHelpOpen.value = true) },
-    { say: ['close help', 'close'], run: () => void (navHelpOpen.value = false) },
+    { say: ['settings', 'open settings', 'show settings', 'settings kholo', 'सेटिंग्स खोलो'], hint: 'Settings', run: () => void (settingsOpen.value = true) },
+    { say: ['close settings', 'close the settings'], run: () => void (settingsOpen.value = false) },
+    {
+      say: ['close help', 'close'],
+      run: () => {
+        navHelpOpen.value = false;
+        settingsOpen.value = false;
+      },
+    },
     { say: ['notebooks', 'my notebooks', 'show my notebooks', 'show notebooks'], hint: 'Notebooks', run: () => navigate('/student/practice') },
     { say: ['home', 'go home', 'home page'], hint: 'Home', run: () => navigate('/') },
     { say: ['go back', 'back'], run: () => history.back() },

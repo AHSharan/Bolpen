@@ -1,0 +1,169 @@
+/* Settings: a panel at the side of the screen, over everything (a modal dialog). */
+dialog.settings {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(460px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--hair);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+  overflow: hidden;
+}
+dialog.settings::backdrop {
+  background: rgba(18, 18, 24, 0.45);
+}
+.settings-in {
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 22px 28px;
+}
+.settings-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 16px 0 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hair);
+}
+.settings-head h2 {
+  margin: 0;
+  flex: 1;
+}
+.settings-say {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0;
+}
+.settings-x {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.settings-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.settings-sec:last-child {
+  border-bottom: none;
+}
+.settings-sec h3 {
+  margin: 0;
+}
+.set-group {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.set-group legend,
+.set-label {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.set-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.set-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid var(--hair-2);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.75rem;
+  cursor: pointer;
+  max-width: 100%;
+}
+.set-opt.on {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.set-opt input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.set-opt:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.set-group:disabled .set-opt {
+  cursor: not-allowed;
+}
+.set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.set-row .set-label {
+  margin: 0;
+  flex-basis: 100%;
+}
+.set-check {
+  font-size: 0.75rem;
+}
+.swatch {
+  width: 30px;
+  height: 22px;
+  flex: none;
+  border-radius: 5px;
+  border: 1px solid var(--ink-3);
+}
+.font-legible {
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+.set-mic {
+  flex-wrap: wrap;
+}
+.set-mic-text {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The accessibility fields of a student, a paper, the setup screen and the board. */
+.access-fields {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-m);
+  min-width: 0;
+}
+.access-fields legend {
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.access-fields .form-grid {
+  margin-bottom: 6px;
+}
+.access-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}

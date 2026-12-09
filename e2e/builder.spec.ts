@@ -41,7 +41,7 @@ test('a question paper made from a photo: cut out a question, start the session,
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.13, { steps: 6 });
   await page.mouse.up();
   await expect(page.getByTestId('builder-question')).toHaveCount(1);
-  await page.getByTestId('builder-question').locator('textarea').fill('State Ohm’s law.');
+  await page.getByTestId('builder-question').getByTestId('builder-words').fill('State Ohm’s law.');
   await page.getByTestId('builder-apply').click();
   await expect(page.getByTestId('paper-summary')).toContainText('1 with pictures');
 

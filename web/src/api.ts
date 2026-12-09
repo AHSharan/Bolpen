@@ -61,7 +61,7 @@ export const centreApi = {
   saveStudent: (s: Student) => request(`${C}/students/${encodeURIComponent(s.id)}`, send('PUT', s)).then((r) => json<Student>(r)),
   deleteStudent: (id: string) => request(`${C}/students/${encodeURIComponent(id)}`, send('DELETE')).then((r) => json<unknown>(r)),
   papers: () => request(`${C}/papers`).then((r) => json<CentrePaper[]>(r)),
-  addPaper: (p: { title: string; source: string; images?: Record<string, string> }) => request(`${C}/papers`, send('POST', p)).then((r) => json<CentrePaper>(r)),
+  addPaper: (p: Pick<CentrePaper, 'title' | 'source' | 'images' | 'display'>) => request(`${C}/papers`, send('POST', p)).then((r) => json<CentrePaper>(r)),
   deletePaper: (id: string) => request(`${C}/papers/${encodeURIComponent(id)}`, send('DELETE')).then((r) => json<unknown>(r)),
   exams: (studentId?: string) => request(`${C}/exams${studentId ? `?studentId=${encodeURIComponent(studentId)}` : ''}`).then((r) => json<CentreExam[]>(r)),
   exam: (id: string) => request(at(id)).then((r) => json<CentreExam>(r)),

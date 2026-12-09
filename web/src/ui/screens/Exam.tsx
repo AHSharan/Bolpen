@@ -2,7 +2,6 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { OPTION_LETTERS } from '@shared/paper';
 import { LANGS } from '@shared/langs';
-import { questionToSpeech } from '../../paper/speech';
 import { isAnswered } from '../../state/editor';
 import {
   addPage,
@@ -18,9 +17,9 @@ import {
   listenRequested,
   log,
   mic,
-  onDeviceStatus,
   openReview,
   paused,
+  readQuestionAloud,
   remainingMs,
   renamePage,
   session,
@@ -28,28 +27,25 @@ import {
   spelling,
   startListening,
   submitTyped,
-  toggleOnDevice,
   undoFromChip,
 } from '../../state/exam';
 import { closeNotebook } from '../../state/notebooks';
 import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
-import { answerSize, cyclePaper, cycleTheme, focusMode, paper, PAPER_NAME, speechRate, theme } from '../../state/prefs';
+import { focusMode, readAloud } from '../../state/prefs';
 import { navigate } from '../../router';
 import { earcon } from '../../speech/earcons';
-import { onDeviceAvailability } from '../../speech/engine';
 import { offlineWarning } from '../../speech/offline';
-import { lastSpoken, nextRate, nextVoice, pickVoice, speak, speaking } from '../../speech/speaker';
-import { voiceLabel } from '../../speech/voices';
+import { lastSpoken, speaking } from '../../speech/speaker';
 import { online } from '../../state/network';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
-import { loadSetup, saveSetup } from '../../state/setup';
 import { enterFullscreen } from '../begin';
 import { guideStep } from '../../state/guide';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { Menu, MenuItem } from '../components/Menu';
+import { SettingsButton } from '../components/Settings';
 import { SpeedPill } from '../components/SpeedPill';
 import { livePreview } from '../../state/preview';
 import { Wordmark } from '../components/Wordmark';
@@ -121,7 +117,6 @@ export function Exam() {
 }
 
 const MODE_NAME = { text: 'Text', maths: 'Maths', diagram: 'Diagram' } as const;
-const THEME_NAME = { auto: 'Automatic', light: 'Light', dark: 'Dark', contrast: 'High contrast' } as const;
 
 function ExamRunning() {
   const s = session.value!;
@@ -159,30 +154,12 @@ function ExamRunning() {
     ...(mode === 'text'
       ? [{ text: keyboardOpen.value ? 'Close keyboard edit' : 'Edit with the keyboard', icon: 'pencil' as const, meta: 'recorded', onSelect: () => (keyboardOpen.value = !keyboardOpen.value), testid: 'keyboard-edit' }]
       : []),
-    { kind: 'label', text: 'Display' },
-    { text: focusMode.value ? 'Focus mode on' : 'Focus mode', icon: 'focus', onSelect: () => (focusMode.value = !focusMode.value) },
-    { text: 'Bigger text', icon: 'textSize', meta: `${answerSize.value}px`, onSelect: () => (answerSize.value = Math.min(40, answerSize.value + 3)) },
-    { text: 'Smaller text', icon: 'textSize', onSelect: () => (answerSize.value = Math.max(18, answerSize.value - 3)) },
-    { text: 'Theme', icon: 'theme', meta: THEME_NAME[theme.value], onSelect: cycleTheme },
-    { text: 'Paper colour', icon: 'theme', meta: PAPER_NAME[paper.value], onSelect: cyclePaper, testid: 'menu-paper' },
-    { kind: 'label', text: 'Speech' },
-    { text: 'Reading voice', icon: 'speaker', meta: pickVoice(s.ui.lang) ? voiceLabel(pickVoice(s.ui.lang)) : 'Best available', onSelect: () => void nextVoice(s.ui.lang), testid: 'menu-voice' },
-    { text: 'Reading speed', icon: 'speaker', meta: `${speechRate.value}x`, onSelect: () => nextRate(s.ui.lang), testid: 'menu-rate' },
-    onDeviceStatus.value === 'available'
-      ? { text: engine.usingOnDevice.value ? 'Use cloud speech' : 'Use on-device speech', icon: 'chip', meta: 'private', onSelect: toggleOnDevice }
-      : {
-          text: 'Check for on-device speech',
-          icon: 'chip',
-          onSelect: async () => {
-            const st = await onDeviceAvailability(engine.lang);
-            onDeviceStatus.value = st;
-            const setup = loadSetup();
-            if (setup) saveSetup({ ...setup, onDeviceStatus: st });
-            showChip(st === 'available' ? 'On-device speech is available. Open this menu again to switch.' : 'On-device speech is not available in this browser. Bolpen uses cloud speech.', 'info');
-          },
-        },
-    { text: 'What can I say?', icon: 'help', meta: 'say "help"', onSelect: () => (helpOpen.value = true) },
   ];
+
+  // Read aloud automatically: the question on screen when the exam opens (moving reads each new one).
+  useEffect(() => {
+    if (readAloud.value && !notebook) readQuestionAloud(q);
+  }, [s.id]);
 
   const status = engineStatus();
 
@@ -227,6 +204,7 @@ function ExamRunning() {
         <button class="icon-btn" onClick={() => (helpOpen.value = true)} aria-label="What can I say?" title="What can I say?">
           <Icon name="help" />
         </button>
+        <SettingsButton />
         <Menu items={menu} label="More options" testid="exam-menu" />
         {notebook ? (
           <button class="btn" onClick={() => void closeNotebook()} data-testid="close-notebook">
@@ -268,7 +246,7 @@ function ExamRunning() {
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">
                 {q.text}
               </div>
-              {q.image && <img class="qimage" src={q.image} alt={`Question ${q.number} as printed on the paper`} data-testid="question-image" />}
+              {q.image && <img class="qimage" src={q.image} alt={q.describe ?? `Question ${q.number} as printed on the paper`} data-testid="question-image" />}
               {q.mode === 'mcq' && q.options?.length ? (
                 <ol class="mcq" aria-label="Options. Say the letter, for example “option B”." data-testid="mcq">
                   {q.options.map((o, i) => {
@@ -292,7 +270,7 @@ function ExamRunning() {
               ) : null}
             </div>
             {!notebook && (
-              <button class="icon-btn" onClick={() => speak(questionToSpeech(q), q.lang)} aria-label="Read the question aloud" title="Read the question aloud">
+              <button class="icon-btn" onClick={() => readQuestionAloud(q)} aria-label="Read the question aloud" title="Read the question aloud">
                 <Icon name="speaker" />
               </button>
             )}

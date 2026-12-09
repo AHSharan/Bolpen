@@ -30,6 +30,7 @@ import {
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
 import { ScreenVoice } from './ui/components/ScreenVoice';
+import { SettingsPanel } from './ui/components/Settings';
 
 /** A screen, and the space it belongs to (whose sign-in it needs). */
 type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Element; role?: Role };
@@ -87,6 +88,7 @@ export function App() {
           {!OWN_VOICE.test(path.split('#')[0]) && <ScreenVoice path={path} />}
           <Coach />
           <AutoplayBar />
+          <SettingsPanel />
         </>
       );
     }
@@ -95,6 +97,7 @@ export function App() {
     <>
       <NotFound />
       <ScreenVoice path={path} />
+      <SettingsPanel />
     </>
   );
 }
