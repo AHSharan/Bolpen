@@ -386,6 +386,24 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                     </div>
                   )}
                 </>
+              ) : q.mode === 'nat' ? (
+                <>
+                  <p class="sheet-nat" data-testid="sheet-nat">
+                    {a?.number ? (
+                      <>
+                        Answer: <b>{a.number.replace(/^-/, '−')}</b>
+                      </>
+                    ) : (
+                      <em>No number entered.</em>
+                    )}
+                  </p>
+                  {a && a.blocks.some((b) => b.kind !== 'text' || b.paragraphs.some((p) => p.sentences.some((s) => s.text.trim()))) && (
+                    <div class="ans">
+                      <div class="rough-label">Rough work (not marked)</div>
+                      <AnswerView answer={a} onPlay={play} />
+                    </div>
+                  )}
+                </>
               ) : (
                 <div class="ans">{a && isAnswered(a) ? <AnswerView answer={a} onPlay={play} /> : <em>No answer.</em>}</div>
               )}

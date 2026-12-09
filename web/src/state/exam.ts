@@ -7,12 +7,14 @@ import { isObjective, OPTION_LETTERS, type Question, type QuestionMode } from '@
 import { interpret } from '../interpreter';
 import { rareWords } from '../interpreter/text';
 import { listLetters } from '../interpreter/choice';
+import { pressKey } from '../interpreter/nat';
 import { commandPhrases } from '../interpreter/commands';
 import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
 import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
 import { earcon } from '../speech/earcons';
 import { NO_DETAIL, NO_PICTURE, pictureToSpeech, questionToSpeech } from '../paper/speech';
+import { QUESTION_WORDS } from '../speech/reading-words';
 import { SpeechEngine } from '../speech/engine';
 import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
@@ -580,6 +582,7 @@ export function ctx() {
     mathCorrections: calibration.value?.corrections,
     options: currentQuestion.value?.mode === 'mcq' || currentQuestion.value?.mode === 'msq' ? (currentQuestion.value.options?.length ?? 0) : 0,
     multi: currentQuestion.value?.mode === 'msq',
+    numeric: currentQuestion.value?.mode === 'nat',
   };
 }
 
@@ -664,7 +667,50 @@ async function apply(action: Action, u: Utterance) {
 function ticked(a: Answer): string {
   if (a.choice) return `You ticked option ${a.choice}. `;
   if (a.choices?.length) return `You ticked ${a.choices.length > 1 ? 'options' : 'option'} ${listLetters(a.choices)}. `;
+  if (a.number) return `You entered ${a.number.replace(/^-/, 'minus ')}. `;
   return '';
+}
+
+/**
+ * Numerical answer: sets the number (an empty one clears it). Every change, by voice, keypad or
+ * keyboard, is logged with the number before and after, and saved; a spoken one is read back.
+ */
+async function setNumber(q: Question, a: Answer, value: string, via: 'voice' | 'keypad' | 'keyboard', u?: Utterance, explanation?: string) {
+  const before = a.number ?? '';
+  if (value === before) {
+    if (via === 'voice') showChip(value ? `${value} is already entered.` : 'There is no number to clear.', 'hint');
+    return;
+  }
+  const next = { ...a };
+  if (value) next.number = value;
+  else delete next.number;
+  setAnswer(q.id, next);
+  await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: value ? 'nat_set' : 'nat_clear', value, before, via } });
+  if (via !== 'voice') return;
+  earcon('recognised');
+  showChip(explanation ?? `Entered ${value}`, 'ok', true);
+  const words = QUESTION_WORDS[q.lang];
+  void speak(value ? words.entered(value.replace(/^-/, `${words.minus} `)) : words.cleared, q.lang);
+}
+
+/**
+ * A key on the numerical-answer keypad ("7", ".", "-", "backspace", "clear"), or a number typed
+ * into its box. It waits its turn behind anything being said, and, like speech, changes nothing
+ * while the exam is locked, held by the invigilator or not started.
+ */
+export function natInput(input: { key: string } | { value: string }, via: 'keypad' | 'keyboard') {
+  queue = queue
+    .then(async () => {
+      const s = session.value;
+      const q = paperQuestion.value;
+      if (!s || !q || s.submitted || s.locked || s.held || s.waiting || q.mode !== 'nat' || s.ui.rough) return;
+      const a = s.answers[q.id];
+      await setNumber(q, a, 'key' in input ? pressKey(a.number ?? '', input.key) : input.value, via);
+    })
+    .catch((err) => {
+      console.error(err);
+      showChip('Something went wrong with that. Nothing was changed.', 'hint');
+    });
 }
 
 /**
@@ -880,6 +926,12 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       settingsOpen.value = id === 'settings';
       showChip(explanation, 'info');
       return;
+    case 'nat_set':
+    case 'nat_clear':
+    case 'nat_backspace': {
+      const value = id === 'nat_set' ? String(args.value) : id === 'nat_clear' ? '' : pressKey(a.number ?? '', 'backspace');
+      return setNumber(q, a, value, 'voice', u, explanation);
+    }
     case 'choose_many':
       return chooseMany(q, a, String(args.op) as 'set' | 'add' | 'remove', String(args.options).split(','), u, explanation);
     case 'choose':

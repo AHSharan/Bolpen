@@ -16,6 +16,8 @@ export interface Ctx {
   options?: number;
   /** Multiple select: more than one option can be ticked. */
   multi?: boolean;
+  /** Numerical answer: the answer is one number. */
+  numeric?: boolean;
   /** The speech engine's other transcripts of this utterance (maths in Hindi asks "x or one?" from them). */
   alternatives?: string[];
 }
@@ -23,6 +25,9 @@ export interface Ctx {
 export type CommandId =
   | 'choose'
   | 'choose_many'
+  | 'nat_set'
+  | 'nat_clear'
+  | 'nat_backspace'
   | 'clear_choice'
   | 'next'
   | 'prev'

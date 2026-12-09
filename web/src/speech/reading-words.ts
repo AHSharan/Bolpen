@@ -541,12 +541,27 @@ export const WORDS: Record<Lang, Words> = { en, hi, mr, te, gu };
 /** "Question 3, 3 marks.", "Option A:", "Picture:" in the question's own language. */
 export const QUESTION_WORDS: Record<
   Lang,
-  { question: (n: number, marks: number) => string; option: string; multi: string; picture: string; noDescription: string; noDetail: string }
+  {
+    question: (n: number, marks: number) => string;
+    option: string;
+    multi: string;
+    number: string;
+    entered: (n: string) => string;
+    cleared: string;
+    minus: string;
+    picture: string;
+    noDescription: string;
+    noDetail: string;
+  }
 > = {
   en: {
     question: (n, m) => `Question ${n}, ${m} ${m === 1 ? 'mark' : 'marks'}.`,
     option: 'Option',
     multi: 'One or more options can be right.',
+    number: 'Answer with a number.',
+    entered: (n) => `Your answer: ${n}.`,
+    cleared: 'The number is cleared.',
+    minus: 'minus',
     picture: 'Picture',
     noDescription: 'This picture has no description.',
     noDetail: 'This picture has no detailed description.',
@@ -555,6 +570,10 @@ export const QUESTION_WORDS: Record<
     question: (n, m) => `प्रश्न ${n}, ${m} अंक।`,
     option: 'विकल्प',
     multi: 'एक या अधिक विकल्प सही हो सकते हैं।',
+    number: 'उत्तर एक संख्या में दीजिए।',
+    entered: (n) => `आपका उत्तर: ${n}।`,
+    cleared: 'संख्या हटा दी गई।',
+    minus: 'माइनस',
     picture: 'चित्र',
     noDescription: 'इस चित्र का कोई वर्णन नहीं है।',
     noDetail: 'इस चित्र का विस्तृत वर्णन नहीं है।',
@@ -563,6 +582,10 @@ export const QUESTION_WORDS: Record<
     question: (n, m) => `प्रश्न ${n}, ${m} गुण.`,
     option: 'पर्याय',
     multi: 'एक किंवा अधिक पर्याय बरोबर असू शकतात.',
+    number: 'उत्तर एका संख्येत द्या.',
+    entered: (n) => `तुमचे उत्तर: ${n}.`,
+    cleared: 'संख्या पुसली.',
+    minus: 'उणे',
     picture: 'चित्र',
     noDescription: 'या चित्राचे वर्णन नाही.',
     noDetail: 'या चित्राचे सविस्तर वर्णन नाही.',
@@ -571,6 +594,10 @@ export const QUESTION_WORDS: Record<
     question: (n, m) => `ప్రశ్న ${n}, ${m} ${m === 1 ? 'మార్కు' : 'మార్కులు'}.`,
     option: 'ఎంపిక',
     multi: 'ఒకటి లేదా అంతకంటే ఎక్కువ ఎంపికలు సరైనవి కావచ్చు.',
+    number: 'సమాధానాన్ని ఒక సంఖ్యగా ఇవ్వండి.',
+    entered: (n) => `మీ సమాధానం: ${n}.`,
+    cleared: 'సంఖ్య తొలగించబడింది.',
+    minus: 'మైనస్',
     picture: 'చిత్రం',
     noDescription: 'ఈ చిత్రానికి వివరణ లేదు.',
     noDetail: 'ఈ చిత్రానికి వివరమైన వివరణ లేదు.',
@@ -579,6 +606,10 @@ export const QUESTION_WORDS: Record<
     question: (n, m) => `પ્રશ્ન ${n}, ${m} ગુણ.`,
     option: 'વિકલ્પ',
     multi: 'એક અથવા વધુ વિકલ્પ સાચા હોઈ શકે.',
+    number: 'જવાબ એક સંખ્યામાં આપો.',
+    entered: (n) => `તમારો જવાબ: ${n}.`,
+    cleared: 'સંખ્યા કાઢી નાખી.',
+    minus: 'માઇનસ',
     picture: 'ચિત્ર',
     noDescription: 'આ ચિત્રનું કોઈ વર્ણન નથી.',
     noDetail: 'આ ચિત્રનું વિગતવાર વર્ણન નથી.',

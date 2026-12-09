@@ -18,6 +18,7 @@ import {
   listenRequested,
   log,
   mic,
+  natInput,
   openReview,
   paused,
   readQuestionAloud,
@@ -58,6 +59,7 @@ import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
+import { NatKeypad } from '../exam/NatKeypad';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -239,7 +241,7 @@ function ExamRunning() {
                   </span>
                 )}
                 <span class="tag" data-testid="mode-pill">
-                  {q.mode === 'mcq' ? 'Multiple choice' : q.mode === 'msq' ? 'Multiple select' : MODE_NAME[mode]}
+                  {q.mode === 'mcq' ? 'Multiple choice' : q.mode === 'msq' ? 'Multiple select' : q.mode === 'nat' ? 'Numerical answer' : MODE_NAME[mode]}
                 </span>
                 <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
                   {LANGS[s.ui.lang].native}
@@ -270,6 +272,9 @@ function ExamRunning() {
                   })}
                 </ol>
               ) : null}
+              {q.mode === 'nat' && (
+                <NatKeypad value={a.number ?? ''} onKey={(key) => natInput({ key }, 'keypad')} onTyped={(value) => natInput({ value }, 'keyboard')} />
+              )}
             </div>
             {!notebook && (
               <button class="icon-btn" onClick={() => readQuestionAloud(q)} aria-label="Read the question aloud" title="Read the question aloud">
@@ -455,14 +460,14 @@ export function Dock() {
             ? 'spelling'
             : paused.value
               ? 'paused'
-              : (currentQuestion.value?.mode === 'mcq' || currentQuestion.value?.mode === 'msq') && s.ui.mode === 'text'
+              : currentQuestion.value && isObjective(currentQuestion.value.mode) && s.ui.mode === 'text'
                 ? currentQuestion.value.mode
                 : s.ui.mode;
   const pinned = !!(choice.value || selection.value);
   // A question with a picture: its description is one thing to say.
   const pictured = !!currentQuestion.value && hasPicture(currentQuestion.value);
   const hintList = (key: typeof hintKey, at: number) =>
-    pictured && ['text', 'maths', 'diagram', 'mcq', 'msq'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2)] : hintsFor(key, at, 3);
+    pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2)] : hintsFor(key, at, 3);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {

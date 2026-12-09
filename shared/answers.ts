@@ -68,6 +68,8 @@ export interface Answer {
   choice?: string;
   /** Multiple select: the ticked options' letters, in order (["A", "C"]). Text blocks are the rough work. */
   choices?: string[];
+  /** Numerical answer: the number entered, as written ("-2.5"). Text blocks are the rough work. */
+  number?: string;
 }
 
 export type Answers = Record<string, Answer>;

@@ -49,7 +49,8 @@ export function parsePaper(source: string): ParseResult {
         if (q.options.length < 2) errors.push(`Line ${i + 1}: a multiple-choice question needs at least two options, separated by "|".`);
         if (q.options.length > OPTION_LETTERS.length) errors.push(`Line ${i + 1}: at most ${OPTION_LETTERS.length} options.`);
         // An options line makes a question multiple choice, unless it is already multiple select.
-        if (!hasOptions(q.mode)) q.mode = 'mcq';
+        if (q.mode === 'nat') errors.push(`Line ${i + 1}: a numerical-answer question has no options; its answer is a number.`);
+        else if (!hasOptions(q.mode)) q.mode = 'mcq';
       } else q.outline = value.toLowerCase();
       return;
     }

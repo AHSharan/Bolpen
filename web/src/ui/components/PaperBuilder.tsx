@@ -280,6 +280,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                       <option value="diagram">Drawing</option>
                       <option value="mcq">Multiple choice</option>
                       <option value="msq">Multiple select</option>
+                      <option value="nat">Numerical answer</option>
                     </select>
                   </label>
                   <label class="field">

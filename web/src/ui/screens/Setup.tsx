@@ -128,7 +128,7 @@ export function Setup() {
         <section class="card stack">
           <h2>Question paper</h2>
           <div class="small muted">
-            One question per line. Modes: <b>text</b>, <b>maths</b>, <b>diagram</b>, <b>mcq</b> (multiple choice) or <b>msq</b> (multiple select).
+            One question per line. Modes: <b>text</b>, <b>maths</b>, <b>diagram</b>, <b>mcq</b> (multiple choice), <b>msq</b> (multiple select) or <b>nat</b> (numerical answer).
             <pre class="format-example">
               {'Q1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail'}
             </pre>

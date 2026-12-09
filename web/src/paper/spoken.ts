@@ -11,7 +11,7 @@ import { OPTION_LETTERS } from '@shared/paper';
 export interface SpokenQuestion {
   marks: number;
   lang: Lang;
-  mode: 'text' | 'maths' | 'diagram' | 'mcq' | 'msq';
+  mode: 'text' | 'maths' | 'diagram' | 'mcq' | 'msq' | 'nat';
   text: string;
   options: string[];
   /** The picture in words, short and detailed, as the teacher said them. */
@@ -55,6 +55,8 @@ const LANG_WORDS: [RegExp, Lang][] = [
 const MODE_WORDS: [RegExp, SpokenQuestion['mode']][] = [
   [/^(?:a\s+)?(?:multiple[\s-]select(?:\s+question)?|multiple[\s-]correct(?:\s+question)?|more than one correct|msq)\b/i, 'msq'],
   [/^(?:a\s+)?(?:multiple[\s-]choice(?:\s+question)?|mcq|objective(?:\s+question)?)\b/i, 'mcq'],
+  // Before maths: "numerical" alone is a maths question, "numerical answer" is a number to enter.
+  [/^(?:a\s+)?(?:numerical[\s-]answer(?:\s+type)?(?:\s+question)?|nat)\b/i, 'nat'],
   [/^(?:a\s+)?(?:diagram|drawing)(?:\s+question)?\b/i, 'diagram'],
   [/^(?:a\s+)?(?:maths?|mathematics|numerical|calculation)(?:\s+question)?\b/i, 'maths'],
   [/^(?:a\s+)?(?:text|written|short answer|long answer)(?:\s+question)?\b/i, 'text'],

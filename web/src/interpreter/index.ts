@@ -1,5 +1,6 @@
 import { BLOCKED_MESSAGE, isCheatRequest } from './cheat';
 import { matchChoice, matchMulti } from './choice';
+import { matchNumber } from './nat';
 import { hasIndic, romanCommandKey } from './hinglish';
 import { splitBreaks, startsWithPoint } from './breaks';
 import { explain, matchCommand } from './commands';
@@ -43,6 +44,9 @@ export function interpret(text: string, ctx: Ctx): Action {
     const match = ctx.multi ? matchMulti : matchChoice;
     const pick = match(key, raw, ctx) ?? (hasIndic(raw) ? match(romanCommandKey(key), raw, ctx) : null);
     if (pick) return pick;
+    // A numerical-answer question: a number said on its own is the answer.
+    const n = ctx.numeric ? matchNumber(key, raw) : null;
+    if (n) return n;
   }
 
   // "second point plants need water": a numbered point said first is never a near-miss command

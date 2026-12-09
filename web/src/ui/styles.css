@@ -2053,6 +2053,82 @@ select:focus {
   color: var(--accent-ink);
 }
 
+/* Numerical answer: the number box and a keypad laid out like the GATE one. */
+.nat {
+  display: grid;
+  gap: 10px;
+  max-width: 300px;
+  margin: 14px 0 0;
+}
+
+.nat-display {
+  display: grid;
+  gap: 4px;
+}
+
+.nat-label {
+  font-family: var(--sans);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.nat-input {
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 2px solid var(--hair-2);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.nat-input:focus-visible {
+  border-color: var(--accent);
+}
+
+.nat-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.nat-key {
+  min-height: 48px;
+  border: 2px solid var(--hair-2);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.nat-key:hover {
+  border-color: var(--accent);
+}
+
+.nat-key:active {
+  background: var(--accent-tint);
+}
+
+.nat-wide {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+}
+
+.sheet .sheet-nat b {
+  font-size: 1.1em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Multiple select: square boxes (more than one can be ticked), as on a printed OMR sheet. */
 .msq .mcq-letter {
   border-radius: 6px;

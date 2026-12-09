@@ -10,7 +10,7 @@ import { getRecognitionCtor } from '../../speech/support';
 const EXAMPLE =
   'Question 1, 3 marks. State Rayleigh\'s law of scattering. Question 2, 1 mark, multiple choice. What is the formula of water? Option A, H2O. Option B, CO2. Question 3, 4 marks. Draw a circuit with a cell, a resistor and a bulb in series.';
 
-const MODE_NAME = { text: 'Written', maths: 'Maths', diagram: 'Diagram', mcq: 'Multiple choice', msq: 'Multiple select' } as const;
+const MODE_NAME = { text: 'Written', maths: 'Maths', diagram: 'Diagram', mcq: 'Multiple choice', msq: 'Multiple select', nat: 'Numerical answer' } as const;
 
 export function SpeakPaper({ onUse }: { onUse: (source: string) => void }) {
   const [said, setSaid] = useState('');
