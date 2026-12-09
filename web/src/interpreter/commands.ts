@@ -27,12 +27,12 @@ const DEFS: CommandDef[] = [
   // The buttons of a computer-based test (GATE, JEE), by voice.
   {
     id: 'save_next',
-    phrases: ['save and next', 'save and next question', 'save and go next', 'save and go to the next question', 'save next', 'save and continue', 'save karo aur aage', 'save aur agla', 'सेव करो और आगे', 'सेव करें और आगे बढ़ें', 'सेव और अगला', 'सहेजें और आगे'],
+    phrases: ['save and next', 'save and next question', 'save and go next', 'save and go to the next question', 'save next', 'save and continue', 'save end next', 'save karo aur aage', 'save aur agla', 'सेव करो और आगे', 'सेव करें और आगे बढ़ें', 'सेव और अगला', 'सहेजें और आगे'],
     explain: 'saved and moved to the next question',
   },
   {
     id: 'mark_next',
-    phrases: ['mark for review and next', 'mark for review', 'mark for review and go next', 'mark this for review', 'mark it for review', 'mark and next', 'review later', 'review ke liye mark karo', 'रिव्यू के लिए मार्क करो', 'समीक्षा के लिए चिह्नित करें', 'समीक्षा के लिए चिह्नित करो और आगे'],
+    phrases: ['mark for review and next', 'mark for review', 'mark four review', 'mark for review end next', 'mark four review and next', 'mark four review end next', 'mark for review and go next', 'mark this for review', 'mark it for review', 'mark and next', 'review later', 'review ke liye mark karo', 'रिव्यू के लिए मार्क करो', 'समीक्षा के लिए चिह्नित करें', 'समीक्षा के लिए चिह्नित करो और आगे'],
     explain: 'marked for review and moved to the next question',
   },
   {

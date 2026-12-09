@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { hasOptions, isObjective, OPTION_LETTERS } from '@shared/paper';
 import { LANGS } from '@shared/langs';
-import { isAnswered } from '../../state/editor';
+import { hasAnswer } from '../../state/editor';
 import { hasPicture } from '../../paper/parse';
 import {
   addPage,
@@ -182,7 +182,7 @@ function ExamRunning() {
           {s.paper.questions.map((x, i) => (
             <button
               key={x.id}
-              class={`${i === s.ui.current ? 'current' : ''} ${isAnswered(s.answers[x.id]) ? 'answered' : ''}`}
+              class={`${i === s.ui.current ? 'current' : ''} ${hasAnswer(x, s.answers[x.id]) ? 'answered' : ''}`}
               aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : `Question ${x.number}, ${STATUS_LABEL[statusOf(x, s)].toLowerCase()}`}
               aria-current={i === s.ui.current ? 'step' : undefined}
               onClick={() => goToQuestion(i)}
@@ -229,6 +229,7 @@ function ExamRunning() {
             <strong>Bolpen says:</strong> {lastSpoken.value.text}
           </p>
         )}
+        <div class={`exam-body${notebook ? '' : ' has-cbt'}`}>
         <article class={`paper${mode === 'diagram' ? ' is-diagram' : ''}`}>
           <header class="paper-head">
             <div style={{ flex: 1 }}>
@@ -265,7 +266,7 @@ function ExamRunning() {
                     const say = q.mode === 'msq' ? `${on ? 'remove' : 'add'} option ${letter}` : on ? 'clear my choice' : `option ${letter}`;
                     return (
                       <li key={letter}>
-                        <button class={`mcq-option${on ? ' on' : ''}`} aria-pressed={on} onClick={() => submitTyped(say)} data-testid={`option-${letter}`}>
+                        <button class={`mcq-option${on ? ' on' : ''}`} aria-pressed={on} onClick={() => submitTyped(say, 'tap')} data-testid={`option-${letter}`}>
                           <span class="mcq-letter">{on ? <Icon name="check" size={16} /> : letter}</span>
                           <span lang={q.lang}>{o}</span>
                         </button>
@@ -286,10 +287,10 @@ function ExamRunning() {
           </header>
           {!notebook && paperQuestion.value && !isObjective(paperQuestion.value.mode) && s.roughAllowed !== false && (
             <div class="area-switch" role="group" aria-label="Answer or rough work">
-              <button class={!rough ? 'on' : ''} aria-pressed={!rough} onClick={() => rough && submitTyped('back to answer')} data-testid="area-answer">
+              <button class={!rough ? 'on' : ''} aria-pressed={!rough} onClick={() => rough && submitTyped('back to answer', 'tap')} data-testid="area-answer">
                 Answer
               </button>
-              <button class={rough ? 'on' : ''} aria-pressed={rough} onClick={() => !rough && submitTyped('rough work')} data-testid="area-rough">
+              <button class={rough ? 'on' : ''} aria-pressed={rough} onClick={() => !rough && submitTyped('rough work', 'tap')} data-testid="area-rough">
                 Rough work
               </button>
             </div>
@@ -334,6 +335,7 @@ function ExamRunning() {
           </section>
         </article>
         {!notebook && <QuestionPalette />}
+        </div>
       </main>
 
       <Dock />

@@ -40,6 +40,8 @@ describe('numerical answer', () => {
       ['minus 4.5', '-4.5'],
       ['negative 6', '-6'],
       ['12 point 5', '12.5'],
+      ['1,25,000', '125000'],
+      ['2.5 full stop', '2.5'],
     ]) expect(spokenNumber(said), said).toBe(want);
   });
 
@@ -76,7 +78,11 @@ describe('numerical answer', () => {
     expect(act('2.5')).toBe('= 2.5');
     expect(act('the answer is minus 4')).toBe('= -4');
     expect(act('V equals I R so it is 2 over 4 full stop')).toBe('content_text');
-    expect(act('2.5 ohm')).toBe('content_text');
+    // A unit after the number: nothing is guessed, and Bolpen says how to enter it.
+    const unit = interpret('2.5 ohm', nat);
+    expect(unit.type).toBe('ignored');
+    expect(unit.explanation).toContain('Say "2.5"');
+    expect(interpret('the answer is 4 metres per second', nat).type).toBe('content_text');
     expect(act('to')).toBe('content_text');
     expect(act('clear')).toBe('clear');
     expect(act('backspace')).toBe('backspace');

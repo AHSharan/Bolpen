@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { navigate } from '../../router';
 import { speak } from '../../speech/speaker';
-import { answerToSpeech, isAnswered, uncertainList } from '../../state/editor';
+import { answerToSpeech, hasAnswer, uncertainList } from '../../state/editor';
 import { askSubmitConfirmation, confirmPrompt, goToQuestion, session } from '../../state/exam';
 import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
@@ -25,7 +25,7 @@ export function Review() {
     return null;
   }
   const qs = s.paper.questions;
-  const empty = qs.filter((q) => !isAnswered(s.answers[q.id]));
+  const empty = qs.filter((q) => !hasAnswer(q, s.answers[q.id]));
   const unsure = qs.flatMap((q) => uncertainList(s.answers[q.id]).map((u) => ({ q, ...u })));
   const counts = statusCounts(qs, s);
 
@@ -76,7 +76,7 @@ export function Review() {
               {qs.map((q, i) => {
                 const a = s.answers[q.id];
                 const n = uncertainList(a).length;
-                const done = isAnswered(a);
+                const done = hasAnswer(q, a);
                 return (
                   <li key={q.id}>
                     <span class={`qn${done ? '' : ' empty'}`}>{q.number}</span>

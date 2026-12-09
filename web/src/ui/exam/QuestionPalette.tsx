@@ -31,12 +31,12 @@ export function QuestionPalette() {
     <section class="cbt" aria-label="Question palette" data-testid="palette">
       <div class="cbt-actions" role="group" aria-label="Question actions">
         {BUTTONS.map((b) => (
-          <button key={b.testid} class={`btn${b.primary ? ' primary' : ''}`} onClick={() => submitTyped(b.say)} data-testid={b.testid}>
+          <button key={b.testid} class={`btn${b.primary ? ' primary' : ''}`} onClick={() => submitTyped(b.say, 'tap')} data-testid={b.testid}>
             {b.label}
           </button>
         ))}
         <span class="spacer" />
-        <button class="btn" onClick={() => submitTyped('submit exam')} data-testid="gate-submit">
+        <button class="btn" onClick={() => submitTyped('submit exam', 'tap')} data-testid="gate-submit">
           Submit
         </button>
       </div>

@@ -1,6 +1,6 @@
 import type { Answers } from '@shared/answers';
 import type { Lang, Question } from '@shared/paper';
-import { isAnswered } from './editor';
+import { hasAnswer } from './editor';
 
 // The question palette of a computer-based test (GATE, JEE): every question is in one of five
 // states. A question is visited once it has been on screen, answered once it has an answer (Bolpen
@@ -63,7 +63,7 @@ export interface PaletteState {
 }
 
 export function statusOf(q: Question, s: PaletteState): Status {
-  const answered = isAnswered(s.answers[q.id]);
+  const answered = hasAnswer(q, s.answers[q.id]);
   const marked = !!s.marked?.includes(q.id);
   if (marked) return answered ? 'answered_marked' : 'marked';
   if (answered) return 'answered';

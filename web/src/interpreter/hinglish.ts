@@ -46,6 +46,15 @@ const WORDS: Record<string, string> = {
   હિન્દી: 'hindi', હિંદી: 'hindi', મરાઠી: 'marathi', તેલુગુ: 'telugu', ગુજરાતી: 'gujarati', સ્ક્રોલ: 'scroll', ડાઉન: 'down', અપ: 'up', પેજ: 'page',
   ન્યૂ: 'new', ન્યુ: 'new', પેરાગ્રાફ: 'paragraph', લાઇન: 'line', લાઈન: 'line', ઓપન: 'open', ક્લોઝ: 'close', રિવ્યૂ: 'review', રિવ્યુ: 'review',
   ફિનિશ: 'finish',
+  // The exam screen's buttons and multiple select, said in English and written in each script
+  // ("సేవ్ అండ్ నెక్స్ట్", "मार्क फॉर रिव्यू"). "and" is written like "end" in Devanagari (एंड) and
+  // Gujarati (એન્ડ), and Gujarati "for" like "four" (ફોર): those stay as they are, and the
+  // commands list those spellings too ("save end next").
+  सेव: 'save', सेव्ह: 'save', अंड: 'and', ऐंड: 'and', मार्क: 'mark', फॉर: 'for', फ़ॉर: 'for', रिव्यू: 'review', रिव्ह्यू: 'review',
+  रिस्पॉन्स: 'response', रिस्पांस: 'response', मेनी: 'many', आर: 'are', ऑप्शंस: 'options', ऑप्शन्स: 'options', ऐड: 'add', एड: 'add', रिमूव: 'remove', अनटिक: 'untick',
+  సేవ్: 'save', అండ్: 'and', మార్క్: 'mark', ఫర్: 'for', ఫార్: 'for', రిస్పాన్స్: 'response', రెస్పాన్స్: 'response', మెనీ: 'many', ఆర్: 'are',
+  ఆప్షన్స్: 'options', యాడ్: 'add', రిమూవ్: 'remove',
+  સેવ: 'save', માર્ક: 'mark', ફર: 'for', રિસ્પોન્સ: 'response', રિસ્પોન્સ્: 'response', મેની: 'many', આર: 'are', ઓપ્શન્સ: 'options', એડ: 'add', રિમૂવ: 'remove',
   એક: 'one', બે: 'two', ત્રણ: 'three', ચાર: 'four', પાંચ: 'five', છ: 'six', સાત: 'seven', આઠ: 'eight', નવ: 'nine', દસ: 'ten', દશ: 'ten',
   વન: 'one', ટૂ: 'two', થ્રી: 'three', ફોર: 'four', ફાઇવ: 'five', ફાઈવ: 'five', સિક્સ: 'six', સેવન: 'seven', એઇટ: 'eight', એટ: 'eight',
 };

@@ -156,3 +156,19 @@ test('the GATE-style sample paper: loaded from Setup, sections of MCQ, MSQ and N
   await expect(page.getByTestId('nat-input')).toHaveValue('72');
   await expect(page.getByTestId('count-answered')).toHaveAttribute('data-count', '3');
 });
+
+test('rough work alone never makes a question answered, and buttons still work while listening is paused', async ({ page }) => {
+  await examWith(page, PAPER);
+  // Working said on a multiple-choice question is rough work: the question stays not answered.
+  await say(page, 'charge is current times time full stop');
+  await expect(page.getByTestId('answer')).toContainText('Charge is current times time.');
+  await expect(status(page, 1)).toHaveAttribute('data-status', 'not_answered');
+
+  // "Stop listening" pauses the microphone, not the student's hands.
+  await say(page, 'stop listening');
+  await page.getByTestId('option-B').click();
+  await expect(page.getByTestId('option-B')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('gate-save-next').click();
+  await expect(status(page, 1)).toHaveAttribute('data-status', 'answered');
+  await expect(status(page, 2)).toHaveAttribute('aria-current', 'step');
+});

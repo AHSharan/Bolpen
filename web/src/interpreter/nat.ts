@@ -14,7 +14,8 @@ const MINUS = new Set(['minus', 'negative', 'माइनस', 'मायनस'
 const POINT = new Set(['point', 'dot', 'decimal', 'दशमलव', 'पॉइंट', 'पॉईंट', 'पोइंट', 'दशांश', 'పాయింట్', 'దశాంశం', 'పాయింటు', 'પોઇન્ટ', 'પોઈન્ટ', 'દશાંશ'].map((p) => commandKey(p)));
 // Words before the number that only introduce it, and words after it that close the sentence.
 const LEAD = /^(?:(?:so |and )?(?:my |the |final )?(?:answer|value|result)(?: is| will be| comes to| comes out to)?|it is|its|it's|enter|type|write|उत्तर(?: है)?|जवाब(?: है)?|उत्तर आहे|సమాధానం|జవాబు|જવાબ(?: છે)?|ઉત્તર(?: છે)?)\s+/;
-const TAIL = /\s+(?:है|आहे|છે|hai)$/;
+// "… है", and a full stop said after the number.
+const TAIL = /\s+(?:है|आहे|છે|hai|full stop|fullstop|period|पूर्ण विराम|पूर्णविराम)$/;
 const CLEAR = /^(?:clear|clear it|clear the number|clear number|clear the answer box|delete the number|साफ करो|पुसा|తుడిచివేయి|સાફ કરો)$/;
 const BACKSPACE = /^(?:backspace|back space|delete last digit|delete the last digit|remove last digit|remove the last digit|आखिरी अंक हटाओ|शेवटचा अंक काढा|చివరి అంకె తొలగించు|છેલ્લો અંક કાઢો)$/;
 
@@ -38,7 +39,8 @@ function digitOf(t: string): string | null {
 export function spokenNumber(said: string): string | null {
   let t = normalise(said)
     .replace(/[−–—]/g, '-')
-    .replace(/(\d),(?=\d{3}\b)/g, '$1')
+    // "1,250" and the Indian "1,25,000".
+    .replace(/(\d),(?=\d)/g, '$1')
     .replace(/(\d)\s*\.\s*(\d)/g, '$1.$2');
   t = t.replace(LEAD, '').replace(TAIL, '').trim();
   // Written as digits: "2.5", "-3", ".5", "- 4.25".
@@ -128,6 +130,12 @@ export function matchNumber(key: string, heard: string): Action | null {
   if (CLEAR.test(key)) return { type: 'command', id: 'nat_clear', explanation: explain(heard, 'cleared the number') };
   if (BACKSPACE.test(key)) return { type: 'command', id: 'nat_backspace', explanation: explain(heard, 'removed the last digit') };
   const value = spokenNumber(heard);
-  if (value === null) return null;
+  if (value === null) {
+    // "2.5 ohm": the box takes only the number. Nothing is guessed: Bolpen says how to enter it.
+    const unit = /^(.*\d)\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)$/u.exec(heard.trim());
+    const n = unit ? spokenNumber(unit[1]) : null;
+    if (n !== null) return { type: 'ignored', reason: 'nat-unit', explanation: explain(heard, `nothing entered: the answer box takes only the number. Say "${n}".`) };
+    return null;
+  }
   return { type: 'command', id: 'nat_set', args: { value }, explanation: explain(heard, `entered ${value}`) };
 }

@@ -8,7 +8,8 @@ export interface Utterance {
   endMs: number;
   source: 'voice' | 'typed';
   /** Typed by the guided demo's "Show me" button, not by a person. */
-  via?: 'guide';
+  /** Played by the guided demo, or a tap on a button that types the same words as its voice command. */
+  via?: 'guide' | 'tap';
   lang: string;
   audio?: { sha256: string; durationMs: number };
 }

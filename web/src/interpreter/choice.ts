@@ -52,7 +52,8 @@ export function matchChoice(key: string, heard: string, ctx: Ctx): Action | null
 // In Hindi, Marathi, Telugu and Gujarati the letters arrive in that script and are read back as
 // English (hinglish.ts); the joining and action words are listed here as they are written.
 
-const AND = new Set(['and', 'aur', 'और', 'आणि', 'ani', 'మరియు', 'ఇంకా', 'અને', 'ane', '&']);
+// "end": English "and" as Chrome writes it in Devanagari and Gujarati (एंड, એન્ડ), read back as "end".
+const AND = new Set(['and', 'end', 'aur', 'और', 'आणि', 'ani', 'మరియు', 'ఇంకా', 'અને', 'ane', '&']);
 // "option", "choice" and their plurals, in every language (numbers count only after one of these).
 const OPTION_WORD = new Set(['option', 'options', 'choice', 'choices', 'letter', 'letters', 'vikalp', 'विकल्प', 'पर्याय', 'ఎంపిక', 'ఎంపికలు', 'વિકલ્પ', 'વિકલ્પો']);
 // Words before the letters that only introduce them ("the answers are …").

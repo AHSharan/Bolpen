@@ -2062,8 +2062,8 @@ select:focus {
 /* Numerical answer: the number box and a keypad laid out like the GATE one. */
 .nat {
   display: grid;
-  gap: 10px;
-  max-width: 300px;
+  gap: 8px;
+  max-width: 340px;
   margin: 14px 0 0;
 }
 
@@ -2100,12 +2100,12 @@ select:focus {
 
 .nat-keys {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr) 1.4fr;
   gap: 6px;
 }
 
 .nat-key {
-  min-height: 48px;
+  min-height: 44px;
   border: 2px solid var(--hair-2);
   border-radius: var(--r-m);
   background: var(--surface);
@@ -2125,9 +2125,13 @@ select:focus {
   background: var(--accent-tint);
 }
 
-.nat-wide {
-  grid-column: 1 / -1;
-  font-size: 0.75rem;
+.nat-word {
+  font-size: 0.68rem;
+}
+
+/* 0 is wide, as on a calculator; the point sits after it. */
+.nat-zero {
+  grid-column: span 2;
 }
 
 .sheet .sheet-nat b {
@@ -6087,4 +6091,65 @@ button.st-shape {
   width: 12px;
   height: 12px;
   font-size: 8px;
+}
+
+/* On a laptop screen the palette and its buttons sit beside the paper, always in view, as on
+   GATE; on narrower screens (and in the guided demo, whose coach card takes that side) they
+   follow the paper. */
+.exam-body {
+  margin: 0 auto;
+}
+
+@media (min-width: 1300px) {
+  .exam:not(.guided) .exam-body.has-cbt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 860px) minmax(240px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .exam:not(.guided) .exam-body.has-cbt > .paper {
+    grid-column: 2;
+    width: 100%;
+  }
+
+  .exam:not(.guided) .exam-body.has-cbt > .cbt {
+    grid-column: 3;
+    max-width: 300px;
+    margin: 0;
+    position: sticky;
+    top: 0;
+    gap: 12px;
+  }
+
+  .exam:not(.guided) .has-cbt .cbt-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .exam:not(.guided) .has-cbt .cbt-actions .spacer {
+    display: none;
+  }
+
+  .exam:not(.guided) .has-cbt .cbt-actions .btn {
+    padding: 6px 8px;
+    font-size: 0.6rem;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .exam:not(.guided) .has-cbt .cbt-actions [data-testid='gate-submit'] {
+    grid-column: 1 / -1;
+  }
+
+  .exam:not(.guided) .has-cbt .cbt-legend {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .exam:not(.guided) .has-cbt .cbt-legend .st-shape {
+    width: 26px;
+    height: 26px;
+  }
 }

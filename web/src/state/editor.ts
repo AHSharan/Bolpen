@@ -1,3 +1,4 @@
+import type { QuestionMode } from '@shared/paper';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import type { Answer, Block, DiagramBlock, MathBlock, MathLine, Paragraph, Sentence, TextBlock } from '@shared/answers';
 import { emptyScene, Scene } from '@shared/scene';
@@ -310,10 +311,23 @@ export function setScene(a0: Answer, scene: Scene, step?: { utteranceId: string;
 
 export function isAnswered(a: Answer | undefined): boolean {
   if (!a) return false;
-  if (a.choice || a.choices?.length || a.number) return true;
+  if (a.choice || a.choices?.length || /\d/.test(a.number ?? '')) return true;
   return a.blocks.some((b) =>
     b.kind === 'text' ? b.paragraphs.some((p) => p.sentences.some((s) => s.text.trim())) : b.kind === 'math' ? b.lines.length > 0 : b.scene.items.length > 0,
   );
+}
+
+/**
+ * Whether a question has an answer. On multiple choice, multiple select and numerical answer
+ * questions only the tick or the number counts: what is said there is rough work, and must never
+ * make an unanswered question look answered in the palette or before submitting.
+ */
+export function hasAnswer(q: { mode: QuestionMode }, a: Answer | undefined): boolean {
+  if (!a) return false;
+  if (q.mode === 'mcq') return !!a.choice;
+  if (q.mode === 'msq') return !!a.choices?.length;
+  if (q.mode === 'nat') return /\d/.test(a.number ?? '');
+  return isAnswered(a);
 }
 
 /** Plain text of the answer for reading aloud. */

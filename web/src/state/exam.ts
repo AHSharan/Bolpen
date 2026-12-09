@@ -480,7 +480,7 @@ engine.onFinal = (r) => {
 };
 
 /** A typed test line goes through exactly the same pipeline as a voice utterance. */
-export function submitTyped(text: string, via?: 'guide') {
+export function submitTyped(text: string, via?: 'guide' | 'tap') {
   const t = text.trim();
   if (!t) return;
   pauseWatch.heard();
@@ -618,7 +618,8 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
   }
   // A pending "say a number" question takes the next utterance if it is a number ("x or one?" a word).
   if (await editHandlers.choose(u)) return true;
-  const action = interpret(u.transcript, { ...ctx(), alternatives: u.alternatives });
+  // "Stop listening" pauses the microphone, not the student's hands: a tap still works.
+  const action = interpret(u.transcript, { ...ctx(), ...(u.via === 'tap' ? { paused: false } : {}), alternatives: u.alternatives });
   await apply(action, u);
   return true;
 }

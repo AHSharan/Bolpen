@@ -1,18 +1,14 @@
 import { cleanTyped } from '../../interpreter/nat';
 
-// The numerical-answer keypad, laid out like the GATE one: the number on top, Backspace, the
-// digits, the point and the minus sign, then Clear. It works with a mouse, touch or the keyboard
-// (Tab to a key, Enter or Space to press it), and the number box takes typing too. Every key goes
-// through the exam's log, like everything else the student does.
+// The numerical-answer keypad, laid out like the GATE one: the number on top, then the digits,
+// the point and the minus sign, with Backspace and Clear beside them. It works with a mouse,
+// touch or the keyboard (Tab to a key, Enter or Space to press it), and the number box takes
+// typing too. Every key goes through the exam's log, like everything else the student does.
 
-const ROWS = [
-  ['7', '8', '9'],
-  ['4', '5', '6'],
-  ['1', '2', '3'],
-  ['0', '.', '-'],
-];
+const KEYS = ['7', '8', '9', 'backspace', '4', '5', '6', 'clear', '1', '2', '3', '-', '0', '.'];
 const LABEL: Record<string, string> = { '.': 'Decimal point', '-': 'Minus sign' };
-const SHOW: Record<string, string> = { '-': '−' };
+const SHOW: Record<string, string> = { '-': '−', backspace: 'Backspace', clear: 'Clear' };
+const TESTID: Record<string, string> = { '.': 'nat-key-point', '-': 'nat-key-minus', backspace: 'nat-backspace', clear: 'nat-clear' };
 
 /** The number as shown: a real minus sign. */
 export const showNumber = (n: string) => n.replace(/^-/, '−');
@@ -39,17 +35,18 @@ export function NatKeypad({ value, onKey, onTyped }: { value: string; onKey: (ke
         />
       </label>
       <div class="nat-keys">
-        <button type="button" class="nat-key nat-wide" onClick={() => onKey('backspace')} data-testid="nat-backspace">
-          Backspace
-        </button>
-        {ROWS.flat().map((k) => (
-          <button type="button" class="nat-key" key={k} aria-label={LABEL[k] ?? k} onClick={() => onKey(k)} data-testid={`nat-key-${k === '.' ? 'point' : k === '-' ? 'minus' : k}`}>
+        {KEYS.map((k) => (
+          <button
+            type="button"
+            class={`nat-key${k === 'backspace' || k === 'clear' ? ' nat-word' : ''}${k === '0' ? ' nat-zero' : ''}`}
+            key={k}
+            aria-label={LABEL[k]}
+            onClick={() => onKey(k)}
+            data-testid={TESTID[k] ?? `nat-key-${k}`}
+          >
             {SHOW[k] ?? k}
           </button>
         ))}
-        <button type="button" class="nat-key nat-wide" onClick={() => onKey('clear')} data-testid="nat-clear">
-          Clear
-        </button>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { interpret } from '../web/src/interpreter';
 import { parsePaper } from '../web/src/paper/parse';
 import { SAMPLE_PAPERS } from '../web/src/paper/sample';
 import { countsToSpeech, statusCounts, statusOf } from '../web/src/state/palette';
+import { hasAnswer } from '../web/src/state/editor';
 import type { Lang } from '@shared/paper';
 
 const ctx = { mode: 'text' as const, lang: 'en' as Lang, paused: false, awaiting: null, spelling: false };
@@ -107,5 +108,60 @@ describe('the GATE-style sample paper', () => {
   it('states the GATE marking rule in its own words', () => {
     expect(paper.title).toContain('a wrong multiple-choice answer loses 1/3 mark (1-mark) or 2/3 mark (2-mark)');
     expect(paper.title).toContain('multiple select and numerical answer have no negative marks');
+  });
+});
+
+describe('English button names said while Bolpen listens in an Indian language', () => {
+  // Chrome writes English words in the script of the language it listens in.
+  it.each([
+    ['सेव एंड नेक्स्ट', 'hi', 'save_next'],
+    ['मार्क फॉर रिव्यू', 'hi', 'mark_next'],
+    ['क्लियर रिस्पॉन्स', 'hi', 'clear_response'],
+    ['हाउ मेनी आर लेफ्ट', 'hi', 'status_counts'],
+    ['सेव्ह एंड नेक्स्ट', 'mr', 'save_next'],
+    ['మార్క్ ఫర్ రివ్యూ', 'te', 'mark_next'],
+    ['సేవ్ అండ్ నెక్స్ట్', 'te', 'save_next'],
+    ['క్లియర్ రిస్పాన్స్', 'te', 'clear_response'],
+    ['హౌ మెనీ ఆర్ లెఫ్ట్', 'te', 'status_counts'],
+    ['સેવ એન્ડ નેક્સ્ટ', 'gu', 'save_next'],
+    ['માર્ક ફોર રિવ્યૂ', 'gu', 'mark_next'],
+    ['ક્લિયર રિસ્પોન્સ', 'gu', 'clear_response'],
+    ['હાઉ મેની આર લેફ્ટ', 'gu', 'status_counts'],
+  ] as [string, Lang, string][])('%s (%s)', (said, lang, want) => {
+    expect(id(said, lang)).toBe(want);
+  });
+
+  it('multiple select too: "options A and C", "add B", "remove A"', () => {
+    const multi = (said: string, lang: Lang) => {
+      const a = interpret(said, { ...ctx, lang, options: 4, multi: true });
+      return a.type === 'command' && a.id === 'choose_many' ? `${a.args?.op} ${a.args?.options}` : a.type;
+    };
+    expect(multi('ऑप्शंस ए एंड सी', 'hi')).toBe('set A,C');
+    expect(multi('ऐड बी', 'hi')).toBe('add B');
+    expect(multi('ఆప్షన్స్ ఏ అండ్ సీ', 'te')).toBe('set A,C');
+    expect(multi('రిమూవ్ ఏ', 'te')).toBe('remove A');
+    expect(multi('ઓપ્શન્સ એ એન્ડ સી', 'gu')).toBe('set A,C');
+    expect(multi('એડ બી', 'gu')).toBe('add B');
+  });
+});
+
+describe('what counts as answered', () => {
+  const { paper } = parsePaper(['Q1 [mode: mcq]: One?', 'options: a | b', 'Q2 [mode: msq]: Two?', 'options: a | b', 'Q3 [mode: nat]: Three?', 'Q4: Four?'].join('\n'));
+  const [mcq, msq, nat, text] = paper.questions;
+  const rough = { kind: 'text' as const, id: 't1', paragraphs: [{ id: 'p1', sentences: [{ id: 's1', text: 'Working said aloud.' }] }] };
+
+  it('on MCQ, MSQ and NAT, rough work alone is not an answer', () => {
+    for (const q of [mcq, msq, nat]) {
+      const a = { questionId: q.id, blocks: [rough] } as never;
+      expect(hasAnswer(q, a), q.mode).toBe(false);
+      expect(statusOf(q, { answers: { [q.id]: a }, visited: [q.id] }), q.mode).toBe('not_answered');
+    }
+    // On a written question, what is said is the answer.
+    expect(hasAnswer(text, { questionId: 'Q4', blocks: [rough] } as never)).toBe(true);
+  });
+
+  it('a minus sign or a point on its own is not a number', () => {
+    expect(hasAnswer(nat, { questionId: 'Q3', blocks: [], number: '-' })).toBe(false);
+    expect(hasAnswer(nat, { questionId: 'Q3', blocks: [], number: '-2' })).toBe(true);
   });
 });
