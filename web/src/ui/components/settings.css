@@ -167,3 +167,17 @@ dialog.settings::backdrop {
   flex-wrap: wrap;
   gap: 0 20px;
 }
+.set-saved {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.set-saved li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+}

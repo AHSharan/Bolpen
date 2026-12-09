@@ -29,6 +29,7 @@ export const Verify = lazy<{ id?: string }>(() => import('./Verify').then((m) =>
 export const Setup = lazy(() => import('./Setup').then((m) => m.Setup));
 export const Calibrate = lazy(() => import('./Calibrate').then((m) => m.Calibrate));
 export const Accuracy = lazy(() => import('./Accuracy').then((m) => m.Accuracy));
+export const Voices = lazy(() => import('./Voices').then((m) => m.Voices));
 export const StudentHome = lazy(() => import('./StudentHome').then((m) => m.StudentHome));
 export const NotebookPrint = lazy(() => import('./NotebookPrint').then((m) => m.NotebookPrint));
 export const SignIn = lazy<{ role: 'student' | 'teacher' | 'invigilator' }>(() => import('./SignIn').then((m) => m.SignIn));

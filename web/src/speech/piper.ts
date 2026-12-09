@@ -157,8 +157,6 @@ async function doDownload(v: PiperVoice): Promise<boolean> {
       );
       return false;
     }
-    // Ask the browser to keep the voices even when the disk fills up.
-    await navigator.storage?.persist?.().catch(() => false);
     piperProgress.value = { voice: v, loaded: 0, total };
     await ensureEngine(onBytes);
     const config = await fetchCounted(configUrl(v), () => {});
@@ -170,6 +168,7 @@ async function doDownload(v: PiperVoice): Promise<boolean> {
     // The config last: a voice counts as saved only when both files are.
     await cache.put(configUrl(v), new Response(config, { headers: { 'Content-Type': 'application/json' } }));
     piperStored.value = new Set([...piperStored.value, v.id]);
+    await keepStorage();
     piperNotice.value = { id: ++noticeSeq, text: `The ${name} voice is on this laptop now. It reads aloud with no internet too.` };
     return true;
   } catch {
@@ -177,6 +176,43 @@ async function doDownload(v: PiperVoice): Promise<boolean> {
     return false;
   } finally {
     piperProgress.value = null;
+  }
+}
+
+const PERSIST_ASKED = 'bolpen.storagePersist';
+
+/**
+ * Asks the browser, once (with the first voice saved), to keep this site's storage when the
+ * disk fills up, so a voice downloaded before an exam is still here on the day.
+ */
+async function keepStorage() {
+  const storage = typeof navigator === 'undefined' ? undefined : navigator.storage;
+  if (!storage?.persist) return;
+  try {
+    if (localStorage.getItem(PERSIST_ASKED)) return;
+    localStorage.setItem(PERSIST_ASKED, '1');
+  } catch {
+    /* no local storage: ask anyway */
+  }
+  if (await storage.persisted?.().catch(() => false)) return;
+  await storage.persist().catch(() => false);
+}
+
+/** Removes a voice from this laptop; with the last one, the engine goes too. */
+export async function removeVoice(v: PiperVoice): Promise<void> {
+  try {
+    const cache = await caches.open(VOICE_CACHE);
+    await cache.delete(configUrl(v));
+    await cache.delete(modelUrl(v));
+    const left = new Set(piperStored.value);
+    left.delete(v.id);
+    piperStored.value = left;
+    if (!left.size) {
+      await caches.delete(ENGINE_CACHE);
+      engineStored.value = false;
+    }
+  } catch {
+    /* storage blocked: nothing was saved */
   }
 }
 

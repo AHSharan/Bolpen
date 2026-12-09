@@ -239,6 +239,36 @@ export async function speak(text: string, lang: Lang = 'en'): Promise<boolean> {
   }
 }
 
+/**
+ * Reads text with one voice ("piper:<id>" or a browser voice's name) and no stand-in, so voices
+ * can be compared by ear. Resolves false if that voice cannot read here.
+ */
+export async function speakWith(text: string, lang: Lang, choice: string): Promise<boolean> {
+  const clean = text.trim();
+  if (!clean) return false;
+  await voicesReady();
+  const my = ++generation;
+  const alive = () => my === generation;
+  silence();
+  const piper = piperVoiceById(choice);
+  const browser = piper ? null : (voices.find((v) => v.name === choice) ?? null);
+  if (piper ? !piperStored.value.has(piper.id) : !browser) return false;
+  speaking.value = true;
+  speechHooks.before();
+  try {
+    if (browser) await speakBrowser(sayable(clean, lang), browser, alive);
+    else await piperSpeak(piper!, sayable(clean, lang), speechRate.value, alive);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (alive()) {
+      speaking.value = false;
+      speechHooks.after();
+    }
+  }
+}
+
 export function stopSpeaking() {
   generation++;
   silence();

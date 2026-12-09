@@ -4196,9 +4196,7 @@ mark.choice {
 
 /* The rough-work area looks like squared rough paper, so it is never mistaken for the answer. */
 .answer.is-rough {
-  background-image:
-    linear-gradient(var(--hair) 1px, transparent 1px),
-    linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+  background-image: linear-gradient(var(--hair) 1px, transparent 1px), linear-gradient(90deg, var(--hair) 1px, transparent 1px);
   background-size: 28px 28px;
   background-position: -1px -1px;
 }
@@ -5754,3 +5752,55 @@ textarea.desc-text {
   background: #ffffff;
 }
 
+/* Compare voices (/voices) */
+.voices {
+  max-width: 980px;
+}
+.voices-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+  margin: 8px 0 12px;
+}
+.voices-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.voices-status {
+  min-height: 1.4em;
+  margin: 8px 0;
+}
+.voices-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.voices-item {
+  padding: 18px 22px;
+}
+.voices-written {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+.voices-said {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.voices-play {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.voices-noted {
+  margin-top: 20px;
+}
+.voices-noted ul {
+  margin: 0;
+  padding-left: 18px;
+}

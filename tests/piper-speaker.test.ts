@@ -123,6 +123,18 @@ describe('which voice reads aloud', () => {
     expect(h.synth.spoken.map((x) => x.text)).toEqual(['Area equals pi r squared. Take 3.5 centimetres.']);
   });
 
+  it('Compare voices: one voice reads, with no stand-in, and a voice not on this laptop says so', async () => {
+    piper.stored.value = new Set(['en_GB-cori-medium']);
+    expect(await s.speakWith('Name the gas CO₂.', 'en', 'piper:en_GB-cori-medium')).toBe(true);
+    expect(piper.speak.mock.calls[0][1]).toBe('Name the gas C O 2.');
+    expect(await s.speakWith('Name the gas CO₂.', 'en', 'Microsoft Ravi - English (India)')).toBe(true);
+    expect(h.synth.spoken.at(-1)).toMatchObject({ text: 'Name the gas C O 2.', voice: 'Microsoft Ravi - English (India)' });
+    expect(await s.speakWith('ప్రశ్న', 'te', 'piper:te_IN-padmavathi-medium')).toBe(false);
+    piper.speak.mockRejectedValueOnce(new Error('bad model'));
+    expect(await s.speakWith('Question one.', 'en', 'piper:en_GB-cori-medium')).toBe(false);
+    expect(h.synth.spoken).toHaveLength(1);
+  });
+
   it('Telugu: Piper fails and there is no browser voice, so the words are shown in the panel', async () => {
     piper.stored.value = new Set(['te_IN-padmavathi-medium']);
     piper.speak.mockRejectedValueOnce(new Error('bad model'));

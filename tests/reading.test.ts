@@ -3,7 +3,9 @@ import type { Lang } from '@shared/langs';
 import { parsePaper } from '../web/src/paper/parse';
 import { pictureToSpeech, questionToSpeech } from '../web/src/paper/speech';
 import { sayable } from '../web/src/speech/reading';
+import { COMPARE_SENTENCES } from '../web/src/speech/compare-sentences';
 import { FIXES } from '../web/src/speech/reading-fixes';
+import { forgetMisread, misreadReport, misreads, noteMisread } from '../web/src/state/misread';
 import { QUESTION_WORDS, UNIT_ATOMS, WORDS } from '../web/src/speech/reading-words';
 
 // The reading layer: what a voice says for exam text, before any voice reads it. Each case is
@@ -265,5 +267,31 @@ describe('a question, read aloud in its own language', () => {
   it('a Telugu picture is introduced in Telugu', () => {
     expect(questionToSpeech(paper[2], 'short')).toBe('ప్రశ్న 3, 2 మార్కులు. కిరణజన్య సంయోగక్రియ అంటే ఏమిటి? చిత్రం: ఒక ఆకు బొమ్మ.');
     expect(pictureToSpeech({ ...paper[2], describe: undefined, image: 'data:image/jpeg;base64,AA' }, 'short')).toBe(QUESTION_WORDS.te.noDescription);
+  });
+});
+
+describe('the Compare voices sentences', () => {
+  it('every symbol, power and subscript becomes words', () => {
+    for (const [lang, list] of Object.entries(COMPARE_SENTENCES) as [Lang, string[]][])
+      for (const text of list) expect(sayable(text, lang), `${lang}: ${text}`).not.toMatch(/[²³⁰-⁹₀-₉×÷=≈∝≤≥≠±√→λθπΔΩμ△∠°%₹]/u);
+  });
+
+  it('in the Indian languages, no Latin letter is left for the voice to guess', () => {
+    for (const lang of ['hi', 'mr', 'te', 'gu'] as Lang[])
+      for (const text of COMPARE_SENTENCES[lang]) expect(sayable(text, lang), text).not.toMatch(/[A-Za-z]/);
+  });
+
+  it('a sentence read wrongly is noted once per voice, and can be copied or removed', () => {
+    const m = { lang: 'en' as Lang, text: 'Name the gas CO₂.', said: 'Name the gas C O 2.', voice: 'piper:en_GB-cori-medium', voiceName: 'Cori' };
+    noteMisread(m);
+    noteMisread(m);
+    noteMisread({ ...m, voice: 'Fake', voiceName: 'Fake' });
+    expect(misreads.value).toHaveLength(2);
+    expect(misreadReport(misreads.value).split('\n')).toEqual([
+      '[en] Cori: "Name the gas CO₂." (said as "Name the gas C O 2.")',
+      '[en] Fake: "Name the gas CO₂." (said as "Name the gas C O 2.")',
+    ]);
+    forgetMisread(misreads.value[0]);
+    expect(misreads.value.map((x) => x.voiceName)).toEqual(['Fake']);
   });
 });

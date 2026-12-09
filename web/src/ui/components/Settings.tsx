@@ -15,10 +15,20 @@ import {
 } from '@shared/access';
 import type { AccessProfile } from '@shared/access';
 import { LANG_CODES, LANGS, type Lang } from '@shared/langs';
-import { route } from '../../router';
+import { navigate, route } from '../../router';
 import { bestVoiceLabel, chooseRate, chooseReadingVoice, voicesFor } from '../../speech/speaker';
-import { downloadBytes, piperProgress, piperStored, piperSupported, progressText } from '../../speech/piper';
-import { mb, piperChoice, piperVoicesFor } from '../../speech/piper-voices';
+import {
+  downloadBytes,
+  ENGINE_BYTES,
+  engineStored,
+  piperProgress,
+  piperStored,
+  piperSupported,
+  progressText,
+  refreshStored,
+  removeVoice,
+} from '../../speech/piper';
+import { mb, piperChoice, PIPER_VOICES, piperVoicesFor, type PiperVoice } from '../../speech/piper-voices';
 import { recognitionSharesMic } from '../../speech/support';
 import { voiceLabel } from '../../speech/voices';
 import { onDeviceAvailability } from '../../speech/engine';
@@ -148,10 +158,13 @@ export function SettingsPanel() {
     }
   }, [open]);
 
-  // The voices that read the language being written.
+  // The voices that read the language being written, and the voices saved on this laptop.
   useEffect(() => {
     if (open) void voicesFor(lang).then(setVoices);
   }, [open, lang]);
+  useEffect(() => {
+    if (open) void refreshStored();
+  }, [open]);
 
   // A locked exam covers everything, Settings too.
   useEffect(() => {
@@ -182,6 +195,17 @@ export function SettingsPanel() {
   const choice = voiceChoice.value[lang] ?? '';
   const voiceValue = pipers.some((v) => piperChoice(v) === choice) || voices.some((v) => v.name === choice) ? choice : '';
   const progress = piperProgress.value?.voice.lang === lang ? piperProgress.value : null;
+  const saved = PIPER_VOICES.filter((v) => piperStored.value.has(v.id));
+
+  /** Removes a saved voice; a language that chose it goes back to the best available voice. */
+  async function removeSaved(v: PiperVoice) {
+    await removeVoice(v);
+    if (voiceChoice.value[v.lang] === piperChoice(v)) {
+      const next = { ...voiceChoice.value };
+      delete next[v.lang];
+      voiceChoice.value = next;
+    }
+  }
   const rates = RATES.includes(speechRate.value) ? RATES : [...RATES, speechRate.value].sort((a, b) => a - b);
 
   return (
@@ -354,6 +378,45 @@ export function SettingsPanel() {
               onPick={(p) => change({ pictureDescriptions: p }, () => (pictureDescriptions.value = p))}
               render={(p) => PICTURE_NAME[p]}
             />
+            {!writing && saved.length > 0 && (
+              <div class="set-group" role="group" aria-labelledby="set-saved-title" data-testid="set-saved">
+                <span id="set-saved-title" class="set-label">
+                  Voices on this laptop
+                </span>
+                <ul class="set-saved">
+                  {saved.map((v) => (
+                    <li key={v.id} data-testid={`set-saved-${v.id}`}>
+                      <span>
+                        {v.name} <span class="muted">· {LANGS[v.lang].name}</span>
+                      </span>
+                      <span class="muted mono">{mb(v.bytes)}</span>
+                      <button class="btn small" onClick={() => void removeSaved(v)} aria-label={`Remove ${v.name}`} data-testid={`set-remove-${v.id}`}>
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                  {engineStored.value && (
+                    <li>
+                      <span>Voice engine</span>
+                      <span class="muted mono">{mb(ENGINE_BYTES)}</span>
+                      <span />
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
+            {!inExam && (
+              <button
+                class="btn"
+                onClick={() => {
+                  settingsOpen.value = false;
+                  navigate(`/voices#${lang}`);
+                }}
+                data-testid="set-compare"
+              >
+                <Icon name="speaker" /> Compare voices
+              </button>
+            )}
           </section>
 
           <section class="settings-sec" aria-labelledby="set-voice-title">
