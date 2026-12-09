@@ -1,17 +1,19 @@
 import { effect } from '@preact/signals';
 import type { Answer } from '@shared/answers';
-import { CENTRE_API, type Control, type LiveState, type LiveStatus } from '@shared/centre';
+import { CENTRE_API, type Control, type LiveReply, type LiveState, type LiveStatus } from '@shared/centre';
 import type { StoredSession } from '../trust/db';
 import { cameraOn, latestSnapshot } from './camera';
 import { clockNow, session } from './exam';
-import { addTime, endFromBoard, guardHooks, holdExam, releaseExam, unlockFromBoard } from './lock';
+import { addTime, endFromBoard, guardHooks, holdExam, lockFromBoard, releaseExam, startFromBoard, unlockFromBoard } from './lock';
 
 // The live status of an exam set by the exam centre: every 5 seconds (and at once when it locks,
-// unlocks, moves to another question or is submitted) the student's laptop tells the centre what
-// is happening, and takes back the invigilator's controls. With no connection the exam carries
-// on exactly the same; the board shows the student as not connected.
+// unlocks, moves to another question or is submitted) the student's computer tells the centre
+// what is happening, and takes back the invigilator's controls. In the waiting room it asks every
+// 2 seconds, and starts when the centre says the invigilator has started the exam. With no
+// connection the exam carries on exactly the same; the board shows the student as not connected.
 
 export const LIVE_EVERY_MS = 5000;
+export const WAITING_EVERY_MS = 2000;
 
 /** Words written in the answers (rough work and drawings not counted). */
 export function wordsWritten(answers: Record<string, Answer>): number {
@@ -30,6 +32,7 @@ export function wordsWritten(answers: Record<string, Answer>): number {
 export function liveState(s: StoredSession): LiveState {
   if (s.submitted) return 'submitted';
   if (s.locked) return 'locked';
+  if (s.waiting) return 'waiting';
   if (s.held) return 'paused';
   return 'writing';
 }
@@ -56,6 +59,7 @@ export function buildStatus(s: StoredSession, at: number, camera: { snapshot?: s
 }
 
 export interface ControlHandlers {
+  lock: (c: Control) => Promise<void> | void;
   unlock: (c: Control) => Promise<void> | void;
   pause: (c: Control) => Promise<void> | void;
   resume: (c: Control) => Promise<void> | void;
@@ -83,7 +87,8 @@ export async function applyControls(
     done.add(c.id);
     applied.push(c.id);
     const d = c.do;
-    if (d.action === 'unlock') await h.unlock(c);
+    if (d.action === 'lock') await h.lock(c);
+    else if (d.action === 'unlock') await h.unlock(c);
     else if (d.action === 'pause') await h.pause(c);
     else if (d.action === 'resume') await h.resume(c);
     else if (d.action === 'add_time') {
@@ -98,6 +103,7 @@ export async function applyControls(
 }
 
 const handlers: ControlHandlers = {
+  lock: (c) => lockFromBoard(c.id),
   unlock: (c) => unlockFromBoard(c.id),
   pause: (c) => holdExam(c.id),
   resume: (c) => releaseExam(c.id),
@@ -113,15 +119,22 @@ export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean
   const s = session.value;
   const body = s ? buildStatus(s, Date.now(), { snapshot: latestSnapshot.value, on: cameraOn() }) : null;
   if (!s || !body) return false;
-  let controls: Control[];
+  let reply: Partial<LiveReply>;
   try {
     const res = await fetchImpl(`${CENTRE_API}/live`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!res.ok) return false;
     lastSent = body.state;
-    controls = ((await res.json().catch(() => ({}))) as { controls?: Control[] }).controls ?? [];
+    reply = (await res.json().catch(() => ({}))) as Partial<LiveReply>;
   } catch {
     return false;
   }
+  // Started by the invigilator: before any control, so a "pause all" after the start applies to a running exam.
+  const started = reply.exam?.status !== 'scheduled' && reply.exam?.startedAt;
+  if (started && session.value?.id === s.id && session.value.waiting) {
+    const serverNow = Number(reply.serverNow);
+    await startFromBoard(started, Number.isFinite(serverNow) && serverNow > 0 ? serverNow - Date.now() : 0);
+  }
+  const controls = reply.controls ?? [];
   if (!Array.isArray(controls) || !controls.length) return true;
   const cur = session.value;
   if (!cur || cur.id !== s.id || !cur.centre) return true;
@@ -136,6 +149,7 @@ export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean
 }
 
 let timer: ReturnType<typeof setInterval> | null = null;
+let waitTimer: ReturnType<typeof setInterval> | null = null;
 let stopWatch: (() => void) | null = null;
 let inFlight: Promise<unknown> | null = null;
 let again = false;
@@ -167,6 +181,7 @@ export function startLive() {
   sessionId = s.id;
   lastSent = null;
   timer = setInterval(kickLive, LIVE_EVERY_MS);
+  waitTimer = setInterval(() => session.value?.waiting && kickLive(), WAITING_EVERY_MS);
   guardHooks.changed = kickLive;
   let last = '';
   let lastShot: string | null = null;
@@ -174,7 +189,7 @@ export function startLive() {
   stopWatch = effect(() => {
     const cur = session.value;
     const shot = latestSnapshot.value;
-    const key = cur ? `${cur.id}|${cur.ui.current}|${!!cur.locked}|${!!cur.held}|${cur.submitted}` : '';
+    const key = cur ? `${cur.id}|${cur.ui.current}|${!!cur.locked}|${!!cur.held}|${!!cur.waiting}|${cur.submitted}` : '';
     if (key === last && shot === lastShot) return;
     last = key;
     lastShot = shot;
@@ -184,8 +199,10 @@ export function startLive() {
 
 export function stopLive() {
   if (timer) clearInterval(timer);
+  if (waitTimer) clearInterval(waitTimer);
   stopWatch?.();
   timer = null;
+  waitTimer = null;
   stopWatch = null;
   again = false;
   if (guardHooks.changed === kickLive) delete guardHooks.changed;

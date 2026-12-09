@@ -1,16 +1,19 @@
 import { computed, signal } from '@preact/signals';
+import { BOARD_LOCK } from '@shared/centre';
 import { sha256Hex } from '@shared/hash';
 import { extractDigits } from '../interpreter/numbers';
 import { earcon } from '../speech/earcons';
 import { speak, stopSpeaking } from '../speech/speaker';
 import { hasRecognition } from '../speech/support';
 import { loadSetup } from './setup';
-import { currentQuestion, doSubmit, engine, log, resumeSession, session, showChip, startListening } from './exam';
+import { announce, currentQuestion, doSubmit, engine, log, resumeSession, session, showChip, startListening } from './exam';
 
 // Lock mode. The exam runs in full screen; leaving it (Esc, another tab, Alt+Tab, the window
-// losing focus) covers the exam at once and stops listening, until the invigilator unlocks it:
-// from the live board, or by typing the start code on this laptop. A website cannot stop the
-// student from leaving (only a kiosk browser can): Bolpen notices, locks and records each time.
+// losing focus) covers the exam at once and stops listening, until the invigilator unlocks it.
+// In an exam set by the centre only the invigilator's board unlocks it (and can lock, start and
+// end every computer); a single-laptop exam unlocks with its start code typed on the laptop.
+// A website cannot stop the student from leaving (only a kiosk browser can): Bolpen notices,
+// locks and records each time.
 
 /** The part of the exam the lock and the invigilator's pause change. */
 export interface GuardState {
@@ -69,6 +72,7 @@ export const REASONS = {
   window: 'left the exam window',
   reload: 'reloaded or closed the exam page',
 } as const;
+export { BOARD_LOCK } from '@shared/centre';
 
 /** Lock mode is on for the open exam (never for a notebook, never after submitting). */
 export const lockMode = computed(() => {
@@ -131,7 +135,7 @@ async function applyGuard(input: GuardInput, extra: Record<string, unknown> = {}
     case 'locked':
       stopForLock();
       earcon('blocked');
-      await log({ type: 'exam_locked', questionId, data: { reason: change.reason } });
+      await log({ type: 'exam_locked', questionId, data: { reason: change.reason, ...extra } });
       break;
     case 'unlocked':
       await log({ type: 'exam_unlocked', questionId, data: { how: change.how, reason: change.reason, lockedMs: change.lockedMs, ...extra } });
@@ -192,6 +196,32 @@ export async function unlockWithCode(code: string, addMinutes = 0): Promise<Unlo
   if (addMinutes > 0) await addTime(addMinutes, 'laptop');
   showChip('Unlocked by your invigilator.', 'info');
   return 'unlocked';
+}
+
+/** The invigilator locked this computer from the live board. */
+export async function lockFromBoard(controlId: string) {
+  await applyGuard({ kind: 'left', reason: BOARD_LOCK }, { controlId });
+}
+
+/**
+ * The invigilator started the exam (every waiting computer at once). The clock counts from the
+ * server's start time, so every candidate's exam ends together; skewMs is the server's clock
+ * minus this computer's.
+ */
+export async function startFromBoard(startedAt: string, skewMs: number) {
+  const s = session.value;
+  const at = Date.parse(startedAt);
+  if (!s || !s.waiting || s.submitted || !Number.isFinite(at)) return;
+  const total = s.endsAtMs - s.startedAtMs;
+  delete s.waiting;
+  s.startedAtMs = Math.min(Date.now(), at - skewMs);
+  s.endsAtMs = s.startedAtMs + total;
+  session.value = { ...s };
+  await log({ type: 'invigilator_control', questionId: currentQuestion.value?.id ?? null, data: { action: 'start', startedAt } });
+  guardHooks.changed?.();
+  // The first question appearing shows it; screen readers are told.
+  announce.value = 'The exam has started.';
+  if (!blocked.value) carryOn();
 }
 
 /** The invigilator unlocked the exam from the live board. */

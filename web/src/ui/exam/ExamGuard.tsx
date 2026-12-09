@@ -16,7 +16,7 @@ import {
 } from '../../state/camera';
 import { currentQuestion, log, remainingMs, session, showChip } from '../../state/exam';
 import { startLive } from '../../state/live';
-import { blocked, CODE_WAIT_MS, codeTries, copyBlocked, leaveBlocked, leftExam, lockMode, REASONS, unlockWithCode } from '../../state/lock';
+import { blocked, BOARD_LOCK, CODE_WAIT_MS, codeTries, copyBlocked, leaveBlocked, leftExam, lockMode, REASONS, unlockWithCode } from '../../state/lock';
 import { loadSetup, serverConfig } from '../../state/setup';
 import { earcon } from '../../speech/earcons';
 import { enterFullscreen } from '../begin';
@@ -196,6 +196,37 @@ function FullscreenBar() {
 }
 
 function LockScreen() {
+  // A centre exam is unlocked only from the invigilator's board: no code here.
+  return session.value!.centre ? <CentreLockScreen /> : <CodeLockScreen />;
+}
+
+function CentreLockScreen() {
+  const s = session.value!;
+  const lock = s.locked!;
+  const byInvigilator = lock.reason === BOARD_LOCK;
+  return (
+    <div class="guard-overlay is-locked" role="dialog" aria-modal="true" aria-labelledby="lock-title" aria-describedby="lock-why" data-testid="lock-screen">
+      <div class="guard-panel">
+        <span class="guard-icon" aria-hidden="true">
+          <Icon name="shield" />
+        </span>
+        <h1 id="lock-title">Exam paused</h1>
+        <p class="guard-lead">{byInvigilator ? 'Your invigilator locked this computer.' : 'Your invigilator has been told.'}</p>
+        <p class="small muted" id="lock-why" data-testid="lock-reason">
+          {byInvigilator ? '' : `You ${lock.reason} at ${timeOf(lock.at)}`}
+          {!byInvigilator && !s.waiting ? ' · ' : ''}
+          {!s.waiting && (
+            <>
+              <span class="mono">{fmtClock(remainingMs.value)}</span> left
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function CodeLockScreen() {
   const s = session.value!;
   const lock = s.locked!;
   const [code, setCode] = useState('');
@@ -235,7 +266,7 @@ function LockScreen() {
           <Icon name="shield" />
         </span>
         <h1 id="lock-title">Exam paused</h1>
-        <p class="guard-lead">{s.centre ? 'Your invigilator has been told.' : 'Your invigilator can unlock it.'}</p>
+        <p class="guard-lead">Your invigilator can unlock it.</p>
         <p class="small muted" id="lock-why" data-testid="lock-reason">
           You {lock.reason} at {timeOf(lock.at)}. The exam clock keeps running: <span class="mono">{fmtClock(remainingMs.value)}</span> left.
         </p>
@@ -292,9 +323,9 @@ function HoldScreen() {
           <Icon name="micOff" />
         </span>
         <h1 id="hold-title">Your invigilator paused the exam</h1>
-        <p class="guard-lead">The clock is stopped. It starts again when your invigilator resumes the exam.</p>
+        <p class="guard-lead">The clock is stopped.</p>
         <p class="small muted">
-          Time left: <span class="mono">{fmtClock(remainingMs.value)}</span>
+          <span class="mono">{fmtClock(remainingMs.value)}</span> left
         </p>
       </div>
     </div>

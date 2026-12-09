@@ -19,7 +19,11 @@ const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', a
 // Joining an exam by voice: the screen listens from the start, the student says the code, checks
 // their details and says "begin exam". Typing and the button still work for the invigilator.
 export function Start() {
-  const [setup, setSetup] = useState(loadSetup);
+  // An exam set by the centre has no code: it starts from the exam room, never from here.
+  const [setup, setSetup] = useState(() => {
+    const s = loadSetup();
+    return s?.centre ? null : s;
+  });
   const [code, setCode] = useState('');
   const [codeOk, setCodeOk] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

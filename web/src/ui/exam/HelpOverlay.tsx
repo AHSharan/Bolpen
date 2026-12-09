@@ -1,11 +1,10 @@
 import { useEffect } from 'preact/hooks';
 import { commandPhrases } from '../../interpreter/commands';
 import { helpOpen, helpTopic, isNotebook } from '../../state/exam';
-import { PAUSE_FULL_STOP_MS } from '../../state/pause-stop';
 
 const GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Moving around', ids: ['next', 'prev', 'read_question', 'scroll_down', 'scroll_up', 'review', 'submit'] },
-  { title: 'Writing', ids: ['new_paragraph', 'new_line', 'new_point', 'pause_full_stops', 'spell', 'end_spell', 'language'] },
+  { title: 'Writing', ids: ['new_paragraph', 'new_line', 'new_point', 'spell', 'end_spell', 'language'] },
   { title: 'Fixing', ids: ['undo', 'redo', 'scratch', 'delete_sentence', 'delete_word', 'check_words', 'clear'] },
   { title: 'Listening and reading', ids: ['read_answer', 'read_last', 'pause', 'resume', 'time_left', 'slower', 'faster'] },
   { title: 'Modes and display', ids: ['mode', 'bigger', 'smaller', 'focus', 'help', 'close_help'] },
@@ -18,14 +17,17 @@ const GROUPS: { title: string; ids: string[] }[] = [
 const EXTRA: Record<string, string[]> = {
   Writing: [
     'full stop · comma · question mark · open bracket … close bracket',
-    `or just pause: after about ${PAUSE_FULL_STOP_MS / 1000} seconds Bolpen ends the sentence with a full stop (say "undo" to remove it)`,
     'poorn viram (।) · alpviram (,)',
     'literally full stop (writes the words)',
     'science as words: I is proportional to 1 over lambda to the power 4 → I ∝ 1/λ⁴',
     'lambda is approximately 450 nanometres → λ ≈ 450 nm · CO2 → CO₂',
   ],
   'Moving around': ['go to question 3 · prashn teen par jao · प्रश्न तीन पर जाओ'],
-  Fixing: ['replace X with Y · change X to Y · X ki jagah Y likho', 'delete X (the one nearest the cursor) · X hatao', 'delete the word before · delete the next word · delete that'],
+  Fixing: [
+    'replace X with Y · change X to Y · X ki jagah Y likho',
+    'delete X (the one nearest the cursor) · X hatao',
+    'delete the word before · delete the next word · delete that',
+  ],
   'Editing anywhere': [
     'move after X · move before X · go to the end · go to sentence 2',
     'insert X after Y · insert X before Y · Y ke baad X likho',

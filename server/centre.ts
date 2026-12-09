@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Request, Response, Router } from 'express';
-import type { CentreExam, CentrePaper, Control, ControlAction, LiveState, LiveStatus, Student } from '../shared/centre';
+import type { CentreExam, CentrePaper, Control, ControlAction, LiveReply, LiveState, LiveStatus, LoginReply, Student } from '../shared/centre';
 import { isLang } from '../shared/langs';
 import { parsePaper } from '../web/src/paper/parse';
 import { SAMPLE_DURATION_MIN, SAMPLE_PAPERS } from '../web/src/paper/sample';
@@ -23,11 +23,10 @@ export class CentreError extends Error {
 }
 
 type Kind = 'students' | 'papers' | 'exams';
-type ExamInput = Omit<CentreExam, 'id' | 'status' | 'startCode' | 'createdAt'>;
+type ExamInput = Omit<CentreExam, 'id' | 'status' | 'startedAt' | 'createdAt'>;
 
 const ID = /^[a-z0-9-]{2,40}$/;
 const newId = (prefix: string) => `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
-const newCode = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 
 function words(v: unknown, what: string, max: number): string {
   if (typeof v !== 'string' || !v.trim()) throw new CentreError(400, `${what} is missing.`);
@@ -38,6 +37,23 @@ function words(v: unknown, what: string, max: number): string {
 
 const flag = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 
+/** A date of birth as YYYY-MM-DD, from that or from DD/MM/YYYY (or with - or . between). Null when it is not a real, past date. */
+export function dateOfBirth(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.trim();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
+  const [y, m, d] = iso ? [iso[1], iso[2], iso[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : [];
+  if (!y) return null;
+  const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+  if (date.getUTCDate() !== Number(d) || date.getUTCMonth() !== Number(m) - 1) return null;
+  if (date.getUTCFullYear() < 1900 || date.getTime() > Date.now()) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+/** Roll numbers match whatever their case, spacing and dashes ("10A-01" is "10a 01" is "10A01"). */
+const rollKey = (roll: string) => roll.replace(/[\s\-/.]+/g, '').toLowerCase();
+
 function count(v: unknown, what: string, max = 1_000_000): number {
   const n = Number(v);
   if (!Number.isFinite(n) || n < 0) throw new CentreError(400, `${what} must be a number.`);
@@ -46,27 +62,28 @@ function count(v: unknown, what: string, max = 1_000_000): number {
 
 // ---------- the sample centre ----------
 
-const SAMPLE_STUDENTS: [string, string, boolean, Student['lang']][] = [
-  ['Aarav Sharma', '10A-01', true, 'en'],
-  ['Ananya Iyer', '10A-02', false, 'en'],
-  ['Rohan Patil', '10A-03', false, 'mr'],
-  ['Priya Nair', '10A-04', false, 'en'],
-  ['Kabir Singh', '10A-05', true, 'hi'],
-  ['Meera Reddy', '10A-06', false, 'te'],
-  ['Ishaan Mehta', '10A-07', false, 'gu'],
-  ['Diya Joshi', '10A-08', false, 'hi'],
+const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], string][] = [
+  ['Aarav Sharma', '10A-01', true, 'en', '2010-03-14'],
+  ['Ananya Iyer', '10A-02', false, 'en', '2010-07-02'],
+  ['Rohan Patil', '10A-03', false, 'mr', '2009-11-23'],
+  ['Priya Nair', '10A-04', false, 'en', '2010-01-30'],
+  ['Kabir Singh', '10A-05', true, 'hi', '2010-05-09'],
+  ['Meera Reddy', '10A-06', false, 'te', '2009-12-18'],
+  ['Ishaan Mehta', '10A-07', false, 'gu', '2010-08-21'],
+  ['Diya Joshi', '10A-08', false, 'hi', '2010-04-05'],
 ];
 
 /** The demo centre: one class, the sample papers, an exam later today and one next week. */
 export function sampleCentre(now = new Date()): { students: Student[]; papers: CentrePaper[]; exams: CentreExam[] } {
   const created = now.toISOString();
-  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang], i) => ({
+  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang, dob], i) => ({
     id: `s${String(i + 1).padStart(2, '0')}`,
     name,
     roll,
     group: '10 A',
     compensatory,
     lang,
+    dob,
   }));
   const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({ id: `p-${p.id}`, title: parsePaper(p.text).paper.title, source: p.text, createdAt: created }));
 
@@ -78,7 +95,7 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
   nextWeek.setDate(nextWeek.getDate() + 7);
   nextWeek.setHours(10, 0, 0, 0);
 
-  const exam = (e: Omit<CentreExam, 'status' | 'startCode' | 'createdAt'>): CentreExam => ({ ...e, status: 'scheduled', startCode: newCode(), createdAt: created });
+  const exam = (e: Omit<CentreExam, 'status' | 'createdAt'>): CentreExam => ({ ...e, status: 'scheduled', createdAt: created });
   const exams = [
     exam({
       id: 'e-today',
@@ -163,13 +180,20 @@ export class CentreStore {
     const b = body ?? {};
     const lang = b.lang ?? base?.lang ?? 'en';
     if (typeof lang !== 'string' || !isLang(lang)) throw new CentreError(400, 'Choose one of the answer languages.');
-    const s = {
+    const s: Omit<Student, 'id'> = {
       name: words(b.name ?? base?.name, 'Name', 80),
       roll: words(b.roll ?? base?.roll, 'Roll number', 30),
       group: words(b.group ?? base?.group, 'Class', 30),
       compensatory: flag(b.compensatory, base?.compensatory ?? false),
       lang,
     };
+    // Optional; an empty value clears it.
+    const dob = b.dob === undefined ? base?.dob : b.dob;
+    if (dob !== undefined && dob !== null && dob !== '') {
+      const d = dateOfBirth(dob);
+      if (!d) throw new CentreError(400, 'The date of birth is not a real date.');
+      s.dob = d;
+    }
     const clash = this.students().find((o) => o.id !== base?.id && o.roll.toLowerCase() === s.roll.toLowerCase());
     if (clash) throw new CentreError(409, `${clash.name} already has roll number ${s.roll}.`);
     return s;
@@ -285,7 +309,7 @@ export class CentreStore {
   }
 
   addExam(body: unknown): CentreExam {
-    const e: CentreExam = { id: newId('e'), ...this.examFields(body), status: 'scheduled', startCode: newCode(), createdAt: new Date().toISOString() };
+    const e: CentreExam = { id: newId('e'), ...this.examFields(body), status: 'scheduled', createdAt: new Date().toISOString() };
     this.write('exams', [...this.exams(), e]);
     return e;
   }
@@ -305,10 +329,11 @@ export class CentreStore {
     return list[i];
   }
 
-  start(id: string): CentreExam {
+  /** Starts the exam for everyone: the server's time now is when every candidate's clock starts. */
+  start(id: string, now = new Date()): CentreExam {
     return this.setStatus(id, (e) => {
       if (e.status === 'ended') throw new CentreError(409, 'This exam has ended.');
-      return { ...e, status: 'live' };
+      return { ...e, status: 'live', startedAt: e.startedAt ?? now.toISOString() };
     });
   }
 
@@ -323,7 +348,7 @@ export class CentreStore {
 // ---------- what is happening right now (memory only) ----------
 
 const LIVE_STATES: LiveState[] = ['waiting', 'writing', 'paused', 'locked', 'offline', 'submitted'];
-const MAX_WRONG_CODES = 8;
+const MAX_WRONG_LOGINS = 8;
 
 export class LiveRoom {
   private statuses = new Map<string, Map<string, LiveStatus>>();
@@ -365,27 +390,27 @@ export class LiveRoom {
     return out;
   }
 
-  /** Wrong start codes: after a few, that student waits a minute. */
-  codeBlocked(examId: string, studentId: string, now = Date.now()): boolean {
-    const w = this.wrong.get(`${examId}/${studentId}`);
-    return !!w && w.n >= MAX_WRONG_CODES && w.until > now;
+  /** Wrong logins with one roll number: after a few, that roll number waits a minute. */
+  loginBlocked(examId: string, roll: string, now = Date.now()): boolean {
+    const w = this.wrong.get(`${examId}/${rollKey(roll)}`);
+    return !!w && w.n >= MAX_WRONG_LOGINS && w.until > now;
   }
 
-  wrongCode(examId: string, studentId: string, now = Date.now()) {
-    const key = `${examId}/${studentId}`;
+  wrongLogin(examId: string, roll: string, now = Date.now()) {
+    const key = `${examId}/${rollKey(roll)}`;
     const w = this.wrong.get(key);
     const n = w && w.until > now ? w.n + 1 : 1;
     this.wrong.set(key, { n, until: now + 60_000 });
   }
 
-  rightCode(examId: string, studentId: string) {
-    this.wrong.delete(`${examId}/${studentId}`);
+  rightLogin(examId: string, roll: string) {
+    this.wrong.delete(`${examId}/${rollKey(roll)}`);
   }
 }
 
 function controlAction(v: any): ControlAction {
   const action = v?.action;
-  if (action === 'unlock' || action === 'pause' || action === 'resume' || action === 'end') return { action };
+  if (action === 'lock' || action === 'unlock' || action === 'pause' || action === 'resume' || action === 'end') return { action };
   if (action === 'add_time') {
     const minutes = Number(v.minutes);
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) throw new CentreError(400, 'Add between 1 and 120 minutes.');
@@ -414,9 +439,6 @@ function liveFields(b: any): Omit<LiveStatus, 'seenAt'> {
   if (typeof b.cameraOn === 'boolean') s.cameraOn = b.cameraOn;
   return s;
 }
-
-/** An exam as a student sees it: never the start code (the invigilator reads it out). */
-const forStudent = (e: CentreExam): CentreExam => ({ ...e, startCode: '' });
 
 // ---------- the routes, under /api/centre ----------
 
@@ -460,7 +482,7 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
     '/exams',
     h(200, (req) => {
       const sid = typeof req.query.studentId === 'string' ? req.query.studentId : null;
-      return sid ? store.exams().filter((e) => e.studentIds.includes(sid)).map(forStudent) : store.exams();
+      return sid ? store.exams().filter((e) => e.studentIds.includes(sid)) : store.exams();
     }),
   );
   r.post('/exams', h(201, (req) => store.addExam(req.body)));
@@ -477,38 +499,44 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
     }),
   );
 
+  // A candidate logs in at an exam computer with their roll number and date of birth, before or
+  // after the start. Before, the computer waits for the invigilator; after, it starts at once.
   r.post(
-    '/exams/:id/join',
-    h(200, (req) => {
-      const { exam, studentId } = inExam(id(req), req.body?.studentId);
-      if (exam.status === 'scheduled') throw new CentreError(409, 'The exam has not started yet. Wait for the invigilator.');
+    '/exams/:id/login',
+    h(200, (req): LoginReply => {
+      const exam = store.exam(id(req));
       if (exam.status === 'ended') throw new CentreError(409, 'This exam has ended.');
-      if (room.codeBlocked(exam.id, studentId)) throw new CentreError(429, 'Too many wrong codes. Ask the invigilator, then try again in a minute.');
-      const code = String(req.body?.code ?? '').replace(/\D/g, '');
-      if (code !== exam.startCode) {
-        room.wrongCode(exam.id, studentId);
-        throw new CentreError(403, 'That is not the start code for this exam.');
+      const roll = typeof req.body?.roll === 'string' ? req.body.roll.trim().slice(0, 40) : '';
+      if (!roll) throw new CentreError(400, 'Enter your roll number.');
+      if (room.loginBlocked(exam.id, roll)) throw new CentreError(429, 'Too many tries. Ask your invigilator, then try again in a minute.');
+      const student = store.students().find((s) => exam.studentIds.includes(s.id) && rollKey(s.roll) === rollKey(roll));
+      // A student with no date of birth on the class list logs in with the roll number alone.
+      if (!student || (student.dob && student.dob !== dateOfBirth(req.body?.dob))) {
+        room.wrongLogin(exam.id, roll);
+        throw new CentreError(403, 'The roll number or date of birth is wrong.');
       }
-      room.rightCode(exam.id, studentId);
+      room.rightLogin(exam.id, roll);
       const paper = store.paper(exam.paperId);
       if (!paper) throw new CentreError(404, 'The paper for this exam is missing.');
-      // On the board straight away, until the laptop sends its own status.
-      if (!room.get(exam.id, studentId)) {
+      // On the board straight away, until the computer sends its own status.
+      if (!room.get(exam.id, student.id)) {
         const questions = parsePaper(paper.source).paper.questions.length;
-        room.put({ examId: exam.id, studentId, state: 'waiting', question: 1, questions, words: 0, secondsLeft: exam.durationMin * 60, leftWindow: 0, seenAt: new Date().toISOString() });
+        room.put({ examId: exam.id, studentId: student.id, state: 'waiting', question: 1, questions, words: 0, secondsLeft: exam.durationMin * 60, leftWindow: 0, seenAt: new Date().toISOString() });
       }
-      return { exam: forStudent(exam), paper };
+      return { exam, paper, student, serverNow: Date.now() };
     }),
   );
 
   r.post(
     '/live',
-    h(200, (req) => {
+    h(200, (req): LiveReply => {
       const s = liveFields(req.body);
       if (!ID.test(s.examId)) throw new CentreError(404, 'No exam with that id.');
-      inExam(s.examId, s.studentId);
+      const { exam } = inExam(s.examId, s.studentId);
       room.put({ ...s, seenAt: new Date().toISOString() });
-      return { controls: room.take(s.examId, s.studentId) };
+      // Waiting computers learn here that the invigilator has started the exam.
+      const status = { status: exam.status, ...(exam.startedAt ? { startedAt: exam.startedAt } : {}) };
+      return { controls: room.take(s.examId, s.studentId), exam: status, serverNow: Date.now() };
     }),
   );
 

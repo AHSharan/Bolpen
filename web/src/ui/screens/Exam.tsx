@@ -56,6 +56,7 @@ import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
 import { DiagramPanel } from '../exam/DiagramPanel';
 import { ExamGuard } from '../exam/ExamGuard';
+import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
@@ -82,13 +83,15 @@ export function Exam() {
       if (!s) return navigate('/', true);
       if (s.submitted) return navigate('/sheet', true);
       // Locked (lock mode, after a reload): the lock screen comes first; unlocking carries on.
-      setPhase(running() || s.locked ? 'running' : 'resume');
+      // Waiting for the invigilator: the waiting room, until the exam starts.
+      setPhase(running() || s.locked || s.waiting ? 'running' : 'resume');
     })();
   }, [phase]);
 
   const notebook = session.value?.header.kind === 'notebook';
 
   if (phase === 'loading') return <main class="screen">Loading…</main>;
+  if (session.value?.waiting && !session.value.submitted) return <WaitingRoom />;
   if (phase === 'resume') {
     return (
       <main class="screen narrow">

@@ -118,3 +118,12 @@ Choices made while building Bolpen, with the reason for each.
 - **Accessibility is checked automatically** with axe-core (an open-source test tool, a development dependency only). Muted text was darkened to pass 4.5:1 on the paper colour.
 - **On phones the words and the one button come first**; the drawing follows. The exam's top bar compacts below 900 px (question numbers scroll, the speech status shows as a dot) so nothing scrolls sideways.
 
+
+## The exam centre as a test centre
+
+- **No start code in a centre exam.** As in a computer-based test centre (JEE Main), the candidate logs in at the computer with roll number and date of birth and waits, locked; the invigilator starts every computer at once. The single-laptop exam keeps its 4-digit code, because it has no board.
+- **The session starts at login, the clock at the invigilator's start.** The hash chain begins when the candidate logs in, so leaving the waiting room is recorded and locks like the exam. The start is an `invigilator_control` event with the server's start time; the clock counts from that time (corrected for the difference between the computer's clock and the server's), so every candidate ends together.
+- **Waiting computers learn of the start from their own status calls** (every 2 seconds while waiting), not from a push channel: the same plain HTTP the board already uses, and nothing new to keep open on a school network.
+- **The paper reaches the computer at login, hidden until the start.** Fetching it only at the start would make the start depend on every computer downloading the paper at the same moment.
+- **Full stops after pauses are not a setting.** As in dictation apps, the full stop is simply there: no switch in setup or in Set an exam, no chip, no message, no line in the help. New exams always have it on; the stored fields keep their names (`fullStopsOnPauses`, `pauseFullStops`), so an older exam saved with it off stays off. The record still logs each one, the cover summary counts them, and the voice commands still turn it off and on.
+- **Show, not tell.** The exam-centre screens keep labels, buttons, status, numbers, errors and short instructions that help (what to do in the waiting room, how to ask for help, what to say); sentences that explain a feature or narrate what is already on screen are left out.

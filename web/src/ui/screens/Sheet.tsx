@@ -16,6 +16,7 @@ import { buildBundle, SAVED_OFFLINE, uploadState, uploadSubmission } from '../..
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { AnswerView } from '../exam/AnswerView';
+import '../exam/cbt.css';
 
 /** The answer sheet: /sheet for the student's own submission, /sheet/:id for an examiner. */
 export function Sheet({ id }: { id?: string }) {
@@ -45,7 +46,49 @@ export function Sheet({ id }: { id?: string }) {
       </main>
     );
   if (!bundle) return <main class="screen">Loading the answer sheet…</main>;
+  // A centre computer: the answer sheet goes to the teacher; the candidate sees that the exam is over.
+  if (!id && session.value?.centre) return <ExamOver bundle={bundle} />;
   return <SheetView bundle={bundle} source={id ? 'server' : 'local'} />;
+}
+
+/** The end of an exam set by the centre, on the candidate's computer. Back stays here. */
+function ExamOver({ bundle }: { bundle: Bundle }) {
+  const title = session.value?.centre?.title ?? bundle.header.paperTitle;
+  const up = uploadState.value.status;
+  useEffect(() => {
+    const stay = () => navigate('/sheet', true);
+    addEventListener('popstate', stay);
+    return () => removeEventListener('popstate', stay);
+  }, []);
+  return (
+    <div class="cbt" data-testid="exam-over">
+      <header class="cbt-bar">
+        <span class="cbt-centre">{bundle.header.centre}</span>
+        <span class="cbt-title">{title}</span>
+      </header>
+      <main class="cbt-over" id="main">
+        <div class="guard-panel" role="status">
+          <span class="guard-icon" aria-hidden="true">
+            <Icon name="check" />
+          </span>
+          <h1>Your exam is over</h1>
+          <p class="guard-lead" data-testid="exam-over-sent">
+            {bundle.submission
+              ? 'Your answers are saved and sent.'
+              : up === 'uploading'
+                ? 'Your answers are saved. Sending them…'
+                : 'Your answers are saved on this computer. They are sent when the connection is back.'}
+          </p>
+          <p class="small muted" style={{ margin: 0 }}>
+            {bundle.header.candidate.name} · Roll {bundle.header.candidate.roll}
+          </p>
+          <p class="small faint" style={{ margin: 0 }}>
+            Answer fingerprint <span class="mono">{shortFingerprint(bundle.finalHash)}</span>
+          </p>
+        </div>
+      </main>
+    </div>
+  );
 }
 
 function download(bundle: Bundle) {
@@ -58,12 +101,12 @@ function download(bundle: Bundle) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/** Which full stops in this answer Bolpen added after a pause; every other mark the candidate said. */
+/** Which full stops in this answer were added after a pause; every other mark the candidate said. */
 function PauseStopsNote({ stops }: { stops: PauseStop[] }) {
   if (!stops.length) return null;
   return (
     <p class="pause-stops" data-testid="sheet-pause-stops">
-      Full stops added by Bolpen after a pause (the candidate did not say them), at the end of:{' '}
+      Full stops added automatically after pauses, at the end of:{' '}
       {stops.map((p, i) => (
         <span key={i}>
           {i ? '; ' : ''}“{p.after}
@@ -95,7 +138,8 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
   const sub = bundle.submission;
   const cover = coverSummary(bundle);
   const stops = pauseStops(bundle.events);
-  const start = bundle.events.find((e) => e.type === 'session_start');
+  // A centre exam started when the invigilator started it (the candidate logged in before).
+  const start = bundle.events.find((e) => e.type === 'invigilator_control' && e.data.action === 'start') ?? bundle.events.find((e) => e.type === 'session_start');
   const end = [...bundle.events].reverse().find((e) => e.type === 'submit');
   const verifyUrl = sub ? `${location.origin}/verify/${sub.id}#${bundle.finalHash}` : null;
 
@@ -211,11 +255,11 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               <td>{yesNo(cover.punctuationDictated, 'punctuation marks spoken')}</td>
             </tr>
             <tr>
-              <th>Full stops added by Bolpen after a pause (not said by the candidate)</th>
+              <th>Full stops added automatically after pauses</th>
               <td data-testid="cover-pause-stops">
                 {cover.pauseFullStops
-                  ? `Yes: ${cover.pauseFullStops}${cover.pauseFullStopsRemoved ? `, of which ${cover.pauseFullStopsRemoved} removed again by the candidate` : ''}. Listed under each answer.`
-                  : 'No'}
+                  ? `${cover.pauseFullStops}${cover.pauseFullStopsRemoved ? `, of which ${cover.pauseFullStopsRemoved} removed by the candidate` : ''}. Listed under each answer.`
+                  : 'None'}
               </td>
             </tr>
             <tr>
@@ -261,7 +305,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                 </td>
               </tr>
             )}
-            {(cover.timeAddedMin > 0 || cover.invigilatorPauses > 0) && (
+            {(cover.timeAddedMin > 0 || cover.invigilatorPauses > 0 || cover.boardLocks > 0) && (
               <tr>
                 <th>Invigilator</th>
                 <td data-testid="cover-invigilator">
@@ -270,6 +314,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                     cover.invigilatorPauses
                       ? `paused the exam ${cover.invigilatorPauses} ${cover.invigilatorPauses === 1 ? 'time' : 'times'} (clock stopped for ${fmtDuration(cover.invigilatorPausedMs)})`
                       : '',
+                    cover.boardLocks ? `locked this computer ${cover.boardLocks} ${cover.boardLocks === 1 ? 'time' : 'times'} (for ${fmtDuration(cover.boardLockedMs)})` : '',
                   ]
                     .filter(Boolean)
                     .join(' · ')}

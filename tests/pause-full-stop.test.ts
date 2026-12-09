@@ -157,8 +157,10 @@ describe('the voice commands', () => {
     return a.type === 'command' ? `${a.id}:${a.args?.on}` : a.type;
   };
 
-  it('turns full stops on pauses off and on', () => {
+  it('turns auto punctuation off and on, by its name or the older words', () => {
     for (const t of [
+      'turn off auto punctuation',
+      'auto punctuation off',
       'stop adding full stops',
       'Bolpen stop adding full stops',
       'no full stops on pauses',
@@ -166,7 +168,7 @@ describe('the voice commands', () => {
       'turn off full stops on pauses',
     ])
       expect(cmd(t), t).toBe('pause_full_stops:no');
-    for (const t of ['add full stops on pauses', 'full stops on pauses', 'start adding full stops', 'turn on full stops on pauses'])
+    for (const t of ['turn on auto punctuation', 'auto punctuation on', 'add full stops on pauses', 'full stops on pauses', 'start adding full stops', 'turn on full stops on pauses'])
       expect(cmd(t), t).toBe('pause_full_stops:yes');
   });
 
@@ -227,14 +229,14 @@ describe('in an exam', () => {
     vi.useRealTimers();
   });
 
-  it('a pause ends the sentence, says so in the dock, logs it, and the next words start with a capital', async () => {
+  it('a pause ends the sentence quietly, logs it, and the next words start with a capital', async () => {
     await say('blue light scatters the most');
     await pause(PAUSE_FULL_STOP_MS - 1);
     expect(answer()).toBe('Blue light scatters the most');
     await pause(1);
     expect(answer()).toBe('Blue light scatters the most.');
-    expect(chip.value?.text).toBe('Full stop added after a pause. Say "undo" to remove it.');
-    expect(chip.value?.undoable).toBe(true);
+    // Nothing announces it: the full stop is simply there.
+    expect(chip.value?.text ?? '').not.toMatch(/full stop/i);
     const [e] = events('auto_full_stop');
     expect(e.data).toMatchObject({ mark: '.', after: 'Blue light scatters the most', pauseMs: PAUSE_FULL_STOP_MS, lang: 'en' });
     expect(e.prevHash).toBe(session.value!.events[e.seq - 1].hash);
@@ -308,7 +310,7 @@ describe('in an exam', () => {
     await pause();
     await say('undo');
     expect(answer()).toBe('Blue light scatters the most');
-    expect(chip.value?.text).toBe('Removed the full stop Bolpen added after the pause.');
+    expect(chip.value?.text).toBe('Heard "undo" → undid the last change');
     expect(events('edit').at(-1)!.data).toMatchObject({ op: 'undo', undid: 'auto_full_stop' });
     await pause(5000);
     expect(answer()).toBe('Blue light scatters the most');
@@ -317,7 +319,7 @@ describe('in an exam', () => {
     expect(answer()).toBe('Blue light scatters the most.');
     expect(events('edit').at(-1)!.data).toMatchObject({ op: 'redo', redid: 'auto_full_stop' });
     expect(pauseStops(session.value!.events)).toMatchObject([{ removed: false }]);
-    // The Undo button on the dock message does the same.
+    // The dock's Undo button does the same.
     await undoFromChip();
     expect(answer()).toBe('Blue light scatters the most');
     expect(events('edit').at(-1)!.data).toMatchObject({ op: 'undo', via: 'button', undid: 'auto_full_stop' });

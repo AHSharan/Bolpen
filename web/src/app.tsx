@@ -6,6 +6,7 @@ import { Start } from './ui/screens/Start';
 import {
   Accuracy,
   Calibrate,
+  CandidateLogin,
   ComingUp,
   Exam,
   LiveBoardScreen,
@@ -34,10 +35,10 @@ import { ScreenVoice } from './ui/components/ScreenVoice';
 type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Element; role?: Role };
 
 // Screens that handle speech themselves: the writing screens, the ones with their own voice
-// commands (home and the three spaces), and calibration and the accuracy test (which listen on
+// commands (home, the three spaces and the exam room's login), and calibration and the accuracy test (which listen on
 // their own). Every other screen gets the commands all screens share, so the microphone never
 // goes quiet after moving, whether by voice or Back.
-const OWN_VOICE = /^\/(?:|student(?:\/[a-z]+)?|teacher(?:\/[a-z]+){0,2}|invigilator(?:\/exams\/[a-z0-9-]+)?|start|notebook|notebook\/print|calibrate|exam|review|accuracy)\/?$/;
+const OWN_VOICE = /^\/(?:|student(?:\/[a-z]+)?|teacher(?:\/[a-z]+){0,2}|invigilator(?:\/exams\/[a-z0-9-]+)?|exam-room\/[a-z0-9-]+|start|notebook|notebook\/print|calibrate|exam|review|accuracy)\/?$/;
 
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
@@ -55,6 +56,8 @@ const screens: Screen[] = [
   // The invigilator's space
   { pattern: '/invigilator', role: 'invigilator', render: () => <Today /> },
   { pattern: '/invigilator/exams/:id', role: 'invigilator', render: (p) => <ExamRoom id={p.id} /> },
+  // A centre computer: the candidate logs in, then waits for the invigilator to start the exam
+  { pattern: '/exam-room/:id', render: (p) => <CandidateLogin id={p.id} /> },
   // Writing, on any laptop
   { pattern: '/notebook', render: () => <Exam /> },
   { pattern: '/notebook/print', render: () => <NotebookPrint /> },
