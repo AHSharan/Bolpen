@@ -4371,6 +4371,12 @@ label.field.inline-field select {
   padding: 4px 12px;
   font-size: 0.85rem;
 }
+/* A second line under a check: the Piper voice that can be saved, or its download progress. */
+.ready-note {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
 
 /* Numbered points said by voice ("first point …"): the number hangs to the left of the text. */
 .ans-point {

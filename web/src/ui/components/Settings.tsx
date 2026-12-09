@@ -16,7 +16,9 @@ import {
 import type { AccessProfile } from '@shared/access';
 import { LANG_CODES, LANGS, type Lang } from '@shared/langs';
 import { route } from '../../router';
-import { chooseRate, chooseReadingVoice, pickVoice, voicesFor } from '../../speech/speaker';
+import { bestVoiceLabel, chooseRate, chooseReadingVoice, voicesFor } from '../../speech/speaker';
+import { downloadBytes, piperProgress, piperStored, piperSupported, progressText } from '../../speech/piper';
+import { mb, piperChoice, piperVoicesFor } from '../../speech/piper-voices';
 import { recognitionSharesMic } from '../../speech/support';
 import { voiceLabel } from '../../speech/voices';
 import { onDeviceAvailability } from '../../speech/engine';
@@ -42,6 +44,7 @@ import {
   speechRate,
   textSize,
   theme,
+  voiceChoice,
 } from '../../state/prefs';
 import { navHelpOpen } from '../../state/voice-nav';
 import { Icon } from './Icon';
@@ -174,7 +177,11 @@ export function SettingsPanel() {
     }
   }
 
-  const chosenVoice = pickVoice(lang);
+  // Piper's natural voices first (saved on this laptop, or the size to download), then the browser's.
+  const pipers = piperSupported() ? piperVoicesFor(lang) : [];
+  const choice = voiceChoice.value[lang] ?? '';
+  const voiceValue = pipers.some((v) => piperChoice(v) === choice) || voices.some((v) => v.name === choice) ? choice : '';
+  const progress = piperProgress.value?.voice.lang === lang ? piperProgress.value : null;
   const rates = RATES.includes(speechRate.value) ? RATES : [...RATES, speechRate.value].sort((a, b) => a - b);
 
   return (
@@ -302,13 +309,13 @@ export function SettingsPanel() {
             <h3 id="set-reading">Reading</h3>
             <label class="field">
               Reading voice
-              <select
-                value={chosenVoice?.name ?? ''}
-                disabled={fixed}
-                onChange={(e) => chooseReadingVoice(lang, e.currentTarget.value || null)}
-                data-testid="set-voice"
-              >
-                <option value="">Best available</option>
+              <select value={voiceValue} disabled={fixed} onChange={(e) => chooseReadingVoice(lang, e.currentTarget.value || null)} data-testid="set-voice">
+                <option value="">{bestVoiceLabel(lang)}</option>
+                {pipers.map((v) => (
+                  <option key={v.id} value={piperChoice(v)}>
+                    {v.name} (natural{piperStored.value.has(v.id) ? '' : `, ${mb(downloadBytes(v))} to download`})
+                  </option>
+                ))}
                 {voices.map((v) => (
                   <option key={v.name} value={v.name}>
                     {voiceLabel(v)}
@@ -316,6 +323,11 @@ export function SettingsPanel() {
                 ))}
               </select>
             </label>
+            {progress && (
+              <p class="small muted" data-testid="set-voice-progress">
+                {progressText(progress)}
+              </p>
+            )}
             <label class="field">
               Reading speed
               <select value={String(speechRate.value)} onChange={(e) => chooseRate(Number(e.currentTarget.value), lang)} data-testid="set-rate">

@@ -6,10 +6,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
+ * The reading voices' engine (ONNX Runtime's WebAssembly and the espeak-ng phonemizer, about
+ * 34 MB). Not saved with the app: a laptop that never uses a Piper voice never downloads it.
+ * The page saves it in its own cache with the first voice, and web/sw.js serves it from there.
+ */
+export const VOICE_ENGINE = /^\/?assets\/(?:ort-wasm|piper_phonemize)[^/]*$/;
+
+/**
  * The files the service worker saves, as site paths: every built file (all hashed JS and CSS
- * chunks, the lazy screens too, index.html, fonts, icons, the manifest). Older font formats
- * (.woff, .ttf, .eot) are left out when the same font is also built as .woff2: every browser
- * that runs a service worker reads woff2, so those copies would only double the download.
+ * chunks, the lazy screens too, index.html, fonts, icons, the manifest), except the voice
+ * engine. Older font formats (.woff, .ttf, .eot) are left out when the same font is also built
+ * as .woff2: every browser that runs a service worker reads woff2, so those copies would only
+ * double the download.
  */
 export function precacheList(files: string[]): string[] {
   const names = [...new Set(files.map((f) => f.replace(/\\/g, '/').replace(/^\/+/, '')))];
@@ -17,7 +25,7 @@ export function precacheList(files: string[]): string[] {
   const font = (f: string) => f.replace(/\.[a-z0-9]+$/i, '').replace(/-[\w-]{8}$/, '');
   const woff2 = new Set(names.filter((f) => f.endsWith('.woff2')).map(font));
   return names
-    .filter((f) => f && f !== 'sw.js' && !f.endsWith('.map'))
+    .filter((f) => f && f !== 'sw.js' && !f.endsWith('.map') && !VOICE_ENGINE.test(f))
     .filter((f) => !(/\.(woff|ttf|eot)$/i.test(f) && woff2.has(font(f))))
     .map((f) => `/${f}`)
     .sort();

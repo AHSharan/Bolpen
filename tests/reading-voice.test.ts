@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseVoice, rankVoices, voiceLabel } from '../web/src/speech/voices';
+import { chooseReader, chooseVoice, nextChoice, rankVoices, readingChoices, voiceLabel, type ReaderInput } from '../web/src/speech/voices';
 
 // The reading voice: the most natural one the browser has, or the one the student chose.
 
@@ -48,5 +48,90 @@ describe('the reading voice', () => {
     expect(voiceLabel(CHROME[4])).toBe('UK English Female');
     expect(voiceLabel(CHROME[0])).toBe('Heera');
     expect(voiceLabel(null)).toBe('None');
+  });
+});
+
+// With Piper: a voice saved on this laptop reads first; the browser's voice is the fallback.
+describe('Piper or the browser', () => {
+  const base = (over: Partial<ReaderInput>): ReaderInput => ({
+    lang: 'en',
+    browser: CHROME,
+    offline: false,
+    stored: new Set(),
+    piper: true,
+    autoDownload: true,
+    ...over,
+  });
+  const pick = (over: Partial<ReaderInput>) => {
+    const { reader, download } = chooseReader(base(over));
+    return {
+      reader: reader.kind === 'none' ? 'none' : `${reader.kind}:${reader.kind === 'piper' ? reader.voice.id : reader.voice.name}`,
+      download: download?.id ?? null,
+    };
+  };
+
+  it('a Piper voice saved on this laptop reads before the browser voice', () => {
+    expect(pick({ stored: new Set(['en_GB-cori-medium']) }).reader).toBe('piper:en_GB-cori-medium');
+    expect(pick({ lang: 'hi', stored: new Set(['hi_IN-rohan-medium']) }).reader).toBe('piper:hi_IN-rohan-medium');
+    // Marathi: its own Piper voice, not the Hindi browser voice.
+    expect(pick({ lang: 'mr', stored: new Set(['mr_IN-google-medium']) }).reader).toBe('piper:mr_IN-google-medium');
+  });
+
+  it('not saved yet: the browser voice as before, and nothing is downloaded', () => {
+    expect(pick({})).toEqual({ reader: 'browser:Google UK English Female', download: null });
+    expect(pick({ lang: 'hi' })).toEqual({ reader: 'browser:Google हिन्दी', download: null });
+  });
+
+  it("the student's choice wins: a browser voice over a saved Piper voice, and the other way round", () => {
+    expect(pick({ stored: new Set(['en_GB-cori-medium']), chosen: 'Microsoft Ravi - English (India)' }).reader).toBe(
+      'browser:Microsoft Ravi - English (India)',
+    );
+    expect(pick({ lang: 'te', stored: new Set(['te_IN-padmavathi-medium', 'te_IN-venkatesh-medium']), chosen: 'piper:te_IN-venkatesh-medium' }).reader).toBe(
+      'piper:te_IN-venkatesh-medium',
+    );
+    // A chosen Piper voice that is not saved yet: the browser voice reads meanwhile.
+    expect(pick({ chosen: 'piper:en_GB-cori-medium' }).reader).toBe('browser:Google UK English Female');
+  });
+
+  it('Telugu and Gujarati: no browser voice, so the words are shown and the Piper voice downloads on first use', () => {
+    expect(pick({ lang: 'te' })).toEqual({ reader: 'none', download: 'te_IN-padmavathi-medium' });
+    expect(pick({ lang: 'gu' })).toEqual({ reader: 'none', download: 'gu_IN-google-medium' });
+    expect(pick({ lang: 'te', chosen: 'piper:te_IN-venkatesh-medium' }).download).toBe('te_IN-venkatesh-medium');
+    expect(pick({ lang: 'te', stored: new Set(['te_IN-padmavathi-medium']) })).toEqual({ reader: 'piper:te_IN-padmavathi-medium', download: null });
+  });
+
+  it('downloads never start by themselves offline, in an automated browser, or where Piper cannot run', () => {
+    expect(pick({ lang: 'te', offline: true }).download).toBeNull();
+    expect(pick({ lang: 'te', autoDownload: false }).download).toBeNull();
+    expect(pick({ lang: 'te', piper: false })).toEqual({ reader: 'none', download: null });
+    // Saved, but this browser cannot run it: the browser voice.
+    expect(pick({ piper: false, stored: new Set(['en_GB-cori-medium']) }).reader).toBe('browser:Google UK English Female');
+  });
+
+  it('a Piper voice that failed falls back to the browser voice, or to the words on screen, and nothing more is downloaded', () => {
+    expect(pick({ stored: new Set(['en_GB-cori-medium']), broken: new Set(['en_GB-cori-medium']) }).reader).toBe('browser:Google UK English Female');
+    expect(pick({ lang: 'te', stored: new Set(['te_IN-padmavathi-medium']), broken: new Set(['te_IN-padmavathi-medium']) })).toEqual({
+      reader: 'none',
+      download: null,
+    });
+  });
+
+  it('offline, a saved Piper voice still reads, where the browser has only online voices', () => {
+    const online = [v('Google हिन्दी', 'hi-IN', false)];
+    expect(pick({ lang: 'hi', browser: online, offline: true, stored: new Set(['hi_IN-rohan-medium']) }).reader).toBe('piper:hi_IN-rohan-medium');
+    expect(pick({ lang: 'hi', browser: online, offline: true }).reader).toBe('none');
+  });
+
+  it('"Reading voice" goes through the Piper voices, then the browser voices, and round again', () => {
+    const choices = readingChoices({ lang: 'te', browser: CHROME, offline: false, piper: true });
+    expect(choices).toEqual(['piper:te_IN-padmavathi-medium', 'piper:te_IN-venkatesh-medium']);
+    const en = readingChoices({ lang: 'en', browser: CHROME, offline: false, piper: true });
+    expect(en[0]).toBe('piper:en_GB-cori-medium');
+    expect(en.slice(1)).toEqual(rankVoices(CHROME, 'en', false).map((x) => x.name));
+    expect(readingChoices({ lang: 'en', browser: CHROME, offline: false, piper: false })[0]).toBe('Google UK English Female');
+    expect(nextChoice(choices, undefined)).toBe('piper:te_IN-padmavathi-medium');
+    expect(nextChoice(choices, 'piper:te_IN-padmavathi-medium')).toBe('piper:te_IN-venkatesh-medium');
+    expect(nextChoice(choices, 'piper:te_IN-venkatesh-medium')).toBe('piper:te_IN-padmavathi-medium');
+    expect(nextChoice([], undefined)).toBeNull();
   });
 });

@@ -39,6 +39,7 @@ import { navigate } from '../../router';
 import { earcon } from '../../speech/earcons';
 import { offlineWarning } from '../../speech/offline';
 import { lastSpoken, speaking } from '../../speech/speaker';
+import { piperNotice, piperProgress, progressText } from '../../speech/piper';
 import { online } from '../../state/network';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { enterFullscreen } from '../begin';
@@ -422,6 +423,17 @@ export function Dock() {
     setTimeout(() => inputRef.current?.focus(), 50);
   }, [missing, offline, !!noSpeech]);
 
+  // The reading voice's news (a download starting or finished, a voice that could not start), in
+  // the chip: only what happens while the exam is open, not a download on the setup screen.
+  useEffect(() => {
+    let last = piperNotice.peek()?.id ?? 0;
+    return piperNotice.subscribe((n) => {
+      if (!n || n.id <= last) return;
+      last = n.id;
+      showChip(n.text, 'info');
+    });
+  }, []);
+
   // Undo stays on the chip for 4 seconds.
   useEffect(() => {
     setChipVisible(true);
@@ -510,7 +522,13 @@ export function Dock() {
           <div class={`status-line ${(engine.error.value || noSpeech) && !missing ? 'err' : ''}`} role="status" data-testid="status-line">
             {statusText}
           </div>
-          {!statusText && (
+          {/* Not a live region: a screen reader hears the start and the end (in the chip), not every megabyte. */}
+          {piperProgress.value && (
+            <div class="status-line" data-testid="voice-download">
+              {progressText(piperProgress.value)}
+            </div>
+          )}
+          {!statusText && !piperProgress.value && (
             <div class="hints" aria-label="You can say">
               Try: {hintList(hintKey, pinned ? 0 : tick).map((h, i) => (
                 <>

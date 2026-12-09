@@ -3,7 +3,9 @@ import { useState } from 'preact/hooks';
 import { LANGS, type Lang } from '@shared/langs';
 import type { Paper } from '@shared/paper';
 import { installOnDevice, onDeviceAvailability, type OnDeviceState } from '../../speech/engine';
-import { offlineVoice } from '../../speech/speaker';
+import { downloadBytes, downloadVoice, piperProgress, piperStored, piperSupported, progressText, refreshStored } from '../../speech/piper';
+import { mb } from '../../speech/piper-voices';
+import { offlineVoice, piperVoiceFor } from '../../speech/speaker';
 import { appCached, isDevBuild, serviceWorkerSupported } from '../../state/network';
 import { loadSetup, saveSetup } from '../../state/setup';
 import { Icon } from './Icon';
@@ -37,6 +39,57 @@ function Item({ ok, children, testid }: { ok: boolean; children: ComponentChildr
   );
 }
 
+/**
+ * Who reads this language aloud with no internet: a Piper voice saved on this laptop, else the
+ * browser's voice on this laptop, else nobody (the words are shown). A Piper voice not saved yet
+ * has a Download button with its size.
+ */
+function ReadingVoice({ lang, browserVoice }: { lang: Lang; browserVoice: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const name = LANGS[lang].name;
+  const piper = piperSupported() ? piperVoiceFor(lang) : null;
+  const progress = piperProgress.value?.voice.lang === lang ? piperProgress.value : null;
+  if (piper && piperStored.value.has(piper.id))
+    return (
+      <Item ok testid={`ready-voice-${lang}`}>
+        {name} is read aloud by {piper.name}, a voice saved on this laptop. It works with no internet.
+      </Item>
+    );
+  return (
+    <Item ok={!!browserVoice} testid={`ready-voice-${lang}`}>
+      {browserVoice
+        ? `${name} is read aloud by a voice on this laptop (${browserVoice}).`
+        : `No ${name} reading voice on this laptop. With no internet, Bolpen shows its words on screen instead.`}
+      {piper &&
+        (progress ? (
+          <span class="ready-note" data-testid={`piper-progress-${lang}`}>
+            {progressText(progress)}…
+          </span>
+        ) : (
+          <>
+            <span class="ready-note">
+              {failed
+                ? 'The download did not finish. Check the internet and try again.'
+                : browserVoice
+                  ? `A clearer voice, ${piper.name}, can be saved on this laptop.`
+                  : `${piper.name} can read ${name} aloud once it is saved on this laptop.`}
+            </span>
+            <button
+              class="btn ready-btn"
+              onClick={async () => {
+                setFailed(false);
+                setFailed(!(await downloadVoice(piper)));
+              }}
+              data-testid={`piper-download-${lang}`}
+            >
+              Download the {name} voice ({mb(downloadBytes(piper))})
+            </button>
+          </>
+        ))}
+    </Item>
+  );
+}
+
 /** The languages a paper is answered in, in the order they first appear. */
 export const paperLangs = (paper: Paper): Lang[] => [...new Set(paper.questions.map((q) => q.lang))];
 
@@ -47,6 +100,7 @@ export function OfflineReady({ langs }: { langs: Lang[] }) {
 
   async function check() {
     setChecking(true);
+    await refreshStored();
     const out: LangReport[] = [];
     for (const lang of langs) {
       const voice = await offlineVoice(lang);
@@ -102,11 +156,7 @@ export function OfflineReady({ langs }: { langs: Lang[] }) {
                   </button>
                 )}
               </Item>
-              <Item ok={!!r.voice} testid={`ready-voice-${r.lang}`}>
-                {r.voice
-                  ? `${name} is read aloud by a voice on this laptop (${r.voice}).`
-                  : `No ${name} reading voice on this laptop. With no internet, Bolpen shows its words on screen instead.`}
-              </Item>
+              <ReadingVoice lang={r.lang} browserVoice={r.voice} />
             </Fragment>
           );
         })}

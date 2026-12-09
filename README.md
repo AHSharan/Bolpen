@@ -364,7 +364,8 @@ shared/    canonical JSON, hashing, events, chain verification, bundles (browser
 server/    Express: health, centre key, submissions, audio, verify; the exam centre (students,
            papers, exams, candidate logins, live statuses); serves the app
 web/src/
-  speech/       recognition engine, mic capture to WAV, text-to-speech, earcons
+  speech/       recognition engine, mic capture to WAV, text-to-speech (browser voices, and Piper
+                voices in a worker), earcons
   interpreter/  commands, text formatter, cheat detector, math/ (Peggy grammar), diagram/
   state/        exam controller, answer editor, calibration, setup
   trust/        IndexedDB, submit, playback, tamper test
@@ -375,17 +376,30 @@ docs/      demo script, design, architecture, testing, pitch notes
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DESIGN.md](docs/DESIGN.md) · [DECISIONS.md](DECISIONS.md)
 
+## Reading voices
+
+Bolpen reads questions, options and the student's own answer aloud. Reading aloud never writes or changes an answer.
+
+- **Piper voices on this laptop.** Natural-sounding open-source voices ([Piper](https://github.com/rhasspy/piper)), run inside the browser: Cori (English), Rohan (Hindi), a Marathi voice, Padmavathi and Venkatesh (Telugu) and a Gujarati voice. Each is 63 to 77 MB; the first one also brings Bolpen's voice engine (34 MB: ONNX Runtime and the espeak-ng phonemizer, served by Bolpen itself, never from a CDN). The text never leaves the laptop.
+- **The browser's own voice** (Chrome's and Edge's, as before), when no Piper voice is saved for the language, or when the student picks it.
+
+**When a voice downloads.** Only when it is needed, never when a page opens: when the student picks it under **Settings > Reading > Reading voice**, when the invigilator presses **Download the … voice (… MB)** under **Get ready for offline**, or the first time a Telugu or Gujarati question is read aloud (Chrome has no voice for them; the words are shown until the voice is here). The dock shows the progress: "Downloading the Hindi voice, 41 of 97 MB". The voice comes from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) on Hugging Face, is kept in the browser (Cache Storage) and then works with no internet. Hugging Face is the only other site Bolpen ever contacts, and only for this. Bolpen's server sets no Content-Security-Policy; behind a proxy that adds one, allow `connect-src 'self' https://huggingface.co https://*.hf.co` (downloads are redirected to Hugging Face's CDN), `worker-src 'self'` and `script-src 'self' 'wasm-unsafe-eval'`.
+
+**Choosing.** **Settings > Reading > Reading voice** lists the language's Piper voices ("Cori (natural)", or "Rohan (natural, 97 MB to download)") next to the browser's voices, and remembers the choice. **Best available** shows who reads when nothing is chosen. **Reading speed** applies to both. If a Piper voice cannot run (no WebAssembly, no space, a failed download, sound blocked), Bolpen says so once and uses the browser's voice, or shows the words in the **Bolpen says** panel.
+
+Honest limits: the Piper voices are "medium" quality and native speakers have not yet checked them for each language; English words and symbols inside an Indian-language question are read with that language's sounds. Who made each voice and its licence: [Credits: reading voices](#credits-reading-voices).
+
 ## Offline
 
 Exam centres lose Wi-Fi. When the internet drops in the middle of an exam:
 
 - **Answers are already on the laptop.** Every change is saved in the browser (IndexedDB) as it is made. Nothing waits for the network.
 - **Speech moves to the laptop.** On the speech service's network error, or when the browser goes offline, Bolpen switches to Chrome's on-device speech recognition for the language being spoken, if this laptop has it. What is written stays as it is, and the status reads **Offline · speech on this laptop**. If the laptop has no offline speech for that language, the dock says so plainly ("No internet, and this laptop has no offline speech for Hindi. Type instead, or reconnect.") and the typing box opens. Speech stays on the laptop when the internet is back, so the student is never cut off mid-sentence; the menu switches back to cloud speech.
-- **Reading aloud** uses a voice installed on the laptop. With none for the language, the words are shown on screen instead.
+- **Reading aloud** uses a Piper voice saved on the laptop (see [Reading voices](#reading-voices)), or a voice installed on the laptop. With neither for the language, the words are shown on screen instead.
 - **Submitting** needs the centre server to sign the sheet. If it cannot be reached, the sheet is kept on the laptop ("Saved on this laptop. It will be sent when the internet is back.") and sent by itself when the connection returns, or the next time Bolpen opens. It is then signed and shown as usual. A sheet stays on the laptop until its signature is stored (even through **Reset the demo**), and sending twice is safe: the server signs each record once.
 - **The app opens with no internet after one visit.** A small hand-written service worker ([web/sw.js](web/sw.js)) saves every built file the first time Bolpen is opened from the built app (`npm run build` then `npm start`, or Docker). Screens come from the server when it answers and from the saved copy when it does not. `/api` is never cached. The dev server (`npm run dev`) has no service worker.
 
-**Get ready for offline.** On the invigilator's *Session ready* card and at the bottom of the student's start screen, a check lists, for each language in the paper: whether on-device speech is on this laptop (with a **Download** button when Chrome offers it), whether a reading voice is installed, and whether the app is saved for offline use.
+**Get ready for offline.** On the invigilator's *Session ready* card and at the bottom of the student's start screen, a check lists, for each language in the paper: whether on-device speech is on this laptop (with a **Download** button when Chrome offers it), which voice reads it aloud with no internet (with **Download the … voice** and its size for the language's Piper voice), and whether the app is saved for offline use.
 
 Honest limits:
 
@@ -399,8 +413,9 @@ Honest limits:
 | Depends on | Cost | If it fails or becomes costly |
 |---|---|---|
 | Chrome/Edge speech recognition | Free, built into the browser | Switches by itself to on-device speech where the laptop has it (see [Offline](#offline)), then typed input. Round 3: a self-hosted open-source speech model. |
+| Piper reading voices (Hugging Face) | Free, open-source voices | Downloaded once per laptop, ahead of the exam with **Get ready for offline**. If Hugging Face cannot be reached, the browser's voice reads, or the words are shown. |
 | Browser text-to-speech | Free | Bolpen shows the text on screen and plays a tone instead. |
-| Open-source libraries | Free (MIT, Apache-2.0, ISC, OFL, LGPL/MIT) | Bundled at build time; nothing loads from a CDN at runtime. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). |
+| Open-source libraries | Free (MIT, Apache-2.0, ISC, OFL, LGPL/MIT, GPL-3.0 for the espeak-ng phonemizer) | Bundled at build time; nothing loads from a CDN at runtime. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). |
 | Hosting | None needed | One Docker container on the exam centre's own computer. A public demo can run on Render's free plan ([render.yaml](render.yaml)). |
 
 No paid APIs, no keys and no external hosting.
@@ -409,7 +424,7 @@ No paid APIs, no keys and no external hosting.
 
 - Voice works in Chrome and Edge on a computer, and Chrome on Android over `https://`. Other browsers (Firefox, and Safari on many versions) have no speech recognition, so Bolpen offers Type instead.
 - On phones the answer sheet keeps the words but not the voice clips, because a phone gives the microphone to one listener at a time.
-- Languages: English and Hindi (with Hinglish commands). Marathi, Telugu and Gujarati are built and pass the automated tests, but have not yet been tried by native speakers. Maths and diagrams said in Hindi and Marathi are read with a word table that native speakers have not yet checked; maths and diagrams said in Telugu and Gujarati are not yet read this way. Chrome has no Telugu or Gujarati reading-aloud voice on most computers, so those questions are shown instead of read.
+- Languages: English and Hindi (with Hinglish commands). Marathi, Telugu and Gujarati are built and pass the automated tests, but have not yet been tried by native speakers. Maths and diagrams said in Hindi and Marathi are read with a word table that native speakers have not yet checked; maths and diagrams said in Telugu and Gujarati are not yet read this way. Chrome has no Telugu or Gujarati reading-aloud voice on most computers, so those questions are read by a Piper voice downloaded the first time (63 to 77 MB, plus 34 MB once for the engine), and shown on screen until it is on the laptop.
 - Audio goes to the browser's cloud speech service by default.
 - Accuracy depends on the speech engine and the student's voice and room. The Accuracy page (`/accuracy`) shows both numbers: Bolpen's score on 150 phrases as Chrome writes speech (each with the right result worked out by hand; the tests fail below 95%), and an end-to-end score anyone can run with their own voice. Saved real-voice sessions in `tests/accuracy/recordings` are replayed on every change.
 - Freehand biology drawing is limited to labelling outlines.
@@ -421,6 +436,25 @@ No paid APIs, no keys and no external hosting.
 ## Roadmap (Round 3)
 
 More Indian languages · a self-hosted speech model · full calculus · a locked exam-hall device · voice coding mode for programming exams · college pilots.
+
+## Credits: reading voices
+
+Bolpen reads questions aloud with [Piper](https://github.com/rhasspy/piper) voices from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices). Each voice was trained on a recorded dataset, and only voices whose dataset licence allows free use, commercial use included, are offered. Bolpen does not ship the voices: a laptop downloads one from Hugging Face when it is first needed.
+
+| Language | Voice | Dataset | Licence |
+|---|---|---|---|
+| English | Cori (`en_GB-cori-medium`) | Hi-Fi Multi-Speaker English TTS, NVIDIA ([OpenSLR 109](https://www.openslr.org/109/)): reader 92, Cori Samuel, from her public-domain LibriVox recordings | CC BY 4.0 |
+| Hindi | Rohan (`hi_IN-rohan-medium`) | [Indic TTS](https://www.iitm.ac.in/donlab/indictts), IIT Madras: Hindi male | Indic TTS licence: royalty-free, derived works may be freely distributed, the copyright notice below is kept |
+| Marathi | Marathi voice (`mr_IN-google-medium`, speaker 0) | Crowdsourced Marathi speech, Google ([OpenSLR 64](https://openslr.org/64/)) | CC BY-SA 4.0 |
+| Telugu | Padmavathi (`te_IN-padmavathi-medium`) | [IndicVoices-R](https://huggingface.co/datasets/ai4bharat/indicvoices_r), AI4Bharat | CC BY 4.0 |
+| Telugu | Venkatesh (`te_IN-venkatesh-medium`) | [IndicVoices-R](https://huggingface.co/datasets/ai4bharat/indicvoices_r), AI4Bharat | CC BY 4.0 |
+| Gujarati | Gujarati voice (`gu_IN-google-medium`, speaker 0) | Crowdsourced Gujarati speech, Google ([OpenSLR 78](https://openslr.org/78/)) | CC BY-SA 4.0 |
+
+The Hindi voice's dataset asks for this notice: "COPYRIGHT 2016 TTS Consortium, TDIL, Meity represented by Hema A Murthy & S Umesh, DEPARTMENT OF Computer Science and Engineering and Electrical Engineering, IIT Madras. ALL RIGHTS RESERVED".
+
+**The phonemizer.** The Piper voices are driven by espeak-ng, which turns text into sounds. espeak-ng is licensed GPL-3.0-or-later; Bolpen serves it unchanged as separate files run in a background worker (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Its source: [github.com/rhasspy/espeak-ng](https://github.com/rhasspy/espeak-ng) and [github.com/rhasspy/piper-phonemize](https://github.com/rhasspy/piper-phonemize).
+
+Left out on purpose: `hi_IN-pratham` and `hi_IN-priyamvada` (CC BY-NC-SA 4.0, non-commercial), `en_GB-semaine` (CC BY-NC-SA 4.0), `en_GB-alan` (all rights reserved, not for commercial use) and `en_GB-jenny_dioco` (no licence on its model card). The licence of each voice is on its model card (`MODEL_CARD` next to the voice on Hugging Face).
 
 ## Licence
 

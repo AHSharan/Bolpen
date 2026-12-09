@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@diffusionstudio/piper-wasm": "^1.0.0",
     "@eslint/js": "^10.0.1",
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@fontsource/noto-sans": "^5.3.0",
@@ -47,6 +48,7 @@
     "katex": "^0.19.1",
     "mathjs": "^15.3.0",
     "mermaid": "^12.4.0",
+    "onnxruntime-web": "^1.31.1",
     "peggy": "^5.1.1",
     "preact": "^11.2.0",
     "prettier": "^3.10.1",
