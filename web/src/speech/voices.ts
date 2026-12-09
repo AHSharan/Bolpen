@@ -1,5 +1,5 @@
 import type { Lang } from '@shared/langs';
-import { piperChoice, piperVoiceById, piperVoicesFor, type PiperVoice } from './piper-voices';
+import { piperVoiceById, piperVoicesFor, type PiperVoice } from './piper-voices';
 
 // Choosing a reading voice: a Piper voice saved on this laptop, or the browser's: hi-IN for
 // Hindi, then en-IN, en-GB, en-US for English.
@@ -106,15 +106,4 @@ export function chooseReader(i: ReaderInput): { reader: Reader; download: PiperV
   const wanted = chosenPiper?.lang === i.lang ? [chosenPiper, ...own] : own;
   const fetchable = i.broken?.size ? undefined : wanted.find((v) => !i.stored.has(v.id));
   return { reader: { kind: 'none' }, download: i.piper && i.autoDownload && !i.offline && fetchable ? fetchable : null };
-}
-
-/** The voices "Reading voice" goes through for a language: Piper's, then the browser's. */
-export function readingChoices(i: Pick<ReaderInput, 'lang' | 'browser' | 'offline' | 'piper'>): string[] {
-  return [...(i.piper ? piperVoicesFor(i.lang).map(piperChoice) : []), ...rankVoices(i.browser, i.lang, i.offline).map((v) => v.name)];
-}
-
-/** The choice after the one in use now, going round. */
-export function nextChoice(choices: string[], now: string | undefined): string | null {
-  if (!choices.length) return null;
-  return choices[(choices.indexOf(now ?? '') + 1) % choices.length];
 }

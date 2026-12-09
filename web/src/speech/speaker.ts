@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { LANGS } from '@shared/langs';
 import type { Lang } from '@shared/paper';
 import { speechRate, voiceChoice } from '../state/prefs';
-import { downloadBytes, downloadVoice, noticeOnce, piperProgress, piperSpeak, piperStop, piperStored, piperSupported } from './piper';
+import { downloadBytes, downloadVoice, noticeOnce, piperSpeak, piperStop, piperStored, piperSupported } from './piper';
 import { defaultPiperVoice, mb, piperVoiceById, piperVoicesFor, type PiperVoice } from './piper-voices';
 import { sayable } from './reading';
 import { hasSynthesis } from './support';
@@ -109,19 +109,6 @@ const SAMPLE: Record<Lang, string> = {
   te: 'నేను మీ ప్రశ్నలను ఈ గొంతుతో చదువుతాను.',
   gu: 'હું તમારા પ્રશ્નો આ અવાજમાં વાંચીશ.',
 };
-
-/** "Rohan (on this laptop)", "Cori (downloading, 12 of 97 MB)", "Heera": the menu's reading voice. */
-export function readingVoiceLabel(lang: Lang): string {
-  const chosen = voiceChoice.value[lang];
-  const piper = chosen ? piperVoiceById(chosen) : null;
-  if (piper && piper.lang === lang && !piperStored.value.has(piper.id)) {
-    const p = piperProgress.value;
-    return p?.voice.id === piper.id
-      ? `${piper.name} (downloading, ${Math.floor(p.loaded / 1_000_000)} of ${mb(p.total)})`
-      : `${piper.name} (${mb(downloadBytes(piper))} to download)`;
-  }
-  return readerLabel(readerFor(lang).reader) ?? 'Best available';
-}
 
 const readerLabel = (r: Reader) => (r.kind === 'piper' ? `${r.voice.name} (on this laptop)` : r.kind === 'browser' ? voiceLabel(r.voice) : null);
 

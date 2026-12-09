@@ -84,6 +84,11 @@ afterEach(() => {
 });
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
+/** Who reads this language now. */
+const who = (lang: 'en' | 'te') => {
+  const r = s.readerFor(lang).reader;
+  return r.kind === 'none' ? 'none' : r.voice.name;
+};
 
 describe('which voice reads aloud', () => {
   it('a Piper voice saved on this laptop reads, at the reading speed, and the microphone waits', async () => {
@@ -219,40 +224,31 @@ describe('"Reading voice" in Settings', () => {
       piper.stored.value = new Set(['en_GB-cori-medium']);
       return true;
     });
-    expect(s.readingVoiceLabel('en')).toBe('Heera');
+    expect(who('en')).toBe('Microsoft Heera - English (India)');
     s.chooseReadingVoice('en', 'piper:en_GB-cori-medium');
     expect(prefs.voiceChoice.value.en).toBe('piper:en_GB-cori-medium');
     expect(piper.download.mock.calls[0][0].id).toBe('en_GB-cori-medium');
     await tick();
     expect(piper.speak.mock.calls[0][1]).toBe('This is how I will read your questions.');
-    expect(s.readingVoiceLabel('en')).toBe('Cori (on this laptop)');
+    expect(who('en')).toBe('Cori');
 
     s.chooseReadingVoice('en', 'Microsoft Ravi - English (India)');
     await tick();
     expect(h.synth.spoken.at(-1)?.voice).toBe('Microsoft Ravi - English (India)');
-    expect(s.readingVoiceLabel('en')).toBe('Ravi');
+    expect(who('en')).toBe('Microsoft Ravi - English (India)');
     // "Best available": the Piper voice saved on this laptop.
     s.chooseReadingVoice('en', null);
     expect(prefs.voiceChoice.value.en).toBeUndefined();
-    expect(s.readingVoiceLabel('en')).toBe('Cori (on this laptop)');
-  });
-
-  it('a chosen Piper voice not on this laptop shows its size, then its download progress', async () => {
-    piper.stored.value = new Set();
-    prefs.voiceChoice.value = { hi: 'piper:hi_IN-rohan-medium' };
-    expect(s.readingVoiceLabel('hi')).toBe('Rohan (97 MB to download)');
-    piper.progress.value = { voice: { id: 'hi_IN-rohan-medium' }, loaded: 41_500_000, total: 96_783_297 };
-    expect(s.readingVoiceLabel('hi')).toBe('Rohan (downloading, 41 of 97 MB)');
-    piper.progress.value = null;
+    expect(who('en')).toBe('Cori');
   });
 
   it('Telugu has two Piper voices to choose from', async () => {
     piper.stored.value = new Set(['te_IN-padmavathi-medium', 'te_IN-venkatesh-medium']);
-    expect(s.readingVoiceLabel('te')).toBe('Padmavathi (on this laptop)');
+    expect(who('te')).toBe('Padmavathi');
     s.chooseReadingVoice('te', 'piper:te_IN-venkatesh-medium');
-    expect(s.readingVoiceLabel('te')).toBe('Venkatesh (on this laptop)');
+    expect(who('te')).toBe('Venkatesh');
     s.chooseReadingVoice('te', 'piper:te_IN-padmavathi-medium');
-    expect(s.readingVoiceLabel('te')).toBe('Padmavathi (on this laptop)');
+    expect(who('te')).toBe('Padmavathi');
   });
 
   it('reading speed: the next speed is heard straight away, by the voice in use', async () => {

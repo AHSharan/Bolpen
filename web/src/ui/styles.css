@@ -4196,7 +4196,9 @@ mark.choice {
 
 /* The rough-work area looks like squared rough paper, so it is never mistaken for the answer. */
 .answer.is-rough {
-  background-image: linear-gradient(var(--hair) 1px, transparent 1px), linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+  background-image:
+    linear-gradient(var(--hair) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair) 1px, transparent 1px);
   background-size: 28px 28px;
   background-position: -1px -1px;
 }

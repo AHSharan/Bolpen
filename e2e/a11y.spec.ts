@@ -21,13 +21,7 @@ async function fresh(page: Page) {
 async function audit(page: Page, name: string) {
   await page.waitForTimeout(400);
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  const problems = r.violations.map(
-    (v) =>
-      `${name}: ${v.id} (${v.impact}) ${v.help} → ${v.nodes
-        .slice(0, 3)
-        .map((n) => n.target.join(' '))
-        .join(' | ')}`,
-  );
+  const problems = r.violations.map((v) => `${name}: ${v.id} (${v.impact}) ${v.help} → ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
   expect(problems, problems.join('\n')).toEqual([]);
 }
 

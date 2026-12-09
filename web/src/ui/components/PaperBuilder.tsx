@@ -186,8 +186,8 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
       <div>
         <h2>Make the paper from photos</h2>
         <p class="small muted" style={{ margin: '4px 0 0' }}>
-          Upload a photo or scan of each page. Draw a box around each question: that piece of the page is shown to the student exactly as printed. Type or paste
-          the question’s words too, so Bolpen can read it aloud. Bolpen does not read the picture itself: no OCR and no AI.
+          Upload a photo or scan of each page. Draw a box around each question: that piece of the page is shown to the student exactly as printed. Type or paste the question’s words too, so Bolpen can read it aloud. Bolpen
+          does not read the picture itself: no OCR and no AI.
         </p>
       </div>
       <label class="btn builder-upload">
@@ -205,13 +205,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
           {pages.length > 1 && (
             <div class="row" role="tablist" aria-label="Pages">
               {pages.map((p, i) => (
-                <button
-                  key={p.url}
-                  role="tab"
-                  aria-selected={i === current}
-                  class={`btn small${i === current ? ' primary' : ''}`}
-                  onClick={() => setCurrent(i)}
-                >
+                <button key={p.url} role="tab" aria-selected={i === current} class={`btn small${i === current ? ' primary' : ''}`} onClick={() => setCurrent(i)}>
                   Page {i + 1}
                 </button>
               ))}
@@ -233,12 +227,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
             {sel && sel.w > 0 && (
               <div
                 class="builder-box"
-                style={{
-                  left: `${(sel.x / page.width) * 100}%`,
-                  top: `${(sel.y / page.height) * 100}%`,
-                  width: `${(sel.w / page.width) * 100}%`,
-                  height: `${(sel.h / page.height) * 100}%`,
-                }}
+                style={{ left: `${(sel.x / page.width) * 100}%`, top: `${(sel.y / page.height) * 100}%`, width: `${(sel.w / page.width) * 100}%`, height: `${(sel.h / page.height) * 100}%` }}
               />
             )}
           </div>
@@ -276,24 +265,12 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                 <PictureDescription number={i + 1} short={q.describe ?? ''} detailed={q.describeMore ?? ''} lang={q.lang} onChange={(d) => update(q.key, d)} />
                 <label class="field">
                   Question words (read aloud to the student)
-                  <textarea
-                    rows={3}
-                    value={q.text}
-                    placeholder="Type or paste the question exactly as printed"
-                    onInput={(e) => update(q.key, { text: e.currentTarget.value })}
-                    data-testid="builder-words"
-                  />
+                  <textarea rows={3} value={q.text} placeholder="Type or paste the question exactly as printed" onInput={(e) => update(q.key, { text: e.currentTarget.value })} data-testid="builder-words" />
                 </label>
                 <div class="row builder-opts">
                   <label class="field">
                     Marks
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={q.marks}
-                      onInput={(e) => update(q.key, { marks: Math.max(1, Number(e.currentTarget.value) || 1) })}
-                    />
+                    <input type="number" min={1} max={100} value={q.marks} onInput={(e) => update(q.key, { marks: Math.max(1, Number(e.currentTarget.value) || 1) })} />
                   </label>
                   <label class="field">
                     Answer by
@@ -318,12 +295,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                 {q.mode === 'mcq' && (
                   <label class="field">
                     Options, one per line (A, B, C … in this order)
-                    <textarea
-                      rows={4}
-                      value={q.options ?? ''}
-                      placeholder={'2 ohm\n4 ohm\n6 ohm\n8 ohm'}
-                      onInput={(e) => update(q.key, { options: e.currentTarget.value })}
-                    />
+                    <textarea rows={4} value={q.options ?? ''} placeholder={'2 ohm\n4 ohm\n6 ohm\n8 ohm'} onInput={(e) => update(q.key, { options: e.currentTarget.value })} />
                   </label>
                 )}
               </li>
@@ -331,8 +303,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
           </ol>
           {missingText > 0 && (
             <p class="notice warn">
-              {missingText === 1 ? '1 question has' : `${missingText} questions have`} no words yet. The student will see the picture, but Bolpen cannot read it
-              aloud.
+              {missingText === 1 ? '1 question has' : `${missingText} questions have`} no words yet. The student will see the picture, but Bolpen cannot read it aloud.
             </p>
           )}
           <div class="row">

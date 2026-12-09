@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseReader, chooseVoice, nextChoice, rankVoices, readingChoices, voiceLabel, type ReaderInput } from '../web/src/speech/voices';
+import { chooseReader, chooseVoice, rankVoices, voiceLabel, type ReaderInput } from '../web/src/speech/voices';
 
 // The reading voice: the most natural one the browser has, or the one the student chose.
 
@@ -120,18 +120,5 @@ describe('Piper or the browser', () => {
     const online = [v('Google हिन्दी', 'hi-IN', false)];
     expect(pick({ lang: 'hi', browser: online, offline: true, stored: new Set(['hi_IN-rohan-medium']) }).reader).toBe('piper:hi_IN-rohan-medium');
     expect(pick({ lang: 'hi', browser: online, offline: true }).reader).toBe('none');
-  });
-
-  it('"Reading voice" goes through the Piper voices, then the browser voices, and round again', () => {
-    const choices = readingChoices({ lang: 'te', browser: CHROME, offline: false, piper: true });
-    expect(choices).toEqual(['piper:te_IN-padmavathi-medium', 'piper:te_IN-venkatesh-medium']);
-    const en = readingChoices({ lang: 'en', browser: CHROME, offline: false, piper: true });
-    expect(en[0]).toBe('piper:en_GB-cori-medium');
-    expect(en.slice(1)).toEqual(rankVoices(CHROME, 'en', false).map((x) => x.name));
-    expect(readingChoices({ lang: 'en', browser: CHROME, offline: false, piper: false })[0]).toBe('Google UK English Female');
-    expect(nextChoice(choices, undefined)).toBe('piper:te_IN-padmavathi-medium');
-    expect(nextChoice(choices, 'piper:te_IN-padmavathi-medium')).toBe('piper:te_IN-venkatesh-medium');
-    expect(nextChoice(choices, 'piper:te_IN-venkatesh-medium')).toBe('piper:te_IN-padmavathi-medium');
-    expect(nextChoice([], undefined)).toBeNull();
   });
 });
