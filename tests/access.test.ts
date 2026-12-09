@@ -198,13 +198,13 @@ describe('picture descriptions in the paper', () => {
 
   it('reading a question aloud adds its picture for a student who has descriptions on', () => {
     const [q1, q2, q3] = parsePaper(SOURCE).paper.questions;
-    expect(questionToSpeech(q1)).toBe('Question 1. Find the speed from the graph.');
-    expect(questionToSpeech(q1, 'short')).toBe('Question 1. Find the speed from the graph. Picture: A straight-line graph of distance against time.');
+    expect(questionToSpeech(q1)).toBe('Question 1, 2 marks. Find the speed from the graph.');
+    expect(questionToSpeech(q1, 'short')).toBe('Question 1, 2 marks. Find the speed from the graph. Picture: A straight-line graph of distance against time.');
     expect(questionToSpeech(q1, 'detailed')).toContain('Picture: Title: Distance and time.');
-    expect(questionToSpeech(q2, 'short')).toBe('Question 2. Which is a vector? Option A: speed. Option B: velocity.');
+    expect(questionToSpeech(q2, 'short')).toBe('Question 2, 1 mark. Which is a vector? Option A: speed. Option B: velocity.');
     // A picture with no description says so plainly; no picture says nothing.
     const pictured = { ...q3, image: 'data:image/jpeg;base64,AA' };
-    expect(questionToSpeech(pictured, 'detailed')).toBe(`Question 3. Define speed. ${NO_DESCRIPTION}`);
+    expect(questionToSpeech(pictured, 'detailed')).toBe(`Question 3, 1 mark. Define speed. ${NO_DESCRIPTION}`);
     expect(pictureToSpeech(q3, 'short')).toBeNull();
     // The detailed one falls back to the short one.
     expect(pictureToSpeech({ ...q1, describeMore: undefined }, 'detailed')).toBe('Picture: A straight-line graph of distance against time.');
@@ -275,22 +275,22 @@ describe('in the exam', () => {
 
   it('reads the picture with the question, repeats it, gives the detail, and says plainly when there is none', async () => {
     await startSession(setup({ access: { pictureDescriptions: 'short' } }), null);
-    expect(await said('read the question')).toBe('Question 1. Find the speed. Picture: A straight-line graph.');
+    expect(await said('read the question')).toBe('Question 1, 2 marks. Find the speed. Picture: A straight-line graph.');
     expect(await said('describe the picture')).toBe('Picture: A straight-line graph.');
     expect(await said('more detail')).toBe('Picture: Time from 0 to 10 s; distance from 0 to 50 m.');
     expect(await said('चित्र का वर्णन करो')).toBe('Picture: A straight-line graph.');
     await goToQuestion(1);
     expect(await said('describe the picture')).toBe(NO_DESCRIPTION);
-    expect(await said('read the question')).toBe(`Question 2. Mark where it stops. ${NO_DESCRIPTION}`);
+    expect(await said('read the question')).toBe(`Question 2, 1 mark. Mark where it stops. ${NO_DESCRIPTION}`);
     await goToQuestion(2);
     expect(await said('describe the picture')).toBe('This question has no picture.');
-    expect(await said('read the question')).toBe('Question 3. Define speed.');
+    expect(await said('read the question')).toBe('Question 3, 1 mark. Define speed.');
     expect(events('command').filter((e) => e.data.command === 'describe_picture')).toHaveLength(4);
   });
 
   it('with picture descriptions off, the question is read without its picture; asking still works', async () => {
     await startSession(setup(), null);
-    expect(await said('read the question')).toBe('Question 1. Find the speed.');
+    expect(await said('read the question')).toBe('Question 1, 2 marks. Find the speed.');
     expect(await said('describe the picture')).toBe('Picture: A straight-line graph.');
   });
 
@@ -298,7 +298,7 @@ describe('in the exam', () => {
     await startSession(setup({ access: { readAloud: true, pictureDescriptions: 'detailed' } }), null);
     expect(readAloud.value).toBe(true);
     await goToQuestion(0 + 1);
-    expect(lastSpoken.value?.text).toBe(`Question 2. Mark where it stops. ${NO_DESCRIPTION}`);
+    expect(lastSpoken.value?.text).toBe(`Question 2, 1 mark. Mark where it stops. ${NO_DESCRIPTION}`);
   });
 
   it('"settings" opens the panel and "close" closes it', async () => {

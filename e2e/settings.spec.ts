@@ -294,7 +294,9 @@ test('a teacher describes a picture and sets a profile; the invigilator changes 
   await expect(ananya.getByTestId('question-image')).toHaveAttribute('alt', 'A straight-line graph of distance against time.');
   await expect
     .poll(() => spoken(ananya), { timeout: 8000 })
-    .toContain('Question 1. The graph shows the distance a trolley travels. Find its speed. Picture: A straight-line graph of distance against time.');
+    .toMatch(
+      /Question 1, \d marks?\. The graph shows the distance a trolley travels\. Find its speed\. Picture: A straight-line graph of distance against time\./,
+    );
   // No settings button once the exam has started.
   await expect(card.getByTestId('board-settings')).toHaveCount(0, { timeout: 8000 });
 
@@ -309,7 +311,9 @@ test('a teacher describes a picture and sets a profile; the invigilator changes 
   // The second picture has no description: she is told so plainly.
   await ask(ananya, 'next question');
   await expect(ananya.getByTestId('question-text')).toContainText('mark where the trolley stops');
-  await expect.poll(() => spoken(ananya)).toContain('Question 2. Copy the graph and mark where the trolley stops. This picture has no description.');
+  await expect
+    .poll(() => spoken(ananya))
+    .toMatch(/Question 2, \d marks?\. Copy the graph and mark where the trolley stops\. This picture has no description\./);
 
   // After the start her settings stay as they are; text size and reading speed can still change.
   await ananya.getByTestId('settings-open').click();

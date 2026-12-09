@@ -52,6 +52,6 @@ describe('multiple choice', () => {
 
   it('reads the options aloud with the question', () => {
     const { paper } = parsePaper('Q1 [mode: mcq]: The SI unit of resistance is\noptions: volt | ohm');
-    expect(questionToSpeech(paper.questions[0])).toBe('Question 1. The SI unit of resistance is Option A: volt. Option B: ohm.');
+    expect(questionToSpeech(paper.questions[0])).toBe('Question 1, 1 mark. The SI unit of resistance is Option A: volt. Option B: ohm.');
   });
 });

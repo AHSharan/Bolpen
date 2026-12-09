@@ -113,6 +113,16 @@ describe('which voice reads aloud', () => {
     expect(h.synth.spoken.map((x) => x.text)).toEqual(['Question one.', 'Question two.']);
   });
 
+  it('every voice is given what should be said; the screen keeps the words as written', async () => {
+    piper.stored.value = new Set(['en_GB-cori-medium']);
+    await s.speak('Write H₂O. c = 3 × 10⁸ m/s.', 'en');
+    expect(piper.speak.mock.calls[0][1]).toBe('Write H 2 O. c equals 3 times 10 to the power 8 metres per second.');
+    expect(s.lastSpoken.value?.text).toBe('Write H₂O. c = 3 × 10⁸ m/s.');
+    piper.stored.value = new Set();
+    await s.speak('Area = πr². Take 3.5 cm.', 'en');
+    expect(h.synth.spoken.map((x) => x.text)).toEqual(['Area equals pi r squared. Take 3.5 centimetres.']);
+  });
+
   it('Telugu: Piper fails and there is no browser voice, so the words are shown in the panel', async () => {
     piper.stored.value = new Set(['te_IN-padmavathi-medium']);
     piper.speak.mockRejectedValueOnce(new Error('bad model'));

@@ -4,6 +4,7 @@ import type { Lang } from '@shared/paper';
 import { speechRate, voiceChoice } from '../state/prefs';
 import { downloadBytes, downloadVoice, noticeOnce, piperProgress, piperSpeak, piperStop, piperStored, piperSupported } from './piper';
 import { defaultPiperVoice, mb, piperVoiceById, piperVoicesFor, type PiperVoice } from './piper-voices';
+import { sayable } from './reading';
 import { hasSynthesis } from './support';
 import { chooseReader, chooseVoice, rankVoices, voiceLabel, type Reader } from './voices';
 
@@ -138,17 +139,17 @@ export async function offlineVoice(lang: Lang): Promise<SpeechSynthesisVoice | n
 
 export const hasHindiVoice = () => !!pickVoice('hi') || piperVoicesFor('hi').some((v) => piperStored.value.has(v.id));
 
-/** Splits long text so Chrome does not cut speech off after ~15 seconds. */
+/** Splits long text at sentence ends (never inside "3.5") so Chrome does not cut speech off after ~15 seconds. */
 function chunks(text: string): string[] {
-  const parts = text.match(/[^.!?।]+[.!?।]*/g) ?? [text];
+  const parts = text.split(/(?<=[.!?।])\s+/);
   const out: string[] = [];
   let cur = '';
   for (const p of parts) {
-    if ((cur + p).length > 180 && cur) {
+    if (cur.length + p.length > 180 && cur) {
       out.push(cur.trim());
       cur = '';
     }
-    cur += p;
+    cur += `${p} `;
   }
   if (cur.trim()) out.push(cur.trim());
   return out;
@@ -198,15 +199,17 @@ export async function speak(text: string, lang: Lang = 'en'): Promise<boolean> {
   }
   lastSpoken.value = { text: clean, lang, voiced: reader.kind !== 'none' };
   if (reader.kind === 'none') return false;
+  // Every voice reads what should be said: "H 2 O", "x squared", "3 times 10 to the power 8".
+  const said = sayable(clean, lang);
   speaking.value = true;
   speechHooks.before();
   try {
     if (reader.kind === 'browser') {
-      await speakBrowser(clean, reader.voice, alive);
+      await speakBrowser(said, reader.voice, alive);
       return true;
     }
     try {
-      await piperSpeak(reader.voice, clean, speechRate.value, alive);
+      await piperSpeak(reader.voice, said, speechRate.value, alive);
       return true;
     } catch {
       // No WebAssembly, no space, a damaged download, sound blocked: the browser's voice or the
@@ -225,7 +228,7 @@ export async function speak(text: string, lang: Lang = 'en'): Promise<boolean> {
         lastSpoken.value = { text: clean, lang, voiced: false };
         return false;
       }
-      await speakBrowser(clean, fallback.voice, alive);
+      await speakBrowser(said, fallback.voice, alive);
       return true;
     }
   } finally {
