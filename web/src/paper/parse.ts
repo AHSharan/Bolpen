@@ -1,13 +1,13 @@
-import { OPTION_LETTERS } from '@shared/paper';
+import { hasOptions, OPTION_LETTERS } from '@shared/paper';
 import type { Lang, Paper, Question, QuestionMode } from '@shared/paper';
 import { isLang, LANG_CODES } from '@shared/langs';
 
 // Paper text format, one question per line, optional lines after it:
 //   title: My paper
-//   Q1 [3 marks] [lang: en] [mode: text|maths|diagram]: question text
+//   Q1 [3 marks] [lang: en] [mode: text|maths|diagram|mcq|msq|nat]: question text
 //   vocab: word one, word two
 //   outline: heart
-//   options: A) … | B) …
+//   options: A) … | B) …      (mcq: one option is right; msq: one or more are)
 //   describe: the question's picture in a sentence, for students who cannot see it
 //   describe-more: the picture in detail
 const Q_LINE = /^Q(\d+)\s*((?:\[[^\]]*\]\s*)*):\s*(.+)$/i;
@@ -48,7 +48,8 @@ export function parsePaper(source: string): ParseResult {
           .filter(Boolean);
         if (q.options.length < 2) errors.push(`Line ${i + 1}: a multiple-choice question needs at least two options, separated by "|".`);
         if (q.options.length > OPTION_LETTERS.length) errors.push(`Line ${i + 1}: at most ${OPTION_LETTERS.length} options.`);
-        if (q.mode !== 'mcq') q.mode = 'mcq';
+        // An options line makes a question multiple choice, unless it is already multiple select.
+        if (!hasOptions(q.mode)) q.mode = 'mcq';
       } else q.outline = value.toLowerCase();
       return;
     }
@@ -67,15 +68,18 @@ export function parsePaper(source: string): ParseResult {
         else errors.push(`Line ${i + 1}: language must be ${LANG_CODES.join(', ')}.`);
       } else if (tag.startsWith('mode:')) {
         const v = tag.slice(5).trim().replace('math', 'maths').replace('mathss', 'maths');
-        if (v === 'text' || v === 'maths' || v === 'diagram' || v === 'mcq') mode = v;
-        else errors.push(`Line ${i + 1}: mode must be text, maths, diagram or mcq.`);
+        if (v === 'text' || v === 'maths' || v === 'diagram' || v === 'mcq' || v === 'msq' || v === 'nat') mode = v;
+        else errors.push(`Line ${i + 1}: mode must be text, maths, diagram, mcq, msq or nat.`);
       } else errors.push(`Line ${i + 1}: unknown tag [${tag}].`);
     }
     const number = Number(m[1]);
     if (questions.some((q) => q.number === number)) errors.push(`Line ${i + 1}: Q${number} appears twice.`);
     questions.push({ id: `Q${number}`, number, marks, lang, mode, text: m[3].trim(), vocab: [] });
   });
-  for (const q of questions) if (q.mode === 'mcq' && !q.options?.length) errors.push(`Q${q.number}: a multiple-choice question needs an "options: A) … | B) …" line after it.`);
+  for (const q of questions) {
+    if (q.mode === 'mcq' && !q.options?.length) errors.push(`Q${q.number}: a multiple-choice question needs an "options: A) … | B) …" line after it.`);
+    if (q.mode === 'msq' && !q.options?.length) errors.push(`Q${q.number}: a multiple-select question needs an "options: A) … | B) …" line after it.`);
+  }
   if (!questions.length) errors.push('The paper has no questions.');
   questions.sort((a, b) => a.number - b.number);
   return { paper: { title, questions }, errors };

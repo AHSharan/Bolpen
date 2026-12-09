@@ -1,5 +1,6 @@
 import { OPTION_LETTERS } from '@shared/paper';
 import { explain } from './commands';
+import { commandKey } from './normalise';
 import type { Action, Ctx } from './types';
 
 // Multiple choice: "option B", "the answer is C", "tick A", "B", "option 2", "vikalp B".
@@ -41,4 +42,95 @@ export function matchChoice(key: string, heard: string, ctx: Ctx): Action | null
   const last = OPTION_LETTERS[n - 1];
   if (OPTION_LETTERS.indexOf(letter) >= n) return { type: 'ignored', reason: 'no-such-option', explanation: explain(heard, `there are only options A to ${last}. Nothing was ticked.`) };
   return { type: 'command', id: 'choose', args: { option: letter }, explanation: explain(heard, `ticked option ${letter}`) };
+}
+
+// Multiple select: one or more options can be right.
+//   "options A and C", "A, C and D", "the answers are B and D"  → exactly those are ticked
+//   "add B", "B too", "option B"                                → B is ticked as well
+//   "remove A", "untick A"                                      → A is no longer ticked
+//   "clear", "clear my choices"                                 → nothing is ticked
+// In Hindi, Marathi, Telugu and Gujarati the letters arrive in that script and are read back as
+// English (hinglish.ts); the joining and action words are listed here as they are written.
+
+const AND = new Set(['and', 'aur', 'और', 'आणि', 'ani', 'మరియు', 'ఇంకా', 'અને', 'ane', '&']);
+// "option", "choice" and their plurals, in every language (numbers count only after one of these).
+const OPTION_WORD = new Set(['option', 'options', 'choice', 'choices', 'letter', 'letters', 'vikalp', 'विकल्प', 'पर्याय', 'ఎంపిక', 'ఎంపికలు', 'વિકલ્પ', 'વિકલ્પો']);
+// Words before the letters that only introduce them ("the answers are …").
+const LEAD_WORDS = new Set(['the', 'my', 'answer', 'answers', 'correct', 'right', 'is', 'are', 'will', 'be', 'tick', 'select', 'choose', 'pick', 'i']);
+// Words after the letters that only close the sentence ("… है", "… आहे", "… છે").
+const TAIL_WORDS = new Set(['hai', 'hain', 'है', 'हैं', 'आहे', 'आहेत', 'છે']);
+const ADD_FIRST = new Set(['add', 'plus']);
+const ADD_LAST = new Set(['too', 'as well', 'bhi', 'भी', 'jodo', 'जोडो', 'जोडा', 'पण', 'జోడించు', 'జోడించండి', 'కూడా', 'ઉમેરો', 'પણ'].map((p) => commandKey(p)));
+const REMOVE_FIRST = new Set(['remove', 'untick', 'unselect', 'deselect', 'drop']);
+const REMOVE_LAST = new Set(['hatao', 'हटाओ', 'निकालो', 'काढा', 'काढून टाका', 'తీసివేయి', 'తీసివేయండి', 'తొలగించు', 'કાઢો', 'હટાવો'].map((p) => commandKey(p)));
+const MULTI_CLEAR = new Set(
+  [
+    'clear', 'clear all', 'clear choices', 'clear my choices', 'clear the choices', 'clear options', 'clear the options', 'clear selection', 'clear my selection',
+    'untick all', 'remove all', 'untick everything', 'remove all options',
+    'सब हटाओ', 'सारे हटाओ', 'चयन हटाओ', 'sab hatao',
+    'निवड पुसा', 'सर्व काढा', 'सगळे काढा',
+    'అన్నీ తీసివేయి', 'ఎంపికలు తొలగించు', 'అన్నీ తొలగించు',
+    'બધું કાઢો', 'બધા કાઢો', 'પસંદગી સાફ કરો',
+  ].map((p) => commandKey(p)),
+);
+
+/** The option a word names, or null: "c" → C, "see" → C, "2" → B (numbers only after "option"). */
+function letterOf(t: string, sounds: boolean, numbers: boolean): string | null {
+  if (/^[a-h]$/.test(t)) return t.toUpperCase();
+  if (!sounds) return null;
+  const l = SOUNDS[t];
+  if (!l) return null;
+  return NUMBERED.test(t) && !numbers ? null : l;
+}
+
+/** Takes an action word off the front or the end: ["add", "b"] → add, ["b"]. */
+function actionOf(toks: string[]): ['set' | 'add' | 'remove' | null, string[]] {
+  if (ADD_FIRST.has(toks[0])) return ['add', toks.slice(1)];
+  if (REMOVE_FIRST.has(toks[0])) return ['remove', toks.slice(1)];
+  if (toks[0] === 'take' && toks[1] === 'off') return ['remove', toks.slice(2)];
+  if (toks[0] === 'also' && toks.length > 1) return ['add', toks.slice(1)];
+  for (const k of [2, 1]) {
+    const end = toks.slice(-k).join(' ');
+    if (toks.length > k && ADD_LAST.has(end)) return ['add', toks.slice(0, -k)];
+    if (toks.length > k && REMOVE_LAST.has(end)) return ['remove', toks.slice(0, -k)];
+  }
+  return [null, toks];
+}
+
+/** A change to the ticked options of a multiple-select question, or null if this is not one. */
+export function matchMulti(key: string, heard: string, ctx: Ctx): Action | null {
+  const n = ctx.options ?? 0;
+  if (!n || !ctx.multi) return null;
+  if (MULTI_CLEAR.has(key) || CLEAR.test(key)) return { type: 'command', id: 'clear_choice', explanation: explain(heard, 'cleared the ticked options') };
+  let [op, toks] = actionOf(key.split(' ').filter(Boolean));
+  while (toks.length > 1 && TAIL_WORDS.has(toks[toks.length - 1])) toks = toks.slice(0, -1);
+  let lead = !!op;
+  while (toks.length > 1 && LEAD_WORDS.has(toks[0])) {
+    lead = true;
+    toks = toks.slice(1);
+  }
+  const named = toks.some((t) => OPTION_WORD.has(t));
+  const letters: string[] = [];
+  for (const t of toks) {
+    if (AND.has(t) || OPTION_WORD.has(t)) continue;
+    // Sound-alikes ("bee", "see") count only when the words say these are options.
+    const l = letterOf(t, lead || named, named);
+    if (!l) return null;
+    if (!letters.includes(l)) letters.push(l);
+  }
+  if (!letters.length) return null;
+  if (letters.some((l) => OPTION_LETTERS.indexOf(l) >= n)) {
+    return { type: 'ignored', reason: 'no-such-option', explanation: explain(heard, `there are only options A to ${OPTION_LETTERS[n - 1]}. Nothing was changed.`) };
+  }
+  letters.sort((x, y) => OPTION_LETTERS.indexOf(x) - OPTION_LETTERS.indexOf(y));
+  // One option said on its own is ticked as well: ticking B never unticks the others.
+  op ??= letters.length > 1 ? 'set' : 'add';
+  const list = listLetters(letters);
+  const what = op === 'set' ? `ticked ${letters.length > 1 ? 'options' : 'option'} ${list}` : op === 'add' ? `ticked ${list} as well` : `unticked ${list}`;
+  return { type: 'command', id: 'choose_many', args: { op, options: letters.join(',') }, explanation: explain(heard, what) };
+}
+
+/** "A", "A and C", "A, B and D". */
+export function listLetters(letters: string[]): string {
+  return letters.length <= 1 ? (letters[0] ?? '') : `${letters.slice(0, -1).join(', ')} and ${letters[letters.length - 1]}`;
 }

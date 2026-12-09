@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { OPTION_LETTERS } from '@shared/paper';
+import { hasOptions, isObjective, OPTION_LETTERS } from '@shared/paper';
 import { LANGS } from '@shared/langs';
 import { isAnswered } from '../../state/editor';
 import { hasPicture } from '../../paper/parse';
@@ -239,7 +239,7 @@ function ExamRunning() {
                   </span>
                 )}
                 <span class="tag" data-testid="mode-pill">
-                  {q.mode === 'mcq' ? 'Multiple choice' : MODE_NAME[mode]}
+                  {q.mode === 'mcq' ? 'Multiple choice' : q.mode === 'msq' ? 'Multiple select' : MODE_NAME[mode]}
                 </span>
                 <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
                   {LANGS[s.ui.lang].native}
@@ -249,19 +249,19 @@ function ExamRunning() {
                 {q.text}
               </div>
               {q.image && <img class="qimage" src={q.image} alt={q.describe ?? `Question ${q.number} as printed on the paper`} data-testid="question-image" />}
-              {q.mode === 'mcq' && q.options?.length ? (
-                <ol class="mcq" aria-label="Options. Say the letter, for example “option B”." data-testid="mcq">
+              {hasOptions(q.mode) && q.options?.length ? (
+                <ol
+                  class={`mcq${q.mode === 'msq' ? ' msq' : ''}`}
+                  aria-label={q.mode === 'msq' ? 'Options. One or more can be right. Say “options A and C”, “add B” or “remove A”.' : 'Options. Say the letter, for example “option B”.'}
+                  data-testid={q.mode === 'msq' ? 'msq' : 'mcq'}
+                >
                   {q.options.map((o, i) => {
                     const letter = OPTION_LETTERS[i];
-                    const on = a.choice === letter;
+                    const on = q.mode === 'msq' ? !!a.choices?.includes(letter) : a.choice === letter;
+                    const say = q.mode === 'msq' ? `${on ? 'remove' : 'add'} option ${letter}` : on ? 'clear my choice' : `option ${letter}`;
                     return (
                       <li key={letter}>
-                        <button
-                          class={`mcq-option${on ? ' on' : ''}`}
-                          aria-pressed={on}
-                          onClick={() => submitTyped(on ? 'clear my choice' : `option ${letter}`)}
-                          data-testid={`option-${letter}`}
-                        >
+                        <button class={`mcq-option${on ? ' on' : ''}`} aria-pressed={on} onClick={() => submitTyped(say)} data-testid={`option-${letter}`}>
                           <span class="mcq-letter">{on ? <Icon name="check" size={16} /> : letter}</span>
                           <span lang={q.lang}>{o}</span>
                         </button>
@@ -277,7 +277,7 @@ function ExamRunning() {
               </button>
             )}
           </header>
-          {!notebook && paperQuestion.value?.mode !== 'mcq' && s.roughAllowed !== false && (
+          {!notebook && paperQuestion.value && !isObjective(paperQuestion.value.mode) && s.roughAllowed !== false && (
             <div class="area-switch" role="group" aria-label="Answer or rough work">
               <button class={!rough ? 'on' : ''} aria-pressed={!rough} onClick={() => rough && submitTyped('back to answer')} data-testid="area-answer">
                 Answer
@@ -289,11 +289,11 @@ function ExamRunning() {
           )}
           <section
             class={`answer${rough ? ' is-rough' : ''}`}
-            aria-label={notebook ? `${q.text}, page ${q.number}` : rough || q.mode === 'mcq' ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`}
+            aria-label={notebook ? `${q.text}, page ${q.number}` : rough || isObjective(q.mode) ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`}
             data-testid="answer"
             data-area={rough ? 'rough' : 'answer'}
           >
-            {q.mode === 'mcq' && <div class="rough-label">Rough work (not marked)</div>}
+            {isObjective(q.mode) && <div class="rough-label">Rough work (not marked)</div>}
             {rough && (
               <div class="rough-label" data-testid="rough-label">
                 Rough work · kept, not marked · say "back to answer"
@@ -455,14 +455,14 @@ export function Dock() {
             ? 'spelling'
             : paused.value
               ? 'paused'
-              : currentQuestion.value?.mode === 'mcq' && s.ui.mode === 'text'
-                ? 'mcq'
+              : (currentQuestion.value?.mode === 'mcq' || currentQuestion.value?.mode === 'msq') && s.ui.mode === 'text'
+                ? currentQuestion.value.mode
                 : s.ui.mode;
   const pinned = !!(choice.value || selection.value);
   // A question with a picture: its description is one thing to say.
   const pictured = !!currentQuestion.value && hasPicture(currentQuestion.value);
   const hintList = (key: typeof hintKey, at: number) =>
-    pictured && ['text', 'maths', 'diagram', 'mcq'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2)] : hintsFor(key, at, 3);
+    pictured && ['text', 'maths', 'diagram', 'mcq', 'msq'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2)] : hintsFor(key, at, 3);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {

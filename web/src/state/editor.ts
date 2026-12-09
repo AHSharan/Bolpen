@@ -310,7 +310,7 @@ export function setScene(a0: Answer, scene: Scene, step?: { utteranceId: string;
 
 export function isAnswered(a: Answer | undefined): boolean {
   if (!a) return false;
-  if (a.choice) return true;
+  if (a.choice || a.choices?.length) return true;
   return a.blocks.some((b) =>
     b.kind === 'text' ? b.paragraphs.some((p) => p.sentences.some((s) => s.text.trim())) : b.kind === 'math' ? b.lines.length > 0 : b.scene.items.length > 0,
   );

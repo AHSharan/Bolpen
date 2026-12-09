@@ -11,7 +11,7 @@ import { OPTION_LETTERS } from '@shared/paper';
 export interface SpokenQuestion {
   marks: number;
   lang: Lang;
-  mode: 'text' | 'maths' | 'diagram' | 'mcq';
+  mode: 'text' | 'maths' | 'diagram' | 'mcq' | 'msq';
   text: string;
   options: string[];
   /** The picture in words, short and detailed, as the teacher said them. */
@@ -53,6 +53,7 @@ const LANG_WORDS: [RegExp, Lang][] = [
   [/^(?:in\s+)?english\b/i, 'en'],
 ];
 const MODE_WORDS: [RegExp, SpokenQuestion['mode']][] = [
+  [/^(?:a\s+)?(?:multiple[\s-]select(?:\s+question)?|multiple[\s-]correct(?:\s+question)?|more than one correct|msq)\b/i, 'msq'],
   [/^(?:a\s+)?(?:multiple[\s-]choice(?:\s+question)?|mcq|objective(?:\s+question)?)\b/i, 'mcq'],
   [/^(?:a\s+)?(?:diagram|drawing)(?:\s+question)?\b/i, 'diagram'],
   [/^(?:a\s+)?(?:maths?|mathematics|numerical|calculation)(?:\s+question)?\b/i, 'maths'],
@@ -150,9 +151,9 @@ export function spokenPaper(input: string): SpokenPaper {
     if (!qText) return;
     const n = questions.length + 1;
     let mode = h.mode;
-    if (opts.length >= 2) mode = 'mcq';
-    else if (mode === 'mcq') {
-      notes.push(`Question ${n} was called multiple choice, but its options were not heard. Say "Option A, …, Option B, …".`);
+    if (opts.length >= 2) mode = mode === 'msq' ? 'msq' : 'mcq';
+    else if (mode === 'mcq' || mode === 'msq') {
+      notes.push(`Question ${n} was called multiple ${mode === 'msq' ? 'select' : 'choice'}, but its options were not heard. Say "Option A, …, Option B, …".`);
       mode = 'text';
     }
     if (!mode) mode = /^(?:draw|sketch|label|construct)\b/i.test(qText) ? 'diagram' : /^(?:solve|simplify|evaluate|calculate|factorise|factorize|find the value)\b/i.test(qText) ? 'maths' : 'text';
@@ -175,7 +176,7 @@ export function spokenPaper(input: string): SpokenPaper {
   if (title) lines.push(`title: ${title}`);
   questions.forEach((q, k) => {
     lines.push(`Q${k + 1} [${q.marks} ${q.marks === 1 ? 'mark' : 'marks'}] [lang: ${q.lang}] [mode: ${q.mode}]: ${q.text}`);
-    if (q.mode === 'mcq') lines.push(`options: ${q.options.map((o, j) => `${OPTION_LETTERS[j]}) ${o}`).join(' | ')}`);
+    if (q.mode === 'mcq' || q.mode === 'msq') lines.push(`options: ${q.options.map((o, j) => `${OPTION_LETTERS[j]}) ${o}`).join(' | ')}`);
     if (q.describe) lines.push(`describe: ${q.describe}`);
     if (q.describeMore) lines.push(`describe-more: ${q.describeMore}`);
   });

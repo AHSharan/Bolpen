@@ -3,9 +3,10 @@ import { roughKey, type Answer } from '@shared/answers';
 import { EventInput, headerHash, SessionHeader } from '@shared/events';
 import { makeEvent } from '@shared/events';
 import { sha256Canonical } from '@shared/hash';
-import type { Question } from '@shared/paper';
+import { isObjective, OPTION_LETTERS, type Question, type QuestionMode } from '@shared/paper';
 import { interpret } from '../interpreter';
 import { rareWords } from '../interpreter/text';
+import { listLetters } from '../interpreter/choice';
 import { commandPhrases } from '../interpreter/commands';
 import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
 import { navigate, route } from '../router';
@@ -83,8 +84,14 @@ export const currentQuestion = computed<Question | null>(() => {
   const q = s ? (s.paper.questions[s.ui.current] ?? null) : null;
   // In rough work, the student writes into the question's rough work: the same question,
   // kept under its own key, so every voice tool works there unchanged.
-  return q && s!.ui.rough ? { ...q, id: roughKey(q.id), mode: q.mode === 'mcq' ? 'text' : q.mode } : q;
+  return q && s!.ui.rough ? { ...q, id: roughKey(q.id), mode: writingMode(q.mode) } : q;
 });
+/**
+ * The mode for what is said on a question: multiple choice, multiple select and numerical answer
+ * are answered by ticking or by a number, and anything else said on them is rough work, as text.
+ */
+export const writingMode = (mode: QuestionMode): Mode => (isObjective(mode) ? 'text' : (mode as Mode));
+
 /** The question as printed (never its rough work). */
 export const paperQuestion = computed<Question | null>(() => {
   const s = session.value;
@@ -262,7 +269,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     answers: Object.fromEntries(paper.questions.map((q) => [q.id, emptyAnswer(q.id)])),
     undo: {},
     redo: {},
-    ui: { current: 0, mode: first.mode === 'mcq' ? 'text' : first.mode, lang: first.lang, modeByQuestion: {} },
+    ui: { current: 0, mode: writingMode(first.mode), lang: first.lang, modeByQuestion: {} },
     startedAtMs: startMs,
     endsAtMs: startMs + (setup.durationMin + compMin) * 60_000,
     submitted: false,
@@ -571,7 +578,8 @@ export function ctx() {
     awaiting: confirmPrompt.value?.kind ?? null,
     spelling: spelling.value !== null,
     mathCorrections: calibration.value?.corrections,
-    options: currentQuestion.value?.mode === 'mcq' ? (currentQuestion.value.options?.length ?? 0) : 0,
+    options: currentQuestion.value?.mode === 'mcq' || currentQuestion.value?.mode === 'msq' ? (currentQuestion.value.options?.length ?? 0) : 0,
+    multi: currentQuestion.value?.mode === 'msq',
   };
 }
 
@@ -652,6 +660,36 @@ async function apply(action: Action, u: Utterance) {
   }
 }
 
+/** What is ticked, as Bolpen says it before reading the rest of an answer. */
+function ticked(a: Answer): string {
+  if (a.choice) return `You ticked option ${a.choice}. `;
+  if (a.choices?.length) return `You ticked ${a.choices.length > 1 ? 'options' : 'option'} ${listLetters(a.choices)}. `;
+  return '';
+}
+
+/**
+ * Multiple select: ticks exactly these options ("set"), ticks them as well ("add") or unticks
+ * them ("remove"). Every change is logged with what was ticked before and after.
+ */
+async function chooseMany(q: Question, a: Answer, op: 'set' | 'add' | 'remove', options: string[], u: Utterance, explanation: string) {
+  const before = a.choices ?? [];
+  const picked = options.filter(Boolean);
+  const chosen = op === 'set' ? picked : op === 'add' ? [...before, ...picked.filter((l) => !before.includes(l))] : before.filter((l) => !picked.includes(l));
+  const after = [...chosen].sort((x, y) => OPTION_LETTERS.indexOf(x) - OPTION_LETTERS.indexOf(y));
+  if (after.join() === before.join()) {
+    const already = !after.length ? 'No option is ticked.' : op === 'remove' ? `${listLetters(picked)} ${picked.length > 1 ? 'are' : 'is'} not ticked.` : `Ticked: ${listLetters(after)}.`;
+    return showChip(already, 'hint');
+  }
+  const next = { ...a };
+  if (after.length) next.choices = after;
+  else delete next.choices;
+  setAnswer(q.id, next);
+  await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: after.length || op !== 'set' ? 'choose_many' : 'clear_choice', op, options: picked, before, after } });
+  earcon('recognised');
+  showChip(explanation, 'ok', true);
+  void speak(after.length ? `Ticked: ${listLetters(after)}.` : 'No option is ticked.', 'en');
+}
+
 async function logCommand(id: CommandId, u: Utterance, extra: Record<string, unknown> = {}) {
   await log({ type: 'command', questionId: currentQuestion.value!.id, utteranceId: u.id, data: { command: id, ...extra } });
 }
@@ -668,7 +706,7 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   const q = s.paper.questions[index];
   // A multiple-choice question is answered by ticking; anything else said is rough work, as text.
   // Moving to a question always lands on its answer, not its rough work.
-  s.ui = { ...s.ui, current: index, rough: false, mode: s.ui.modeByQuestion[q.id] ?? (q.mode === 'mcq' ? 'text' : q.mode), lang: q.lang };
+  s.ui = { ...s.ui, current: index, rough: false, mode: s.ui.modeByQuestion[q.id] ?? writingMode(q.mode), lang: q.lang };
   session.value = { ...s };
   engine.setLang(recogniserLang(q.lang));
   editHandlers.reset();
@@ -720,7 +758,7 @@ export async function switchArea(rough: boolean, u?: Utterance) {
   if (!s || !q) return;
   const command = rough ? 'rough_work' : 'back_to_answer';
   if (s.header.kind === 'notebook') return showChip('In a notebook every page is your own: say "new page" for a rough page.', 'info');
-  if (rough && q.mode === 'mcq') return showChip('For multiple choice, the space under the options is already rough work.', 'info');
+  if (rough && isObjective(q.mode)) return showChip('On this question, the space under the answer is already rough work.', 'info');
   if (rough && s.roughAllowed === false) {
     await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command, refused: 'rough work is off in this exam' } });
     earcon('error');
@@ -731,7 +769,7 @@ export async function switchArea(rough: boolean, u?: Utterance) {
   const rk = roughKey(q.id);
   if (rough && !s.answers[rk]) s.answers = { ...s.answers, [rk]: emptyAnswer(rk) };
   const key = rough ? rk : q.id;
-  const fallback = rough ? s.ui.modeByQuestion[q.id] ?? s.ui.mode : q.mode === 'mcq' ? 'text' : q.mode;
+  const fallback = rough ? s.ui.modeByQuestion[q.id] ?? s.ui.mode : writingMode(q.mode);
   s.ui = { ...s.ui, rough, mode: s.ui.modeByQuestion[key] ?? fallback };
   session.value = { ...s };
   editHandlers.reset();
@@ -842,8 +880,11 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       settingsOpen.value = id === 'settings';
       showChip(explanation, 'info');
       return;
+    case 'choose_many':
+      return chooseMany(q, a, String(args.op) as 'set' | 'add' | 'remove', String(args.options).split(','), u, explanation);
     case 'choose':
     case 'clear_choice': {
+      if (id === 'clear_choice' && paperQuestion.value?.mode === 'msq') return chooseMany(q, a, 'set', [], u, explanation);
       const letter = id === 'choose' ? String(args.option) : undefined;
       if (letter === a.choice) return showChip(letter ? `Option ${letter} is already ticked.` : 'No option is ticked.', 'hint');
       const next = { ...a };
@@ -871,7 +912,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'read_answer': {
       if (s.ui.mode === 'diagram') return runCommand('describe_diagram', {}, u, explanation);
       await logCommand(id, u);
-      const text = `${a.choice ? `You ticked option ${a.choice}. ` : ''}${answerToSpeech(a)}`.trim();
+      const text = `${ticked(a)}${answerToSpeech(a)}`.trim();
       showChip(explanation, 'info');
       void speak(text || 'Your answer is empty.', /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
       return;

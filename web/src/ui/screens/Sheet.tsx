@@ -2,7 +2,7 @@ import { roughKey } from '@shared/answers';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
-import { OPTION_LETTERS } from '@shared/paper';
+import { hasOptions, OPTION_LETTERS } from '@shared/paper';
 import { coverSummary, fmtDuration, leftWindowLine, pauseStops, type PauseStop } from '@shared/cover';
 import { shortFingerprint } from '@shared/hash';
 import { api } from '../../api';
@@ -364,11 +364,12 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                 {q.text}
               </div>
               {q.image && <img class="q-image" src={q.image} alt={q.describe ?? `Question ${q.number} as printed on the paper`} />}
-              {q.mode === 'mcq' && q.options?.length ? (
+              {hasOptions(q.mode) && q.options?.length ? (
                 <>
-                  <ol class="sheet-mcq" data-testid="sheet-mcq">
+                  {q.mode === 'msq' && <div class="rough-label">Multiple select: one or more can be right</div>}
+                  <ol class={`sheet-mcq${q.mode === 'msq' ? ' msq' : ''}`} data-testid={q.mode === 'msq' ? 'sheet-msq' : 'sheet-mcq'}>
                     {q.options.map((o, i) => {
-                      const on = a?.choice === OPTION_LETTERS[i];
+                      const on = q.mode === 'msq' ? !!a?.choices?.includes(OPTION_LETTERS[i]) : a?.choice === OPTION_LETTERS[i];
                       return (
                         <li key={i} class={on ? 'on' : ''}>
                           <span class="mcq-letter">{OPTION_LETTERS[i]}</span> {o}
@@ -377,7 +378,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                       );
                     })}
                   </ol>
-                  {!a?.choice && <em>No option ticked.</em>}
+                  {!a?.choice && !a?.choices?.length && <em>No option ticked.</em>}
                   {a && a.blocks.some((b) => b.kind !== 'text' || b.paragraphs.some((p) => p.sentences.some((s) => s.text.trim()))) && (
                     <div class="ans">
                       <div class="rough-label">Rough work (not marked)</div>

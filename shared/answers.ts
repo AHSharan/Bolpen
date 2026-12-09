@@ -66,6 +66,8 @@ export interface Answer {
   blocks: Block[];
   /** Multiple choice: the ticked option's letter ("B"). Text blocks are the rough work. */
   choice?: string;
+  /** Multiple select: the ticked options' letters, in order (["A", "C"]). Text blocks are the rough work. */
+  choices?: string[];
 }
 
 export type Answers = Record<string, Answer>;

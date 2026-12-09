@@ -1,4 +1,14 @@
-export type QuestionMode = 'text' | 'maths' | 'diagram' | 'mcq';
+export type QuestionMode = 'text' | 'maths' | 'diagram' | 'mcq' | 'msq' | 'nat';
+
+/**
+ * Questions answered by picking or by a number rather than by writing: multiple choice (one
+ * option), multiple select (one or more options) and numerical answer (one number). Anything said
+ * on them that is not the answer is rough work, written as text.
+ */
+export const isObjective = (mode: QuestionMode) => mode === 'mcq' || mode === 'msq' || mode === 'nat';
+
+/** A question whose options are listed on the paper (multiple choice or multiple select). */
+export const hasOptions = (mode: QuestionMode) => mode === 'mcq' || mode === 'msq';
 
 /** Option letters for multiple-choice questions. */
 export const OPTION_LETTERS = 'ABCDEFGH';
@@ -21,7 +31,7 @@ export interface Question {
   describe?: string;
   /** …and a detailed one ("describe-more:"). Written by people, never generated. */
   describeMore?: string;
-  /** Multiple choice: the options, in order (A, B, C …). The student ticks one; spoken working is rough work. */
+  /** Multiple choice or multiple select: the options, in order (A, B, C …). The student ticks one (or, for multiple select, one or more); spoken working is rough work. */
   options?: string[];
 }
 

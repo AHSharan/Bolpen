@@ -1,5 +1,5 @@
 import { BLOCKED_MESSAGE, isCheatRequest } from './cheat';
-import { matchChoice } from './choice';
+import { matchChoice, matchMulti } from './choice';
 import { hasIndic, romanCommandKey } from './hinglish';
 import { splitBreaks, startsWithPoint } from './breaks';
 import { explain, matchCommand } from './commands';
@@ -37,10 +37,11 @@ export function interpret(text: string, ctx: Ctx): Action {
     return { type: 'spell_letters', letters, explanation: explain(raw, `letters "${letters.toUpperCase()}"`) };
   }
 
-  // A multiple-choice question: "option B" ticks B before anything else can read it.
+  // A multiple-choice or multiple-select question: "option B" ticks B before anything else can read it.
   if (!ctx.paused && !ctx.awaiting) {
     // In Hindi, Marathi, Telugu or Gujarati, "option B" arrives in that script ("ఆప్షన్ బీ", "ઓપ્શન બી"): read it back as English too.
-    const pick = matchChoice(key, raw, ctx) ?? (hasIndic(raw) ? matchChoice(romanCommandKey(key), raw, ctx) : null);
+    const match = ctx.multi ? matchMulti : matchChoice;
+    const pick = match(key, raw, ctx) ?? (hasIndic(raw) ? match(romanCommandKey(key), raw, ctx) : null);
     if (pick) return pick;
   }
 

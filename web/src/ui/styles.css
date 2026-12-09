@@ -2053,6 +2053,11 @@ select:focus {
   color: var(--accent-ink);
 }
 
+/* Multiple select: square boxes (more than one can be ticked), as on a printed OMR sheet. */
+.msq .mcq-letter {
+  border-radius: 6px;
+}
+
 .rough-label {
   margin-bottom: 6px;
   font-family: var(--sans);

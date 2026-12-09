@@ -12,14 +12,17 @@ export interface Ctx {
   spelling: boolean;
   /** Personal corrections from calibration, used only in maths mode. */
   mathCorrections?: Record<string, string>;
-  /** A multiple-choice question: how many options it has (A, B, C …). */
+  /** A multiple-choice or multiple-select question: how many options it has (A, B, C …). */
   options?: number;
+  /** Multiple select: more than one option can be ticked. */
+  multi?: boolean;
   /** The speech engine's other transcripts of this utterance (maths in Hindi asks "x or one?" from them). */
   alternatives?: string[];
 }
 
 export type CommandId =
   | 'choose'
+  | 'choose_many'
   | 'clear_choice'
   | 'next'
   | 'prev'

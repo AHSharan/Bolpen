@@ -29,7 +29,8 @@ export function pictureToSpeech(q: Question, level: Exclude<PictureDescriptions,
  */
 export function questionToSpeech(q: Question, pictures: PictureDescriptions = 'off'): string {
   const words = QUESTION_WORDS[speechLangFor(q.text, q.lang)];
-  const options = q.options?.length ? ` ${q.options.map((o, i) => `${words.option} ${OPTION_LETTERS[i]}: ${o}.`).join(' ')}` : '';
+  const multi = q.mode === 'msq' ? ` ${words.multi}` : '';
+  const options = q.options?.length ? `${multi} ${q.options.map((o, i) => `${words.option} ${OPTION_LETTERS[i]}: ${o}.`).join(' ')}` : '';
   const picture = pictures === 'off' ? null : pictureToSpeech(q, pictures);
   return `${words.question(q.number, q.marks)} ${q.text}${options}${picture ? ` ${picture}` : ''}`;
 }

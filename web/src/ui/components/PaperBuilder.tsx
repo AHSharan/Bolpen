@@ -16,7 +16,7 @@ export interface BuiltQuestion {
   marks: number;
   mode: QuestionMode;
   lang: Lang;
-  /** Multiple choice: one option per line. */
+  /** Multiple choice or multiple select: one option per line. */
   options?: string;
   /** The picture in words for students who cannot see it: short, and detailed. */
   describe?: string;
@@ -66,7 +66,7 @@ export function questionsToPaperText(title: string, qs: BuiltQuestion[]): string
       .split(/\r?\n/)
       .map((o) => o.replace(/\|/g, '/').trim())
       .filter(Boolean);
-    if (q.mode === 'mcq') lines.push(`options: ${options.join(' | ')}`);
+    if (q.mode === 'mcq' || q.mode === 'msq') lines.push(`options: ${options.join(' | ')}`);
     if (q.describe?.trim()) lines.push(`describe: ${oneLine(q.describe)}`);
     if (q.describeMore?.trim()) lines.push(`describe-more: ${oneLine(q.describeMore)}`);
   });
@@ -279,6 +279,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                       <option value="maths">Maths working</option>
                       <option value="diagram">Drawing</option>
                       <option value="mcq">Multiple choice</option>
+                      <option value="msq">Multiple select</option>
                     </select>
                   </label>
                   <label class="field">
@@ -292,7 +293,7 @@ export function PaperBuilder({ onApply }: { onApply: (paperText: string, images:
                     </select>
                   </label>
                 </div>
-                {q.mode === 'mcq' && (
+                {(q.mode === 'mcq' || q.mode === 'msq') && (
                   <label class="field">
                     Options, one per line (A, B, C … in this order)
                     <textarea rows={4} value={q.options ?? ''} placeholder={'2 ohm\n4 ohm\n6 ohm\n8 ohm'} onInput={(e) => update(q.key, { options: e.currentTarget.value })} />
