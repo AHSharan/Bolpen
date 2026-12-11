@@ -1255,6 +1255,13 @@ export async function openReview(fromSubmit: boolean) {
   askSubmitConfirmation();
 }
 
+// "Are you sure?" belongs to the review page. Going back to the exam any other way than saying
+// "no" (the Back to the exam button, the browser's Back) cancels it, so what the student says next
+// is written again instead of waiting for "yes submit".
+route.subscribe((r) => {
+  if (confirmPrompt.peek()?.kind === 'submit' && !r.startsWith('/review')) confirmPrompt.value = null;
+});
+
 /** Before submitting: how many questions are in each state, said aloud, then "are you sure?". */
 export function askSubmitConfirmation() {
   confirmPrompt.value = { kind: 'submit', text: 'Are you sure? Say "yes submit" or "no".' };
