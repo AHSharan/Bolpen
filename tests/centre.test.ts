@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CentreExam, CentrePaper, Control, LiveReply, LiveStatus, LoginReply, Student } from '../shared/centre';
-import { CentreError, CentreStore, dateOfBirth, LiveRoom, sampleCentre } from '../server/centre';
+import { CentreError, centreRouter, CentreStore, dateOfBirth, LiveRoom, sampleCentre } from '../server/centre';
 import { apiRouter } from '../server/routes';
 import { SAMPLE_PAPERS } from '../web/src/paper/sample';
 
@@ -54,6 +54,32 @@ describe('the sample centre', () => {
     const now = new Date(2026, 11, 13, 23, 55);
     const at = new Date(sampleCentre(now).exams[0].startsAt);
     expect(at.toDateString()).toBe(now.toDateString());
+  });
+
+  it("keeps the demo's exams today's on a later day: scheduled again, unless one is running", () => {
+    const d = tmp();
+    dirs.push(d);
+    const s = new CentreStore(d);
+    s.reset(new Date(2026, 11, 11, 20, 0));
+    s.start('e-hindi', new Date(2026, 11, 11, 20, 5));
+    s.end('e-hindi');
+    s.start('e-gate', new Date(2026, 11, 11, 20, 6));
+    const mine = s.addExam({ paperId: 'p-demo', studentIds: ['s01'], startsAt: new Date(2026, 11, 11, 21, 0).toISOString(), durationMin: 30 });
+    // The same day: nothing moves.
+    expect(s.keepDemoToday(new Date(2026, 11, 11, 23, 0))).toEqual([]);
+    const demoDay = new Date(2026, 11, 13, 9, 30);
+    const moved = s.keepDemoToday(demoDay);
+    expect(moved).toContain('e-today');
+    expect(moved).toContain('e-hindi');
+    expect(moved).not.toContain('e-gate');
+    const hindi = s.exam('e-hindi');
+    expect(hindi.status).toBe('scheduled');
+    expect(hindi.startedAt).toBeUndefined();
+    expect(new Date(hindi.startsAt).toDateString()).toBe(demoDay.toDateString());
+    expect(s.exam('e-gate').status).toBe('live');
+    // An exam the teacher set keeps its own date.
+    expect(s.exam(mine.id).startsAt).toBe(mine.startsAt);
+    expect(s.keepDemoToday(demoDay)).toEqual([]);
   });
 });
 
@@ -312,6 +338,33 @@ describe('/api/centre', () => {
     const students = (await call<Student[]>('GET', '/students')).body;
     expect(students.map((s) => s.id)).toEqual(['s01', 's02', 's03', 's04', 's05', 's06', 's07', 's08']);
     expect((await call<CentreExam[]>('GET', '/exams')).body.find((e) => e.id === 'e-today')?.status).toBe('scheduled');
+  });
+
+  it("on the demo's next day, its exams are today's again and the board starts empty", async () => {
+    const d = tmp();
+    dirs.push(d);
+    const store = new CentreStore(d);
+    store.reset(new Date(2026, 11, 11, 20, 0));
+    store.start('e-today', new Date(2026, 11, 11, 20, 1));
+    store.end('e-today');
+    const room = new LiveRoom();
+    room.put({ examId: 'e-today', studentId: 's01', state: 'submitted', question: 1, questions: 7, words: 9, secondsLeft: 0, leftWindow: 0, seenAt: '' });
+    let day = new Date(2026, 11, 11, 21, 0);
+    const app = express();
+    app.use(express.json());
+    app.use('/c', centreRouter({ port: 0, dataDir: d, demoMode: true, centreName: 'T', maxUploadMb: 1, appVersion: 't' }, store, room, () => day));
+    const server = app.listen(0);
+    await new Promise((r) => server.once('listening', r));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/c`;
+    const exams = async () => (await (await fetch(`${url}/exams`)).json()) as CentreExam[];
+    expect((await exams()).find((e) => e.id === 'e-today')?.status).toBe('ended');
+    day = new Date(2026, 11, 13, 9, 0);
+    const today = (await exams()).find((e) => e.id === 'e-today')!;
+    const board = (await (await fetch(`${url}/exams/e-today/live`)).json()) as LiveStatus[];
+    server.close();
+    expect(today.status).toBe('scheduled');
+    expect(new Date(today.startsAt).toDateString()).toBe(day.toDateString());
+    expect(board).toEqual([]);
   });
 
   it('refuses to reset outside the demo', async () => {

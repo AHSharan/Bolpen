@@ -170,6 +170,26 @@ export class CentreStore {
     this.write('exams', sample.exams);
   }
 
+  /**
+   * The demo's exams are today's exams on any day: on a later day, each one that is not running is
+   * scheduled again for today, as when the demo was set up. Returns the ids that moved.
+   */
+  keepDemoToday(now = new Date()): string[] {
+    const dayStart = new Date(now);
+    dayStart.setHours(0, 0, 0, 0);
+    const fresh = new Map(sampleCentre(now).exams.map((e) => [e.id, e]));
+    const moved: string[] = [];
+    const list = this.exams().map((e) => {
+      const f = fresh.get(e.id);
+      if (!f || e.status === 'live' || new Date(e.startsAt) >= dayStart) return e;
+      moved.push(e.id);
+      const { startedAt: _started, ...rest } = e;
+      return { ...rest, startsAt: f.startsAt, status: 'scheduled' as const };
+    });
+    if (moved.length) this.write('exams', list);
+    return moved;
+  }
+
   // Students
 
   students(): Student[] {
@@ -368,6 +388,13 @@ export class LiveRoom {
     this.wrong.clear();
   }
 
+  /** Forgets one exam's computers, controls and wrong logins (it is starting afresh). */
+  clearExam(examId: string) {
+    this.statuses.delete(examId);
+    this.controls.delete(examId);
+    for (const map of [this.delivered, this.wrong]) for (const key of [...map.keys()]) if (key.startsWith(`${examId}/`)) map.delete(key);
+  }
+
   put(s: LiveStatus) {
     if (!this.statuses.has(s.examId)) this.statuses.set(s.examId, new Map());
     this.statuses.get(s.examId)!.set(s.studentId, s);
@@ -454,8 +481,20 @@ function liveFields(b: any): Omit<LiveStatus, 'seenAt'> {
 
 // ---------- the routes, under /api/centre ----------
 
-export function centreRouter(config: Config, store = new CentreStore(config.dataDir), room = new LiveRoom()): Router {
+export function centreRouter(config: Config, store = new CentreStore(config.dataDir), room = new LiveRoom(), today = () => new Date()): Router {
   const r = Router();
+  // In the demo, the sample exams are today's on any day: checked on the first request of each day.
+  if (config.demoMode) {
+    let checked = '';
+    r.use((_req, _res, next) => {
+      const now = today();
+      if (now.toDateString() !== checked) {
+        checked = now.toDateString();
+        for (const examId of store.keepDemoToday(now)) room.clearExam(examId);
+      }
+      next();
+    });
+  }
   // Runs a handler; a CentreError becomes its status and a sentence, anything else a 500.
   const h =
     (status: number, fn: (req: Request) => unknown) =>
