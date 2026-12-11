@@ -265,8 +265,8 @@ test('a teacher describes a picture and sets a profile; the invigilator changes 
   // Ananya logs in: her profile is in use from the login on, in the waiting room.
   const ananya = await computer(browser, 'Ananya Iyer');
   await ananya.getByTestId('coming-exam').filter({ hasText: 'Motion, unit test' }).getByTestId('enter-room').click();
-  await ananya.getByTestId('login-roll').fill('10A-02');
-  await ananya.getByTestId('login-dob').fill('2010-07-02');
+  await ananya.getByTestId('login-roll').fill('00002');
+  await ananya.getByTestId('login-dob').fill('2010-01-01');
   await ananya.getByTestId('login-submit').click();
   await expect(ananya.getByTestId('waiting-room')).toBeVisible();
   await expect(html(ananya)).toHaveAttribute('data-theme', 'contrast');
@@ -331,7 +331,7 @@ test('a teacher describes a picture and sets a profile; the invigilator changes 
   await page.getByTestId('end-yes').click();
   await expect(ananya.getByTestId('exam-over')).toBeVisible({ timeout: 10_000 });
   await expect(ananya.getByTestId('exam-over-sent')).toHaveText('Your answers are saved and sent.', { timeout: 10_000 });
-  const sheets = (await (await page.request.get('/api/submissions?roll=10A-02')).json()) as { id: string }[];
+  const sheets = (await (await page.request.get('/api/submissions?roll=00002')).json()) as { id: string }[];
   const bundle = (await (await page.request.get(`/api/submissions/${sheets[0].id}`)).json()) as { paper: any; events: { type: string; data: any }[] };
   const applied = bundle.events.filter((e) => e.type === 'settings_applied');
   expect(applied.map((e) => e.data.via)).toEqual(['login', 'invigilator', 'student']);

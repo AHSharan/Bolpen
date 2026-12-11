@@ -42,8 +42,8 @@ test('two candidates on two browsers: Start, Lock all, Unlock all and End reach 
   const one = await chromium.launch({ args: ARGS });
   const two = await chromium.launch({ args: ARGS });
   try {
-    const aarav = await candidate(one, 'Aarav Sharma', '10A-01', '2010-03-14', examId);
-    const ananya = await candidate(two, 'Ananya Iyer', '10A-02', '2010-07-02', examId);
+    const aarav = await candidate(one, 'Aarav Sharma', '00001', '2010-01-01', examId);
+    const ananya = await candidate(two, 'Ananya Iyer', '00002', '2010-01-01', examId);
     const both = [aarav, ananya];
 
     // The invigilator's exam room: both ready, then Start.

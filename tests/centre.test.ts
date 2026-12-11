@@ -82,9 +82,9 @@ describe('CentreStore', () => {
     const { store: s } = store();
     expect(fails(() => s.addStudent({ name: '', roll: '1', group: 'A' }), 400)).toContain('Name');
     expect(fails(() => s.addStudent({ name: 'A', roll: '1', group: 'A', lang: 'fr' }), 400)).toContain('language');
-    expect(fails(() => s.addStudent({ name: 'A', roll: '10a-01', group: 'A' }), 409)).toContain('Aarav Sharma');
+    expect(fails(() => s.addStudent({ name: 'A', roll: '00001', group: 'A' }), 409)).toContain('Aarav Sharma');
     const k = s.updateStudent('s05', { name: 'Kabir S.' });
-    expect(k).toMatchObject({ id: 's05', name: 'Kabir S.', roll: '10A-05', compensatory: true, lang: 'hi' });
+    expect(k).toMatchObject({ id: 's05', name: 'Kabir S.', roll: '00005', compensatory: true, lang: 'hi' });
     fails(() => s.updateStudent('nobody', { name: 'X' }), 404);
   });
 
@@ -112,6 +112,8 @@ describe('CentreStore', () => {
   it('will not delete a paper an exam still needs', () => {
     const { store: s } = store();
     expect(fails(() => s.deletePaper('p-demo'), 409)).toContain('Science and Maths');
+    expect(fails(() => s.deletePaper('p-te'), 409)).toContain('Science unit test');
+    s.deleteExam('e-telugu');
     s.deletePaper('p-te');
     expect(s.papers().some((p) => p.id === 'p-te')).toBe(false);
   });
@@ -159,10 +161,10 @@ describe('LiveRoom', () => {
 
   it('holds back a roll number after too many wrong logins, for a minute', () => {
     const room = new LiveRoom();
-    for (let i = 0; i < 8; i++) room.wrongLogin('e1', '10A-01', 1000);
-    expect(room.loginBlocked('e1', '10a-01', 2000)).toBe(true);
-    expect(room.loginBlocked('e1', '10A-01', 70_000)).toBe(false);
-    expect(room.loginBlocked('e1', '10A-02', 2000)).toBe(false);
+    for (let i = 0; i < 8; i++) room.wrongLogin('e1', '00001', 1000);
+    expect(room.loginBlocked('e1', '00001', 2000)).toBe(true);
+    expect(room.loginBlocked('e1', '00001', 70_000)).toBe(false);
+    expect(room.loginBlocked('e1', '00002', 2000)).toBe(false);
   });
 });
 
@@ -220,11 +222,11 @@ describe('/api/centre', () => {
 
     // Candidates log in at the computer with roll number and date of birth, before the start.
     const login = (roll: string, dob: string) => call<LoginReply>('POST', `/exams/${id}/login`, { roll, dob });
-    expect((await login('10A-01', '2010-03-15')).status).toBe(403);
-    expect((await login('10A-03', '2009-11-23')).status).toBe(403); // not set this exam
-    expect((await login('', '2010-03-14')).status).toBe(400);
+    expect((await login('00001', '2010-01-02')).status).toBe(403);
+    expect((await login('00003', '2010-01-01')).status).toBe(403); // not set this exam
+    expect((await login('', '2010-01-01')).status).toBe(400);
     const before = Date.now();
-    const joined = await login(' 10a 01 ', '14/03/2010');
+    const joined = await login(' 00 001 ', '01/01/2010');
     expect(joined.status).toBe(200);
     expect(joined.body.student.id).toBe('s01');
     expect(joined.body.paper.id).toBe('p-demo');
@@ -242,7 +244,7 @@ describe('/api/centre', () => {
     expect(reply.exam).toEqual({ status: 'live', startedAt: started.body.startedAt });
     expect(Math.abs(reply.serverNow - Date.now())).toBeLessThan(5000);
     // A candidate who logs in after the start gets the start time too.
-    expect((await login('10A-02', '2010-07-02')).body.exam.startedAt).toBe(started.body.startedAt);
+    expect((await login('00002', '2010-01-01')).body.exam.startedAt).toBe(started.body.startedAt);
 
     const status = { examId: id, studentId: 's01', state: 'writing', question: 2, questions: 6, words: 41, secondsLeft: 1500, leftWindow: 1 };
     expect((await call<LiveReply>('POST', '/live', status)).body.controls).toEqual([]);
@@ -273,14 +275,14 @@ describe('/api/centre', () => {
     // Ending tells every computer, and nobody can log in after.
     expect((await call<CentreExam>('POST', `/exams/${id}/end`)).body.status).toBe('ended');
     expect((await call<{ controls: Control[] }>('POST', '/live', status)).body.controls.map((c) => c.do.action)).toEqual(['end']);
-    expect((await login('10A-02', '2010-07-02')).status).toBe(409);
+    expect((await login('00002', '2010-01-01')).status).toBe(409);
   });
 
   it('holds back a roll number after too many wrong dates of birth', async () => {
     const set = await call<CentreExam>('POST', '/exams', { paperId: 'p-demo', studentIds: ['s04'], startsAt: new Date().toISOString(), durationMin: 30 });
-    const login = (dob: string) => call<{ error?: string }>('POST', `/exams/${set.body.id}/login`, { roll: '10A-04', dob });
+    const login = (dob: string) => call<{ error?: string }>('POST', `/exams/${set.body.id}/login`, { roll: '00004', dob });
     for (let i = 0; i < 8; i++) expect((await login('2000-01-01')).body.error).toBe('The roll number or date of birth is wrong.');
-    expect((await login('2010-01-30')).status).toBe(429);
+    expect((await login('2010-01-01')).status).toBe(429);
   });
 
   it('changes a waiting candidate’s settings before the start only, and keeps what each computer shows', async () => {

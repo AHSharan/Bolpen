@@ -14,6 +14,17 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 3. To show the real start, use **I have a start code** at the bottom of the home page instead: say or type the code, check the microphone, click **Begin exam** (or **Tune to my voice first** for the 60-second calibration).
 4. For the Wi-Fi-off moment (before **Submit**): use desktop Chrome 139 or newer and the built app. With internet, open **Get ready for offline** on the start screen, press **Download** for English speech if it is offered, and wait until it is green. If it is not offered on this laptop, the moment still works: the dock says so and the typing box opens.
 
+## The whole exam on one laptop
+
+The front page's **Demo exam room** lists today's six exams: Science and Maths in English (writing, maths and diagrams), the same science test in Hindi, Marathi, Telugu and Gujarati, and a GATE-style paper (MCQ, MSQ and NAT). Every candidate sits every exam: roll numbers **00001** to **00008**, all born **01-01-2010**. **00004** is Priya, who has low vision: high contrast, large print and every question read aloud.
+
+1. **Start the demo again** (under the list) puts every exam back to Scheduled and clears this laptop's exam.
+2. **Invigilate** on the exam you want opens the invigilator's board in a second window. Sign in with the demo invigilator.
+3. Back on the front page, **Sit** opens the candidate login. **Fill in**, then **Sign in**: the waiting room.
+4. Switch to the board, then **Start exam** → **Start anyway**. Switch back: the exam is open. Being on the board while it started does not lock it.
+5. From now on, leaving the exam window locks it (the lock-mode moment). **Unlock** it from the board.
+6. **End** on the board submits every computer. The signed answer sheets are under **Results** in the teacher's space.
+
 ## Q1 · Science, in English · "State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue."
 
 Line 2 is said as words and written as science (I ∝ 1/λ⁴). Line 3 writes λ ≈ 450 nm. Line 4 contains a deliberate mistake ("longer"), which line 5 fixes by voice. Lines 6 to 8 go back into the middle of the answer with the cursor, add words there, and return to the end. Line 9 asks Bolpen to write the answer, which it refuses.
@@ -156,7 +167,7 @@ Show that each student sits the exam the way they read best, set once, and that 
 1. On any screen, say "settings" (or press the gear). Choose **High contrast** and **Large print 24 pt bold**: the screen changes behind the panel. Say "close settings".
 2. Teacher, **Papers → New paper → From photos**: upload a page with a graph, **Use the whole page as one question**, type the question's words. Under the picture, tap **Say what the picture shows** and say "a straight line graph of distance against time": it is the short description, and listening stops by itself. Tap **Say the detail** and say the title, the axes and the key points. **Hear it** plays it the way the student will hear it. Save. **Papers** lists any question whose picture still has no description.
 3. Teacher, **Students**: **Edit** Priya Nair. Her profile is already there (high contrast, large print 18 pt, questions read aloud, detailed picture descriptions). Set an exam with the new paper for her.
-4. On the student's laptop, Priya logs in at the exam room (roll number **10A-04**, date of birth **30 Jan 2010**): the waiting room is already high contrast and large print.
+4. On the student's laptop, Priya logs in at the exam room (roll number **00004**, date of birth **01-01-2010**): the waiting room is already high contrast and large print.
 5. Invigilator, the exam room: Priya's card says what her computer shows. **Settings → Text size → Large print 24 pt bold → Apply now**: her waiting room changes within two seconds.
 6. **Start exam**. Priya's laptop reads the first question and its picture aloud. She says:
 

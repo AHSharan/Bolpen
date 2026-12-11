@@ -105,6 +105,14 @@ export function ignoreLeavingFor(ms: number) {
   quietUntil = Date.now() + ms;
 }
 
+/** True from a start that came while this computer was away until the student is back at it. */
+let awayAtStart = false;
+
+/** The exam window has focus and is visible again. */
+export function backAtExam() {
+  awayAtStart = false;
+}
+
 /** The student left the exam (another window or tab, or out of full screen). Always recorded; in lock mode it locks. */
 export async function leftExam(reason: string, opts: { force?: boolean } = {}) {
   const s = session.value;
@@ -113,8 +121,13 @@ export async function leftExam(reason: string, opts: { force?: boolean } = {}) {
   const t = Date.now();
   if (!opts.force && (t - lastLeft < LEAVE_DEBOUNCE_MS || t < quietUntil)) return;
   lastLeft = t;
-  await log({ type: 'focus_lost', questionId: currentQuestion.value?.id ?? null, data: { why: reason } });
-  if (s.lock) await applyGuard({ kind: 'left', reason });
+  // Before the start no question is on screen, so leaving is recorded but locks nothing: the
+  // invigilator's Start then opens every waiting computer at once. A computer that was away when
+  // the exam started (on one laptop, the invigilator's board is in front) is the same until the
+  // student comes back to it.
+  const before = s.waiting || awayAtStart;
+  await log({ type: 'focus_lost', questionId: currentQuestion.value?.id ?? null, data: { why: reason, ...(before ? { beforeStart: true } : {}) } });
+  if (s.lock && !before) await applyGuard({ kind: 'left', reason });
 }
 
 /** Called when the lock or pause changes, so the live status goes out at once (see live.ts). */
@@ -216,6 +229,7 @@ export async function startFromBoard(startedAt: string, skewMs: number) {
   if (!s || !s.waiting || s.submitted || !Number.isFinite(at)) return;
   const total = s.endsAtMs - s.startedAtMs;
   delete s.waiting;
+  awayAtStart = document.visibilityState === 'hidden' || (typeof document.hasFocus === 'function' && !document.hasFocus());
   s.startedAtMs = Math.min(Date.now(), at - skewMs);
   s.endsAtMs = s.startedAtMs + total;
   session.value = { ...s };

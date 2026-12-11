@@ -185,8 +185,8 @@ test('a centre exam: live status, camera pictures to the centre only, and the bo
   });
 
   await page.goto(`/exam-room/${examId}`);
-  await page.getByTestId('login-roll').fill('10A-01');
-  await page.getByTestId('login-dob').fill('2010-03-14');
+  await page.getByTestId('login-roll').fill('00001');
+  await page.getByTestId('login-dob').fill('2010-01-01');
   await page.getByTestId('login-submit').click();
   await expect(page).toHaveURL(/\/exam$/);
   await expect(page.getByTestId('camera-consent')).toContainText('Your invigilator sees a small picture every 30 seconds.');
@@ -228,7 +228,7 @@ test('a centre exam: live status, camera pictures to the centre only, and the bo
   await expect(page.getByTestId('exam-over-sent')).toHaveText('Your answers are saved and sent.', { timeout: 10_000 });
   await expect.poll(() => posted.at(-1)?.state).toBe('submitted');
   // The answer sheet at the centre says what happened.
-  const sheets = (await (await page.request.get('/api/submissions?roll=10A-01')).json()) as { id: string }[];
+  const sheets = (await (await page.request.get('/api/submissions?roll=00001')).json()) as { id: string }[];
   await page.goto(`/sheet/${sheets[0].id}`);
   await expect(page.getByTestId('sheet')).toContainText('the invigilator ended the exam');
   await expect(page.getByTestId('cover-left-window')).toContainText('1 time, locked for');

@@ -63,68 +63,65 @@ function count(v: unknown, what: string, max = 1_000_000): number {
 
 // ---------- the sample centre ----------
 
-const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], string, Student['access']?][] = [
-  ['Aarav Sharma', '10A-01', true, 'en', '2010-03-14'],
-  ['Ananya Iyer', '10A-02', false, 'en', '2010-07-02'],
-  ['Rohan Patil', '10A-03', false, 'mr', '2009-11-23'],
+/** Every demo candidate's date of birth, so any of them can log in during a demo. */
+export const DEMO_DOB = '2010-01-01';
+
+const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['access']?][] = [
+  ['Aarav Sharma', '00001', true, 'en'],
+  ['Ananya Iyer', '00002', false, 'en'],
+  ['Rohan Patil', '00003', false, 'mr'],
   // Low vision: large print in high contrast, each question and its picture read aloud.
-  ['Priya Nair', '10A-04', false, 'en', '2010-01-30', { theme: 'contrast', textSize: 'large', readAloud: true, pictureDescriptions: 'detailed' }],
-  ['Kabir Singh', '10A-05', true, 'hi', '2010-05-09'],
-  ['Meera Reddy', '10A-06', false, 'te', '2009-12-18'],
-  ['Ishaan Mehta', '10A-07', false, 'gu', '2010-08-21'],
-  ['Diya Joshi', '10A-08', false, 'hi', '2010-04-05'],
+  ['Priya Nair', '00004', false, 'en', { theme: 'contrast', textSize: 'large', readAloud: true, pictureDescriptions: 'detailed' }],
+  ['Kabir Singh', '00005', true, 'hi'],
+  ['Meera Reddy', '00006', false, 'te'],
+  ['Ishaan Mehta', '00007', false, 'gu'],
+  ['Diya Joshi', '00008', false, 'hi'],
 ];
 
-/** The demo centre: one class, the sample papers, an exam later today and one next week. */
+/** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes]. Every candidate sits every one. */
+export const DEMO_EXAMS: [string, string, string, number][] = [
+  ['e-today', 'p-demo', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN],
+  ['e-hindi', 'p-hi', 'हिंदी · Science unit test', 30],
+  ['e-marathi', 'p-mr', 'मराठी · Science unit test', 30],
+  ['e-telugu', 'p-te', 'తెలుగు · Science unit test', 30],
+  ['e-gujarati', 'p-gu', 'ગુજરાતી · Science unit test', 30],
+  ['e-gate', 'p-gate', 'GATE-style practice paper', 30],
+];
+
+/** The demo centre: one class, the sample papers, and today's exams in every language. */
 export function sampleCentre(now = new Date()): { students: Student[]; papers: CentrePaper[]; exams: CentreExam[] } {
   const created = now.toISOString();
-  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang, dob, access], i) => ({
+  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang, access], i) => ({
     id: `s${String(i + 1).padStart(2, '0')}`,
     name,
     roll,
     group: '10 A',
     compensatory,
     lang,
-    dob,
+    dob: DEMO_DOB,
     ...(access ? { access } : {}),
   }));
   const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({ id: `p-${p.id}`, title: parsePaper(p.text).paper.title, source: p.text, createdAt: created }));
 
-  // Today's exam starts at the next quarter hour, at least 15 minutes from now (and still today).
+  // Today's exams start at the next quarter hour, at least 15 minutes from now (and still today).
   let today = new Date(now);
   today.setMinutes(Math.ceil((today.getMinutes() + 15) / 15) * 15, 0, 0);
   if (today.getDate() !== now.getDate()) today = new Date(now);
-  const nextWeek = new Date(now);
-  nextWeek.setDate(nextWeek.getDate() + 7);
-  nextWeek.setHours(10, 0, 0, 0);
 
-  const exam = (e: Omit<CentreExam, 'status' | 'createdAt'>): CentreExam => ({ ...e, status: 'scheduled', createdAt: created });
-  const exams = [
-    exam({
-      id: 'e-today',
-      paperId: 'p-demo',
-      title: 'Science and Maths, Term 2',
-      studentIds: students.map((s) => s.id),
-      startsAt: today.toISOString(),
-      durationMin: SAMPLE_DURATION_MIN,
-      compensatory: true,
-      fullStopsOnPauses: true,
-      locked: true,
-      camera: false,
-    }),
-    exam({
-      id: 'e-hindi',
-      paperId: 'p-hi',
-      title: 'Hindi Science, unit test',
-      studentIds: ['s01', 's03', 's05', 's08'],
-      startsAt: nextWeek.toISOString(),
-      durationMin: 30,
-      compensatory: true,
-      fullStopsOnPauses: true,
-      locked: false,
-      camera: false,
-    }),
-  ];
+  const exams: CentreExam[] = DEMO_EXAMS.map(([id, paperId, title, durationMin]) => ({
+    id,
+    paperId,
+    title,
+    studentIds: students.map((s) => s.id),
+    startsAt: today.toISOString(),
+    durationMin,
+    compensatory: true,
+    fullStopsOnPauses: true,
+    locked: true,
+    camera: false,
+    status: 'scheduled',
+    createdAt: created,
+  }));
   return { students, papers, exams };
 }
 

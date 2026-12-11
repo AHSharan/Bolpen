@@ -16,7 +16,7 @@ import {
 } from '../../state/camera';
 import { currentQuestion, log, remainingMs, session, showChip } from '../../state/exam';
 import { startLive } from '../../state/live';
-import { blocked, BOARD_LOCK, CODE_WAIT_MS, codeTries, copyBlocked, leaveBlocked, leftExam, lockMode, REASONS, unlockWithCode } from '../../state/lock';
+import { backAtExam, blocked, BOARD_LOCK, CODE_WAIT_MS, codeTries, copyBlocked, leaveBlocked, leftExam, lockMode, REASONS, unlockWithCode } from '../../state/lock';
 import { loadSetup, serverConfig } from '../../state/setup';
 import { earcon } from '../../speech/earcons';
 import { enterFullscreen } from '../begin';
@@ -64,7 +64,9 @@ function useLeaveWatch(on: boolean) {
   useEffect(() => {
     if (!on) return;
     const onBlur = () => void leftExam(REASONS.window);
-    const onVis = () => document.visibilityState === 'hidden' && void leftExam(REASONS.tab);
+    // A function of this screen's own: the waiting room's clean-up must not remove the exam's.
+    const onFocus = () => backAtExam();
+    const onVis = () => (document.visibilityState === 'hidden' ? void leftExam(REASONS.tab) : document.hasFocus() && backAtExam());
     const onPaste = (e: ClipboardEvent) => {
       e.preventDefault();
       void log({ type: 'paste_blocked', questionId: currentQuestion.value?.id ?? null, data: { length: e.clipboardData?.getData('text').length ?? 0 } });
@@ -72,10 +74,12 @@ function useLeaveWatch(on: boolean) {
       earcon('blocked');
     };
     addEventListener('blur', onBlur);
+    addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVis);
     document.addEventListener('paste', onPaste, true);
     return () => {
       removeEventListener('blur', onBlur);
+      removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVis);
       document.removeEventListener('paste', onPaste, true);
     };

@@ -187,10 +187,10 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await expect(ananya.getByTestId('voice-orb')).toBeVisible();
   expect(await say(ananya, 'enter the exam room')).toBe(true);
   await expect(ananya.getByTestId('login-exam')).toHaveText('Light, Friday test');
-  expect(await say(ananya, 'my roll number is 10 a 0 2')).toBe(true);
-  await expect(ananya.getByTestId('login-roll')).toHaveValue('10A02');
-  expect(await say(ananya, 'my date of birth is 2nd July 2010')).toBe(true);
-  await expect(ananya.getByTestId('login-dob')).toHaveValue('2010-07-02');
+  expect(await say(ananya, 'my roll number is 0 0 0 0 2')).toBe(true);
+  await expect(ananya.getByTestId('login-roll')).toHaveValue('00002');
+  expect(await say(ananya, 'my date of birth is 1st January 2010')).toBe(true);
+  await expect(ananya.getByTestId('login-dob')).toHaveValue('2010-01-01');
   expect(await say(ananya, 'sign in')).toBe(true);
   await expect(ananya.getByTestId('question-text')).toContainText('What is refraction?');
   await expect(ananya.getByTestId('waiting-room')).toHaveCount(0);
