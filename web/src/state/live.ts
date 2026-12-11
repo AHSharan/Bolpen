@@ -2,6 +2,7 @@ import { effect } from '@preact/signals';
 import type { Answer } from '@shared/answers';
 import { cleanAccess, type AccessProfile } from '@shared/access';
 import { CENTRE_API, type Control, type LiveReply, type LiveState, type LiveStatus } from '@shared/centre';
+import { timesLeft } from '@shared/cover';
 import type { StoredSession } from '../trust/db';
 import { cameraOn, latestSnapshot } from './camera';
 import { clockNow, session } from './exam';
@@ -53,7 +54,7 @@ export function buildStatus(s: StoredSession, at: number, camera: { snapshot?: s
     questions: s.paper.questions.length,
     words: wordsWritten(s.answers),
     secondsLeft: Math.max(0, Math.round((s.endsAtMs - clockNow(s, at)) / 1000)),
-    leftWindow: s.events.filter((e) => e.type === 'focus_lost').length,
+    leftWindow: timesLeft(s.events),
   };
   if (s.locked) status.lockReason = s.locked.reason;
   const access = cleanAccess(s.access);

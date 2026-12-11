@@ -26,8 +26,10 @@ vi.mock('../web/src/trust/db', () => ({
 
 import { coverSummary, fmtDuration, leftWindowLine } from '../shared/cover';
 import { engine, now, remainingMs, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
+import { buildStatus } from '../web/src/state/live';
 import {
   addTime,
+  backAtExam,
   blocked,
   CODE_TRIES,
   guardStep,
@@ -37,6 +39,7 @@ import {
   lockMode,
   REASONS,
   releaseExam,
+  startFromBoard,
   unlockWithCode,
 } from '../web/src/state/lock';
 import { defaultSetup, type SetupConfig } from '../web/src/state/setup';
@@ -210,5 +213,71 @@ describe('lock mode in an exam', () => {
     await addTime(10, 'board', 'c9');
     expect(session.value!.warned).toEqual([]);
     expect(Math.round(remainingMs.value / 60_000)).toBe(14);
+  });
+});
+
+describe('a centre exam started from the board', () => {
+  const centreSetup = (examId: string): SetupConfig => ({ ...defaultSetup(), lock: true, centre: { examId, studentId: 's01' } });
+  const events = (type: string) => session.value!.events.filter((e) => e.type === type);
+  const doc = document as any;
+  let clock = Date.parse('2026-12-13T09:00:00Z');
+  const at = (ms: number) => {
+    clock += ms;
+    vi.setSystemTime(clock);
+    now.value = clock;
+  };
+  /** Whether the exam window is in front (the invigilator's board in another window is not). */
+  const inFront = (yes: boolean) => {
+    doc.visibilityState = yes ? 'visible' : 'hidden';
+    doc.hasFocus = () => yes;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    at(60 * 60_000);
+    resetExamState({ keepListening: true });
+  });
+  afterEach(() => {
+    resetExamState({ keepListening: true });
+    inFront(true);
+    vi.useRealTimers();
+  });
+
+  it('leaving the waiting room is recorded but neither locks nor counts as leaving the exam', async () => {
+    await startSession(centreSetup('e1'), null, { waiting: true });
+    inFront(false);
+    await leftExam(REASONS.tab);
+    expect(blocked.value).toBe(false);
+    expect(events('focus_lost')[0].data).toMatchObject({ why: REASONS.tab, beforeStart: true });
+    expect(coverSummary(session.value!).focusLost).toBe(0);
+    expect(buildStatus(session.value!, clock)!.leftWindow).toBe(0);
+  });
+
+  it('a start while away does not lock until the student is back; leaving after that does', async () => {
+    await startSession(centreSetup('e1'), null, { waiting: true });
+    inFront(false);
+    await startFromBoard(new Date(clock).toISOString(), 0);
+    at(LEAVE_DEBOUNCE_MS + 1);
+    await leftExam(REASONS.window);
+    expect(blocked.value).toBe(false);
+    inFront(true);
+    backAtExam();
+    at(LEAVE_DEBOUNCE_MS + 1);
+    await leftExam(REASONS.window);
+    expect(blocked.value).toBe(true);
+    expect(coverSummary(session.value!).focusLost).toBe(1);
+  });
+
+  it('being away at the start of one exam never carries over to the next exam on this laptop', async () => {
+    await startSession(centreSetup('e1'), null, { waiting: true });
+    inFront(false);
+    await startFromBoard(new Date(clock).toISOString(), 0);
+    // Never back at the first exam (it was ended from the board); then a second exam opens here.
+    resetExamState({ keepListening: true });
+    inFront(true);
+    await startSession({ ...defaultSetup(), code: '4719', lock: true }, null);
+    at(LEAVE_DEBOUNCE_MS + 1);
+    await leftExam(REASONS.window);
+    expect(blocked.value).toBe(true);
   });
 });

@@ -79,6 +79,15 @@ export function leftWindowLine(c: Pick<CoverSummary, 'focusLost' | 'locks' | 'lo
   return c.locks ? `${times}, locked for ${fmtDuration(c.lockedMs)}` : times;
 }
 
+/**
+ * Times the candidate left the exam window. Leaving the waiting room before the start (or while
+ * the exam started on a computer the candidate was not yet back at) is in the record, marked
+ * beforeStart, but is not leaving the exam.
+ */
+export function timesLeft(ev: Pick<BolpenEvent, 'type' | 'data'>[]): number {
+  return ev.filter((e) => e.type === 'focus_lost' && e.data.beforeStart !== true).length;
+}
+
 /** Each lock and how long it lasted: until its unlock, or until the exam was submitted. */
 function lockSpans(ev: BolpenEvent[]): { reason: string; ms: number; how: string | null }[] {
   const out: { reason: string; ms: number; how: string | null }[] = [];
@@ -165,7 +174,7 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
     mathLines: count('math_append'),
     keyboardEdits: count('keyboard_edit'),
     pasteAttempts: count('paste_blocked'),
-    focusLost: count('focus_lost'),
+    focusLost: timesLeft(ev),
     blockedRequests: count('blocked_request'),
     resumes: count('session_resumed'),
     correctionsActive: cal && cal.data.corrections && typeof cal.data.corrections === 'object' ? Object.keys(cal.data.corrections as object).length : 0,

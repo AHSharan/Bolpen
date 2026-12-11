@@ -91,12 +91,16 @@ let lastLeft = 0;
 let quietUntil = 0;
 let forSession: string | null = null;
 
+/** True from a start that came while this computer was away until the student is back at it. */
+let awayAtStart = false;
+
 /** Counts and waits belong to one exam: a new exam starts afresh. */
 function sameExam(id: string) {
   if (forSession === id) return;
   forSession = id;
   lastLeft = 0;
   quietUntil = 0;
+  awayAtStart = false;
   codeTries.value = { wrong: 0, waitUntil: 0 };
 }
 
@@ -104,9 +108,6 @@ function sameExam(id: string) {
 export function ignoreLeavingFor(ms: number) {
   quietUntil = Date.now() + ms;
 }
-
-/** True from a start that came while this computer was away until the student is back at it. */
-let awayAtStart = false;
 
 /** The exam window has focus and is visible again. */
 export function backAtExam() {
@@ -229,7 +230,8 @@ export async function startFromBoard(startedAt: string, skewMs: number) {
   if (!s || !s.waiting || s.submitted || !Number.isFinite(at)) return;
   const total = s.endsAtMs - s.startedAtMs;
   delete s.waiting;
-  awayAtStart = document.visibilityState === 'hidden' || (typeof document.hasFocus === 'function' && !document.hasFocus());
+  sameExam(s.id);
+  awayAtStart =document.visibilityState === 'hidden' || (typeof document.hasFocus === 'function' && !document.hasFocus());
   s.startedAtMs = Math.min(Date.now(), at - skewMs);
   s.endsAtMs = s.startedAtMs + total;
   session.value = { ...s };
