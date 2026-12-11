@@ -24,7 +24,7 @@ export const OFFLINE_EVERY_MS = 5000;
 /** Words written in the answers (rough work and drawings not counted). */
 export function wordsWritten(answers: Record<string, Answer>): number {
   let n = 0;
-  const count = (t: string) => (t.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu) ?? []).length;
+  const count = (t: string) => (t.match(/[\p{L}\p{N}]+(?:['â€™][\p{L}]+)*/gu) ?? []).length;
   for (const [key, a] of Object.entries(answers)) {
     if (key.includes('~')) continue;
     for (const b of a.blocks) {
@@ -154,16 +154,20 @@ export async function pushLive(fetchImpl: typeof fetch = fetch): Promise<boolean
     await startFromBoard(started, Number.isFinite(serverNow) && serverNow > 0 ? serverNow - Date.now() : 0);
   }
   const controls = reply.controls ?? [];
-  if (!Array.isArray(controls) || !controls.length) return true;
   const cur = session.value;
   if (!cur || cur.id !== s.id || !cur.centre) return true;
   const seen = cur.controlsSeen ?? [];
   // Remembered before applying: an "end" submits, and a control must never be applied twice.
-  const fresh = controls.filter((c) => c?.id && !seen.includes(c.id)).map((c) => c.id);
-  if (!fresh.length) return true;
-  cur.controlsSeen = [...seen, ...fresh].slice(-200);
-  session.value = { ...cur };
-  await applyControls(controls, cur.centre, seen, handlers);
+  const fresh = Array.isArray(controls) ? controls.filter((c) => c?.id && !seen.includes(c.id)).map((c) => c.id) : [];
+  if (fresh.length) {
+    cur.controlsSeen = [...seen, ...fresh].slice(-200);
+    session.value = { ...cur };
+    await applyControls(controls, cur.centre, seen, handlers);
+  }
+  // The invigilator ended the exam, but its "end" never reached this laptop (the reply that
+  // carried it was lost on the way): the exam is ended all the same.
+  const after = session.value;
+  if (reply.exam?.status === 'ended' && after?.id === s.id && !after.submitted && !after.waiting) await endFromBoard('exam-ended');
   return true;
 }
 

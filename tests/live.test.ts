@@ -279,6 +279,30 @@ describe('the live status', () => {
     expect(buildStatus(s, Date.now())!.state).toBe('submitted');
   });
 
+  it('an exam ended on the board ends here even when the reply that carried "end" was lost', async () => {
+    // The centre took the "end" on an earlier check whose reply never arrived: now it says only "ended".
+    reply = async () => new Response(JSON.stringify({ controls: [], exam: { status: 'ended', startedAt: '2026-12-13T09:00:00Z' } }), { status: 200 });
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as typeof fetch;
+    try {
+      await send();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    const s = session.value!;
+    expect(s.submitted).toBe(true);
+    expect(s.events.find((e) => e.type === 'submit')!.data).toMatchObject({ endedBy: 'invigilator' });
+    expect(events('invigilator_control').map((e) => e.data.action)).toEqual(['end']);
+  });
+
+  it('a running exam carries on while the centre says it is live', async () => {
+    reply = async () => new Response(JSON.stringify({ controls: [], exam: { status: 'live', startedAt: '2026-12-13T09:00:00Z' } }), { status: 200 });
+    await send();
+    expect(session.value!.submitted).toBe(false);
+  });
+
   it('the invigilator can lock a computer from the board; only the board unlocks it', async () => {
     const lock = control({ action: 'lock' });
     reply = ok([lock]);
