@@ -29,9 +29,9 @@
   --shadow-1: 0 1px 2px rgba(16, 32, 30, 0.05);
   --shadow-2: 0 1px 2px rgba(16, 32, 30, 0.04), 0 14px 34px -18px rgba(16, 32, 30, 0.22);
   --shadow-3: 0 2px 6px rgba(16, 32, 30, 0.06), 0 26px 60px -26px rgba(16, 32, 30, 0.32);
-  --r-s: 10px;
-  --r-m: 14px;
-  --r-l: 22px;
+  --r-s: 4px;
+  --r-m: 6px;
+  --r-l: 8px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --fast: 150ms;
   --med: 220ms;
@@ -318,7 +318,7 @@ a {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 ::selection {
@@ -446,7 +446,7 @@ hr.rule {
 .wordmark .mark {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: 4px;
   background: var(--accent);
   display: grid;
   place-items: center;
@@ -464,7 +464,7 @@ hr.rule {
   gap: 6px;
   height: 26px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -488,7 +488,7 @@ hr.rule {
   min-height: 44px;
   min-width: 44px;
   padding: 10px 18px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid var(--hair-2);
   background: var(--surface);
   color: var(--ink);
@@ -557,14 +557,14 @@ hr.rule {
   font-size: 0.9rem;
   min-height: 56px;
   padding: 14px 26px;
-  border-radius: 14px;
+  border-radius: 6px;
 }
 
 .btn.cta {
   font-size: 0.95rem;
   min-height: 64px;
   padding: 16px 30px;
-  border-radius: 16px;
+  border-radius: 6px;
 }
 
 .icon-btn {
@@ -574,7 +574,7 @@ hr.rule {
   color: var(--ink-2);
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 6px;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
@@ -635,7 +635,7 @@ select {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--hair-2);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 10px 14px;
   min-height: 48px;
   transition:
@@ -674,7 +674,7 @@ select:focus {
 }
 
 .notice {
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 12px 16px;
   font-size: 0.75rem;
   border: 1px solid var(--hair);
@@ -738,7 +738,7 @@ select:focus {
   min-height: 44px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 5px;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -1053,7 +1053,7 @@ select:focus {
   width: 18px;
   height: 18px;
   margin-right: 6px;
-  border-radius: 99px;
+  border-radius: 4px;
   font-size: 0.6rem;
   font-weight: 700;
   vertical-align: -3px;
@@ -1094,7 +1094,7 @@ select:focus {
 
 .chip-list li {
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--surface);
   border: 1px solid var(--hair);
   font-size: 0.66rem;
@@ -1696,7 +1696,7 @@ select:focus {
   padding-left: 0.5em !important;
   max-width: 280px;
   min-height: 72px !important;
-  border-radius: 16px !important;
+  border-radius: 6px !important;
 }
 
 .check-row {
@@ -1802,7 +1802,7 @@ select:focus {
   position: relative;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 5px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-3);
@@ -2240,7 +2240,7 @@ select:focus {
   max-height: 220px;
   justify-self: start;
   border: 1px solid var(--hair);
-  border-radius: 8px;
+  border-radius: 6px;
   background: #ffffff;
 }
 
@@ -2364,7 +2364,7 @@ mark.choice {
   margin: 14px 0 0;
   padding: 12px 16px 12px 40px;
   background: var(--amber-tint);
-  border-radius: 12px;
+  border-radius: 6px;
   font-size: 0.8rem;
 }
 
@@ -2402,7 +2402,7 @@ mark.choice {
 .math-error {
   color: var(--amber);
   background: var(--amber-tint);
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 8px 12px;
   font-size: 0.72rem;
   margin: 6px 0;
@@ -2430,7 +2430,7 @@ mark.choice {
   min-width: 260px;
   aspect-ratio: 1 / 1;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: 6px;
   background: #ffffff;
   margin: 0 auto;
 }
@@ -2488,7 +2488,7 @@ mark.choice {
 .math-interim {
   color: var(--accent);
   background: var(--accent-tint);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 2px 8px;
   /* It changes with every word heard: no entrance animation. */
   animation: none;
@@ -2506,7 +2506,7 @@ mark.choice {
 .board-thumb {
   max-width: 220px;
   border: 1px solid var(--hair);
-  border-radius: 10px;
+  border-radius: 5px;
   background: #fff;
   margin-bottom: 12px;
 }
@@ -2514,7 +2514,7 @@ mark.choice {
 .flowchart {
   background: #fff;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 12px;
   overflow-x: auto;
 }
@@ -2579,7 +2579,7 @@ mark.choice {
   gap: 6px;
   min-height: 34px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid var(--hair-2);
   background: var(--surface);
   color: var(--ink);
@@ -2632,7 +2632,7 @@ mark.choice {
   padding: 10px 12px 10px 10px;
   background: var(--surface);
   border: 1px solid var(--hair);
-  border-radius: 22px;
+  border-radius: 8px;
   box-shadow: var(--shadow-3);
 }
 
@@ -2753,7 +2753,7 @@ mark.choice {
   flex: none;
   min-height: 32px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid var(--hair-2);
   background: var(--surface);
   color: var(--accent);
@@ -2798,7 +2798,7 @@ mark.choice {
 
 .typebox input {
   flex: 1;
-  border-radius: 14px;
+  border-radius: 6px;
 }
 
 /* ---------- overlays ---------- */
@@ -2864,7 +2864,7 @@ mark.choice {
   transform: translateX(-50%);
   background: var(--surface);
   border: 1px solid var(--hair);
-  border-radius: 18px;
+  border-radius: 8px;
   padding: 14px 16px 14px 22px;
   box-shadow: var(--shadow-3);
   z-index: 40;
@@ -2969,7 +2969,7 @@ mark.choice {
 .review-list .qn {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 5px;
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -3316,7 +3316,7 @@ mark.choice {
   background: var(--surface);
   border: 1px solid var(--hair);
   border-top: 4px solid var(--accent);
-  border-radius: 18px;
+  border-radius: 8px;
   box-shadow: var(--shadow-3);
   font-size: 0.72rem;
   animation: pop-in var(--med) var(--ease);
@@ -3399,7 +3399,7 @@ mark.choice {
 
 .coach-say {
   background: var(--accent-tint);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 10px 12px;
   margin-bottom: 12px;
 }
@@ -3461,7 +3461,7 @@ mark.choice {
   color: var(--ink);
   background: var(--surface);
   border-left: 4px solid var(--accent);
-  border-radius: 10px;
+  border-radius: 5px;
 }
 
 .coach.is-done .coach-say li.said {
@@ -3559,7 +3559,7 @@ mark.choice {
   min-height: 32px;
   padding: 4px 10px;
   border: 1px solid var(--hair);
-  border-radius: 999px;
+  border-radius: 4px;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -3578,7 +3578,7 @@ mark.choice {
   right: 18px;
   z-index: 40;
   display: flex;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--accent);
   box-shadow: var(--shadow-3);
 }
@@ -3645,7 +3645,7 @@ mark.choice {
   max-width: calc(100vw - 32px);
   background: var(--ink);
   color: var(--bg);
-  border-radius: 999px;
+  border-radius: 4px;
   box-shadow: var(--shadow-3);
   font-size: 0.66rem;
   font-weight: 600;
@@ -3668,7 +3668,7 @@ mark.choice {
 .autoplay-track {
   width: 120px;
   height: 4px;
-  border-radius: 99px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--bg) 25%, transparent);
   overflow: hidden;
 }
@@ -3748,7 +3748,7 @@ mark.choice {
   }
   .dock-bar {
     gap: 10px;
-    border-radius: 18px;
+    border-radius: 8px;
   }
   .hints {
     display: none;
@@ -3794,7 +3794,7 @@ mark.choice {
   margin: 12px 0 0;
   padding: 10px 12px;
   border-left: 3px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--surface-2, transparent);
   /* The same size as the rest of the coach card. */
   font-size: 1em;
@@ -3878,7 +3878,7 @@ mark.choice {
   font-size: 0.78rem;
   font-weight: 600;
   padding: 7px 12px;
-  border-radius: 999px;
+  border-radius: 4px;
   cursor: pointer;
 }
 
@@ -4139,7 +4139,7 @@ mark.choice {
   z-index: 30;
   background: var(--surface);
   border: 1px solid var(--hair);
-  border-radius: 18px;
+  border-radius: 8px;
   box-shadow: var(--shadow-3);
   padding: 10px 14px;
 }
@@ -4207,7 +4207,7 @@ mark.choice {
   font-size: 0.85rem;
   padding: 10px 12px;
   border: 1px solid var(--accent);
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg);
   color: var(--ink);
 }
@@ -4235,7 +4235,7 @@ mark.choice {
   gap: 4px;
   margin: 12px 30px 0;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--surface-2);
   border: 1px solid var(--hair);
 }
@@ -4248,7 +4248,7 @@ mark.choice {
   font-weight: 600;
   color: var(--ink-2);
   padding: 6px 16px;
-  border-radius: 999px;
+  border-radius: 4px;
   cursor: pointer;
 }
 
@@ -4364,7 +4364,7 @@ label.field.inline-field select {
   margin: 4px 0 8px;
 }
 .acc-result {
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 10px 14px;
   margin-bottom: 10px;
 }
@@ -4517,7 +4517,7 @@ input[type='time'] {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--hair-2);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 10px 14px;
   min-height: 48px;
 }
@@ -4745,7 +4745,7 @@ input[type='time'] {
 .front-side {
   background: var(--surface);
   border: 1px solid var(--hair-2);
-  border-radius: 8px;
+  border-radius: 6px;
   box-shadow: var(--shadow-1);
   overflow: hidden;
 }
@@ -4799,9 +4799,7 @@ input[type='time'] {
 .dr-title {
   font-size: 0.78rem;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .dr-meta {
@@ -4874,7 +4872,7 @@ input[type='time'] {
   gap: 8px;
   align-self: flex-start;
   padding: 4px 12px 4px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--accent-tint);
   color: var(--accent);
   font-size: 0.65rem;
@@ -4924,7 +4922,7 @@ input[type='time'] {
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: 6px;
   cursor: pointer;
   transition:
     border-color var(--fast) var(--ease),
@@ -4987,7 +4985,7 @@ input[type='time'] {
   align-items: center;
   gap: 6px;
   padding: 4px 12px 4px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--accent-tint);
   color: var(--accent);
   font-size: 0.65rem;
@@ -5043,7 +5041,7 @@ input[type='time'] {
   min-height: 44px;
   padding: 8px 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 6px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
@@ -5220,7 +5218,7 @@ input[type='time'] {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 0.62rem;
   font-weight: 700;
   white-space: nowrap;
@@ -5264,7 +5262,7 @@ input[type='time'] {
 .tag {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--accent-tint);
   color: var(--accent);
   font-size: 0.6rem;
@@ -5499,7 +5497,7 @@ input[type='time'] {
   margin-bottom: 18px;
   background: var(--surface-2);
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: 6px;
 }
 
 .seg-btn {
@@ -5509,7 +5507,7 @@ input[type='time'] {
   min-height: 44px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 5px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
@@ -5657,7 +5655,7 @@ input[type='time'] {
   min-height: 52px;
   padding: 8px 14px;
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   font-size: 0.75rem;
 }
@@ -5814,7 +5812,7 @@ input[type='time'] {
   gap: 8px 14px;
   padding: 10px 14px;
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 .board-name {
@@ -5932,7 +5930,7 @@ textarea.desc-text {
 .desc-item img {
   max-width: min(100%, 280px);
   border: 1px solid var(--hair);
-  border-radius: 8px;
+  border-radius: 6px;
   background: #ffffff;
 }
 
@@ -6102,7 +6100,7 @@ button.st-shape {
 .cbt-palette .st-shape.current {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .cbt-legend {
