@@ -7,6 +7,9 @@
   padding: 0;
 }
 .screen.lp > .appbar {
+  /* .home is a flex column: without a width the header would shrink to its items and sit in
+     the middle of the page. */
+  width: 100%;
   max-width: var(--lp-max);
   margin-left: auto;
   margin-right: auto;
@@ -20,6 +23,13 @@
   --lp-edge: var(--edge, var(--ink));
 }
 
+/* Icons drawn without a size take the size of the text around them, never their whole box. */
+.lp svg:not([width]) {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}
+
 .lp-label {
   margin: 0;
   font-family: var(--lp-mono);
@@ -27,7 +37,8 @@
   color: var(--ink-2);
 }
 
-/* The hero sits on squared paper, like an answer booklet. */
+/* The hero sits on squared paper, like an answer booklet. It is compact: the headline starts
+   near the top, and the role cards below still show on a 1280 x 720 screen. */
 .lp-hero-band {
   background-color: var(--surface-2);
   background-image: linear-gradient(var(--hair) 1px, transparent 1px), linear-gradient(90deg, var(--hair) 1px, transparent 1px);
@@ -37,61 +48,72 @@
 .lp-hero {
   max-width: var(--lp-max);
   margin: 0 auto;
-  padding: 56px 32px 48px;
+  padding: 24px 32px 28px;
   display: flex;
   flex-wrap: wrap;
-  gap: 32px 48px;
-  align-items: flex-end;
+  gap: 20px 40px;
+  align-items: flex-start;
 }
 .lp-hero-text {
   flex: 1 1 520px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
 }
 .lp-eyebrow {
   margin: 0;
   font-family: var(--lp-mono);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: var(--ink-2);
 }
-.lp-hero h1 {
+/* .lp before it, so it wins over the theme's own headline size. */
+.lp .lp-hero h1 {
   margin: 0;
-  font-size: clamp(2.2rem, 5vw, 4rem);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: clamp(2rem, 2vw + 1rem, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
-/* "Nothing more." is written in the student's ink, as on the answer sheet. */
+/* "Nothing more." is written in the student's ink, as on the answer sheet, on its own line. */
 .lp-mark {
+  display: block;
   color: var(--pen, var(--accent));
   font-style: italic;
   font-weight: 500;
 }
 .lp-lede {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   color: var(--ink-2);
-  max-width: 34em;
+  max-width: 40em;
 }
+/* What to say, on one line beside a small microphone. */
+.lp-say {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.lp .lp-say > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+/* The open exam, only while there is one: as tall as its few lines, no taller. */
 .lp-hero-card {
-  flex: 1 1 340px;
+  flex: 0 1 400px;
   min-width: 0;
   background: var(--surface);
   border: 1.5px solid var(--lp-edge);
   border-radius: var(--r-l);
-  padding: 20px;
+  padding: 14px 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-.lp-continue {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 14px;
-  border-bottom: 1px dashed var(--hair-2);
+  gap: 6px;
 }
 .lp-continue .lp-label {
   color: var(--amber);
@@ -99,38 +121,42 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.lp-continue-title {
+.lp-continue p {
   margin: 0;
-  font-size: 1.15rem;
+}
+.lp-continue-title {
+  font-size: 1.05rem;
   font-weight: 600;
 }
-.lp-continue .btn {
-  align-self: flex-start;
-}
-.lp-say {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.lp-continue-why {
   color: var(--ink-2);
 }
-.lp-say > svg {
-  flex: none;
-  color: var(--accent);
+.lp-continue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+/* Another student's exam: the notice itself is the box. */
+.lp-hero-side {
+  flex: 0 1 400px;
+  min-width: 0;
+  display: flex;
 }
 
 .lp-body {
+  width: 100%; /* in the .home flex column, auto margins alone would shrink it */
   max-width: var(--lp-max);
   margin: 0 auto;
-  padding: 48px 32px 64px;
+  padding: 24px 32px 64px;
   display: flex;
   flex-direction: column;
-  gap: 48px;
+  gap: 44px;
 }
 .lp-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .lp-section-head {
   display: flex;
@@ -141,7 +167,7 @@
 }
 .lp-section-head h2 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   letter-spacing: -0.01em;
 }
 
@@ -159,11 +185,11 @@
   color: var(--ink);
   border: 1.5px solid transparent;
   border-radius: var(--r-l);
-  padding: 24px;
-  min-height: 180px;
+  padding: 18px 20px;
+  min-height: 128px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   transition: border-color var(--fast) var(--ease);
 }
 .lp-role:hover {
@@ -198,7 +224,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--accent);
@@ -364,25 +390,26 @@
 }
 
 @media (max-width: 600px) {
+  .screen.lp > .appbar,
   .lp-hero,
   .lp-body {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  .lp-hero {
+    padding-top: 18px;
+  }
+  /* Stacked: the open exam takes the full width under the headline. */
+  .lp-hero-card,
+  .lp-hero-side {
+    flex-basis: 100%;
+  }
+  .lp-role {
+    min-height: 0;
   }
   .lp-foot-cols,
   .lp-foot-line {
     padding-left: 16px;
     padding-right: 16px;
   }
-}
-
-/* Icons drawn without a size take the size of the text around them, never their whole box. */
-.lp svg:not([width]) {
-  width: 1.2em;
-  height: 1.2em;
-  flex: none;
-}
-.lp-say > svg {
-  width: 22px;
-  height: 22px;
 }
