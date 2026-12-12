@@ -125,6 +125,12 @@ export function HelpOverlay() {
           {tr.helpIntro}
           {!helpTopic.value && tr.helpTopics}
         </p>
+        {/* Calling the invigilator is here, not on the exam screen. */}
+        {!notebook && !helpTopic.value && (
+          <p class="help-person" data-testid="help-invigilator">
+            {tr.rules[2]}
+          </p>
+        )}
         <div class={`help-grid${helpTopic.value ? ' one' : ''}`}>
           {groups.map((g) => (
             <section key={g.title}>

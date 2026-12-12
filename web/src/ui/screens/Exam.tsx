@@ -61,6 +61,7 @@ import { RoughModes, RoughView } from '../exam/RoughView';
 import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
+import { LevelMeter } from '../exam/LevelMeter';
 import { hintsFor } from '../exam/hints';
 import { confirmText, examLang, stringsFor, titleLang, type Strings } from '../i18n';
 import '../exam/exam.css';
@@ -263,6 +264,7 @@ function ExamRunning() {
         <span class={`engine-status ${status.cls}`} title={status.title} data-testid="engine-pill">
           <i />
           {status.text}
+          {!notebook && status.cls === 'live' && <LevelMeter />}
         </span>
         {notebook ? (
           <SpeedPill />
@@ -681,7 +683,7 @@ export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
             data-testid="type-input"
           />
           <button class="btn primary" type="submit" data-testid="type-send">
-            {tr.send}
+            {s.header.kind === 'notebook' ? 'Send' : tr.writeIt}
           </button>
         </form>
       )}

@@ -31,6 +31,7 @@ describe('the words on the candidate screens', () => {
   it('English is exactly what the screens said before', () => {
     const t = stringsFor('en');
     expect(t.saveNext).toBe('Save and next');
+    expect(t.writeIt).toBe('Write it');
     expect(t.markNext).toBe('Mark for review and next');
     expect(t.yesSubmit).toBe('Yes, submit');
     expect(t.status.answered_marked).toBe('Answered and marked for review');

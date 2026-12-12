@@ -108,6 +108,7 @@ test("voice: Bolpen's own time for each line is on the answer sheet, not in the 
   // The header: the exam's name, the listening light and the time, with no figures beside them.
   await expect(page.getByTestId('exam-name')).toContainText('Sample Paper');
   await expect(page.getByTestId('engine-pill')).toHaveText('Listening');
+  await expect(page.getByTestId('level-meter')).toBeVisible();
   await expect(page.getByTestId('speed')).toHaveCount(0);
   await expect(page.getByTestId('hands-free')).toHaveCount(0);
   await say(page, 'submit exam');

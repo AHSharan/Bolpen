@@ -111,7 +111,7 @@ export function VoiceBar() {
           >
             <input type="text" value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder='Type a command, e.g. "open physics"' aria-label="Type a command" data-testid="voice-type" />
             <button class="btn primary" type="submit">
-              Send
+              Do it
             </button>
           </form>
         )}

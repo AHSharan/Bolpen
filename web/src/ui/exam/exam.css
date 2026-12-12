@@ -40,6 +40,51 @@
   height: 11px;
 }
 
+/* Five bars that follow the voice. Grey and still when nothing is heard. */
+.level {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  margin-left: 2px;
+}
+
+.exam-top .engine-status .level i {
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--hair-2);
+  box-shadow: none;
+  animation: none;
+}
+
+.exam-top .engine-status .level i:nth-child(2) {
+  height: 6px;
+}
+.exam-top .engine-status .level i:nth-child(3) {
+  height: 9px;
+}
+.exam-top .engine-status .level i:nth-child(4) {
+  height: 11px;
+}
+.exam-top .engine-status .level i:nth-child(5) {
+  height: 14px;
+}
+
+.exam-top .engine-status .level i.on {
+  background: var(--rec);
+}
+
+/* Reduce motion: the word and the dot are enough. */
+:root[data-motion='reduce'] .level {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .level {
+    display: none;
+  }
+}
+
 .exam-top .timer {
   flex: none;
   display: inline-flex;
@@ -525,6 +570,25 @@
   .has-cbt .answer {
     padding: 14px 16px 16px;
   }
+}
+
+/* "Try: ..." is printed grey, in the plain font: never taken for the student's own blue words. */
+.exam-fill .placeholder.tip {
+  font-family: var(--sans);
+  color: var(--ink-3);
+}
+
+.exam-fill .placeholder.tip b {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.help-person {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--rec);
+  background: var(--surface-2);
+  font-weight: 600;
 }
 
 /* The bar below lines up with the paper above it, and leaves the height to the answer. */
