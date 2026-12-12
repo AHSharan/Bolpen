@@ -13,7 +13,6 @@ import { paperTitleLang } from '../../i18n';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
 import './teacher.css';
-import { TodayStrip } from './TodayStrip';
 
 /** What a paper holds, in one line: questions, marks and languages; and the questions whose picture has no description. */
 export function paperFacts(p: CentrePaper): { questions: number; marks: number; langs: string; pictures: number; undescribed: number[] } {
@@ -70,7 +69,6 @@ export function Papers() {
           <Icon name="plus" /> New paper
         </button>
       </PageHead>
-      <TodayStrip />
       {(papers.error || msg) && (
         <p class="notice error" role="alert">
           {msg ?? papers.error}

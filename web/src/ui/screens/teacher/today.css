@@ -1,0 +1,93 @@
+/* The teacher's Today page: two plain lists between hairlines, not a dashboard. */
+
+.today-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.today-block h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 1.05rem;
+}
+.today-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.today-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.today-row > svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--ink-3);
+}
+.today-time {
+  flex: none;
+  width: 5.2em;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+.today-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.today-what .today-title {
+  align-self: flex-start;
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink);
+}
+.today-row .btn {
+  flex: none;
+}
+.today-counts {
+  font-weight: 400;
+}
+.need.locked > svg,
+.need.left > svg,
+.need.flag > svg {
+  color: var(--red);
+}
+.need.no-dob > svg {
+  color: var(--amber);
+}
+.stamp.live {
+  color: var(--red);
+}
+.stamp.scheduled {
+  color: var(--accent-ink);
+}
+.stamp.ended {
+  color: var(--ink-3);
+}
+
+@media (max-width: 900px) {
+  .today-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .today-row {
+    flex-wrap: wrap;
+  }
+  .today-time {
+    width: auto;
+  }
+}

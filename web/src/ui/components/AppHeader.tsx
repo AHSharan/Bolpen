@@ -34,16 +34,33 @@ export const SPACES: Record<'student' | 'teacher' | 'invigilator', { name: strin
     name: 'Teacher',
     icon: 'book',
     links: [
-      { text: 'Papers', to: '/teacher', testid: 'nav-papers', icon: 'file', prefix: '/teacher/papers', say: ['question papers', 'my papers'] },
+      { text: 'Today', to: '/teacher', testid: 'nav-teacher-today', icon: 'home', say: ['today', 'teacher home'] },
+      { text: 'Papers', to: '/teacher/papers', testid: 'nav-papers', icon: 'file', prefix: '/teacher/papers', say: ['question papers', 'my papers'] },
       { text: 'Students', to: '/teacher/students', testid: 'nav-students', icon: 'people', say: ['class list'] },
       { text: 'Exams', to: '/teacher/exams', testid: 'nav-exams', icon: 'calendar', prefix: '/teacher/exams', say: ['my exams'] },
-      { text: 'Results', to: '/teacher/results', testid: 'nav-results', icon: 'shield', say: ['answer sheets', 'submitted sheets'] },
+      {
+        text: 'Results',
+        to: '/teacher/results',
+        testid: 'nav-results',
+        icon: 'shield',
+        prefix: '/teacher/results',
+        say: ['answer sheets', 'submitted sheets', 'marking'],
+      },
     ],
   },
   invigilator: {
     name: 'Invigilator',
     icon: 'room',
-    links: [{ text: "Today's exams", to: '/invigilator', testid: 'nav-today', icon: 'calendar', prefix: '/invigilator/exams', say: ['today', 'todays exams', 'exams today'] }],
+    links: [
+      {
+        text: "Today's exams",
+        to: '/invigilator',
+        testid: 'nav-today',
+        icon: 'calendar',
+        prefix: '/invigilator/exams',
+        say: ['today', 'todays exams', 'exams today'],
+      },
+    ],
   },
 };
 
@@ -81,11 +98,11 @@ export function appMenuItems(extra: MenuItem[] = [], student = studentOnly()): M
     items.push(
       { kind: 'sep' },
       {
-      text: 'Reset the demo',
-      icon: 'reset',
-      onSelect: async () => {
-        if (confirm('Reset the demo? This clears the session, answers and calibration saved in this browser.')) await resetDemo();
-      },
+        text: 'Reset the demo',
+        icon: 'reset',
+        onSelect: async () => {
+          if (confirm('Reset the demo? This clears the session, answers and calibration saved in this browser.')) await resetDemo();
+        },
       },
     );
   return items;
@@ -108,7 +125,13 @@ export function AppHeader({ children, space }: { children?: ComponentChildren; s
         <nav class="spacenav" aria-label={`${SPACES[space].name} places`} data-testid="spacenav">
           <span class="spacenav-role">{SPACES[space].name}</span>
           {SPACES[space].links.map((l) => (
-            <button key={l.to} class={`spacenav-link${isCurrent(l) ? ' current' : ''}`} aria-current={isCurrent(l) ? 'page' : undefined} onClick={() => navigate(l.to)} data-testid={l.testid}>
+            <button
+              key={l.to}
+              class={`spacenav-link${isCurrent(l) ? ' current' : ''}`}
+              aria-current={isCurrent(l) ? 'page' : undefined}
+              onClick={() => navigate(l.to)}
+              data-testid={l.testid}
+            >
               {l.text}
             </button>
           ))}

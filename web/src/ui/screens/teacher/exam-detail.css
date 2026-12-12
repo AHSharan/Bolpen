@@ -1,0 +1,89 @@
+/* One exam in the teacher's space: its facts in a ruled box, who sits it, then the live board. */
+
+.exam-facts {
+  margin-bottom: 22px;
+}
+.exam-facts dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, auto));
+  justify-content: start;
+  gap: 0;
+  margin: 0 0 10px;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--hair-2);
+}
+.exam-facts dl > div {
+  padding: 10px 22px 12px 0;
+  margin-right: 22px;
+  border-right: 1px solid var(--hair);
+}
+.exam-facts dl > div:last-child {
+  border-right: 0;
+}
+.exam-facts dt {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.exam-facts dd {
+  margin: 4px 0 0;
+}
+.exam-facts .stamp {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--r-s);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.exam-facts .stamp.live {
+  color: var(--red);
+}
+.exam-facts .stamp.scheduled {
+  color: var(--accent-ink);
+}
+.exam-facts .stamp.ended {
+  color: var(--ink-3);
+}
+.exam-sitting summary {
+  cursor: pointer;
+  color: var(--accent-ink);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.exam-sitting ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+}
+.exam-sitting li {
+  margin: 4px 0;
+}
+.exam-student {
+  font-weight: 600;
+}
+.exam-live {
+  scroll-margin-top: 12px;
+}
+.exam-open {
+  color: inherit;
+  text-decoration: none;
+}
+.exam-open:hover,
+.exam-open:focus-visible {
+  text-decoration: underline;
+  color: var(--accent-ink);
+}
+
+@media (max-width: 720px) {
+  .exam-facts dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exam-facts dl > div {
+    border-right: 0;
+  }
+}

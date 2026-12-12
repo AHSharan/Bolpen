@@ -61,7 +61,7 @@ export function NewPaper() {
         display: cleanAccess(display, DISPLAY_KEYS),
       });
       saved('paper', p, `Saved "${p.title}".`);
-      navigate('/teacher');
+      navigate('/teacher/papers');
     } catch (e) {
       setMsg(problem(e));
       setBusy(false);
@@ -74,7 +74,7 @@ export function NewPaper() {
       { say: ['speak it', 'speak the paper'], hint: 'Speak it', run: () => setWay('speak') },
       { say: ['type it', 'type the paper'], run: () => setWay('type') },
       { say: ['from photos', 'photos'], run: () => setWay('photos') },
-      { say: ['cancel'], run: () => navigate('/teacher') },
+      { say: ['cancel'], run: () => navigate('/teacher/papers') },
       ...spaceCommands('teacher'),
     ],
     [ready, text, title, images, display],
@@ -85,7 +85,7 @@ export function NewPaper() {
   return (
     <SpaceShell role="teacher" wide>
       <PageHead title="New paper">
-        <button class="btn" onClick={() => navigate('/teacher')}>
+        <button class="btn" onClick={() => navigate('/teacher/papers')}>
           Cancel
         </button>
         <button class="btn primary" disabled={!ready || busy} onClick={() => void save()} data-testid="save-paper">
