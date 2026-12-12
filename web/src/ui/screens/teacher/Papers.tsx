@@ -8,6 +8,7 @@ import { withImages } from '../../../state/setup';
 import { navigate } from '../../../router';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
+import { paperTitleLang } from '../../i18n';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
 
@@ -70,7 +71,9 @@ export function Papers() {
             return (
               <li key={p.id} class="card item" data-testid="paper">
                 <div class="item-main">
-                  <h2 class="item-title">{p.title}</h2>
+                  <h2 class="item-title" lang={paperTitleLang({ title: p.title, questions: parsePaper(p.source).paper.questions })}>
+                    {p.title}
+                  </h2>
                   <p class="muted small">
                     {f.questions} questions · {f.marks} marks · {f.langs}
                     {f.pictures ? ` · ${f.pictures} with pictures` : ''}

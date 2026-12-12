@@ -1121,6 +1121,22 @@ export function titleLang(title: string | undefined): UiLang {
   return NAMES.find(([, re]) => re.test(title))?.[0] ?? SCRIPTS.find(([, re]) => re.test(title))?.[0] ?? 'en';
 }
 
+/**
+ * The lang attribute for text inside something written in `around`: none when the text is in
+ * that language's script (so Marathi stays Marathi), else the language its script shows.
+ */
+export function textLang(text: string, around: string | undefined): UiLang | undefined {
+  if (around && scriptOf(around)?.test(text)) return undefined;
+  return SCRIPTS.find(([, re]) => re.test(text))?.[0];
+}
+
+/** The lang attribute for a paper's title, so its script gets its own font; none for English. */
+export function paperTitleLang(paper: { title?: string; questions?: { lang: string }[] }): string | undefined {
+  const fromPaper = paper.questions?.length ? examLang(paper as { questions: { lang: string }[] }) : 'en';
+  const lang = fromPaper !== 'en' ? fromPaper : titleLang(paper.title);
+  return lang === 'en' ? undefined : lang;
+}
+
 /** The script a language is written in (Marathi in Devanagari, like Hindi), or null for English. */
 export function scriptOf(lang: string): RegExp | null {
   return SCRIPTS.find(([l]) => l === (lang === 'mr' ? 'hi' : lang))?.[1] ?? null;

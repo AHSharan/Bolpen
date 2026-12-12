@@ -2,6 +2,7 @@ import katex from 'katex';
 import type { Answer, MathBlock, MathLine, Sentence } from '@shared/answers';
 import type { Lang } from '@shared/langs';
 import type { TextPos, TextRange } from '../../state/textedit';
+import { textLang } from '../i18n';
 import { DiagramView } from './DiagramView';
 
 // Renders one answer: text in ink, uncertain words with a dotted amber underline,
@@ -107,6 +108,7 @@ function SentenceView({
   onPlay,
   marks,
   interim,
+  around,
 }: {
   s: Sentence;
   n: number;
@@ -114,13 +116,15 @@ function SentenceView({
   onPlay?: (s: Sentence) => void;
   marks?: EditMarks;
   interim?: string;
+  /** The answer's language: a sentence in another script gets its own lang. */
+  around?: Lang;
 }) {
   const unsure = new Set(s.uncertain.map(clean));
   const words = s.text.split(' ');
   const cls = `sentence${fresh ? ' fresh' : ''}${onPlay ? ' playable' : ''}`;
   if (marks)
     return (
-      <span class={cls} data-sentence={s.id} lang={/[ऀ-ॿ]/.test(s.text) ? 'hi' : undefined}>
+      <span class={cls} data-sentence={s.id} lang={textLang(s.text, around)}>
         {marks.numbers && (
           <span class="snum" aria-label={`sentence ${n}`}>
             {n}
@@ -139,7 +143,7 @@ function SentenceView({
       }
     : {};
   return (
-    <span class={cls} data-sentence={s.id} lang={/[ऀ-ॿ]/.test(s.text) ? 'hi' : undefined} {...props}>
+    <span class={cls} data-sentence={s.id} lang={textLang(s.text, around)} {...props}>
       {words.map((w, i) => (
         <>
           {i > 0 ? ' ' : ''}
@@ -235,10 +239,11 @@ export function AnswerView({
   mode = 'text',
   marks,
   mathPreview,
-  lang = 'en',
+  lang,
 }: {
   answer: Answer;
-  /** The language being written: the first hint is said in it. */
+  /** The language being written: the first hint is said in it, and it is the answer's lang
+   * attribute (so the script gets its own font). Left out on the sheet, where it is not known. */
   lang?: Lang;
   interim?: string;
   freshId?: string | null;
@@ -251,6 +256,7 @@ export function AnswerView({
   /** Maths mode: the line of working the words being heard would make. */
   mathPreview?: { lineId: string | null; line: MathLine } | null;
 }) {
+  const say = lang ?? 'en';
   const empty = !answer.blocks.length;
   let n = 0;
   const last = answer.blocks[answer.blocks.length - 1];
@@ -271,10 +277,10 @@ export function AnswerView({
     </>
   );
   return (
-    <div class="answer-body">
+    <div class="answer-body" lang={lang}>
       {empty && !interim && live && mode !== 'diagram' && (
         <p class="placeholder tip" data-testid="first-tip">
-          Try: <b lang={mode === 'text' ? lang : 'en'}>{mode === 'text' ? FIRST_TEXT[lang] : FIRST_TIP[mode]}</b>
+          Try: <b lang={mode === 'text' ? say : 'en'}>{mode === 'text' ? FIRST_TEXT[say] : FIRST_TIP[mode]}</b>
         </p>
       )}
       {answer.blocks.map((b) => {
@@ -292,6 +298,7 @@ export function AnswerView({
                       fresh={s.id === freshId}
                       marks={marks}
                       interim={atCursor ? interim : undefined}
+                      around={lang}
                       onPlay={onPlay ? () => onPlay(s.utteranceIds) : undefined}
                     />
                   ))}

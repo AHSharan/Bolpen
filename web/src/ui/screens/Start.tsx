@@ -13,6 +13,7 @@ import { Icon } from '../components/Icon';
 import { MicMeter } from '../components/MicMeter';
 import { OfflineReady, paperLangs } from '../components/OfflineReady';
 import { VoiceBar } from '../components/VoiceBar';
+import { paperTitleLang } from '../i18n';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -204,7 +205,7 @@ export function Start() {
         <div>
           <h1>Start your exam</h1>
           <p class="muted" style={{ margin: 0 }}>
-            {setup.paper.title} · {setup.paper.questions.length} questions · {setup.durationMin + comp} minutes
+            <span lang={paperTitleLang(setup.paper)}>{setup.paper.title}</span> · {setup.paper.questions.length} questions · {setup.durationMin + comp} minutes
             {comp ? ` (includes ${comp} compensatory)` : ''}
             {hasRecognition ? ' · everything here can be done by voice' : ''}
           </p>
