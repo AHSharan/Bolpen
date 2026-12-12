@@ -1,6 +1,6 @@
 import { commandKey, tokens } from './normalise';
 import { editDistance, phraseMatches, sameWord } from './fuzzy';
-import { phraseToInteger } from './numbers';
+import { phraseToInteger, referenceNumber } from './numbers';
 import { LETTER_NAMES, lettersFromSpeech } from './text';
 import { editCommand, softKey } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
@@ -299,15 +299,31 @@ function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
     return { type: 'command', id: 'rename_page', args: { title }, explanation: explain(heard, `named this page "${title}"`) };
   }
   if (ctx.mode === 'diagram') return null;
-  // "replace be in sentence 2 with letter B", "in sentence 2 change be to B".
-  m = /^(?:(?:replace|change) (.+?) in (?:sentence|line) (\S+)|in (?:sentence|line) (\S+),? (?:replace|change) (.+?)) (?:with|to|by) (.+)$/.exec(key);
+  // "replace be in sentence 2 with letter B", "in sentence 2 change be to B", "change be to B in
+  // sentence 2". Chrome hears "sentence two" as "sentence to" and "one" as "on". A bare
+  // "paragraph" said first is dropped ("paragraph replace what in sentence on").
+  const ek = key.replace(/^paragraph (?=(?:replace|change|in (?:sentence|line)) )/, '');
+  const inSentence = (from: string, toSaid: string, n: number): Action => {
+    const to = spokenLetter(toSaid);
+    return { type: 'command', id: 'replace', args: { from, to, sentence: n }, explanation: explain(heard, `replaced "${from}" with "${to}" in sentence ${n}`) };
+  };
+  m = /^(?:(?:replace|change) (.+?) in (?:sentence|line) (\S+)|in (?:sentence|line) (\S+),? (?:replace|change) (.+?)) (?:with|to|by) (.+)$/.exec(ek);
   if (m) {
     const from = (m[1] ?? m[4]).trim();
-    const n = phraseToInteger(m[2] ?? m[3], true);
-    if (n !== null && n > 0 && wordCount(from) <= 6 && wordCount(m[5]) <= 8) {
-      const to = spokenLetter(softKey(heard).split(' ').slice(-wordCount(m[5])).join(' '));
-      return { type: 'command', id: 'replace', args: { from, to, sentence: n }, explanation: explain(heard, `replaced "${from}" with "${to}" in sentence ${n}`) };
-    }
+    const n = referenceNumber(m[2] ?? m[3]);
+    if (n !== null && n > 0 && wordCount(from) <= 6 && wordCount(m[5]) <= 8) return inSentence(from, softKey(heard).split(' ').slice(-wordCount(m[5])).join(' '), n);
+  }
+  m = /^(?:replace|change) (.+?) (?:with|to|by) (.+?) in (?:sentence|line) (\S+)$/.exec(ek);
+  if (m) {
+    const n = referenceNumber(m[3]);
+    const w = wordCount(m[2]);
+    if (n !== null && n > 0 && wordCount(m[1]) <= 6 && w <= 8) return inSentence(m[1], softKey(heard).split(' ').slice(-(w + 3), -3).join(' '), n);
+  }
+  // "replace what in sentence 2" with no new words: Bolpen selects it and asks "with what?".
+  m = ctx.mode === 'text' ? /^(?:replace|change) (.+?) in (?:sentence|line) (\S+)$/.exec(ek) : null;
+  if (m) {
+    const n = referenceNumber(m[2]);
+    if (n !== null && n > 0 && wordCount(m[1]) <= 6) return { type: 'command', id: 'replace_ask', args: { from: m[1], sentence: n }, explanation: explain(heard, `replace "${m[1]}" in sentence ${n} with what?`) };
   }
   m = /^(?:replace|change) (.+?) (?:with|to|by) (.+)$/.exec(key);
   if (m && !/^(?:that|it|this|the selection|selection)$/.test(m[1]) && wordCount(m[1]) <= 6 && wordCount(m[2]) <= 8) {

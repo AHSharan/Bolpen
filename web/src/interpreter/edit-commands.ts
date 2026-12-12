@@ -1,4 +1,4 @@
-import { choiceNumber } from './numbers';
+import { choiceNumber, referenceNumber } from './numbers';
 import type { Action, CommandId } from './types';
 
 // Editing anywhere in a text answer, in the words people use with Dragon, macOS Voice
@@ -125,7 +125,7 @@ function sentenceNumber(s: string): number | null {
   const k = s.toLowerCase().replace(/^the\s+/, '');
   if (/^(?:last|last one|final)$/.test(k)) return -1;
   if (/^(?:first|first one)$/.test(k)) return 1;
-  return choiceNumber(k);
+  return referenceNumber(k);
 }
 
 /** "the word before", "the previous 3 words", "the next word": a count and a side of the cursor. */
@@ -157,6 +157,36 @@ function nearWords(t: Words): { dir: 'before' | 'after'; n: number } | null {
 // also start ordinary sentences, so a long utterance or one with spoken punctuation stays dictation.
 const EXPLICIT = new Set(['insert', 'delete', 'erase', 'select', 'highlight', 'correct', 'replace', 'backspace', 'unselect', 'deselect', 'cursor']);
 const SPOKEN_PUNCT = /\b(?:full stop|fullstop|comma|period|question mark|exclamation mark|semicolon|colon|new line|new paragraph)\b/i;
+
+const EDIT_VERB = /^(?:replace|change|delete|remove|insert|move|select|correct)$/;
+const REF_NOUN = /^(?:sentences?|lines?|words?|points?|paragraphs?)$/;
+const SOUNDALIKE_NUMBER = /^(?:to|too|for|fore|on|won|ate)$/;
+
+/**
+ * An editing command Bolpen did not understand: it starts with an edit verb (after an optional
+ * "paragraph") and names a sentence, line, word, point or paragraph by number ("change sentence 2",
+ * "replace in sentence 3"). Such words are never written as the answer. "change is the only
+ * constant" names nothing, so it is dictation.
+ */
+export function editAttempt(raw: string): boolean {
+  const w = softKey(raw).toLowerCase().split(' ').filter(Boolean);
+  let i = 0;
+  if (w[0] === 'paragraph' || (w[0] === 'in' && w[1] === 'paragraph')) {
+    i = w[0] === 'in' ? 2 : 1;
+    if (w[i] && !EDIT_VERB.test(w[i]) && referenceNumber(w[i]) !== null) i++;
+  }
+  if (!EDIT_VERB.test(w[i] ?? '') || w.length > 12) return false;
+  return w.some((x, k) => {
+    if (k <= i || !REF_NOUN.test(x)) return false;
+    const next = w[k + 1];
+    // "in sentence" or "remove sentence" with the number still to come.
+    if (next === undefined) return /^(?:sentences?|lines?|paragraphs?)$/.test(x) && (w[k - 1] === 'in' || k === i + 1);
+    if (referenceNumber(next) === null) return false;
+    // "the words to match" is not "word 2": a sound-alike counts only last, or before "and" or a number.
+    const after = w[k + 2];
+    return !SOUNDALIKE_NUMBER.test(next) || after === undefined || after === 'and' || referenceNumber(after) !== null;
+  });
+}
 
 export function editCommand(raw: string): Action | null {
   const heard = raw.trim();

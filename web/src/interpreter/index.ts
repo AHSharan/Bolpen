@@ -7,6 +7,7 @@ import { explain, matchCommand } from './commands';
 import { indicDiagram } from './diagram/indic';
 import { parseDiagramCommand } from './diagram/parser';
 import { indicMaths } from './math/indic';
+import { editAttempt } from './edit-commands';
 import { commandKey, normaliseContent, removeFillers } from './normalise';
 import { lettersFromSpeech } from './text';
 import type { Action, Ctx } from './types';
@@ -111,6 +112,9 @@ const drawingWords = (text: string) => (hasIndic(text) ? indicDiagram(text) : te
 const MATHS_INSTRUCTION = /^(?:go to|goto|go back|edit|change|replace|select|move|delete|remove|erase|correct|make\b.*\b(?:into|in to|in|as|to)\b)\s/;
 export const MATHS_INSTRUCTION_HINT = 'nothing written: that sounds like an instruction. Say "replace 5x with 6x", "delete last term", "scratch that" or "next step". To write these words, start with "literally".';
 
+// In a written answer, an editing command Bolpen did not understand ("change sentence 2") is not written.
+export const EDIT_INSTRUCTION_HINT = 'nothing written: that sounds like an editing command. Say "replace X with Y" or "delete sentence 2". To write these words, start with "literally".';
+
 function content(textIn: string, ctx: Ctx, heard: string, literal = false): Action {
   if (ctx.mode === 'maths') {
     if (!literal && MATHS_INSTRUCTION.test(commandKey(textIn) + ' ')) return { type: 'ignored', reason: 'maths-instruction', explanation: explain(heard, MATHS_INSTRUCTION_HINT) };
@@ -127,5 +131,6 @@ function content(textIn: string, ctx: Ctx, heard: string, literal = false): Acti
     if (r.ok) return { type: 'diagram', op: r.op, explanation: explain(heard, r.explanation) };
     return { type: 'ignored', reason: 'diagram-parse', explanation: explain(heard, r.hint) };
   }
+  if (!literal && editAttempt(textIn)) return { type: 'ignored', reason: 'edit-instruction', explanation: explain(heard, EDIT_INSTRUCTION_HINT) };
   return { type: 'content_text', text: textIn, explanation: explain(heard, 'written') };
 }

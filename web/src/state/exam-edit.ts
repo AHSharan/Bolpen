@@ -2,6 +2,8 @@ import { signal } from '@preact/signals';
 import type { Answer } from '@shared/answers';
 import type { Question } from '@shared/paper';
 import { choiceNumber } from '../interpreter/numbers';
+import { spokenLetter } from '../interpreter/commands';
+import { softKey } from '../interpreter/edit-commands';
 import { commandKey } from '../interpreter/normalise';
 import { formatSpoken } from '../interpreter/text';
 import type { CommandId } from '../interpreter/types';
@@ -50,6 +52,8 @@ export interface Choice {
   options: string[];
   /** A question answered with a word, not a number ("x or one?"): the index the words pick, or null. */
   answer?: (said: string) => number | null;
+  /** "Replace X with what?": the next thing said is the new words. */
+  kind?: 'replace_with';
   act: (index: number, u: Utterance) => Promise<void>;
 }
 /** A pending "Say a number" question. */
@@ -148,6 +152,18 @@ async function openCorrection(r: TextRange) {
   };
   showChip(`${choice.value.prompt} ${options.map((o, i) => `${i + 1}. ${o}`).join('  ')}`, 'info');
   void speak(`Other guesses: ${options.map((o, i) => `${i + 1}, ${o}`).join('. ')}.`, 'en');
+}
+
+/** Replaces one found range with the new words, logged so the answer sheet can replay it. */
+async function replaceAt(r: TextRange, to: string, u: Utterance, sentence?: number) {
+  const q = currentQuestion.value!;
+  if (!to.trim()) return showChip('No new words were heard. Nothing was changed.', 'hint');
+  const before = rangeText(answer(), r);
+  const res = replaceRange(answer(), r, format(to, false, q, true), [u.id]);
+  if (!res) return;
+  setAnswer(q.id, res.answer);
+  await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'replace', from: before, to, ...(sentence ? { sentence } : {}) } });
+  showChip(`Replaced "${before}" with "${to}"${sentence ? ` in sentence ${sentence}` : ''}`, 'ok', true);
 }
 
 async function replaceSelection(text: string, u: Utterance, op: string) {
@@ -387,19 +403,34 @@ export const editHandlers = {
         return showChip(explanation, 'info');
 
       case 'replace':
+        return withTarget(String(args.from), u, (r) => replaceAt(r, String(args.to), u, args.sentence ? Number(args.sentence) : undefined), args.sentence ? Number(args.sentence) : undefined);
+
+      // "replace what in sentence 2": select it, ask "with what?", and the next thing said is the new words.
+      case 'replace_ask': {
+        const n = Number(args.sentence) || undefined;
         return withTarget(
           String(args.from),
           u,
           async (r) => {
-            const before = rangeText(answer(), r);
-            const res = replaceRange(answer(), r, format(String(args.to), false, q, true), [u.id]);
-            if (!res) return;
-            setAnswer(q.id, res.answer);
-            await logEdit({ op: 'replace', from: before, to: args.to, ...(args.sentence ? { sentence: args.sentence } : {}) });
-            showChip(`Replaced "${before}" with "${args.to}"${args.sentence ? ` in sentence ${args.sentence}` : ''}`, 'ok', true);
+            selection.value = r;
+            const prompt = `Replace "${rangeText(answer(), r)}" with what? Say the new words, or "cancel".`;
+            choice.value = {
+              prompt,
+              ranges: [],
+              options: [],
+              kind: 'replace_with',
+              answer: () => 0,
+              act: async (_, uu) => {
+                selection.value = null;
+                await replaceAt(r, spokenLetter(softKey(uu.transcript).replace(/^(?:with|by)\s+/i, '')), uu, n);
+              },
+            };
+            showChip(prompt, 'info', true);
+            void speak('With what?', 'en');
           },
-          args.sentence ? Number(args.sentence) : undefined,
+          n,
         );
+      }
     }
   },
 

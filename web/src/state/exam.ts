@@ -1058,6 +1058,9 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       if (s.ui.mode === 'maths') return mathHandlers.replace(q, u, String(args.from), String(args.to));
       if (s.ui.mode !== 'text' &&!replaceLast(a, String(args.from), String(args.to)).found) return showChip(`I couldn't find "${args.from}" in this answer. Nothing was changed.`, 'hint');
       return editHandlers.run('replace', args, u, explanation);
+    case 'replace_ask':
+      if (s.ui.mode !== 'text') return showChip('Say "replace X with Y".', 'hint');
+      return editHandlers.run('replace_ask', args, u, explanation);
     // Editing anywhere in the text (cursor, insert, select, correct).
     case 'move':
     case 'insert':

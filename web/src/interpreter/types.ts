@@ -47,6 +47,7 @@ export type CommandId =
   | 'redo'
   | 'scratch'
   | 'replace'
+  | 'replace_ask'
   | 'new_paragraph'
   | 'new_point'
   | 'new_line'
