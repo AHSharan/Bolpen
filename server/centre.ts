@@ -5,7 +5,7 @@ import { Request, Response, Router } from 'express';
 import { cleanAccess, DISPLAY_KEYS } from '../shared/access';
 import type { CentreExam, CentrePaper, Control, ControlAction, LiveReply, LiveState, LiveStatus, LoginReply, Student } from '../shared/centre';
 import { isLang } from '../shared/langs';
-import { parsePaper } from '../web/src/paper/parse';
+import { parsePaper, withoutKey } from '../web/src/paper/parse';
 import { SAMPLE_DURATION_MIN, SAMPLE_PAPERS } from '../web/src/paper/sample';
 import type { Config } from './config';
 
@@ -78,6 +78,17 @@ const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['acces
   ['Diya Joshi', '00008', false, 'hi'],
 ];
 
+// The demo papers' answer keys, here on the server so they never ship to a student's computer.
+const CLASS_X_KEY = { Q3: 'B', Q6: 'B' };
+const SAMPLE_KEYS: Record<string, Record<string, string>> = {
+  hi: CLASS_X_KEY,
+  mr: CLASS_X_KEY,
+  te: CLASS_X_KEY,
+  gu: CLASS_X_KEY,
+  kn: CLASS_X_KEY,
+  gate: { Q1: 'A', Q2: 'A', Q3: 'A,B,D', Q4: '12.5', Q5: 'C', Q6: 'A', Q7: 'A,B,C', Q8: '3', Q9: 'A,B,D', Q10: '0.16 to 0.17' },
+};
+
 /** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes, camera]. Every candidate sits every one. */
 export const DEMO_EXAMS: [string, string, string, number, boolean?][] = [
   // The English exam shows the camera: the student is asked first, and No thanks still lets them write.
@@ -103,7 +114,7 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
     dob: DEMO_DOB,
     ...(access ? { access } : {}),
   }));
-  const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({ id: `p-${p.id}`, title: parsePaper(p.text).paper.title, source: p.text, createdAt: created }));
+  const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({ id: `p-${p.id}`, title: parsePaper(p.text).paper.title, source: p.text, ...(SAMPLE_KEYS[p.id] ? { key: SAMPLE_KEYS[p.id] } : {}), createdAt: created }));
 
   // Today's exams start at the next quarter hour, at least 15 minutes from now (and still today).
   let today = new Date(now);
@@ -281,7 +292,9 @@ export class CentreStore {
     const p: CentrePaper = {
       id: newId('p'),
       title: words(body.title || parsed.paper.title, 'Title', 120),
-      source,
+      // The answer lines become the key, kept beside the paper rather than in it.
+      source: withoutKey(source),
+      ...(Object.keys(parsed.key).length ? { key: parsed.key } : {}),
       ...(images ? { images } : {}),
       ...(display ? { display } : {}),
       createdAt: new Date().toISOString(),
@@ -576,7 +589,9 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
         const questions = parsePaper(paper.source).paper.questions.length;
         room.put({ examId: exam.id, studentId: student.id, state: 'waiting', question: 1, questions, words: 0, secondsLeft: exam.durationMin * 60, leftWindow: 0, seenAt: new Date().toISOString() });
       }
-      return { exam, paper, student, serverNow: Date.now() };
+      // The student's computer never gets the answer key.
+      const { key: _key, ...forStudent } = paper;
+      return { exam, paper: forStudent, student, serverNow: Date.now() };
     }),
   );
 

@@ -186,16 +186,11 @@ h3 {
   font-weight: 500;
 }
 
-/* The home headline: print black, then the answer in ink. */
-.front-main h1 {
-  font-size: clamp(2.2rem, 4.4vw, 3rem);
+/* The home headline: print black, then the answer in ink (home.css, .lp-mark). */
+.lp-hero h1 {
+  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
   font-weight: 700;
   line-height: 1.06;
-}
-.front-main h1 .front-h-2 {
-  color: var(--pen);
-  font-style: italic;
-  font-weight: 500;
 }
 
 /* ---------- 6. Surfaces: paper on a desk, square edges, no shadows ---------- */

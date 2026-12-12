@@ -3,22 +3,32 @@ import type { CentreExam } from '@shared/centre';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { paperTitleLang } from '../../i18n';
-import { lengthText, STATUS_TEXT, whenText } from '../../../state/centre';
+import { examLabel, lengthText, whenText } from '../../../state/centre';
+import { examActions, resultsFor } from '../../../state/results';
+import { keepList, keptList, savedFlash } from '../../../state/teacher';
+import { useSavedFlash } from './Papers';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
+import './teacher.css';
 
 /** Every exam the teacher has set: live, coming up and finished. */
 export function Exams() {
-  const exams = useLoad(() => centreApi.exams(), [], 10_000);
+  // The last list stays on screen while the new one loads (see Papers).
+  const exams = useLoad(() => centreApi.exams(), [], 10_000, keptList('exam'));
   const papers = useLoad(() => centreApi.papers());
   const [msg, setMsg] = useState<string | null>(null);
   const list = exams.data ?? [];
+  if (exams.data) keepList('exam', exams.data);
+  const flash = savedFlash.value?.kind === 'exam' ? savedFlash.value : null;
+  useSavedFlash(flash?.id);
   const paperTitle = (id: string) => papers.data?.find((p) => p.id === id)?.title ?? '';
   const groups: { title: string; items: CentreExam[] }[] = [
     { title: 'Live now', items: list.filter((e) => e.status === 'live') },
-    { title: 'Scheduled', items: list.filter((e) => e.status === 'scheduled') },
+    { title: 'Scheduled', items: list.filter((e) => examLabel(e) === 'Scheduled') },
+    // Past their start time but never started: not "Scheduled" any more.
+    { title: 'Not started', items: list.filter((e) => examLabel(e) === 'Not started').reverse() },
     { title: 'Ended', items: list.filter((e) => e.status === 'ended').reverse() },
   ];
 
@@ -32,7 +42,13 @@ export function Exams() {
     }
   }
 
-  useVoiceNav([{ say: ['set an exam', 'set exam', 'new exam', 'schedule an exam'], hint: 'Set an exam', run: () => navigate('/teacher/exams/new') }, ...spaceCommands('teacher')], []);
+  useVoiceNav(
+    [
+      { say: ['set an exam', 'set exam', 'new exam', 'schedule an exam'], hint: 'Set an exam', run: () => navigate('/teacher/exams/new') },
+      ...spaceCommands('teacher'),
+    ],
+    [],
+  );
 
   return (
     <SpaceShell role="teacher">
@@ -44,6 +60,11 @@ export function Exams() {
       {(exams.error || msg) && (
         <p class="notice error" role="alert">
           {msg ?? exams.error}
+        </p>
+      )}
+      {flash && (
+        <p class="notice ok saved-toast" role="status" data-testid="saved-toast">
+          <Icon name="check" /> {flash.text}
         </p>
       )}
       {exams.data && !list.length ? (
@@ -60,7 +81,7 @@ export function Exams() {
               <h2>{g.title}</h2>
               <ul class="item-list">
                 {g.items.map((e) => (
-                  <li key={e.id} class="card item" data-testid="exam-item">
+                  <li key={e.id} id={`exam-${e.id}`} class={`card item${flash?.id === e.id ? ' just-saved' : ''}`} data-testid="exam-item">
                     <div class="item-main">
                       <span class="exam-when">
                         <Icon name="calendar" />
@@ -75,7 +96,17 @@ export function Exams() {
                       <ExamFlags exam={e} />
                     </div>
                     <div class="item-actions">
-                      <span class={`status ${e.status}`}>{STATUS_TEXT[e.status]}</span>
+                      <span class={`status ${e.status}`}>{examLabel(e)}</span>
+                      {examActions(e.status).includes('watch') && (
+                        <button class="btn" onClick={() => navigate(`/teacher/exams/${e.id}`)} aria-label={`Watch ${e.title} live`} data-testid="exam-watch">
+                          Watch live
+                        </button>
+                      )}
+                      {examActions(e.status).includes('results') && (
+                        <button class="btn" onClick={() => navigate(resultsFor(e.id))} aria-label={`Results of ${e.title}`} data-testid="exam-results">
+                          Results
+                        </button>
+                      )}
                       {e.status !== 'live' && (
                         <button class="btn quiet" onClick={() => void remove(e)} aria-label={`Delete ${e.title}`}>
                           Delete

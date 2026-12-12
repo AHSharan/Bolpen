@@ -102,6 +102,20 @@ export function choiceNumber(text: string): number | null {
   return phraseToInteger(t, true);
 }
 
+// After "sentence", "line", "word", "point" or "paragraph" a number is expected, so Chrome's
+// mishearings of it count too: "on" is 1 and "fore" is 4 there (never in codes or answers).
+const REFERENCE_SOUNDALIKES: Record<string, number> = { on: 1, fore: 4 };
+
+/** The number in "sentence 2", "sentence to", "sentence on", "sentence २", "sentence second"; null if none. */
+export function referenceNumber(text: string): number | null {
+  const t = text
+    .toLowerCase()
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+    .replace(/[.,?!।]/g, '')
+    .trim();
+  return REFERENCE_SOUNDALIKES[t] ?? choiceNumber(t);
+}
+
 const ONES_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS_WORDS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 

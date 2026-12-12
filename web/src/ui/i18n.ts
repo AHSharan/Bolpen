@@ -1147,19 +1147,23 @@ const LOCALE: Record<UiLang, string> = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN', 
 /** The browser's locale for dates and times in a language, keeping the digits 0 to 9 used on the rest of the screen. */
 export const localeFor = (lang: string | undefined): string => (isUiLang(lang) && lang !== 'en' ? `${LOCALE[lang]}-u-nu-latn` : 'en-IN');
 
+const IST = 'Asia/Kolkata';
+
 /**
- * "Today, 10:30 am" in a language other than English, as whenText (state/centre.ts) says it in
+ * "Today, 10:30 am IST" in a language other than English, as whenText (state/centre.ts) says it in
  * English, with the browser's own words for today, tomorrow and the days of the week.
  */
 export function whenIn(lang: string, iso: string, now = new Date()): string {
   const d = new Date(iso);
   const locale = localeFor(lang);
-  const days = Math.round((new Date(iso).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  // India time, as the English text says it (state/centre.ts).
+  const istDay = (x: Date) => Date.parse(x.toLocaleDateString('en-CA', { timeZone: IST }));
+  const days = Math.round((istDay(d) - istDay(now)) / 86_400_000);
   const day =
     Math.abs(days) <= 1
       ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
-      : d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
-  return `${day}, ${d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}`;
+      : d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: IST });
+  return `${day}, ${d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone: IST })} IST`;
 }
 
 export type ConfirmKind = 'submit' | 'clear' | 'clear_diagram';

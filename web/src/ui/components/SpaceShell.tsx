@@ -97,11 +97,11 @@ export function SpaceShell({ role, children, wide }: { role: Role; children: Com
 }
 
 /** A page's title row: the heading, an optional line under it, and its one main action. */
-export function PageHead({ title, sub, children }: { title: string; sub?: ComponentChildren; children?: ComponentChildren }) {
+export function PageHead({ title, sub, children, lang }: { title: string; sub?: ComponentChildren; children?: ComponentChildren; lang?: string }) {
   return (
     <div class="page-head">
       <div>
-        <h1>{title}</h1>
+        <h1 lang={lang}>{title}</h1>
         {sub && <p class="muted">{sub}</p>}
       </div>
       {children && <div class="page-actions">{children}</div>}
