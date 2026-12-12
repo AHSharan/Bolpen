@@ -189,7 +189,7 @@ const DEFS: CommandDef[] = [
   { id: 'scroll_top', phrases: ['go to the top', 'scroll to the top', 'top of the page', 'back to the top', 'sabse upar', 'सबसे ऊपर'], explain: 'went to the top', exactOnly: true },
   { id: 'scroll_bottom', phrases: ['go to the bottom', 'scroll to the bottom', 'bottom of the page', 'end of the page', 'sabse neeche', 'सबसे नीचे'], explain: 'went to the bottom', exactOnly: true },
   { id: 'review', phrases: ['review answers', 'review my answers', 'review', 'finish exam', 'i am done', "i'm done", 'i have finished', 'check my answers'], explain: 'opening the review screen' },
-  { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'submit the exam', 'exam jama karo', 'परीक्षा जमा करो', 'exam submit karo', 'एग्जाम सबमिट करो'], explain: 'opening the review screen before you submit', exactOnly: true },
+  { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'submit the exam', 'exam jama karo', 'परीक्षा जमा करो', 'परीक्षा जमा करें', 'exam submit karo', 'एग्जाम सबमिट करो'], explain: 'opening the review screen before you submit', exactOnly: true },
   { id: 'clear', phrases: ['clear answer', 'clear my answer', 'clear the answer', 'pura answer delete karo', 'pura answer mita do', 'पूरा आंसर डिलीट करो', 'पूरा उत्तर मिटा दो'], explain: 'asking before clearing this answer', exactOnly: true },
   { id: 'clear_diagram', phrases: ['clear diagram', 'clear the diagram', 'clear the drawing', 'clear everything', 'erase everything', 'delete everything', 'start the drawing again'], explain: 'asking before clearing the diagram', exactOnly: true, modes: ['diagram'] },
 ];

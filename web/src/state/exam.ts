@@ -41,6 +41,7 @@ import {
 import { changeAccess, currentAccess, cyclePaper, focusMode, isDark, nudgeAnswerSize, paper, PAPER_NAME, pictureDescriptions, readAloud, settingsOpen, showShapeNumbers, speechRate, theme } from './prefs';
 import type { Paper } from './prefs';
 import type { AccessProfile } from '@shared/access';
+import { onReview } from './exam-review';
 import { accountKey, accounts, isOwn } from './account';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
@@ -627,6 +628,16 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
   if (checkWords.active.value) {
     await checkWords.handle(u);
     return true;
+  }
+  // The review page has no answer on it: see exam-review.ts.
+  if (route.value.startsWith('/review') && !confirmPrompt.value) {
+    const go = onReview(interpret(u.transcript, { ...ctx(), alternatives: u.alternatives }), u.transcript, examLang(s.paper));
+    if (go === 'hint') {
+      showChip(stringsFor(examLang(s.paper)).reviewNext, 'hint');
+      return true;
+    }
+    if (go !== 'stay') navigate('/exam');
+    if (go === 'back') return true;
   }
   // A pending "say a number" question takes the next utterance if it is a number ("x or one?" a word).
   if (await editHandlers.choose(u)) return true;
@@ -1269,7 +1280,11 @@ export async function openReview(fromSubmit: boolean) {
   const q = currentQuestion.value!;
   await log({ type: 'review', questionId: q.id, data: { fromSubmit } });
   navigate('/review');
-  askSubmitConfirmation();
+  // "Are you sure?" only once the student has asked to submit: looking over the answers asks nothing.
+  if (fromSubmit) return askSubmitConfirmation();
+  const s = session.value!;
+  const lang = examLang(s.paper);
+  void speak(`${countsToSpeech(statusCounts(s.paper.questions, s), lang)} ${stringsFor(lang).reviewNext}`, lang);
 }
 
 // "Are you sure?" belongs to the review page. Going back to the exam any other way than saying

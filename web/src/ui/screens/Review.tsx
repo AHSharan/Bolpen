@@ -54,9 +54,9 @@ export function Review() {
             <div>
               <div class="meta">
                 <span>{tr.review}</span>
-                <span>{tr.answeredOf(qs.length - empty.length, qs.length)}</span>
+                {empty.length > 0 && <span>{tr.answeredOf(qs.length - empty.length, qs.length)}</span>}
               </div>
-              <div class="qtext">{empty.length ? tr.noAnswerYet(empty.length) : tr.everyAnswered}</div>
+              <div class="qtext">{empty.length ? tr.noAnswerYet(empty.length) : tr.allWritten(qs.length)}</div>
             </div>
           </header>
           <div style={{ padding: '10px 30px 26px' }}>

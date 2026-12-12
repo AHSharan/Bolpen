@@ -38,7 +38,7 @@ import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
 import { focusMode, readAloud } from '../../state/prefs';
-import { navigate } from '../../router';
+import { navigate, route } from '../../router';
 import { earcon } from '../../speech/earcons';
 import { offlineWarning } from '../../speech/offline';
 import { lastSpoken, speaking } from '../../speech/speaker';
@@ -520,8 +520,10 @@ export function Dock() {
     answer: hintKey === 'text' ? answerText(currentAnswer.value) : '',
     confirm: c ? confirmText(s.header.kind === 'notebook' ? 'en' : examLang(s.paper), c.kind) : undefined,
   };
+  // The review page has its own two things to say, until "are you sure?" is asked.
+  const reviewing = route.value.startsWith('/review') && !c && !checkWords.active.value;
   const hintList = (key: typeof hintKey, at: number) =>
-    pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2, hintOpts)] : hintsFor(key, at, 3, hintOpts);
+    reviewing ? [tr.submitExam, tr.backToExam].map((t) => t.toLowerCase()) : pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2, hintOpts)] : hintsFor(key, at, 3, hintOpts);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {
