@@ -6,6 +6,7 @@ import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { useLoad } from '../../useLoad';
+import './exams.css';
 
 /** The student's submitted answer sheets, signed by the centre. */
 export function MySheets() {
@@ -45,7 +46,7 @@ export function MySheets() {
                     Submitted {whenSlashes(s.submittedAt)} · {s.questions} questions
                   </span>
                 </span>
-                <span class="status ended">Signed</span>
+                <span class="handed-in">Signed</span>
               </button>
             </li>
           ))}

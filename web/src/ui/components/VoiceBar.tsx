@@ -12,10 +12,10 @@ export const roomFor = (height: number) => Math.ceil(height) + 16 + 24;
  * Every page keeps as much room at its end as the bar takes (it grows with long hints, large
  * print and the typing box), so it never covers the last button or heading: see --voicebar-room.
  */
-function useRoomFor(bar: { current: HTMLElement | null }) {
+function useRoomFor(bar: { current: HTMLElement | null }, docked: boolean) {
   useLayoutEffect(() => {
     const el = bar.current;
-    if (!el) return;
+    if (!el || docked) return;
     const root = document.documentElement.style;
     const measure = () => root.setProperty('--voicebar-room', `${roomFor(el.offsetHeight)}px`);
     measure();
@@ -33,9 +33,10 @@ function useRoomFor(bar: { current: HTMLElement | null }) {
  * was heard and what it did, and what can be said here. Typing a command works the same way,
  * for anyone without a microphone.
  */
-export function VoiceBar() {
+/** `docked`: the bar has its own row on the page, so the page need not leave room for it. */
+export function VoiceBar({ docked = false }: { docked?: boolean } = {}) {
   const bar = useRef<HTMLElement>(null);
-  useRoomFor(bar);
+  useRoomFor(bar, docked);
   const cmds = navCommands.value ?? [];
   const [typing, setTyping] = useState(!hasRecognition);
   const [text, setText] = useState('');
@@ -47,7 +48,7 @@ export function VoiceBar() {
   const hints = cmds.filter((c) => c.hint).map((c) => c.hint!);
   return (
     <>
-      <footer class="voicebar no-print" ref={bar} data-testid="voicebar">
+      <footer class={`voicebar no-print${docked ? ' docked' : ''}`} ref={bar} data-testid="voicebar">
         <div class="voicebar-row">
           {off && hasRecognition ? (
             <button class="btn primary" onClick={() => void startListening()} data-testid="voice-on">

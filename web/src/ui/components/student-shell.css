@@ -1,0 +1,151 @@
+/* The student's pages: a header of plain words, the page in the middle, the voice bar in its own
+   row at the foot. Only the middle scrolls, so the bar never covers a button. */
+.student-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-x: clip;
+}
+
+.student-scroll {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.student-shell .space-frame {
+  padding-bottom: 32px;
+}
+
+.student-shell .space-top-in {
+  max-width: 1080px;
+  min-height: 60px;
+  padding: 6px 28px;
+  gap: 4px 12px;
+}
+
+/* The places: words with a line under the one that is open, no boxes and no icons. */
+.student-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 12px;
+}
+
+.student-nav button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.student-nav button:hover {
+  color: var(--ink);
+  border-bottom-color: var(--hair-2);
+}
+
+.student-nav button.current {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.student-demo {
+  font-size: 0.7rem;
+  color: var(--ink-3);
+}
+
+.student-caret {
+  color: var(--ink-3);
+}
+
+.student-shell .menu-name .space-me-name {
+  display: inline;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voicebar.docked {
+  position: static;
+  transform: none;
+  width: auto;
+  border: 0;
+  border-top: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 10px 28px;
+}
+
+.voicebar.docked > * {
+  max-width: 1024px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* A phone: the places on a line of their own, the name shortened, the bar kept low. */
+@media (max-width: 700px) {
+  .student-shell .space-top-in {
+    padding: 4px 12px;
+  }
+
+  .student-nav {
+    order: 1;
+    flex: 1 0 100%;
+    margin: 0;
+  }
+
+  .student-nav button {
+    flex: 1;
+    padding: 8px 4px;
+  }
+
+  .student-demo {
+    display: none;
+  }
+
+  .student-shell .menu-name .space-me-name {
+    max-width: 110px;
+  }
+
+  .student-shell .space-frame {
+    padding: 16px 14px 24px;
+  }
+
+  .voicebar.docked {
+    padding: 6px 12px 8px;
+  }
+
+  /* The words take the full width above the buttons, so the bar stays low. */
+  .voicebar.docked .voicebar-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 8px;
+  }
+
+  .voicebar.docked .voicebar-mid {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  .voicebar.docked .voicebar-row > .btn {
+    margin-right: auto;
+  }
+
+  .voicebar.docked .voice-orb {
+    margin-right: auto;
+  }
+
+  /* What can be said is one tap away (the question mark); one line of it here is enough. */
+  .voicebar.docked .hints {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    white-space: normal;
+  }
+}
