@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { asciiDigits, INDIC, LANGS, speechLangFor } from '../shared/langs';
 import { interpret } from '../web/src/interpreter';
@@ -8,6 +10,7 @@ import { parsePaper } from '../web/src/paper/parse';
 import { SAMPLE_PAPERS } from '../web/src/paper/sample';
 import { questionToSpeech } from '../web/src/paper/speech';
 import { spokenPaper } from '../web/src/paper/spoken';
+import { sentenceIds } from '../web/src/speech/piper-core';
 import { defaultPiperVoice } from '../web/src/speech/piper-voices';
 import { sayable } from '../web/src/speech/reading';
 import { QUESTION_WORDS } from '../web/src/speech/reading-words';
@@ -44,6 +47,20 @@ describe('the language', () => {
 
   it('has a Piper voice, downloaded the first time a Kannada question is read', () => {
     expect(defaultPiperVoice('kn')).toMatchObject({ id: 'kn_IN-google-medium', dir: 'kn/kn_IN/google/medium', name: 'Kannada voice' });
+  });
+
+  it('the voice engine bundled with Bolpen turns Kannada into sounds, one sentence at a time', async () => {
+    // The real espeak-ng phonemizer: without its Kannada rules the voice would have nothing to say.
+    const require = createRequire(import.meta.url);
+    const build = path.dirname(require.resolve('@diffusionstudio/piper-wasm/build/piper_phonemize.js'));
+    let printed = '';
+    const create = require(path.join(build, 'piper_phonemize.js'));
+    const p = await create({ print: (l: string) => (printed = l), printErr: () => {}, locateFile: (f: string) => path.join(build, f) });
+    p.callMain(['-l', 'kn', '--input', JSON.stringify([{ text: 'ಪ್ರಶ್ನೆ ಒಂದು. ನೀರಿನ ರಾಸಾಯನಿಕ ಸೂತ್ರ ಯಾವುದು?' }]), '--espeak_data', '/espeak-ng-data']);
+    const out = JSON.parse(printed) as { phoneme_ids: number[]; phonemes: string[] };
+    expect(out.phonemes.join('')).toContain('ɕne');
+    const config = { audio: { sample_rate: 22050 }, espeak: { voice: 'kn' }, inference: { noise_scale: 0.5, length_scale: 1, noise_w: 0.333 }, phoneme_id_map: { _: [0], '^': [1], $: [2] }, num_speakers: 45 };
+    expect(sentenceIds(out.phoneme_ids, config)).toHaveLength(2);
   });
 });
 
@@ -259,6 +276,9 @@ describe('multiple choice and multiple select in Kannada', () => {
     ['ಆಯ್ಕೆ 2', 'B'],
     ['ಆಯ್ಕೆ ೩', 'C'],
     ['ಬಿ', 'B'],
+    ['ಮೊದಲನೇ ಆಯ್ಕೆ', 'A'],
+    ['ಎರಡನೇ ಆಯ್ಕೆ', 'B'],
+    ['ನಾಲ್ಕನೆಯ ಆಯ್ಕೆ', 'D'],
   ])('%s → %s', (said, letter) => expect(mcq(said)).toBe(letter));
 
   it('a number after "answer" is working, not an option', () => {
@@ -294,6 +314,11 @@ describe('numbers in Kannada, for a numerical answer', () => {
     ['ತೊಂಬತ್ತೊಂಬತ್ತು', '99'],
     ['ನೂರು', '100'],
     ['ಮುನ್ನೂರು', '300'],
+    ['ನೂರ ಇಪ್ಪತ್ತು', '120'],
+    ['ನೂರಾ ಐದು', '105'],
+    ['ಇನ್ನೂರಾ ಐವತ್ತು', '250'],
+    ['ಒಂಬೈನೂರ ತೊಂಬತ್ತೊಂಬತ್ತು', '999'],
+    ['ಎರಡು ಸಾವಿರದ ಮುನ್ನೂರ ನಲವತ್ತು', '2340'],
     ['ಎರಡು ಸಾವಿರ', '2000'],
     ['ಎರಡು ಸಾವಿರದ ಐನೂರು', '2500'],
     ['ಎರಡು ಲಕ್ಷ ಐವತ್ತು ಸಾವಿರ', '250000'],

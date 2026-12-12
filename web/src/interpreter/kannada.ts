@@ -84,7 +84,13 @@ export const KANNADA_WORDS: Record<string, string> = {
   // of the number ("ಎರಡು ಸಾವಿರದ ಐನೂರು", 2500).
   ನೂರು: '100', ಇನ್ನೂರು: '200', ಮುನ್ನೂರು: '300', ನಾನೂರು: '400', ನಾನ್ನೂರು: '400', ಐನೂರು: '500', ಆರುನೂರು: '600', ಆರ್ನೂರು: '600',
   ಏಳುನೂರು: '700', ಏಳ್ನೂರು: '700', ಎಂಟುನೂರು: '800', ಎಂಟ್ನೂರು: '800', ಒಂಬೈನೂರು: '900', ಒಂಬತ್ತುನೂರು: '900',
+  // Before more of the number a hundred ends in ಅ or ಆ: ನೂರ ಇಪ್ಪತ್ತು or ನೂರಾ ಇಪ್ಪತ್ತು (120).
+  ನೂರ: 'one hundred', ನೂರಾ: 'one hundred', ಇನ್ನೂರ: 'two hundred', ಇನ್ನೂರಾ: 'two hundred', ಮುನ್ನೂರ: 'three hundred', ಮುನ್ನೂರಾ: 'three hundred',
+  ನಾನೂರ: 'four hundred', ನಾನೂರಾ: 'four hundred', ಐನೂರ: 'five hundred', ಐನೂರಾ: 'five hundred', ಆರುನೂರ: 'six hundred', ಆರ್ನೂರ: 'six hundred',
+  ಏಳುನೂರ: 'seven hundred', ಏಳ್ನೂರ: 'seven hundred', ಎಂಟುನೂರ: 'eight hundred', ಎಂಟ್ನೂರ: 'eight hundred', ಒಂಬೈನೂರ: 'nine hundred', ಒಂಬೈನೂರಾ: 'nine hundred',
   ಸಾವಿರ: 'thousand', ಸಾವಿರದ: 'thousand', ಲಕ್ಷ: 'lakh', ಲಕ್ಷದ: 'lakh', ಕೋಟಿ: 'crore', ಕೋಟಿಯ: 'crore',
+  // "ಎರಡನೇ ಆಯ್ಕೆ" is "the second option".
+  ಆಯ್ಕೆ: 'option', ಮೊದಲನೇ: 'first', ಮೊದಲನೆಯ: 'first', ಎರಡನೇ: 'second', ಎರಡನೆಯ: 'second', ಮೂರನೇ: 'third', ಮೂರನೆಯ: 'third', ನಾಲ್ಕನೇ: 'fourth', ನಾಲ್ಕನೆಯ: 'fourth',
 };
 
 /** "ಮೂರನೇ ಪ್ರಶ್ನೆ" (the third question): Kannada ordinals, for going to a question. */
