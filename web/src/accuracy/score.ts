@@ -125,3 +125,27 @@ export function score(results: Result[]): Score {
 export function runAll(): Result[] {
   return PHRASES.map((p) => runPhrase(p));
 }
+
+/** Lets the browser draw and answer clicks before going on. */
+const afterDrawing = (f: () => void) => void setTimeout(f, 0);
+
+/**
+ * The same results a few phrases at a time, starting after the page has been drawn: all 150 at
+ * once would hold the page still for a moment on a slow laptop. Returns a function that stops it.
+ */
+export function runInTurns(done: (r: Result[]) => void, o: { later?: (f: () => void) => void; budgetMs?: number } = {}): () => void {
+  const later = o.later ?? afterDrawing;
+  const budget = o.budgetMs ?? 12;
+  const out: Result[] = [];
+  let stopped = false;
+  const turn = () => {
+    if (stopped) return;
+    const from = performance.now();
+    do out.push(runPhrase(PHRASES[out.length]));
+    while (out.length < PHRASES.length && performance.now() - from < budget);
+    if (out.length < PHRASES.length) later(turn);
+    else done(out);
+  };
+  later(turn);
+  return () => void (stopped = true);
+}

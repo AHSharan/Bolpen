@@ -4336,6 +4336,11 @@ label.field.inline-field select {
   display: flex;
   align-items: baseline;
   gap: 12px;
+  /* As tall before the score is worked out as after, so nothing below it moves. */
+  min-height: 3.6rem;
+}
+.acc-score p {
+  margin: 0;
 }
 .acc-score b {
   font-size: 2.6rem;

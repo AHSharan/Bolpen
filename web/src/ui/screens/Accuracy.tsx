@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { LANGS, type Lang } from '@shared/langs';
 import { listenTake, type Listening } from '../../accuracy/listen';
 import { AREAS, PHRASES, type Area, type Phrase } from '../../accuracy/phrases';
-import { runAll, runPhrase, score } from '../../accuracy/score';
+import { runInTurns, runPhrase, score, type Result, type Score } from '../../accuracy/score';
 import { summarise, wordAccuracy, type Recording, type Take } from '../../accuracy/voice-score';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { engine } from '../../state/exam';
@@ -53,11 +53,67 @@ function download(name: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** The score: one line when every phrase is right, else the score with a bar for each area. */
+function AreaScore({ s }: { s: Score | null }) {
+  const perfect = !!s && s.passed === s.total;
+  return (
+    <>
+      <div class="acc-score" role="status" data-testid="acc-score">
+        {!s ? (
+          <span class="muted">Checking the phrases…</span>
+        ) : perfect ? (
+          <p>
+            <b>
+              {s.passed} of {s.total}
+            </b>{' '}
+            words right
+          </p>
+        ) : (
+          <>
+            <b>{s.percent}%</b>
+            <span class="muted">
+              {s.passed} of {s.total} exactly right
+            </span>
+          </>
+        )}
+      </div>
+      {s && (
+        // All full bars say nothing more than the line above, so then the list is for screen readers only.
+        <ul class={perfect ? 'sr-only' : 'acc-areas'} aria-label="Score by area" data-testid="acc-areas">
+          {s.byArea.map((a) => (
+            <li key={a.area}>
+              <span>{a.area}</span>{' '}
+              <span class="acc-bar" aria-hidden="true">
+                <span style={{ width: `${a.percent}%` }} />
+              </span>
+              <span class="muted">
+                {a.passed}/{a.total}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 export function Accuracy() {
-  const results = useMemo(() => runAll(), []);
-  const s = useMemo(() => score(results), [results]);
+  const [results, setResults] = useState<Result[] | null>(null);
+  const s = useMemo(() => (results ? score(results) : null), [results]);
+  // The table, with its maths, is made only when it is opened.
+  const [open, setOpen] = useState(false);
   const [area, setArea] = useState<Area | 'misses' | 'all'>('all');
-  const shown = results.filter((r) => area === 'all' || (area === 'misses' ? !r.pass : r.phrase.area === area));
+  const shown = open && results ? results.filter((r) => area === 'all' || (area === 'misses' ? !r.pass : r.phrase.area === area)) : [];
+
+  // The page is drawn first; a frame later the phrases run, a few at a time.
+  useEffect(() => {
+    let stop = () => {};
+    const frame = requestAnimationFrame(() => (stop = runInTurns(setResults)));
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
+  }, []);
 
   return (
     <main class="screen accuracy">
@@ -70,26 +126,8 @@ export function Accuracy() {
         <p class="muted">
           150 things students say, written the way Chrome writes speech, across writing, science, maths, diagrams, commands, editing, Hindi, Marathi, Telugu, Gujarati, Kannada and multiple choice. The right result for each was worked out by hand. This measures Bolpen alone: given Chrome's words, does it write the right thing? It runs again on every change to the code.
         </p>
-        <div class="acc-score" data-testid="acc-score">
-          <b>{s.percent}%</b>
-          <span class="muted">
-            {s.passed} of {s.total} exactly right
-          </span>
-        </div>
-        <ul class="acc-areas" aria-label="Score by area">
-          {s.byArea.map((a) => (
-            <li key={a.area}>
-              <span>{a.area}</span>
-              <span class="acc-bar" aria-hidden="true">
-                <span style={{ width: `${a.percent}%` }} />
-              </span>
-              <span class="muted">
-                {a.passed}/{a.total}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <details>
+        <AreaScore s={s} />
+        <details onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary>See every phrase</summary>
           <label class="field inline-field">
             <span class="small muted">Show</span>
@@ -129,7 +167,7 @@ export function Accuracy() {
               {!shown.length && (
                 <tr>
                   <td colSpan={3} class="muted">
-                    Nothing to show: every phrase is right.
+                    {results ? 'Nothing to show: every phrase is right.' : 'Checking the phrases…'}
                   </td>
                 </tr>
               )}

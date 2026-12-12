@@ -10,9 +10,9 @@ test('Bolpen\'s score, and every phrase with its result', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('choice-accuracy').click();
   await expect(page).toHaveURL(/\/accuracy$/);
-  await expect(page.getByTestId('acc-score')).toContainText('of 150 exactly right');
-  const pct = Number((await page.getByTestId('acc-score').locator('b').innerText()).replace('%', ''));
-  expect(pct).toBeGreaterThanOrEqual(95);
+  // Every phrase is right: one line, and the score by area is kept for screen readers.
+  await expect(page.getByTestId('acc-score')).toHaveText('150 of 150 words right');
+  await expect(page.getByRole('list', { name: 'Score by area' }).getByRole('listitem').first()).toContainText(/\d+\/\d+/);
   await page.getByText('See every phrase').click();
   await expect(page.getByTestId('acc-table').locator('tbody tr')).toHaveCount(150);
   await page.getByTestId('acc-filter').selectOption('Maths');

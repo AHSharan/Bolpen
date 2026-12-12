@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AREAS, PHRASES } from '../web/src/accuracy/phrases';
-import { plainLatex, runAll, runPhrase, score } from '../web/src/accuracy/score';
+import { plainLatex, runAll, runInTurns, runPhrase, score } from '../web/src/accuracy/score';
 import { wordAccuracy, type Recording } from '../web/src/accuracy/voice-score';
 import { parseMathLine } from '../web/src/interpreter/math';
 
@@ -23,6 +23,31 @@ describe('accuracy: 150 phrases', () => {
   it('scores at least 95%', () => {
     const misses = results.filter((r) => !r.pass).map((r) => `${r.phrase.say}\n  want: ${r.want}\n  got:  ${r.got}`);
     expect(s.percent, misses.join('\n')).toBeGreaterThanOrEqual(95);
+  });
+
+  it('run a few at a time, so the page stays responsive: the same results, in the same order', () => {
+    const turns: (() => void)[] = [];
+    let got: typeof results | null = null;
+    runInTurns((r) => (got = r), { later: (f) => void turns.push(f), budgetMs: 0 });
+    // Nothing runs until the page has been drawn and gives it a turn.
+    expect(turns).toHaveLength(1);
+    let n = 0;
+    while (turns.length) {
+      turns.shift()!();
+      n++;
+    }
+    expect(n).toBe(150);
+    expect(got).toEqual(results);
+  });
+
+  it('stops when the page is left', () => {
+    const turns: (() => void)[] = [];
+    let done = false;
+    const stop = runInTurns(() => (done = true), { later: (f) => void turns.push(f), budgetMs: 0 });
+    turns.shift()!();
+    stop();
+    while (turns.length) turns.shift()!();
+    expect(done).toBe(false);
   });
 
   it('scores a wrong result as wrong', () => {
