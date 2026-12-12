@@ -26,7 +26,12 @@ async function examWith(page: Page, paperText: string) {
 
 async function say(page: Page, line: string) {
   const input = page.getByTestId('type-input');
-  if (!(await input.isVisible())) await page.getByTestId('type-toggle').click();
+  // Without a microphone the typing box opens by itself a moment after the exam opens: a click
+  // on the keyboard button just as it opens would close it again, so check it stayed open.
+  await expect(async () => {
+    if (!(await input.isVisible())) await page.getByTestId('type-toggle').click();
+    await expect(input).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await input.fill(line);
   await input.press('Enter');
   await page.waitForTimeout(250);
