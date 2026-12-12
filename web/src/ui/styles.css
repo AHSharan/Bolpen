@@ -2726,10 +2726,14 @@ mark.choice {
   animation: chip-in var(--med) var(--ease);
 }
 
+/* What was heard, and why something did not work, is read in full: it wraps instead of being cut. */
 .chip .text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  /* A very long sentence scrolls after three lines, so the answer above keeps its place. */
+  max-height: 4.05em;
+  overflow-y: auto;
 }
 
 .chip.idle {
