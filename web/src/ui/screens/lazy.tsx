@@ -41,6 +41,7 @@ export const Students = lazy(() => import('./teacher/Students').then((m) => m.St
 export const Exams = lazy(() => import('./teacher/Exams').then((m) => m.Exams));
 export const NewExam = lazy(() => import('./teacher/NewExam').then((m) => m.NewExam));
 export const Results = lazy(() => import('./teacher/Results').then((m) => m.Results));
+export const ResultSheet = lazy<{ id: string }>(() => import('./teacher/ResultSheet').then((m) => m.ResultSheet));
 export const Today = lazy(() => import('./invigilator/Today').then((m) => m.Today));
 export const ExamRoom = lazy<{ id: string }>(() => import('./invigilator/ExamRoom').then((m) => m.ExamRoom));
 export const CandidateLogin = lazy<{ id: string }>(() => import('./CandidateLogin').then((m) => m.CandidateLogin));

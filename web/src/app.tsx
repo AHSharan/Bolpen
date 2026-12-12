@@ -18,6 +18,7 @@ import {
   NotebookPrint,
   Papers,
   Results,
+  ResultSheet,
   Review,
   Setup,
   Sheet,
@@ -41,7 +42,7 @@ type Screen = { pattern: string; render: (p: Record<string, string>) => JSX.Elem
 // commands (home, the three spaces and the exam room's login), and calibration and the accuracy test (which listen on
 // their own). Every other screen gets the commands all screens share, so the microphone never
 // goes quiet after moving, whether by voice or Back.
-const OWN_VOICE = /^\/(?:|student(?:\/[a-z]+)?|teacher(?:\/[a-z]+){0,2}|invigilator(?:\/exams\/[a-z0-9-]+)?|exam-room\/[a-z0-9-]+|start|notebook|notebook\/print|calibrate|exam|review|accuracy)\/?$/;
+const OWN_VOICE = /^\/(?:|student(?:\/[a-z]+)?|teacher(?:\/[a-z]+){0,2}|teacher\/results\/[a-z0-9-]+|invigilator(?:\/exams\/[a-z0-9-]+)?|exam-room\/[a-z0-9-]+|start|notebook|notebook\/print|calibrate|exam|review|accuracy)\/?$/;
 
 const screens: Screen[] = [
   { pattern: '/', render: () => <Home /> },
@@ -56,6 +57,7 @@ const screens: Screen[] = [
   { pattern: '/teacher/exams', role: 'teacher', render: () => <Exams /> },
   { pattern: '/teacher/exams/new', role: 'teacher', render: () => <NewExam /> },
   { pattern: '/teacher/results', role: 'teacher', render: () => <Results /> },
+  { pattern: '/teacher/results/:id', role: 'teacher', render: (p) => <ResultSheet id={p.id} /> },
   // The invigilator's space
   { pattern: '/invigilator', role: 'invigilator', render: () => <Today /> },
   { pattern: '/invigilator/exams/:id', role: 'invigilator', render: (p) => <ExamRoom id={p.id} /> },

@@ -1,0 +1,42 @@
+/* The teacher's Results and answer sheet: a few additions to the shared styles. */
+.result-group > summary {
+  cursor: pointer;
+  list-style: revert;
+}
+.result-group > summary h2 {
+  display: inline;
+}
+.status.error {
+  background: var(--red-tint);
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
+}
+button.status {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.result-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+.result-q {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+}
+.result-q-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+/* The student's own answer, in the ink colour the sheet uses. */
+.result-q .ink {
+  color: var(--ink-blue, var(--accent));
+}

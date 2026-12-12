@@ -5,6 +5,7 @@
 
 import type { AccessProfile } from './access';
 import type { Lang } from './langs';
+import type { AnswerKey } from './marks';
 
 export interface Student {
   id: string;
@@ -31,6 +32,8 @@ export interface CentrePaper {
   images?: Record<string, string>;
   /** Display defaults for everyone sitting this paper (e.g. large print), unless a student's profile says otherwise. */
   display?: AccessProfile;
+  /** The answer key from the paper's answer lines: only the teacher's screens see it, never a student's computer. */
+  key?: AnswerKey;
   createdAt: string;
 }
 

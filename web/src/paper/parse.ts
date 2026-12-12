@@ -1,6 +1,7 @@
 import { hasOptions, OPTION_LETTERS } from '@shared/paper';
 import type { Lang, Paper, Question, QuestionMode } from '@shared/paper';
 import { isLang, LANG_CODES } from '@shared/langs';
+import { readKey, type AnswerKey } from '@shared/marks';
 
 // Paper text format, one question per line, optional lines after it:
 //   title: My paper
@@ -10,18 +11,32 @@ import { isLang, LANG_CODES } from '@shared/langs';
 //   options: A) … | B) …      (mcq: one option is right; msq: one or more are)
 //   describe: the question's picture in a sentence, for students who cannot see it
 //   describe-more: the picture in detail
+//   answer: B | A, C | 12.5 | 0.16 to 0.17   (the key, for choice and number questions; kept apart from the paper)
 const Q_LINE = /^Q(\d+)\s*((?:\[[^\]]*\]\s*)*):\s*(.+)$/i;
-const AFTER = ['vocab:', 'outline:', 'options:', 'describe:', 'describe-more:'];
+const AFTER = ['vocab:', 'outline:', 'options:', 'describe:', 'describe-more:', 'answer:'];
+const ANSWER_LINE = /^\s*answer:/i;
 
 export interface ParseResult {
   paper: Paper;
   errors: string[];
+  /** The answer lines, checked against their questions. Never part of the paper. */
+  key: AnswerKey;
+}
+
+/** The paper's text without its answer lines: what a student's computer may be given. */
+export function withoutKey(source: string): string {
+  return source
+    .split('\n')
+    .filter((l) => !ANSWER_LINE.test(l))
+    .join('\n');
 }
 
 export function parsePaper(source: string): ParseResult {
   const errors: string[] = [];
   let title = 'Untitled paper';
   const questions: Question[] = [];
+  // Checked at the end, when the question's options are known.
+  const answers: { q: Question; value: string; line: number }[] = [];
   const lines = source.split(/\r?\n/);
   lines.forEach((raw, i) => {
     const line = raw.trim();
@@ -35,7 +50,8 @@ export function parsePaper(source: string): ParseResult {
       const q = questions[questions.length - 1];
       if (!q) return void errors.push(`Line ${i + 1}: "${line.split(':')[0]}" must come after a question.`);
       const value = line.slice(line.indexOf(':') + 1).trim();
-      if (lower.startsWith('describe:') || lower.startsWith('describe-more:')) {
+      if (lower.startsWith('answer:')) answers.push({ q, value, line: i + 1 });
+      else if (lower.startsWith('describe:') || lower.startsWith('describe-more:')) {
         const key = lower.startsWith('describe:') ? 'describe' : 'describeMore';
         // Two lines of the same kind make one description.
         if (value) q[key] = q[key] ? `${q[key]} ${value}` : value;
@@ -81,9 +97,15 @@ export function parsePaper(source: string): ParseResult {
     if (q.mode === 'mcq' && !q.options?.length) errors.push(`Q${q.number}: a multiple-choice question needs an "options: A) … | B) …" line after it.`);
     if (q.mode === 'msq' && !q.options?.length) errors.push(`Q${q.number}: a multiple-select question needs an "options: A) … | B) …" line after it.`);
   }
+  const key: AnswerKey = {};
+  for (const a of answers) {
+    const r = readKey(a.q.mode, a.value, a.q.options?.length ?? 0);
+    if ('error' in r) errors.push(`Line ${a.line}: ${r.error}`);
+    else key[a.q.id] = r.key;
+  }
   if (!questions.length) errors.push('The paper has no questions.');
   questions.sort((a, b) => a.number - b.number);
-  return { paper: { title, questions }, errors };
+  return { paper: { title, questions }, errors, key };
 }
 
 export function paperToText(paper: Paper): string {
