@@ -354,13 +354,12 @@ a {
   font-size: 0.9em;
 }
 
+/* A short line of context above a heading: plain, not a shouted label. */
 .eyebrow {
   display: inline-block;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 /* ---------- layout ---------- */
@@ -465,10 +464,8 @@ hr.rule {
   height: 26px;
   padding: 0 10px;
   border-radius: 4px;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.64rem;
+  font-weight: 650;
   background: var(--accent-tint);
   color: var(--accent);
 }
@@ -6240,4 +6237,40 @@ button.st-shape {
     width: 26px;
     height: 26px;
   }
+}
+
+/* Lists read as one table: rows share hairlines instead of floating as separate cards. */
+.item-list,
+.room-list,
+.exam-list {
+  gap: 0;
+}
+
+:is(.item-list, .room-list, .exam-list) > li > :is(.card, .exam-row),
+:is(.item-list, .room-list, .exam-list) > li:is(.card, .exam-row) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:is(.item-list, .room-list, .exam-list) > li + li > :is(.card, .exam-row),
+:is(.item-list, .room-list, .exam-list) > li + li:is(.card, .exam-row) {
+  margin-top: -1px;
+}
+
+:is(.item-list, .room-list, .exam-list) > li:first-child > :is(.card, .exam-row),
+:is(.item-list, .room-list, .exam-list) > li:first-child:is(.card, .exam-row) {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+:is(.item-list, .room-list, .exam-list) > li:last-child > :is(.card, .exam-row),
+:is(.item-list, .room-list, .exam-list) > li:last-child:is(.card, .exam-row) {
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+:is(.item-list, .room-list, .exam-list) > li > :is(.card, .exam-row):is(:hover, :focus-visible),
+:is(.item-list, .room-list, .exam-list) > li:is(.card, .exam-row):hover {
+  position: relative;
+  z-index: 1;
 }

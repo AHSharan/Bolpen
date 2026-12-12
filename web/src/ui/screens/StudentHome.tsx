@@ -162,7 +162,7 @@ export function StudentHome() {
         </div>
       )}
 
-      <PageHead title="Practice" sub="Notebooks for notes, rough work and essays by voice: words, maths and diagrams. Saved on this computer as you speak.">
+      <PageHead title="Practice">
         {!naming && (
           <button class="btn primary" onClick={() => setNaming(true)} disabled={locked} data-testid="new-notebook">
             <Icon name="plus" /> New notebook

@@ -20,7 +20,7 @@ export function Results() {
   );
   return (
     <SpaceShell role="teacher">
-      <PageHead title="Results" sub="Answer sheets submitted to this centre, newest first.">
+      <PageHead title="Results">
         <button class="btn" onClick={() => navigate('/verify')} data-testid="teacher-verify">
           <Icon name="upload" /> Check a sheet file
         </button>

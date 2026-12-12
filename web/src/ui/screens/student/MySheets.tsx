@@ -21,7 +21,7 @@ export function MySheets() {
   );
   return (
     <SpaceShell role="student">
-      <PageHead title="My sheets" sub="Your submitted answer sheets. Each one is signed by the exam centre, and every sentence plays in your own voice." />
+      <PageHead title="My sheets" />
       {sheets.error && (
         <p class="notice error" role="alert">
           {sheets.error}
