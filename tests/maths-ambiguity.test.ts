@@ -122,3 +122,17 @@ describe('"is" between maths', () => {
     expect(tex('the value of x is 5')).not.toBe('x=5');
   });
 });
+
+describe('"root" meaning a solution', () => {
+  it('stays a word', () => {
+    for (const w of ['the first root is 3', 'the roots are 2 and 3', 'both roots are real', 'the other root is minus 5', 'root of the equation is 4', 'two roots']) {
+      const r = parseMathLine(w);
+      expect(r.ok ? r.latex : `FAILED ${r.hint}`, w).not.toContain('sqrt');
+      expect(r.ok ? r.latex : `FAILED ${r.hint}`, w).toMatch(/root/i);
+    }
+    expect(tex('the square root of 64 is 8')).toBe('\\sqrt{64}=8');
+    expect(tex('the other root is minus 5')).toBe('\\text{Theotherrootis}-5');
+    expect(tex('two root 3')).toBe('2\\sqrt{3}');
+    expect(tex('x equals root 5')).toBe('x=\\sqrt{5}');
+  });
+});

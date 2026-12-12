@@ -85,6 +85,9 @@ export type LineParse =
 // Words that mean the student was trying to say maths (so a line that fails is an error, not prose).
 const MATHS_WORDS = /\b(?:equals?|plus|minus|squared?|cubed?|root|times|divided|multiplied|power|fraction|all over)\b/i;
 
+// "root" meaning a solution ("the first root is 3"): a word, as in lexer.ts, not a sign of maths.
+const SOLUTION_ROOT = /\b(?:(?:the|first|second|both|other) roots?|two roots|roots?(?= (?:is|are|of the equations?)\b))\b/gi;
+
 const escText = (t: string) =>
   t
     .replace(/\\/g, '\\textbackslash ')
@@ -129,7 +132,7 @@ export function parseMathLine(words: string, corrections: Record<string, string>
   // The old, looser reading (e.g. "4 ac") before giving up.
   const loose = parseSpokenMath(words, corrections);
   if (loose.ok) return { ok: true, latex: loose.latex, spoken: loose.spoken };
-  if (MATHS_WORDS.test(words)) return { ok: false, hint: loose.hint };
+  if (MATHS_WORDS.test(words.replace(SOLUTION_ROOT, ' '))) return { ok: false, hint: loose.hint };
   const text = formatSpoken(words, 'en', { capitalizeFirst: true }).text;
   return { ok: true, latex: `\\text{${escText(text)}}`, spoken: words, parts: [{ t: 'text', text }] };
 }

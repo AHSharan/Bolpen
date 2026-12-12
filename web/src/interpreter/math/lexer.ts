@@ -415,6 +415,22 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
       i += 1;
       continue;
     }
+    // "root" meaning a solution stays a word: "the first root is 3", "both roots are real",
+    // "a root of the equation". "two root 3" is still 2√3.
+    if (w === 'root' || w === 'roots') {
+      const before = words[i - 1];
+      const solution =
+        ['the', 'first', 'second', 'both', 'other'].includes(before) ||
+        (w === 'roots' && before === 'two') ||
+        ['is', 'are'].includes(words[i + 1]) ||
+        (words[i + 1] === 'of' && words[i + 2] === 'the' && /^equations?$/.test(words[i + 3] ?? ''));
+      if (solution) {
+        unknown.push(w);
+        tokens.push({ tok: `?${w}`, src: w });
+        i++;
+        continue;
+      }
+    }
     // phrases
     const hit = PHRASE_TABLE.find((p) => p.words.every((pw, k) => words[i + k] === pw));
     if (hit) {
