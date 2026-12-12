@@ -68,6 +68,7 @@ export function toLatex(n: MathNode): string {
       return n.hidden ? toLatex(n.e) : `\\left(${toLatex(n.e)}\\right)`;
     case 'fn': {
       let f = FN_TEX[n.name] ?? `\\operatorname{${n.name}}`;
+      if (n.base) f += `_{${toLatex(n.base)}}`;
       if (n.inv) f += '^{-1}';
       else if (n.power) f += `^{${toLatex(n.power)}}`;
       // \sin\theta, \sin x, \sin 2x, \sin\left(x+1\right)
@@ -84,7 +85,7 @@ export function toLatex(n: MathNode): string {
     case 'unit':
       return `${toLatex(n.e)}\\,${UNIT_TEX[n.unit] ?? `\\mathrm{${n.unit}}`}`;
     case 'int':
-      return `\\int ${toLatex(n.e)}\\,d${n.v}`;
+      return `\\int${n.lo && n.hi ? `_{${toLatex(n.lo)}}^{${toLatex(n.hi)}}` : ''} ${toLatex(n.e)}\\,d${n.v}`;
     case 'deriv':
       return `\\frac{d}{d${n.v}}\\left(${toLatex(unwrap(n.e))}\\right)`;
     case 'lim':
@@ -145,7 +146,7 @@ export function toSpoken(n: MathNode): string {
     case 'fn': {
       const f = FN_WORD[n.name] ?? n.name;
       const p = n.inv ? ' inverse' : n.power ? (n.power.t === 'num' && n.power.v === '2' ? ' squared' : ' cubed') : '';
-      return `${f}${p} ${toSpoken(n.arg)}`;
+      return n.base ? `${f} base ${toSpoken(n.base)}${p} of ${toSpoken(n.arg)}` : `${f}${p} ${toSpoken(n.arg)}`;
     }
     case 'sub':
       return `${toSpoken(n.base)} sub ${toSpoken(n.sub)}`;
@@ -158,7 +159,7 @@ export function toSpoken(n: MathNode): string {
     case 'unit':
       return `${toSpoken(n.e)} ${UNIT_WORD[n.unit] ?? n.unit}`;
     case 'int':
-      return `the integral of ${toSpoken(n.e)} d ${n.v}`;
+      return `the integral ${n.lo && n.hi ? `from ${toSpoken(n.lo)} to ${toSpoken(n.hi)} ` : ''}of ${toSpoken(n.e)} d ${n.v}`;
     case 'deriv':
       return `d by d ${n.v} of ${toSpoken(n.e)}`;
     case 'lim':
@@ -216,7 +217,8 @@ export function toUnicode(n: MathNode): string {
       return n.hidden ? toUnicode(n.e) : `(${toUnicode(n.e)})`;
     case 'fn': {
       const p = n.inv ? '⁻¹' : n.power ? (mapAll(toUnicode(n.power), SUP) ?? `^${toUnicode(n.power)}`) : '';
-      return `${n.name}${p} ${toUnicode(n.arg)}`;
+      const b = n.base ? (mapAll(toUnicode(n.base), SUB_CH) ?? `_${toUnicode(n.base)}`) : '';
+      return `${n.name}${b}${p} ${toUnicode(n.arg)}`;
     }
     case 'sub': {
       const s = toUnicode(unwrap(n.sub));
@@ -231,6 +233,11 @@ export function toUnicode(n: MathNode): string {
     case 'unit':
       return n.unit === '°C' ? `${toUnicode(n.e)} °C` : `${toUnicode(n.e)} ${UNIT_CH[n.unit] ?? n.unit}`;
     case 'int':
+      if (n.lo && n.hi) {
+        const lo = toUnicode(n.lo);
+        const hi = toUnicode(n.hi);
+        return `∫${mapAll(lo, SUB_CH) ?? `_${lo}`}${mapAll(hi, SUP) ?? `^${hi}`} ${toUnicode(n.e)} d${n.v}`;
+      }
       return `∫ ${toUnicode(n.e)} d${n.v}`;
     case 'deriv':
       return `d/d${n.v} (${toUnicode(n.e)})`;
@@ -276,7 +283,7 @@ export function toMathJs(n: MathNode): string | null {
         return `(${r(x.e)})`;
       case 'fn': {
         const f = FN_JS[x.name] ?? x.name;
-        const inner = `${x.inv ? 'a' : ''}${f}(${r(x.arg)})`;
+        const inner = x.base && x.name === 'log' ? `log(${r(x.arg)}, ${r(x.base)})` : `${x.inv ? 'a' : ''}${f}(${r(x.arg)})`;
         return x.power && !x.inv ? `(${inner})^(${r(x.power)})` : inner;
       }
       case 'deg':

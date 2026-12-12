@@ -431,6 +431,23 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
         continue;
       }
     }
+    // "integral from 0 to 1 of …": the limits of the integral.
+    if (w === 'from' && tokens[tokens.length - 1]?.tok === 'INT') {
+      tokens.push({ tok: 'FROM', src: w });
+      i++;
+      continue;
+    }
+    if (w === 'to' && words[i + 1] !== 'the' && tokens.some((t) => t.tok === 'FROM') && !tokens.some((t) => t.tok === 'TO')) {
+      tokens.push({ tok: 'TO', src: w });
+      i++;
+      continue;
+    }
+    // "log base 2 of 8" -> log₂ 8
+    if (w === 'base' && tokens[tokens.length - 1]?.tok === 'F:log') {
+      tokens.push({ tok: 'SUB', src: w });
+      i++;
+      continue;
+    }
     // phrases
     const hit = PHRASE_TABLE.find((p) => p.words.every((pw, k) => words[i + k] === pw));
     if (hit) {
@@ -458,7 +475,8 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
         continue;
       }
       // Two numbers are never joined across a dropped word ("2 then 3" is not 23): the word stays.
-      if (prev?.startsWith('#') && j < words.length && readNumber(words, j)) {
+      // ("log base 2 of 8" is log₂ 8: the base is already apart.)
+      if (prev?.startsWith('#') && tokens[tokens.length - 2]?.tok !== 'SUB' && j < words.length && readNumber(words, j)) {
         unknown.push(w);
         tokens.push({ tok: `?${w}`, src: w });
         i++;

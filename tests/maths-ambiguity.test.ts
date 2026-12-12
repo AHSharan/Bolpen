@@ -174,3 +174,15 @@ describe('new lines in the exam', () => {
     expect(lines()).toEqual(['a=1', 'b=2', 'c=3+4']);
   });
 });
+
+describe('integrals with limits, and logs with a base', () => {
+  it('writes the limits and the base', () => {
+    expect(tex('integral from 0 to 1 of x squared dx')).toBe('\\int_{0}^{1}x^{2}\\,dx');
+    expect(tex('integral from minus 1 to 2 of x d x')).toBe('\\int_{-1}^{2}x\\,dx');
+    expect(tex('integral of x squared dx')).toBe('\\intx^{2}\\,dx');
+    expect(tex('log base 2 of 8')).toBe('\\log_{2}8');
+    expect(tex('log base 2 of 8 equals 3')).toBe('\\log_{2}8=3');
+    const r = parseMathLine('integral from 0 to 1 of x squared dx');
+    expect(r.ok && r.spoken).toBe('the integral from zero to one of x squared d x');
+  });
+});
