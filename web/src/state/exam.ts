@@ -266,6 +266,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     paperTitle: paper.title,
     candidate: { name: setup.candidateName, roll: setup.roll },
     centre: serverConfig.value.centreName,
+    ...(serverConfig.value.centreCode ? { centreCode: serverConfig.value.centreCode } : {}),
     startedAt: new Date().toISOString(),
     durationMin: setup.durationMin,
     compensatoryMin: compMin,

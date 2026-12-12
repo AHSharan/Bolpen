@@ -49,6 +49,8 @@ export interface SessionHeader {
   paperTitle: string;
   candidate: { name: string; roll: string };
   centre: string;
+  /** The centre's code, in the boxes on the answer sheet's cover (absent when the centre has none, and on older records). */
+  centreCode?: string;
   startedAt: string;
   durationMin: number;
   compensatoryMin: number;

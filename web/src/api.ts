@@ -6,6 +6,7 @@ import type { SheetMarks } from '@shared/marks';
 export interface ServerConfig {
   demoMode: boolean;
   centreName: string;
+  centreCode?: string;
   appVersion: string;
   /** The server can offer ElevenLabs speech recognition (it has a key). */
   elevenLabs?: boolean;

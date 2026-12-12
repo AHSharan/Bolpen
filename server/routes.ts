@@ -32,7 +32,7 @@ export async function apiRouter(config: Config): Promise<Router> {
   });
 
   r.get('/config', (_req, res) => {
-    res.json({ demoMode: config.demoMode, centreName: config.centreName, appVersion: config.appVersion, elevenLabs: hasElevenKey() });
+    res.json({ demoMode: config.demoMode, centreName: config.centreName, ...(config.centreCode ? { centreCode: config.centreCode } : {}), appVersion: config.appVersion, elevenLabs: hasElevenKey() });
   });
 
   // ElevenLabs speech, when this server has a key (see speech.ts).
