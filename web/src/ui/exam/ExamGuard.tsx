@@ -67,6 +67,26 @@ function useLeaveWatch(on: boolean) {
     // A function of this screen's own: the waiting room's clean-up must not remove the exam's.
     const onFocus = () => backAtExam();
     const onVis = () => (document.visibilityState === 'hidden' ? void leftExam(REASONS.tab) : document.hasFocus() && backAtExam());
+    // Tab past the last control (or Shift+Tab before the first) would take the focus out of the
+    // page, into the browser, and that is leaving the exam window: a keyboard user would lock
+    // their own exam. During the exam the focus goes round instead.
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+      const all = focusable();
+      if (!all.length) return;
+      const first = all[0];
+      const last = all[all.length - 1];
+      const at = document.activeElement;
+      if (!e.shiftKey && (at === last || !at || at === document.body)) {
+        if (at === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      } else if (e.shiftKey && (at === first || !at || at === document.body)) {
+        e.preventDefault();
+        last.focus();
+      }
+    };
     const onPaste = (e: ClipboardEvent) => {
       e.preventDefault();
       void log({ type: 'paste_blocked', questionId: currentQuestion.value?.id ?? null, data: { length: e.clipboardData?.getData('text').length ?? 0 } });
@@ -77,13 +97,22 @@ function useLeaveWatch(on: boolean) {
     addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVis);
     document.addEventListener('paste', onPaste, true);
+    document.addEventListener('keydown', onTab);
     return () => {
       removeEventListener('blur', onBlur);
       removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVis);
       document.removeEventListener('paste', onPaste, true);
+      document.removeEventListener('keydown', onTab);
     };
   }, [on]);
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** What Tab can reach now, in order: shown, and not behind an open dialog or a lock (inert). */
+function focusable(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
 }
 
 /** Where text may be selected in lock mode: the answer, and boxes to type in. */
