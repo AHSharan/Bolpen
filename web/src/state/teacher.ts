@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
-import type { CentreExam, CentrePaper } from '@shared/centre';
+import { accessSummary } from '@shared/access';
+import type { CentreExam, CentrePaper, Student } from '@shared/centre';
 import { LANGS } from '@shared/langs';
 import type { Question } from '@shared/paper';
 
@@ -37,4 +38,9 @@ export function questionLine(q: Question, key?: string): string {
     LANGS[q.lang].native,
     ...(key ? [`answer ${key.replace(/,/g, ', ')}`] : []),
   ].join(' · ');
+}
+
+/** Everything a student's record gives them at an exam, in plain words, for the student cards. */
+export function supportNeeds(s: Student): string[] {
+  return [...(s.compensatory ? ['Compensatory time'] : []), ...accessSummary(s.access), ...(s.lang !== 'en' ? [`Answers in ${LANGS[s.lang].native}`] : [])];
 }

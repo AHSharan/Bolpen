@@ -17,3 +17,13 @@ describe("the teacher's papers and exams after Save", () => {
     expect(questionLine(paper.questions[1])).toBe('1 mark · Written · English');
   });
 });
+
+import { supportNeeds } from '../web/src/state/teacher';
+
+describe('a student card in Set an exam', () => {
+  it('shows every support need, not only compensatory time', () => {
+    const s = { id: 's', name: 'A', roll: '1', group: '10 A', compensatory: true, lang: 'hi', access: { textSize: 'large', readAloud: true } } as any;
+    expect(supportNeeds(s)).toEqual(['Compensatory time', 'Large print 18 pt', 'Questions read aloud', 'Answers in हिंदी']);
+    expect(supportNeeds({ ...s, compensatory: false, lang: 'en', access: undefined })).toEqual([]);
+  });
+});

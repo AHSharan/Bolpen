@@ -61,3 +61,11 @@ button.status {
 .paper-advanced[open] > summary {
   margin-bottom: 8px;
 }
+
+/* Set an exam: a student's support needs wrap under the name. */
+.check-card .need-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}

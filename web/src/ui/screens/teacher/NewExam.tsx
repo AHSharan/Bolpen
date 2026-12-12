@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { dateTimeInputs, fromInputs, nextQuarter, whenText } from '../../../state/centre';
-import { saved } from '../../../state/teacher';
+import { saved, supportNeeds } from '../../../state/teacher';
 import { compensatoryMinutes } from '../../../state/setup';
 import { findByName, useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
+import './teacher.css';
 
 /** Setting an exam: which paper, for whom, when, for how long, and with which allowances. */
 export function NewExam() {
@@ -193,7 +194,16 @@ export function NewExam() {
                       <span>
                         <span class="check-name">{s.name}</span>
                         <span class="faint small mono"> {s.roll}</span>
-                        {s.compensatory && <span class="tag">Compensatory time</span>}
+                        {/* Every need on the student's record, so nobody's support is a surprise on the day. */}
+                        {supportNeeds(s).length > 0 && (
+                          <span class="need-tags" data-testid="student-needs">
+                            {supportNeeds(s).map((t) => (
+                              <span class="tag" key={t}>
+                                {t}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                       </span>
                     </label>
                   ))}
