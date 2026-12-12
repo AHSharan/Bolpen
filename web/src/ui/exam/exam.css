@@ -340,14 +340,35 @@
   }
 }
 
-/* The number keypad beside its box, not under it: both fit on a 1280 x 720 laptop. */
+/* The number keypad beside the question and its box, not under them: on a 1280 x 720 laptop that
+   leaves the height for rough work. */
 @media (min-width: 760px) {
-  .has-cbt > .paper:not(.is-diagram) .nat {
-    grid-template-columns: minmax(200px, 260px) 340px;
+  .has-cbt > .paper:not(.is-diagram) .paper-q:has(> .nat) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 28px;
     align-items: start;
-    gap: 8px 24px;
-    max-width: none;
-    margin-top: 12px;
+  }
+
+  .has-cbt > .paper:not(.is-diagram) .paper-q:has(> .nat) > :not(.nat) {
+    grid-column: 1;
+  }
+
+  /* Its box and its keys each take their own place in that grid. */
+  .has-cbt > .paper:not(.is-diagram) .nat {
+    display: contents;
+  }
+
+  .has-cbt > .paper:not(.is-diagram) .nat-display {
+    grid-column: 1;
+    max-width: 320px;
+    margin-top: 10px;
+  }
+
+  .has-cbt > .paper:not(.is-diagram) .nat-keys {
+    grid-column: 2;
+    grid-row: 1 / -1;
   }
 }
 
@@ -366,6 +387,74 @@
   .exam:not(.guided) .qpanel-submit {
     position: sticky;
     bottom: 4px;
+  }
+}
+
+/* ---------- rough work: what it is, and Writing, Maths, Diagram ---------- */
+.rough-top {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+
+/* A long label wraps beside the switches rather than pushing them to a line of their own. */
+.rough-top > span {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.rough-modes {
+  display: inline-flex;
+  gap: 2px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+
+.rough-modes button {
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.rough-modes button:hover {
+  background: var(--surface-2);
+}
+
+/* Filled, and underlined too: not told apart by colour alone. */
+.rough-modes button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Beside an option list or a keypad, rough work needs less room than a written answer. */
+.has-cbt .answer:has(> .rough-label) .answer-body {
+  min-height: 2lh;
+}
+
+@media (max-width: 600px) {
+  .rough-modes {
+    flex: 1 1 100%;
+  }
+
+  .rough-modes button {
+    flex: 1;
+    min-height: 44px;
+    padding: 4px 6px;
   }
 }
 
@@ -398,7 +487,7 @@
 
   /* Rough work has its own row of switches; the guided tour has the palette under the paper. */
   .has-cbt > .paper.is-diagram .answer.is-rough {
-    --less: 42px;
+    --less: 62px;
   }
 
   .exam.guided .has-cbt > .paper.is-diagram .answer {
@@ -406,7 +495,7 @@
   }
 
   .exam.guided .has-cbt > .paper.is-diagram .answer.is-rough {
-    --less: 98px;
+    --less: 118px;
   }
 }
 

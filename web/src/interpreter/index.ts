@@ -14,6 +14,10 @@ import type { Action, Ctx } from './types';
 
 export type { Action, Ctx } from './types';
 
+/** "option B", "tick A", "the answer is 15", and the same words in the other languages. */
+const NAMES_THE_ANSWER =
+  /(?:^|\s)(?:options?|choices?|answers?|tick|untick|selection|vikalp|विकल्प|पर्याय|उत्तर|जवाब|ఎంపికలు?|ఎంపిక|సమాధానం|జవాబు|વિકલ્પો?|જવાબ|ઉત્તર|ಆಯ್ಕೆ(?:ಗಳು)?|ಉತ್ತರ(?:ವು)?)(?=\s|$)/;
+
 /**
  * The pipeline for one utterance:
  * normalise -> paused/confirm handling -> global commands -> cheating-request
@@ -42,11 +46,15 @@ export function interpret(text: string, ctx: Ctx): Action {
   // A multiple-choice or multiple-select question: "option B" ticks B before anything else can read it.
   if (!ctx.paused && !ctx.awaiting) {
     // In Hindi, Marathi, Telugu or Gujarati, "option B" arrives in that script ("ఆప్షన్ బీ", "ઓપ્શન બી"): read it back as English too.
-    const match = ctx.multi ? matchMulti : matchChoice;
-    const pick = match(key, raw, ctx) ?? (hasIndic(raw) ? match(romanCommandKey(key), raw, ctx) : null);
+    // Working in maths or on a diagram, only words that name the option or the answer are one:
+    // "plus b" goes on with the line, "15" is a step, "remove A" is about the drawing.
+    const working = ctx.mode !== 'text';
+    const names = (k: string) => !working || NAMES_THE_ANSWER.test(k);
+    const match = (k: string) => (names(k) ? (ctx.multi ? matchMulti : matchChoice)(k, raw, ctx) : null);
+    const pick = match(key) ?? (hasIndic(raw) ? match(romanCommandKey(key)) : null);
     if (pick) return pick;
     // A numerical-answer question: a number said on its own is the answer.
-    const n = ctx.numeric ? matchNumber(key, raw) : null;
+    const n = ctx.numeric && names(key) ? matchNumber(key, raw) : null;
     if (n) return n;
     // On a question answered by a tick or a number, a lone "next" or "previous" moves, as the
     // test centre's Next and Back buttons do (on a written answer one word is never a command).

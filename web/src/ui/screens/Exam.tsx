@@ -57,7 +57,7 @@ import { livePreview } from '../../state/preview';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
 import { DiagramPanel } from '../exam/DiagramPanel';
-import { RoughView } from '../exam/RoughView';
+import { RoughModes, RoughView } from '../exam/RoughView';
 import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
@@ -207,7 +207,7 @@ function ExamRunning() {
     if (readAloud.value && !notebook) readQuestionAloud(q);
   }, [s.id]);
 
-  // A long answer: the words just written (or being heard) stay in view, above the buttons, as
+  // A long answer: the words just written (or being heard), or the board being drawn on, stay in view, above the buttons, as
   // the student cannot be expected to scroll after every sentence. Nothing moves unless the
   // writing changed, so "scroll up" to read is never undone; a new question starts at its top.
   const shownId = useRef<string | null>(null);
@@ -220,8 +220,8 @@ function ExamRunning() {
       main.scrollTop = 0;
       return;
     }
-    main.querySelector('.caret')?.scrollIntoView({ block: 'nearest' });
-  }, [q.id, a.blocks, hearing]);
+    main.querySelector(mode === 'diagram' ? '.board-panel' : '.caret')?.scrollIntoView({ block: 'nearest' });
+  }, [q.id, a.blocks, hearing, mode]);
 
   const status = engineStatus(tr, notebook);
   const name = s.centre?.title ?? s.paper.title;
@@ -295,7 +295,7 @@ function ExamRunning() {
         <div class={`exam-body${notebook ? '' : ' has-cbt'}`}>
         <article class={`paper${mode === 'diagram' ? ' is-diagram' : ''}`}>
           <header class="paper-head">
-            <div style={{ flex: 1 }}>
+            <div class="paper-q" style={{ flex: 1 }}>
               {notebook ? (
                 <div class="meta">
                   <span>{`Page ${q.number} of ${s.paper.questions.length}`}</span>
@@ -367,10 +367,11 @@ function ExamRunning() {
             data-testid="answer"
             data-area={rough ? 'rough' : 'answer'}
           >
-            {isObjective(q.mode) && <div class="rough-label">{tr.roughNotMarked}</div>}
-            {rough && (
-              <div class="rough-label" data-testid="rough-label">
-                {tr.roughKept}
+            {(rough || isObjective(q.mode)) && (
+              // The label stays directly inside the answer area: the theme leaves out the ruled lines by it.
+              <div class="rough-label rough-top">
+                <span data-testid={rough ? 'rough-label' : undefined}>{rough ? tr.roughKept : tr.roughNotMarked}</span>
+                <RoughModes mode={mode} words={tr} />
               </div>
             )}
             {rough || isObjective(q.mode) ? (

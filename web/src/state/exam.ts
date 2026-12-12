@@ -810,8 +810,9 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   await flushPending();
   const q = s.paper.questions[index];
   // A multiple-choice question is answered by ticking; anything else said is rough work, as text.
-  // Moving to a question always lands on its answer, not its rough work.
-  s.ui = { ...s.ui, current: index, rough: false, mode: s.ui.modeByQuestion[q.id] ?? writingMode(q.mode), lang: q.lang };
+  // Moving to a question always lands on its answer, not its rough work: on a choice or number
+  // question that is also its plain writing, where "B" and "15" answer it.
+  s.ui = { ...s.ui, current: index, rough: false, mode: isObjective(q.mode) ? 'text' : (s.ui.modeByQuestion[q.id] ?? writingMode(q.mode)), lang: q.lang };
   if (!s.visited?.includes(q.id)) s.visited = [...(s.visited ?? []), q.id];
   session.value = { ...s };
   engine.setLang(recogniserLang(q.lang));

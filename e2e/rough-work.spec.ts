@@ -101,3 +101,60 @@ test('rough work: diagrams on a grid, another diagram, maths, then back to words
   await expect(rough.getByTestId('math-block')).toHaveCount(1);
   await expect(rough).toContainText('So x is four.');
 });
+
+test('rough work on choice and number questions: Writing, Maths and Diagram, and the answer never changes', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/setup');
+  await page.getByLabel('Question paper text').fill(
+    [
+      'title: Rough work',
+      'Q1 [1 marks] [mode: mcq]: 45 divided by 3 is',
+      'options: A) 12 | B) 15 | C) 18 | D) 5',
+      'Q2 [2 marks] [mode: msq]: Which are vectors?',
+      'options: A) force | B) mass | C) velocity | D) time',
+      'Q3 [2 marks] [mode: nat]: A cell of 12 V drives 4 A. Find the resistance in ohm.',
+    ].join('\n'),
+  );
+  await page.getByTestId('start-session').click();
+  const code = (await page.getByTestId('start-code').innerText()).trim();
+  await page.getByRole('button', { name: 'Hand over to the student' }).click();
+  await page.getByTestId('code-input').fill(code);
+  await page.getByTestId('begin-exam').click();
+  const answer = page.getByTestId('answer');
+  await expect(answer).toBeVisible();
+
+  const questions = [
+    { go: 'go to question 1', give: 'option B', holds: () => expect(page.getByTestId('option-B')).toHaveAttribute('aria-pressed', 'true') },
+    { go: 'go to question 2', give: 'options A and C', holds: () => expect(page.getByTestId('option-C')).toHaveAttribute('aria-pressed', 'true') },
+    { go: 'go to question 3', give: '3', holds: () => expect(page.getByTestId('nat-input')).toHaveValue('3') },
+  ];
+  for (const q of questions) {
+    await type(page, q.go);
+    await type(page, q.give);
+    await q.holds();
+    // Writing is on at first; a tap changes it, and the one in use says so.
+    await expect(page.getByTestId('rough-text')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('rough-maths').click();
+    await expect(page.getByTestId('rough-maths')).toHaveAttribute('aria-pressed', 'true');
+    await type(page, '45 divided by 3 equals 15');
+    await expect(answer.getByTestId('math-block').locator('.katex').first()).toContainText('÷');
+    await page.getByTestId('rough-diagram').click();
+    await type(page, 'cell at C7');
+    await expect(answer.getByTestId('diagram')).toBeVisible();
+    await page.getByTestId('rough-text').click();
+    await type(page, 'so it is fifteen full stop');
+    await expect(answer).toContainText('So it is fifteen.');
+    await q.holds();
+  }
+
+  // On the sheet: each answer as given, and the working under it as not marked.
+  await type(page, 'submit exam');
+  await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
+  await type(page, 'yes submit');
+  await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });
+  await expect(page.locator('section.q').filter({ hasText: 'Rough work (not marked)' })).toHaveCount(3);
+  await expect(page.locator('section.q').first()).toContainText('✓ ticked');
+  await expect(page.locator('section.q').first().getByTestId('math-block')).toHaveCount(1);
+  await expect(page.getByTestId('sheet-nat')).toContainText('3');
+});
