@@ -1,8 +1,31 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hasRecognition } from '../../speech/support';
 import { engine, startListening } from '../../state/exam';
 import { handleNav, navAsk, navCommands, navConfirm, navHelpOpen, navMessage, navPaused } from '../../state/voice-nav';
 import { Icon } from './Icon';
+
+/** The bar's height, its distance from the bottom of the window, and a gap above it. */
+export const roomFor = (height: number) => Math.ceil(height) + 16 + 24;
+
+/**
+ * Every page keeps as much room at its end as the bar takes (it grows with long hints, large
+ * print and the typing box), so it never covers the last button or heading: see --voicebar-room.
+ */
+function useRoomFor(bar: { current: HTMLElement | null }) {
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const root = document.documentElement.style;
+    const measure = () => root.setProperty('--voicebar-room', `${roomFor(el.offsetHeight)}px`);
+    measure();
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    watch?.observe(el);
+    return () => {
+      watch?.disconnect();
+      root.removeProperty('--voicebar-room');
+    };
+  }, []);
+}
 
 /**
  * The bar at the bottom of the student screens that are not for writing: the microphone, what
@@ -10,6 +33,8 @@ import { Icon } from './Icon';
  * for anyone without a microphone.
  */
 export function VoiceBar() {
+  const bar = useRef<HTMLElement>(null);
+  useRoomFor(bar);
   const cmds = navCommands.value ?? [];
   const [typing, setTyping] = useState(!hasRecognition);
   const [text, setText] = useState('');
@@ -21,7 +46,7 @@ export function VoiceBar() {
   const hints = cmds.filter((c) => c.hint).map((c) => c.hint!);
   return (
     <>
-      <footer class="voicebar no-print" data-testid="voicebar">
+      <footer class="voicebar no-print" ref={bar} data-testid="voicebar">
         <div class="voicebar-row">
           {off && hasRecognition ? (
             <button class="btn primary" onClick={() => void startListening()} data-testid="voice-on">

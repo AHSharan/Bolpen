@@ -4117,13 +4117,19 @@ mark.choice {
 }
 
 /* ---------- the voice bar on the student screens ---------- */
+/* Room for the voice bar, as tall as the bar is now (VoiceBar.tsx measures it). */
 .has-voicebar {
-  padding-bottom: 150px;
+  padding-bottom: var(--voicebar-room, 150px);
 }
 
-/* Room for the voice bar on screens that show it only while listening. */
+/* The same on screens that show it only while listening. */
 .voicebar-spacer {
-  height: 150px;
+  height: var(--voicebar-room, 150px);
+}
+
+/* What is scrolled to (by Tab, or by voice) stops above the bar, not under it. */
+html {
+  scroll-padding-bottom: var(--voicebar-room, 0);
 }
 
 .voicebar {
@@ -6306,13 +6312,3 @@ button.st-shape {
   }
 }
 
-/* The student sign-in: the voice bar is taller on a phone (its hints wrap), so leave more room
-   under "Not you? Go back" for it. */
-.signin-main.has-voicebar {
-  padding-bottom: 190px;
-}
-@media (max-width: 600px) {
-  .signin-main.has-voicebar {
-    padding-bottom: 300px;
-  }
-}
