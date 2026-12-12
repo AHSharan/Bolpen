@@ -2,10 +2,10 @@ import { centreApi } from '../api';
 import { navigate } from '../router';
 import { hasRecognition } from '../speech/support';
 import { CalibrationProfile, demoCalibration, loadCalibration } from '../state/calibration-types';
-import { accounts, signIn } from '../state/account';
+import { accounts, asSignedIn, signIn } from '../state/account';
 import { resetExamState, startListening, startSession } from '../state/exam';
 import { playWholeDemo, startGuide } from '../state/guide';
-import { asSignedIn, defaultSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
+import { defaultSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
 
 // One way into the exam from every screen. It must run inside a click: the browser
 // only allows fullscreen and the microphone after a user gesture.

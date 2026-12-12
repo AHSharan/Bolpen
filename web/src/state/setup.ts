@@ -5,7 +5,6 @@ import type { Paper } from '@shared/paper';
 import { api, ServerConfig } from '../api';
 import { parsePaper } from '../paper/parse';
 import { SAMPLE_DURATION_MIN, SAMPLE_PAPER_TEXT } from '../paper/sample';
-import { accounts } from './account';
 
 // What the invigilator prepared. Stored in this browser (the exam laptop).
 export interface SetupConfig {
@@ -100,16 +99,6 @@ export function compensatoryMinutes(durationMin: number, on: boolean): number {
 
 /** The stand-in candidate of a sample exam when nobody is signed in. */
 export const DEMO_CANDIDATE = { candidateName: 'Demo Student', roll: 'DEMO-001' };
-
-/**
- * A sample exam carries the name and roll number of the student signed in, not the stand-in's, so
- * the answer sheet says who wrote it. A candidate the invigilator named is left as it is.
- */
-export function asSignedIn(setup: SetupConfig): SetupConfig {
-  const me = accounts.peek().student;
-  if (!me || setup.centre || setup.roll !== DEMO_CANDIDATE.roll || setup.candidateName !== DEMO_CANDIDATE.candidateName) return setup;
-  return { ...setup, candidateName: me.name, roll: me.roll ?? setup.roll };
-}
 
 export function defaultSetup(): SetupConfig {
   const { paper } = parsePaper(SAMPLE_PAPER_TEXT);

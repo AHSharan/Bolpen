@@ -78,9 +78,12 @@ describe("dates on the student's screens are dd/mm/yyyy", () => {
   });
 
   it('Today and Tomorrow stay words; any other day has its date', () => {
-    const now = new Date(2026, 11, 13, 9, 0);
-    expect(whenSlashes(new Date(2026, 11, 13, 10, 0).toISOString(), now)).toMatch(/^Today, 10:00/);
-    expect(whenSlashes(new Date(2026, 11, 14, 10, 0).toISOString(), now)).toMatch(/^Tomorrow, /);
-    expect(whenSlashes(new Date(2026, 11, 18, 10, 0).toISOString(), now)).toMatch(/^Fri, 18\/12\/2026, 10:00/);
+    // India time, whatever this computer's time zone: 9:00 am IST on Sunday 13 December.
+    const now = new Date('2026-12-13T03:30:00Z');
+    expect(whenSlashes('2026-12-13T04:30:00Z', now)).toBe('Today, 10:00 am IST');
+    expect(whenSlashes('2026-12-13T19:00:00Z', now)).toBe('Tomorrow, 12:30 am IST');
+    expect(whenSlashes('2026-12-18T04:30:00Z', now)).toBe('Fri, 18/12/2026, 10:00 am IST');
+    // 7:00 pm UTC on the 18th is already the 19th in India.
+    expect(whenSlashes('2026-12-18T19:00:00Z', now)).toBe('Sat, 19/12/2026, 12:30 am IST');
   });
 });

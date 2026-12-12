@@ -56,6 +56,7 @@ describe('no window of the Indian-language sample papers is a command', () => {
       }
       expect(tried).toBeGreaterThan(100);
       expect(hits).toEqual([]);
-    });
+      // About half a second alone, but several times that while other work shares the computer.
+    }, 30_000);
   }
 });

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'preact/hooks';
 import { cleanAccess, DISPLAY_KEYS, type AccessProfile } from '@shared/access';
 import { centreApi } from '../../../api';
+import { OPTION_LETTERS } from '@shared/paper';
 import { hasPicture, parsePaper, setDescriptions } from '../../../paper/parse';
 import { SAMPLE_PAPERS } from '../../../paper/sample';
 import { navigate } from '../../../router';
+import { questionLine, saved } from '../../../state/teacher';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { AccessFields } from '../../components/AccessFields';
 import { Icon } from '../../components/Icon';
@@ -12,6 +14,7 @@ import { PictureDescription } from '../../components/PictureDescription';
 import { PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { SpeakPaper } from '../../components/SpeakPaper';
 import { problem } from '../../useLoad';
+import './teacher.css';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 type Way = 'speak' | 'type' | 'photos';
@@ -31,6 +34,9 @@ export function NewPaper() {
   const [msg, setMsg] = useState<string | null>(null);
   // Display defaults for everyone sitting the paper (e.g. large print), unless a student's profile says otherwise.
   const [display, setDisplay] = useState<AccessProfile | undefined>(undefined);
+  // The paper's text in Bolpen's format is for those who want it: a paper spoken, from photos or
+  // from a sample opens as the plain preview, with the text folded under Advanced.
+  const [showText, setShowText] = useState(true);
 
   const parsed = useMemo(() => parsePaper(text), [text]);
   const ready = text.trim() !== '' && parsed.errors.length === 0 && parsed.paper.questions.length > 0;
@@ -40,6 +46,7 @@ export function NewPaper() {
     setText(source);
     setImages(imgs);
     setTitle('');
+    setShowText(false);
     setWay('type');
   }
 
@@ -47,12 +54,13 @@ export function NewPaper() {
     if (!ready || busy) return;
     setBusy(true);
     try {
-      await centreApi.addPaper({
+      const p = await centreApi.addPaper({
         title: title.trim() || parsed.paper.title,
         source: text,
         images: Object.keys(images).length ? images : undefined,
         display: cleanAccess(display, DISPLAY_KEYS),
       });
+      saved('paper', p, `Saved "${p.title}".`);
       navigate('/teacher');
     } catch (e) {
       setMsg(problem(e));
@@ -87,7 +95,14 @@ export function NewPaper() {
 
       <div class="seg" role="tablist" aria-label="How to make the paper">
         {WAYS.map((w) => (
-          <button key={w.id} role="tab" aria-selected={way === w.id} class={`seg-btn${way === w.id ? ' on' : ''}`} onClick={() => setWay(w.id)} data-testid={`way-${w.id}`}>
+          <button
+            key={w.id}
+            role="tab"
+            aria-selected={way === w.id}
+            class={`seg-btn${way === w.id ? ' on' : ''}`}
+            onClick={() => setWay(w.id)}
+            data-testid={`way-${w.id}`}
+          >
             <Icon name={w.icon} />
             {w.text}
           </button>
@@ -100,16 +115,20 @@ export function NewPaper() {
         {way === 'type' && (
           <div class="grid-2 paper-edit">
             <section class="card stack">
-              <h2>Question paper</h2>
-              <textarea
-                class="paper-text"
-                {...noAssist}
-                value={text}
-                onInput={(e) => setText(e.currentTarget.value)}
-                aria-label="Question paper text"
-                placeholder={'title: Physics, unit test\nQ1 [3 marks]: Why is the sky blue?\nQ2 [2 marks] [mode: maths]: Solve x² + 2x − 15 = 0.'}
-                data-testid="paper-text"
-              />
+              <details class="paper-advanced" open={showText} onToggle={(e) => setShowText(e.currentTarget.open)} data-testid="paper-advanced">
+                <summary>
+                  <h2>Advanced: the paper as text</h2>
+                </summary>
+                <textarea
+                  class="paper-text"
+                  {...noAssist}
+                  value={text}
+                  onInput={(e) => setText(e.currentTarget.value)}
+                  aria-label="Question paper text"
+                  placeholder={'title: Physics, unit test\nQ1 [3 marks]: Why is the sky blue?\nQ2 [2 marks] [mode: maths]: Solve x² + 2x − 15 = 0.'}
+                  data-testid="paper-text"
+                />
+              </details>
               <div class="row">
                 <label class="field inline-field">
                   <span class="small muted">Start from a sample</span>
@@ -133,7 +152,9 @@ export function NewPaper() {
               <details class="small muted">
                 <summary>How to write a paper</summary>
                 <pre class="format-example">
-                  {'title: the paper\'s name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nModes: text, maths, diagram, mcq. Languages: en, hi, mr, te, gu, kn.'}
+                  {
+                    "title: the paper's name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nanswer: B   (the key for mcq, msq and nat; students never see it)\nModes: text, maths, diagram, mcq, msq, nat. Languages: en, hi, mr, te, gu, kn."
+                  }
                 </pre>
               </details>
             </section>
@@ -141,7 +162,13 @@ export function NewPaper() {
               <h2>Check</h2>
               <label class="field">
                 Title
-                <input type="text" value={title} placeholder={parsed.paper.title || 'Taken from the paper'} onInput={(e) => setTitle(e.currentTarget.value)} data-testid="paper-title" />
+                <input
+                  type="text"
+                  value={title}
+                  placeholder={parsed.paper.title || 'Taken from the paper'}
+                  onInput={(e) => setTitle(e.currentTarget.value)}
+                  data-testid="paper-title"
+                />
               </label>
               <p class="muted small" data-testid="paper-summary" style={{ margin: 0 }}>
                 {parsed.paper.questions.length} {parsed.paper.questions.length === 1 ? 'question' : 'questions'}, {marks} marks
@@ -154,13 +181,18 @@ export function NewPaper() {
                   ))}
                 </div>
               )}
-              <ol class="small q-preview">
+              <ol class="small q-preview" data-testid="paper-preview">
                 {parsed.paper.questions.map((q) => (
                   <li key={q.id}>
-                    <span class="faint">
-                      [{q.marks}] [{q.lang}] [{q.mode}]
-                    </span>{' '}
                     <span lang={q.lang}>{q.text}</span>
+                    <br />
+                    <span class="faint">{questionLine(q, parsed.key[q.id])}</span>
+                    {q.options?.length ? (
+                      <span class="faint" lang={q.lang}>
+                        <br />
+                        {q.options.map((o, i) => `${OPTION_LETTERS[i]}) ${o}`).join('   ')}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ol>

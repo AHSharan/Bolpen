@@ -2,6 +2,8 @@ import { signal } from '@preact/signals';
 import type { Answer } from '@shared/answers';
 import type { Question } from '@shared/paper';
 import { choiceNumber } from '../interpreter/numbers';
+import { spokenLetter } from '../interpreter/commands';
+import { softKey } from '../interpreter/edit-commands';
 import { commandKey } from '../interpreter/normalise';
 import { formatSpoken } from '../interpreter/text';
 import type { CommandId } from '../interpreter/types';
@@ -16,10 +18,12 @@ import {
   allSentences,
   capitalAt,
   deleteRange,
+  deleteSentences,
   endPos,
   findPhrase,
   insertAt,
   nearestHit,
+  numberList,
   punctuateAt,
   punctuationOnly,
   rangeText,
@@ -27,6 +31,7 @@ import {
   sentenceAt,
   sentenceExists,
   sentenceRange,
+  sentenceNumbers,
   startPos,
   TextPos,
   TextRange,
@@ -50,6 +55,8 @@ export interface Choice {
   options: string[];
   /** A question answered with a word, not a number ("x or one?"): the index the words pick, or null. */
   answer?: (said: string) => number | null;
+  /** "Replace X with what?": the next thing said is the new words. "Did you mean …? Say yes or no." */
+  kind?: 'replace_with' | 'yes_no';
   act: (index: number, u: Utterance) => Promise<void>;
 }
 /** A pending "Say a number" question. */
@@ -148,6 +155,36 @@ async function openCorrection(r: TextRange) {
   };
   showChip(`${choice.value.prompt} ${options.map((o, i) => `${i + 1}. ${o}`).join('  ')}`, 'info');
   void speak(`Other guesses: ${options.map((o, i) => `${i + 1}, ${o}`).join('. ')}.`, 'en');
+}
+
+/** Deletes several sentences in one change; nothing at all if one of them is not there. */
+async function removeSentences(ns: number[], u: Utterance) {
+  const q = currentQuestion.value!;
+  const a = answer();
+  const count = allSentences(a).length;
+  const missing = ns.filter((n) => n < 1 || n > count);
+  if (missing.length) {
+    earcon('error');
+    return showChip(`There is no sentence ${numberList(missing).replace(' and ', ' or ')}. This answer has ${count}. Nothing was changed.`, 'hint');
+  }
+  const res = deleteSentences(a, ns);
+  if (!res) return;
+  setAnswer(q.id, res.answer);
+  validate();
+  await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'delete_sentences', ns, removed: res.removed } });
+  showChip(ns.length === 1 ? `Deleted sentence ${ns[0]}: "${res.removed[0]}"` : `Deleted sentences ${numberList(ns)}`, 'ok', true);
+}
+
+/** Replaces one found range with the new words, logged so the answer sheet can replay it. */
+async function replaceAt(r: TextRange, to: string, u: Utterance, sentence?: number) {
+  const q = currentQuestion.value!;
+  if (!to.trim()) return showChip('No new words were heard. Nothing was changed.', 'hint');
+  const before = rangeText(answer(), r);
+  const res = replaceRange(answer(), r, format(to, false, q, true), [u.id]);
+  if (!res) return;
+  setAnswer(q.id, res.answer);
+  await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'replace', from: before, to, ...(sentence ? { sentence } : {}) } });
+  showChip(`Replaced "${before}" with "${to}"${sentence ? ` in sentence ${sentence}` : ''}`, 'ok', true);
 }
 
 async function replaceSelection(text: string, u: Utterance, op: string) {
@@ -351,6 +388,28 @@ export const editHandlers = {
         return showChip(`Deleted sentence ${n === -1 ? 'last' : n}: "${s.text}"`, 'ok', true);
       }
 
+      // "delete sentences 4, 5 and 6", "remove sentence 4567": all in one step, so one undo brings them back.
+      case 'delete_sentences': {
+        const count = allSentences(a).length;
+        const { ns, sure } = sentenceNumbers(String(args.list).split(' '), count);
+        if (sure) return removeSentences(ns, u);
+        const prompt = `Did you mean sentences ${numberList(ns)}? Say yes or no.`;
+        choice.value = {
+          prompt,
+          ranges: [],
+          options: [],
+          kind: 'yes_no',
+          answer: (said) => {
+            const k = commandKey(said);
+            return /^(?:yes|yeah|yes please|haan|हां|हाँ)$/.test(k) ? 0 : /^(?:no|nope|nahin|nahi|नहीं)$/.test(k) ? 1 : null;
+          },
+          act: async (i, uu) => (i === 0 ? removeSentences(ns, uu) : showChip('Nothing was changed.', 'info')),
+        };
+        showChip(prompt, 'info', true);
+        void speak(prompt, 'en');
+        return;
+      }
+
       case 'select':
         return withTarget(String(args.phrase), u, async (r) => {
           selection.value = r;
@@ -387,19 +446,34 @@ export const editHandlers = {
         return showChip(explanation, 'info');
 
       case 'replace':
+        return withTarget(String(args.from), u, (r) => replaceAt(r, String(args.to), u, args.sentence ? Number(args.sentence) : undefined), args.sentence ? Number(args.sentence) : undefined);
+
+      // "replace what in sentence 2": select it, ask "with what?", and the next thing said is the new words.
+      case 'replace_ask': {
+        const n = Number(args.sentence) || undefined;
         return withTarget(
           String(args.from),
           u,
           async (r) => {
-            const before = rangeText(answer(), r);
-            const res = replaceRange(answer(), r, format(String(args.to), false, q, true), [u.id]);
-            if (!res) return;
-            setAnswer(q.id, res.answer);
-            await logEdit({ op: 'replace', from: before, to: args.to, ...(args.sentence ? { sentence: args.sentence } : {}) });
-            showChip(`Replaced "${before}" with "${args.to}"${args.sentence ? ` in sentence ${args.sentence}` : ''}`, 'ok', true);
+            selection.value = r;
+            const prompt = `Replace "${rangeText(answer(), r)}" with what? Say the new words, or "cancel".`;
+            choice.value = {
+              prompt,
+              ranges: [],
+              options: [],
+              kind: 'replace_with',
+              answer: () => 0,
+              act: async (_, uu) => {
+                selection.value = null;
+                await replaceAt(r, spokenLetter(softKey(uu.transcript).replace(/^(?:with|by)\s+/i, '')), uu, n);
+              },
+            };
+            showChip(prompt, 'info', true);
+            void speak('With what?', 'en');
           },
-          args.sentence ? Number(args.sentence) : undefined,
+          n,
         );
+      }
     }
   },
 

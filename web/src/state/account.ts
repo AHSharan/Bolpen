@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { navigate } from '../router';
 import type { StoredSession } from '../trust/db';
+import { DEMO_CANDIDATE, type SetupConfig } from './setup';
 
 // Who is using each space on this computer. The demo has no passwords: a student chooses their
 // name from the class list, and teachers and invigilators sign in with a demo account. Nothing
@@ -70,6 +71,16 @@ export function isOwn(s: StoredSession | null, me: Account | undefined = account
   if (s.centre && me.studentId) return s.centre.studentId === me.studentId;
   if (s.startedBy) return s.startedBy === accountKey(me);
   return !!me.roll && s.header.candidate.roll === me.roll;
+}
+
+/**
+ * A sample exam carries the name and roll number of the student signed in, not the stand-in's, so
+ * the answer sheet says who wrote it. A candidate the invigilator named is left as it is.
+ */
+export function asSignedIn(setup: SetupConfig): SetupConfig {
+  const me = accounts.peek().student;
+  if (!me || setup.centre || setup.roll !== DEMO_CANDIDATE.roll || setup.candidateName !== DEMO_CANDIDATE.candidateName) return setup;
+  return { ...setup, candidateName: me.name, roll: me.roll ?? setup.roll };
 }
 
 /** The student's details in one line: "Roll 00001 · Class 10 A". */

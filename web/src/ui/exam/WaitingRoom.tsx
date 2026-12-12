@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { LANGS } from '@shared/langs';
 import { initials } from '../../state/account';
-import { whenText } from '../../state/centre';
+import { whenSlashes } from '../../state/centre';
 import { announce, mic, session } from '../../state/exam';
 import { blocked } from '../../state/lock';
 import { recognitionSharesMic } from '../../speech/support';
@@ -93,7 +93,7 @@ export function WaitingRoom() {
             {centre?.startsAt && (
               <div>
                 <dt>{tr.starts}</dt>
-                <dd>{lang === 'en' ? whenText(centre.startsAt) : whenIn(lang, centre.startsAt)}</dd>
+                <dd>{lang === 'en' ? whenSlashes(centre.startsAt) : whenIn(lang, centre.startsAt)}</dd>
               </div>
             )}
           </dl>

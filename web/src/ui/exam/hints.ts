@@ -4,7 +4,7 @@ import type { Mode } from '../../interpreter/types';
 // They are in the language the student is answering in, use the student's own words where they
 // can, and every one is a phrase the interpreter takes in that language.
 
-export type HintKey = Mode | 'mcq' | 'msq' | 'nat' | 'paused' | 'spelling' | 'confirm' | 'check' | 'choose' | 'x_or_one' | 'selected';
+export type HintKey = Mode | 'mcq' | 'msq' | 'nat' | 'paused' | 'spelling' | 'confirm' | 'check' | 'choose' | 'x_or_one' | 'replace_with' | 'yes_no' | 'selected';
 
 export const HINTS: Record<HintKey, string[]> = {
   mcq: ['option B', 'the answer is C', 'save and next', 'mark for review and next', 'clear response', 'how many are left', 'read the question'],
@@ -20,6 +20,8 @@ export const HINTS: Record<HintKey, string[]> = {
   check: ['keep', 'replace with ...', 'spell', 'next word', 'stop checking'],
   choose: ['1', '2', 'the second one', 'cancel'],
   x_or_one: ['x', 'one', 'एक्स', 'एक'],
+  replace_with: ['the new words', 'cancel'],
+  yes_no: ['yes', 'no'],
   selected: ['delete that', 'replace that with …', 'correct that', 'unselect'],
 };
 

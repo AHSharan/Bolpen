@@ -291,7 +291,9 @@ const KNOWN_WORDS = new Set(PHRASES.flatMap(([p]) => p.split(' ')));
 // Common short English words: in "strict" lexing (finding maths inside a sentence) they are
 // words, not products of variables ("so" is not s × o).
 const ENGLISH_SHORT = new Set(
-  'so in on at it as an and are be for but not all any can our out who why how was has had his her its use way may say see get got let put set new now old own too few far yes yet air sun sky red day big low top end per via lab gas ice oil sea dry wet hot ray map key box cut eye fly fun job law lie lot man men mix net nor off pay run saw son sit tax tea try war win won ago age aid aim arm art ask bad bag bed bit boy bus buy car cat cow cry cup dog ear eat egg fat fit fix gap hat hit leg lip mad mud nut odd pen pet pig pin pot raw rod row rub sad sap shy sip ski sky sow spy sty tie tin tip toe ton toy tub van vet wax web wig yak zip we he me my by do go no or to up us'.split(' '),
+  ('so in on at it as an and are be for but not all any can our out who why how was has had his her its use way may say see get got let put set new now old own too few far yes yet air sun sky red day big low top end per via lab gas ice oil sea dry wet hot ray map key box cut eye fly fun job law lie lot man men mix net nor off pay run saw son sit tax tea try war win won ago age aid aim arm art ask bad bag bed bit boy bus buy car cat cow cry cup dog ear eat egg fat fit fix gap hat hit leg lip mad mud nut odd pen pet pig pin pot raw rod row rub sad sap shy sip ski sky sow spy sty tie tin tip toe ton toy tub van vet wax web wig yak zip we he me my by do go no or to up us' +
+    // More words a student says between two pieces of maths: "8 if I ∝ G" must not become "8ifI".
+    ' if am oh ok hi ie eg etc she him you did add sum due ion era non pro yep ate fee hen hey ill inn jam jar kid lay led lid nod oak owe pad pan pea pie pit pop rat rid rim sat sew tag tap thy tow wed wit zoo').split(' '),
 );
 
 /**

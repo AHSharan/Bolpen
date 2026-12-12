@@ -5,7 +5,8 @@ import { BUNDLE_FORMAT, Bundle, keyFingerprint, signedPayload, verifyBundle } fr
 import { describeChange, diffValues } from '../shared/diff';
 import { sha256Hex } from '../shared/hash';
 import type { Config } from './config';
-import { centreRouter } from './centre';
+import { markSheet } from '../shared/marks';
+import { centreRouter, CentreStore } from './centre';
 import { loadOrCreateCentreKey } from './keys';
 import { Storage } from './storage';
 
@@ -13,6 +14,15 @@ export async function apiRouter(config: Config): Promise<Router> {
   const key = loadOrCreateCentreKey(config.dataDir);
   const fingerprint = await keyFingerprint(key.publicKeyHex);
   const storage = new Storage(config.dataDir);
+  const centre = new CentreStore(config.dataDir);
+  // Marks a sheet from the answer key of its exam's paper.
+  const marksFor = (b: Bundle, examId: string | undefined) => {
+    if (!examId) return undefined;
+    const exam = centre.exams().find((e) => e.id === examId);
+    const key = exam && centre.paper(exam.paperId)?.key;
+    if (!key || !b.paper?.questions) return undefined;
+    return markSheet(b.paper, b.answers ?? {}, key);
+  };
   const r = Router();
   r.use(express.json({ limit: `${config.maxUploadMb}mb` }));
 
@@ -69,7 +79,7 @@ export async function apiRouter(config: Config): Promise<Router> {
   // The answer sheets the centre holds, newest first (teachers' results; a student's own sheets with ?roll=).
   r.get('/submissions', (req, res) => {
     const roll = typeof req.query.roll === 'string' ? req.query.roll.trim().toLowerCase() : '';
-    res.json(storage.list().filter((s) => !roll || s.roll.toLowerCase() === roll));
+    res.json(storage.list(marksFor).filter((s) => !roll || s.roll.toLowerCase() === roll));
   });
 
   r.get('/submissions/:id', (req, res) => {
@@ -114,7 +124,7 @@ export async function apiRouter(config: Config): Promise<Router> {
   });
 
   // Students, papers, exams and the live board.
-  r.use('/centre', centreRouter(config));
+  r.use('/centre', centreRouter(config, centre));
 
   r.use((_req, res) => {
     res.status(404).json({ error: 'not found' });

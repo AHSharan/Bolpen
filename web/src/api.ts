@@ -1,4 +1,5 @@
 import type { CentreExam, CentrePaper, ControlAction, LiveStatus, LoginReply, Student } from '@shared/centre';
+import type { SheetMarks } from '@shared/marks';
 
 // Calls to our own server only. No other network access happens from the app
 // (apart from the browser's cloud speech service, when that mode is on).
@@ -44,8 +45,10 @@ export interface SheetSummary {
   paperTitle: string;
   submittedAt: string;
   questions: number;
-  /** The exam set by the centre that it was written in (absent for a sample or practice exam). */
+  /** The centre exam the sheet was written in. */
   examId?: string;
+  /** Marks from the paper's answer key, when it has one. */
+  marks?: SheetMarks;
 }
 
 const send = (method: string, body?: unknown): RequestInit => ({

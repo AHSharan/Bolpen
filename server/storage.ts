@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Bundle } from '../shared/bundle';
+import type { SheetMarks } from '../shared/marks';
 
 export interface SheetSummary {
   id: string;
@@ -9,8 +10,10 @@ export interface SheetSummary {
   paperTitle: string;
   submittedAt: string;
   questions: number;
-  /** The exam set by the centre that it was written in (absent for a sample or practice exam). */
+  /** The centre exam the sheet was written in, if any. */
   examId?: string;
+  /** Marks from the paper's answer key, when the centre has one. */
+  marks?: SheetMarks;
 }
 
 function safe<T>(fn: () => T): T | null {
@@ -56,12 +59,14 @@ export class Storage {
   }
 
   /** A line for each stored answer sheet, newest first. */
-  list(): SheetSummary[] {
+  list(mark?: (b: Bundle, examId: string | undefined) => SheetMarks | undefined): SheetSummary[] {
     const out: SheetSummary[] = [];
     for (const id of fs.readdirSync(this.root)) {
       const b = safe(() => this.load(id));
       if (!b?.submission) continue;
-      const examId = b.events?.find((e) => e.type === 'session_start')?.data?.centreExam;
+      const exam = b.events?.find((e) => e.type === 'session_start')?.data?.centreExam;
+      const examId = typeof exam === 'string' && exam ? exam : undefined;
+      const marks = mark?.(b, examId);
       out.push({
         id,
         candidate: b.header.candidate.name,
@@ -69,7 +74,8 @@ export class Storage {
         paperTitle: b.header.paperTitle,
         submittedAt: b.submission.submittedAt,
         questions: b.paper?.questions?.length ?? 0,
-        ...(typeof examId === 'string' && examId ? { examId } : {}),
+        ...(examId ? { examId } : {}),
+        ...(marks ? { marks } : {}),
       });
     }
     return out.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));

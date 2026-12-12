@@ -33,10 +33,12 @@ import { pauseFullStop } from '../../state/pause-stop';
 import {
   allSentences,
   deleteRange,
+  deleteSentences,
   endPos,
   findPhrase,
   insertAt,
   nearestHit,
+  numberList,
   punctuateAt,
   rangeText,
   replaceRange,
@@ -351,6 +353,13 @@ export function buildReplay(paper: Paper, events: BolpenEvent[], notebook = fals
           set(key, r.answer);
         }
         return `Deleted the sentence ${quote(d.removed)}`;
+      }
+      case 'delete_sentences': {
+        const ns = Array.isArray(d.ns) ? (d.ns as number[]) : [];
+        const r = ns.length ? deleteSentences(a, ns) : null;
+        if (!r) return null;
+        set(key, r.answer);
+        return `Deleted sentences ${numberList(ns)}`;
       }
       case 'delete_word': {
         const r = deleteLastWord(a);

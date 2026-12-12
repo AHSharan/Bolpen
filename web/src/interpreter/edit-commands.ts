@@ -1,4 +1,4 @@
-import { choiceNumber } from './numbers';
+import { choiceNumber, referenceNumber } from './numbers';
 import type { Action, CommandId } from './types';
 
 // Editing anywhere in a text answer, in the words people use with Dragon, macOS Voice
@@ -125,7 +125,39 @@ function sentenceNumber(s: string): number | null {
   const k = s.toLowerCase().replace(/^the\s+/, '');
   if (/^(?:last|last one|final)$/.test(k)) return -1;
   if (/^(?:first|first one)$/.test(k)) return 1;
-  return choiceNumber(k);
+  return referenceNumber(k);
+}
+
+/**
+ * Several sentence numbers: "4 5 6", "4, 5 and 6", "4 to 6", "4-6", "for and five", "4567". Digits
+ * as said stay one token ("4567"); number words become digits; ranges are spelled out. Null when
+ * any word is not part of the list.
+ */
+export function sentenceList(s: string): string[] | null {
+  const words = s.toLowerCase().replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966)).split(/[\s,]+/).filter((w) => w && w !== 'and' && w !== '&');
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const dash = /^(\d+)-(\d+)$/.exec(w);
+    // "4 to 6": "to" between two numbers is a range here, not the number 2.
+    const range = dash ? [dash[1], dash[2]] : out.length && /^(?:to|through|till|until)$/.test(w) && i + 1 < words.length ? [out[out.length - 1], words[i + 1]] : null;
+    if (range) {
+      const from = Number(range[0]);
+      const to = /^\d+$/.test(range[1]) ? Number(range[1]) : referenceNumber(range[1]);
+      if (!Number.isInteger(from) || to === null || to <= from || to - from > 20) return null;
+      if (dash) out.push(String(from));
+      for (let k = from + 1; k <= to; k++) out.push(String(k));
+      if (!dash) i++;
+      continue;
+    }
+    if (/^\d+$/.test(w)) out.push(w);
+    else {
+      const n = referenceNumber(w);
+      if (n === null || n < 1) return null;
+      out.push(String(n));
+    }
+  }
+  return out.length ? out : null;
 }
 
 /** "the word before", "the previous 3 words", "the next word": a count and a side of the cursor. */
@@ -158,6 +190,59 @@ function nearWords(t: Words): { dir: 'before' | 'after'; n: number } | null {
 const EXPLICIT = new Set(['insert', 'delete', 'erase', 'select', 'highlight', 'correct', 'replace', 'backspace', 'unselect', 'deselect', 'cursor']);
 const SPOKEN_PUNCT = /\b(?:full stop|fullstop|comma|period|question mark|exclamation mark|semicolon|colon|new line|new paragraph)\b/i;
 
+const EDIT_VERB = /^(?:replace|change|delete|remove|insert|move|select|correct)$/;
+const REF_NOUN = /^(?:sentences?|lines?|words?|points?|paragraphs?)$/;
+const SOUNDALIKE_NUMBER = /^(?:to|too|for|fore|on|won|ate)$/;
+
+/**
+ * An editing command Bolpen did not understand: it starts with an edit verb (after an optional
+ * "paragraph") and names a sentence, line, word, point or paragraph by number ("change sentence 2",
+ * "replace in sentence 3"). Such words are never written as the answer. "change is the only
+ * constant" names nothing, so it is dictation.
+ */
+export function editAttempt(raw: string): boolean {
+  const w = softKey(raw).toLowerCase().split(' ').filter(Boolean);
+  let i = 0;
+  if (w[0] === 'paragraph' || (w[0] === 'in' && w[1] === 'paragraph')) {
+    i = w[0] === 'in' ? 2 : 1;
+    if (w[i] && !EDIT_VERB.test(w[i]) && referenceNumber(w[i]) !== null) i++;
+  }
+  if (!EDIT_VERB.test(w[i] ?? '') || w.length > 12) return false;
+  return w.some((x, k) => {
+    if (k <= i || !REF_NOUN.test(x)) return false;
+    const next = w[k + 1];
+    // "in sentence" or "remove sentence" with the number still to come.
+    if (next === undefined) return /^(?:sentences?|lines?|paragraphs?)$/.test(x) && (w[k - 1] === 'in' || k === i + 1);
+    if (referenceNumber(next) === null) return false;
+    // "the words to match" is not "word 2": a sound-alike counts only last, or before "and" or a number.
+    const after = w[k + 2];
+    return !SOUNDALIKE_NUMBER.test(next) || after === undefined || after === 'and' || referenceNumber(after) !== null;
+  });
+}
+
+/**
+ * The start of an edit command with its target still to come: "delete", "remove sentence",
+ * "replace you in", "change blue with". Chrome sends the rest as the next result when the student
+ * pauses, so Bolpen waits for it instead of writing these words. Ordinary sentences never match:
+ * they do not start with an edit verb, or they go on past it ("change is the only constant").
+ */
+export function incompleteEdit(raw: string): boolean {
+  const w = softKey(raw).toLowerCase().split(' ').filter(Boolean);
+  const i = w[0] === 'paragraph' ? 1 : 0;
+  if (!EDIT_VERB.test(w[i] ?? '') || w.length > 8) return false;
+  const last = w[w.length - 1];
+  // "replace you in" is short; "remove the lid and heat the beaker in" is a sentence paused in.
+  // "remove sentence", "delete the sentence", "replace you in sentence"; never "move the pointer along the line".
+  const n = w.length - i;
+  const noun = /^(?:sentences?|lines?|paragraphs?)$/.test(last) && (n <= 3 || (w[w.length - 2] === 'in' && n <= 6));
+  return n === 1 || noun || (/^(?:in|with)$/.test(last) && n <= 5);
+}
+
+/** Two results of one spoken command, read as one: "replace you in" + "sentence 2". */
+export function joinEditParts(first: string, rest: string): string {
+  return `${first.trim().replace(/[,.;:!?।]+$/, '')} ${rest.trim()}`.trim();
+}
+
 export function editCommand(raw: string): Action | null {
   const heard = raw.trim();
   const k = softKey(raw);
@@ -183,9 +268,13 @@ export function editCommand(raw: string): Action | null {
     const near = nearWords(t);
     if (near) return cmd('delete_near', near, heard, `deleted ${near.n === 1 ? 'the word' : `${near.n} words`} ${near.dir} the cursor`);
     t.i = verbAt;
-    if (t.eat(['sentence', 'the sentence', 'sentence number'])) {
-      const n = sentenceNumber(t.rest());
+    if (t.eat(['sentence numbers', 'sentence number', 'the sentences', 'sentences', 'the sentence', 'sentence'])) {
+      const rest = t.rest();
+      // Digits Chrome ran together ("4567", "47") are kept as said: the answer decides (see sentenceNumbers).
+      const n = /^\d{2,}$/.test(rest) ? null : sentenceNumber(rest);
       if (n !== null) return cmd('delete_sentence_n', { n }, heard, `deleted sentence ${n === -1 ? 'last' : n}`);
+      const list = sentenceList(rest);
+      if (list) return cmd('delete_sentences', { list: list.join(' ') }, heard, `deleted sentences ${list.join(', ')}`);
       return null;
     }
     t.eat(WORD_PREFIX);

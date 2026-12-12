@@ -33,10 +33,10 @@ vi.mock('../web/src/trust/db', () => ({
   },
 }));
 
-import { accounts, type Account } from '../web/src/state/account';
+import { accounts, asSignedIn, type Account } from '../web/src/state/account';
 import { resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
 import { leaveExam, openExam } from '../web/src/state/open-exam';
-import { asSignedIn, defaultSetup, type SetupConfig } from '../web/src/state/setup';
+import { defaultSetup, type SetupConfig } from '../web/src/state/setup';
 import { route } from '../web/src/router';
 
 const kabir: Account = { role: 'student', name: 'Kabir Singh', studentId: 's-kabir', roll: '12' };

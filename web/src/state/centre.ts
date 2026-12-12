@@ -3,10 +3,15 @@ import { compensatoryMinutes } from './setup';
 
 // Words for the exam centre's screens: when an exam is, how long it is, and where it stands.
 
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+// Every centre time is India time (IST), whatever the computer's own time zone is set to.
+export const IST = 'Asia/Kolkata';
+
+/** The day in India, as "2026-12-12". */
+const istDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: IST });
+const DAY_MS = 86_400_000;
 
 export function isToday(iso: string, now = new Date()): boolean {
-  return sameDay(new Date(iso), now);
+  return istDay(new Date(iso)) === istDay(now);
 }
 
 /**
@@ -22,30 +27,35 @@ export function comingUp(exams: CentreExam[], now = new Date()): CentreExam[] {
   });
 }
 
+/** "6:00 pm IST". */
 export function timeText(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return `${new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: IST })} IST`;
 }
 
-/** "Today, 11:30 am", "Tomorrow, 10:00 am" or "Mon, 14 Dec, 10:00 am". */
+/** "14 Dec 2026". */
+export function dateText(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: IST });
+}
+
+/** "Today, 11:30 am IST", "Tomorrow, 10:00 am IST" or "14 Dec 2026, 10:00 am IST". */
 export function whenText(iso: string, now = new Date()): string {
-  const d = new Date(iso);
-  const shift = (days: number) => {
-    const x = new Date(now);
-    x.setDate(x.getDate() + days);
-    return x;
-  };
-  const day = sameDay(d, now) ? 'Today' : sameDay(d, shift(1)) ? 'Tomorrow' : sameDay(d, shift(-1)) ? 'Yesterday' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-  return `${day}, ${timeText(iso)}`;
+  const day = istDay(new Date(iso));
+  const t = now.getTime();
+  const name =
+    day === istDay(now) ? 'Today' : day === istDay(new Date(t + DAY_MS)) ? 'Tomorrow' : day === istDay(new Date(t - DAY_MS)) ? 'Yesterday' : dateText(iso);
+  return `${name}, ${timeText(iso)}`;
 }
 
-const two = (n: number) => String(n).padStart(2, '0');
+/** Days from today to the moment's day, in India (0 today, 1 tomorrow, −1 yesterday). */
+export function daysFromToday(iso: string, now = new Date()): number {
+  return Math.round((Date.parse(istDay(new Date(iso))) - Date.parse(istDay(now))) / DAY_MS);
+}
 
-/** The same on the student's screens, with the date as dd/mm/yyyy: "Mon, 14/12/2026, 10:00 am". */
+/** The same on the student's screens, with the date as dd/mm/yyyy: "Mon, 14/12/2026, 10:00 am IST". */
 export function whenSlashes(iso: string, now = new Date()): string {
+  if (Math.abs(daysFromToday(iso, now)) <= 1) return whenText(iso, now);
   const d = new Date(iso);
-  const near = whenText(iso, now).split(', ')[0];
-  if (['Today', 'Tomorrow', 'Yesterday'].includes(near)) return `${near}, ${timeText(iso)}`;
-  return `${near}, ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}, ${timeText(iso)}`;
+  return `${d.toLocaleDateString('en-IN', { weekday: 'short', timeZone: IST })}, ${dobSlashes(istDay(d))}, ${timeText(iso)}`;
 }
 
 /** "60 min" or "60 min + 20 min compensatory" (only for a student whose record allows it, when one is given). */
@@ -76,10 +86,19 @@ export function typedDob(raw: string, before = ''): string {
 
 export const STATUS_TEXT: Record<ExamStatus, string> = { scheduled: 'Scheduled', live: 'Live now', ended: 'Ended' };
 
-/** The date and time inputs' values for a moment (local time). */
+/** The exam's status in words; one whose start time has passed without starting is "Not started", never "Scheduled". */
+export function examLabel(e: Pick<CentreExam, 'status' | 'startsAt'>, now = new Date()): string {
+  return e.status === 'scheduled' && new Date(e.startsAt) < now ? 'Not started' : STATUS_TEXT[e.status];
+}
+
+/** The date and time inputs' values for a moment, in India time. */
 export function dateTimeInputs(d: Date): { date: string; time: string } {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(d.getHours())}:${p(d.getMinutes())}` };
+  return { date: istDay(d), time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: IST }) };
+}
+
+/** The moment the date and time inputs mean, read as India time. */
+export function fromInputs(date: string, time: string): Date {
+  return new Date(`${date}T${time || '00:00'}:00+05:30`);
 }
 
 /** The next quarter hour, at least ten minutes away. */
