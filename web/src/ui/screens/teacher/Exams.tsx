@@ -98,7 +98,7 @@ export function Exams() {
                     <div class="item-actions">
                       <span class={`status ${e.status}`}>{examLabel(e)}</span>
                       {examActions(e.status).includes('watch') && (
-                        <button class="btn" onClick={() => navigate(`/teacher/exams/${e.id}`)} aria-label={`Watch ${e.title} live`} data-testid="exam-watch">
+                        <button class="btn" onClick={() => navigate(`/teacher/exams/${e.id}`)} aria-label={`Watch live: ${e.title}`} data-testid="exam-watch">
                           Watch live
                         </button>
                       )}

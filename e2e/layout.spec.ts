@@ -19,6 +19,8 @@ for (const [w, h] of [
     });
     await page.reload();
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    // The new front page puts the headline first; the tour link is further down on a phone.
+    await page.getByTestId('start-guide').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('start-guide')).toBeInViewport();
     expect(await overflow()).toBeLessThanOrEqual(0);
     await page.getByTestId('start-guide').click();

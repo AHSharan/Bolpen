@@ -82,6 +82,9 @@ test('voice: merging, unsure words, restarts, echo guard, check words, submit wi
   await expect(page.getByTestId('review')).toBeVisible();
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
   await say(page, 'hand in my answers');
+  // "Are you sure?" is shown, then said aloud; Bolpen listens again only after it has finished.
+  await expect(page.getByTestId('confirm-bar')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !speechSynthesis.speaking), { timeout: 5000 }).toBe(true);
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/);
