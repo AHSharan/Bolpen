@@ -23,7 +23,7 @@ vi.mock('../web/src/trust/db', () => ({
   outboxStore: { all: async () => [], has: async () => false, put: async () => {}, remove: async () => {} },
 }));
 
-import { chip, currentQuestion, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
+import { chip, currentQuestion, EDIT_JOIN_MS, engine, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
 import { choice } from '../web/src/state/exam-edit';
 import { defaultSetup } from '../web/src/state/setup';
 import { buildReplay, replayDiffers } from '../web/src/ui/sheet/replay';
@@ -85,6 +85,43 @@ describe('editing sentences by number in an exam', () => {
     expect(choice.value).toBeNull();
     expect(answer()).toBe('What you see is blue. What you hear is loud.');
     expect(chip.value?.text).toContain('There is no sentence 4 or 7');
+  });
+
+  describe('a command Chrome sends as two results', () => {
+    const say = (text: string) => {
+      const t = performance.now();
+      engine.onFinal({ transcript: text, alternatives: [text], confidence: 0.95, startMs: t - 600, endMs: t, lang: engine.lang });
+      return whenIdle();
+    };
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('"delete" then "sentence 2" deletes sentence 2', async () => {
+      await say('delete');
+      expect(answer()).toBe('What you see is blue. What you hear is loud.');
+      await say('sentence 2');
+      expect(answer()).toBe('What you see is blue.');
+    });
+
+    it('"replace you in" then "sentence to" asks with what', async () => {
+      await say('replace you in');
+      await say('sentence to');
+      expect(choice.value?.prompt).toMatch(/^Replace "you" with what\?/);
+    });
+
+    it('nothing more: the hint, and nothing written', async () => {
+      await say('remove sentence');
+      vi.advanceTimersByTime(EDIT_JOIN_MS);
+      await whenIdle();
+      expect(answer()).toBe('What you see is blue. What you hear is loud.');
+      expect(chip.value?.text).toContain('literally');
+    });
+
+    it('ordinary sentences are never joined', async () => {
+      await say('the sky is blue');
+      await say('and the sea is green');
+      expect(answer()).toBe('What you see is blue. What you hear is loud. The sky is blue and the sea is green');
+    });
   });
 
   it('an edit command it does not understand writes nothing', async () => {

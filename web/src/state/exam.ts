@@ -4,11 +4,12 @@ import { EventInput, headerHash, SessionHeader } from '@shared/events';
 import { makeEvent } from '@shared/events';
 import { sha256Canonical } from '@shared/hash';
 import { isObjective, OPTION_LETTERS, type Question, type QuestionMode } from '@shared/paper';
-import { interpret } from '../interpreter';
+import { EDIT_INSTRUCTION_HINT, interpret } from '../interpreter';
+import { incompleteEdit, joinEditParts } from '../interpreter/edit-commands';
 import { rareWords } from '../interpreter/text';
 import { listLetters } from '../interpreter/choice';
 import { pressKey } from '../interpreter/nat';
-import { commandPhrases } from '../interpreter/commands';
+import { commandPhrases, explain } from '../interpreter/commands';
 import type { Action, Awaiting, CommandId, Mode } from '../interpreter/types';
 import { navigate, route } from '../router';
 import { encodeWav16k, MicPipeline } from '../speech/audio';
@@ -627,9 +628,38 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
   // Rough work: "add a diagram", "next diagram", "back to writing", "maths".
   if (await handleRoughStep(u)) return true;
   // "Stop listening" pauses the microphone, not the student's hands: a tap still works.
-  const action = interpret(u.transcript, { ...ctx(), ...(u.via === 'tap' ? { paused: false } : {}), alternatives: u.alternatives });
-  await apply(action, u);
+  const c = { ...ctx(), ...(u.via === 'tap' ? { paused: false } : {}), alternatives: u.alternatives };
+  // The rest of an edit command Chrome cut in two at a pause ("delete" … "sentence 4"): read as one.
+  const first = editStart;
+  if (first) {
+    clearTimeout(first.timer);
+    editStart = null;
+    const joined = joinEditParts(first.u.transcript, u.transcript);
+    await apply(interpret(joined, c), { ...u, transcript: joined, alternatives: [joined], startMs: first.u.startMs });
+    return true;
+  }
+  if (u.source === 'voice' && c.mode === 'text' && !c.paused && !c.awaiting && !c.spelling && incompleteEdit(u.transcript)) {
+    const timer = setTimeout(() => {
+      queue = queue.then(() => editStartAlone(u)).catch((err) => console.error(err));
+    }, EDIT_JOIN_MS);
+    editStart = { u, timer };
+    return true;
+  }
+  await apply(interpret(u.transcript, c), u);
   return true;
+}
+
+/** How long the start of an edit command ("delete", "replace you in") waits for the rest. */
+export const EDIT_JOIN_MS = 1500;
+let editStart: { u: Utterance; timer: ReturnType<typeof setTimeout> } | null = null;
+
+/** Nothing followed the start of an edit command: a whole command on its own is done, other words are never written. */
+async function editStartAlone(u: Utterance) {
+  if (editStart?.u !== u) return;
+  editStart = null;
+  if (!session.value || !currentQuestion.value) return;
+  const action = interpret(u.transcript, ctx());
+  await apply(action.type === 'content_text' ? { type: 'ignored', reason: 'edit-instruction', explanation: explain(u.transcript, EDIT_INSTRUCTION_HINT) } : action, u);
 }
 
 // ---------- text ----------
@@ -1331,6 +1361,10 @@ export function resetExamState(opts: { keepListening?: boolean } = {}) {
     mic.close();
   }
   stopWaitingForPause();
+  if (editStart) clearTimeout(editStart.timer);
+  editStart = null;
+  // A question still waiting ("with what?", "say a number") belongs to the session that asked it.
+  editHandlers.reset();
   session.value = null;
   paused.value = false;
   confirmPrompt.value = null;

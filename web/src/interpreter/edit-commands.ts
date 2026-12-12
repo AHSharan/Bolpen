@@ -220,6 +220,29 @@ export function editAttempt(raw: string): boolean {
   });
 }
 
+/**
+ * The start of an edit command with its target still to come: "delete", "remove sentence",
+ * "replace you in", "change blue with". Chrome sends the rest as the next result when the student
+ * pauses, so Bolpen waits for it instead of writing these words. Ordinary sentences never match:
+ * they do not start with an edit verb, or they go on past it ("change is the only constant").
+ */
+export function incompleteEdit(raw: string): boolean {
+  const w = softKey(raw).toLowerCase().split(' ').filter(Boolean);
+  const i = w[0] === 'paragraph' ? 1 : 0;
+  if (!EDIT_VERB.test(w[i] ?? '') || w.length > 8) return false;
+  const last = w[w.length - 1];
+  // "replace you in" is short; "remove the lid and heat the beaker in" is a sentence paused in.
+  // "remove sentence", "delete the sentence", "replace you in sentence"; never "move the pointer along the line".
+  const n = w.length - i;
+  const noun = /^(?:sentences?|lines?|paragraphs?)$/.test(last) && (n <= 3 || (w[w.length - 2] === 'in' && n <= 6));
+  return n === 1 || noun || (/^(?:in|with)$/.test(last) && n <= 5);
+}
+
+/** Two results of one spoken command, read as one: "replace you in" + "sentence 2". */
+export function joinEditParts(first: string, rest: string): string {
+  return `${first.trim().replace(/[,.;:!?।]+$/, '')} ${rest.trim()}`.trim();
+}
+
 export function editCommand(raw: string): Action | null {
   const heard = raw.trim();
   const k = softKey(raw);
