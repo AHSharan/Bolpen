@@ -14,8 +14,44 @@ function scrollsY(el: Element) {
   return o === 'auto' || o === 'scroll' || o === 'overlay';
 }
 
-/** The page itself when it scrolls, else the largest visible scrolling area. */
+/**
+ * A panel open on top of the screen (Settings, Help, any dialog): it is what the student is
+ * looking at, so it scrolls, not the page hidden behind it. A modal <dialog> sits above
+ * everything; otherwise the last open dialog is the one on top.
+ */
+export function openPanel(): Element | null {
+  const shown = (el: Element) => el.getClientRects().length > 0;
+  let modal: Element | null = null;
+  try {
+    modal = document.querySelector('dialog:modal');
+  } catch {
+    /* an older browser without :modal */
+  }
+  if (modal && shown(modal)) return modal;
+  const open = [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]')].filter(shown);
+  return open[open.length - 1] ?? null;
+}
+
+/** The largest visible scrolling area inside `root` (the root itself included). */
+function largestScroller(root: Element): Element | null {
+  let best: Element | null = null;
+  let bestArea = 0;
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    if (!scrollsY(el)) continue;
+    const r = el.getBoundingClientRect();
+    const area = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) * Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+    if (area > bestArea) {
+      best = el;
+      bestArea = area;
+    }
+  }
+  return best;
+}
+
+/** The open panel's scrolling area; else the page itself when it scrolls, else the largest visible scrolling area. */
 function target(): Element | null {
+  const panel = openPanel();
+  if (panel) return largestScroller(panel);
   const page = document.scrollingElement;
   if (page && page.scrollHeight > innerHeight + SLACK) return page;
   let best: Element | null = null;
@@ -35,7 +71,7 @@ function target(): Element | null {
 /** Scrolls one screenful (or to the end) and says what happened. */
 export function scrollView(way: ScrollWay): string {
   const el = target();
-  if (!el) return 'Everything on this screen is already showing.';
+  if (!el) return openPanel() ? 'Everything in this panel is already showing.' : 'Everything on this screen is already showing.';
   const view = el === document.scrollingElement ? innerHeight : el.clientHeight;
   const max = el.scrollHeight - view;
   const at = el.scrollTop;
