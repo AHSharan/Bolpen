@@ -48,6 +48,7 @@ import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } 
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
 import { handleRoughStep, takeBackEmptyDiagram } from './exam-rough';
+import { calculatorHears } from './exam-calc';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
@@ -627,6 +628,8 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
       ...(u.via ? { via: u.via } : {}),
     },
   });
+  // The calculator, when the exam allows it: while it is open, everything said goes to it.
+  if (await calculatorHears(u)) return true;
   // Check-words mode reads its own answers.
   if (checkWords.active.value) {
     await checkWords.handle(u);

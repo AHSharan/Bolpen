@@ -1,7 +1,11 @@
 import { computed, signal } from '@preact/signals';
 import { evaluate, formatNumber, type Angle, type CalcResult } from '../calc/evaluate';
 import { putNumber, typeKey } from '../calc/keys';
-import { currentQuestion, isNotebook, log, session, stopWaitingForPause } from './exam';
+import { answerToSpeech, hearCalculator, type CalcHeard } from '../calc/voice';
+import { earcon } from '../speech/earcons';
+import { speak } from '../speech/speaker';
+import type { Utterance } from '../speech/types';
+import { calibration, currentQuestion, isNotebook, log, session, showChip, stopWaitingForPause } from './exam';
 
 // The on-screen calculator, when the exam allows it (as GATE does). It only ever shows its own
 // answers: nothing it does goes into the student's answer. Opening and closing it, every sum
@@ -119,4 +123,70 @@ async function memoryKey(key: 'MC' | 'M+' | 'M−', via: CalcVia) {
   const memory = key === 'M+' ? c.memory + r.value : c.memory - r.value;
   update({ memory });
   await record({ action: 'memory', key, value: r.text, memory: formatNumber(memory), via });
+}
+
+/**
+ * Voice for the calculator, heard before anything else: while it is open every line said is for
+ * the calculator, and none reaches the answer. While it is closed only "calculator" and
+ * "calculate" with a sum are for it. Returns false when the line is not for the calculator.
+ */
+export async function calculatorHears(u: Utterance): Promise<boolean> {
+  if (!usable()) return false;
+  const open = calc.value.open;
+  const corrections = calibration.value?.corrections;
+  let heard: CalcHeard | null = hearCalculator(u.transcript, open, corrections);
+  // While it is open, the recogniser's other guesses may hold the sum ("for tee five" / "45").
+  if (open && heard?.kind === 'unclear') {
+    for (const alt of u.alternatives) {
+      const h = hearCalculator(alt, open, corrections);
+      if (h && h.kind !== 'unclear') {
+        heard = h;
+        break;
+      }
+    }
+  }
+  if (!heard) return false;
+  stopWaitingForPause();
+  switch (heard.kind) {
+    case 'open':
+      if (open) return said('The calculator is open. Say a sum, or "close calculator".', 'hint');
+      await openCalculator('voice');
+      return said('Calculator open. Say a sum, or "close calculator".');
+    case 'close':
+      if (!open) return said('The calculator is closed.', 'hint');
+      await closeCalculator('voice');
+      return said('Calculator closed. What you say goes into your answer again.');
+    case 'sum':
+      if (!open) await openCalculator('voice');
+      return answered(await calcEquals('voice', heard.expr));
+    case 'angle':
+      await setAngle(heard.angle, 'voice');
+      return said(heard.angle === 'deg' ? 'Angles in degrees.' : 'Angles in radians.');
+    case 'key': {
+      if (heard.key === '=') return answered(await calcEquals('voice'));
+      calcKey(heard.key, 'voice');
+      const c = calc.value;
+      if (heard.key === 'clear') return said('Cleared.');
+      if (heard.key === 'MC' || heard.key === 'M+' || heard.key === 'M−') return said(`Memory: ${formatNumber(c.memory)}`);
+      return said(c.line ? `Sum: ${c.line}` : 'The sum is empty.');
+    }
+    case 'unclear':
+      earcon('error');
+      return said(heard.hint, 'hint');
+  }
+}
+
+function said(text: string, kind: 'ok' | 'hint' = 'ok'): true {
+  if (kind === 'ok') earcon('recognised');
+  showChip(text, kind);
+  return true;
+}
+
+/** A sum's answer is shown and read aloud; what was wrong is shown. */
+function answered(r: CalcResult | null): true {
+  const shown = calc.value.shown;
+  if (!r || !shown) return true;
+  if (!r.ok) return said(r.error, 'hint');
+  void speak(`equals ${answerToSpeech(r.text)}`, 'en');
+  return said(`${shown.expr} = ${r.text}`);
 }
