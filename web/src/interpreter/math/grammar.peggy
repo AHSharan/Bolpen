@@ -130,8 +130,10 @@ Root
 
 // "sin theta", "cos square theta", "sin inverse x", "log 2 x"
 Func
-  = name:FN power:FuncPower? inv:INV? arg:FuncArg {
-      return { t: 'fn', name, power: power ?? null, inv: !!inv, arg };
+  = name:FN base:(SUB b:SubArg { return b; })? power:FuncPower? inv:INV? arg:FuncArg {
+      const f = { t: 'fn', name, power: power ?? null, inv: !!inv, arg };
+      if (base) f.base = base;
+      return f;
     }
 
 FuncPower
@@ -144,8 +146,10 @@ FuncArg
       return tail.reduce((acc, f) => bin('impl', acc, f), head);
     }
 
+// "integral from 0 to 1 of x squared d x"
 Integral
-  = INT e:Side v:DX { return { t: 'int', e, v }; }
+  = INT FROM lo:PowArg TO hi:PowArg e:Side v:DX { return { t: 'int', e, v, lo, hi }; }
+  / INT e:Side v:DX { return { t: 'int', e, v }; }
 
 Derivative
   = v:DDX e:Side { return { t: 'deriv', v, e }; }
@@ -197,6 +201,8 @@ FACT = "FACT" End
 INT = "INT" End
 LIM = "LIM" End
 TENDS = "TENDS" End
+FROM = "FROM" End
+TO = "TO" End
 PROP = "PROP" End
 APPROX = "APPROX" End
 ANG = "ANG" End

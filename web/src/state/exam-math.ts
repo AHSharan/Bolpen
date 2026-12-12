@@ -1,6 +1,7 @@
 import type { MathLine } from '@shared/answers';
 import type { Question } from '@shared/paper';
-import { dropLastTerm, parseMathLine } from '../interpreter/math';
+import { dropLastTerm, parseMathLine, splitEquations, startsOwnEquation } from '../interpreter/math';
+import { type Ambiguity, findAmbiguity, likelyReading } from '../interpreter/math/ambiguity';
 import { rereadEnd, xOrOneAnswer } from '../interpreter/math/indic';
 import { earcon } from '../speech/earcons';
 import { speak } from '../speech/speaker';
@@ -43,6 +44,23 @@ function askXOrOne(q: Question, lineId: string, written: string, ways: { x: stri
   void speak('x or one?', 'en');
 }
 
+/**
+ * Maths that can be read two ways ("root of b squared minus 4 a c", "… plus root 64 by 2"): the
+ * likelier reading is written, shown amber, and Bolpen asks "say 1 or 2". The answer rewrites
+ * the line so it is no longer ambiguous, then the next question (if any) is asked.
+ * `written` is what is in the line now, so a line changed meanwhile is left alone.
+ */
+function askReading(q: Question, lineId: string, amb: Ambiguity, written: string) {
+  choice.value = {
+    prompt: amb.question,
+    ranges: [],
+    options: amb.options,
+    act: async (i, u) => mathHandlers.reading(q, lineId, amb, i, written, u),
+  };
+  showChip(`${amb.question} 1. ${amb.options[0]}  2. ${amb.options[1]}`, 'hint', true);
+  void speak(`${amb.question.replace(/ Say 1 or 2\.$/, '')} 1, ${amb.options[0]}. 2, ${amb.options[1]}. Say 1 or 2.`, 'en');
+}
+
 function buildLine(id: string, words: string, utteranceIds: string[]): MathLine {
   const r = parseMathLine(words, corrections());
   const line: MathLine = { id, words, latex: r.ok ? r.latex : '', spoken: r.ok ? r.spoken : '', utteranceIds, ok: r.ok };
@@ -59,8 +77,8 @@ export function previewMath(q: Question, words: string): { lineId: string | null
   const a = session.value?.answers[q.id];
   if (!a || !words.trim()) return null;
   const last = lastMathLine(a);
-  const continuing = !!last && !wantsNewMathLine(a);
-  const combined = continuing ? `${last!.words} ${words}` : words;
+  const continuing = !!last && !wantsNewMathLine(a) && !startsOwnEquation(last.words, words, corrections());
+  const combined = likelyReading(continuing ? `${last!.words} ${words}` : words, corrections());
   return { lineId: continuing ? last!.id : null, line: buildLine(continuing ? last!.id : 'preview', combined, []) };
 }
 
@@ -72,10 +90,35 @@ export interface IndicSaid {
 
 export const mathHandlers = {
   async content(q: Question, words: string, u: Utterance, _explanation: string, said: IndicSaid = {}) {
+    // "next step" or "new line" said inside the maths: the words after it start a new line.
+    const steps = said.xOrOne ? [words] : words.split(/\s*\b(?:next step|new line|next line)\b\s*/i);
+    if (steps.length > 1) {
+      for (let k = 0; k < steps.length; k++) {
+        if (k) {
+          const before = session.value!.answers[q.id];
+          const marked = markNextMathLine(before);
+          if (marked !== before) setAnswer(q.id, marked);
+          await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: 'next_step', inside: true } });
+        }
+        if (steps[k].trim()) await mathHandlers.content(q, steps[k].trim(), u, _explanation, { heard: said.heard ?? words });
+      }
+      return;
+    }
+    // "a equals 1 b equals 2": each equation on its own line.
+    if (!said.xOrOne) {
+      const parts = splitEquations(words, corrections());
+      if (parts.length > 1) {
+        for (const p of parts) await mathHandlers.content(q, p, u, _explanation, { heard: said.heard ?? words });
+        return;
+      }
+    }
     const a = session.value!.answers[q.id];
     const last = lastMathLine(a);
-    const continuing = !!last && !wantsNewMathLine(a);
-    const combined = continuing ? `${last!.words} ${words}` : words;
+    // A new utterance that is an equation of its own starts a new line.
+    const continuing = !!last && !wantsNewMathLine(a) && !startsOwnEquation(last.words, words, corrections());
+    const full = continuing ? `${last!.words} ${words}` : words;
+    const amb = said.xOrOne ? null : findAmbiguity(full, corrections());
+    const combined = amb ? likelyReading(full, corrections()) : full;
     const line = buildLine(continuing ? last!.id : newId('ml'), combined, continuing ? [...last!.utteranceIds, u.id] : [u.id]);
     setAnswer(q.id, setMathLine(a, line, !continuing), 'content');
     const r = parseMathLine(combined, corrections());
@@ -88,6 +131,7 @@ export const mathHandlers = {
     const heard = said.heard ?? words;
     const wrote = r.ok ? (r.parts ? (r.parts.some((p) => p.t === 'math') ? 'wrote words and maths' : 'wrote it as words') : r.spoken) : r.hint;
     if (said.xOrOne) return askXOrOne(q, line.id, words, said.xOrOne, `Heard "${heard}" → ${wrote}.`);
+    if (amb) return askReading(q, line.id, amb, combined);
     if (r.ok) showChip(`Heard "${heard}" → ${wrote}`, 'ok', true);
     else showChip(`Heard "${heard}" → ${wrote}`, 'hint', true);
   },
@@ -103,6 +147,21 @@ export const mathHandlers = {
     const next = buildLine(line.id, words, [...line.utteranceIds, u.id]);
     setAnswer(q.id, replaceMathLine(a, next));
     showChip(`Heard "${u.transcript}" → ${which}: now ${next.ok ? next.spoken : `"${words}"`}`, 'ok', true);
+  },
+
+  /** The answer to "say 1 or 2" about a reading: the line is rewritten that way, then the next question. */
+  async reading(q: Question, lineId: string, amb: Ambiguity, i: number, written: string, u: Utterance) {
+    const a = session.value!.answers[q.id];
+    const line = mathLines(a).find((l) => l.id === lineId);
+    if (!line || line.words !== written) return showChip('That line has changed since. Nothing was changed.', 'hint');
+    const chosen = amb.words[i];
+    const next = findAmbiguity(chosen, corrections());
+    const words = next ? likelyReading(chosen, corrections()) : chosen;
+    setAnswer(q.id, replaceMathLine(a, buildLine(line.id, words, [...line.utteranceIds, u.id])));
+    await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'math_reading', lineId, kind: amb.kind, question: amb.question, chose: i + 1, option: amb.options[i], before: line.words, after: words } });
+    if (next) return askReading(q, lineId, next, words);
+    const r = parseMathLine(words, corrections());
+    showChip(`Heard "${u.transcript}" → ${amb.options[i]}: now ${r.ok ? r.spoken : `"${words}"`}`, 'ok', true);
   },
 
   async read(q: Question, u: Utterance, explanation: string) {

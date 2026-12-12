@@ -38,7 +38,8 @@ export type DiagramOp =
   | { op: 'move_label'; text: string; to: Pos }
   | { op: 'axes' }
   | { op: 'range'; axis: 'x' | 'y'; min: number; max: number }
-  | { op: 'plot'; words: string }
+  /** xmin, xmax: "plot … from minus 3 to 3" */
+  | { op: 'plot'; words: string; xmin?: number; xmax?: number }
   | { op: 'mark'; x: number; y: number; name?: string }
   | { op: 'delete'; kind: 'segment' | 'point' | 'circle' | 'plot' | 'label' | 'angle' | 'symbol' | 'box'; names: string[] }
   | { op: 'delete_shape'; target: Target }

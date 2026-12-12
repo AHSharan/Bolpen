@@ -60,6 +60,57 @@ export function dropLastTerm(words: string, corrections: Record<string, string> 
   return null;
 }
 
+const RELATIONS = new Set(['EQ', 'NE', 'LT', 'GT', 'LE', 'GE', 'PROP', 'APPROX']);
+// A line that starts with one of these carries on the line before ("plus 6 equals 0").
+const CARRIES_ON = /^(?:PLUS|MINUS|PM|TIMES|DIV|BY|ALLOVER|SQ|CUBE|POW|WSQ|WCUBE|WPOW|ENDROOT|RP|RPH|EQ|NE|LT|GT|LE|GE|PROP|APPROX)$/;
+const mathWords = (toks: Token[]) =>
+  toks
+    .map((t) => t.src)
+    .filter(Boolean)
+    .join(' ');
+
+/**
+ * Does `next` start an equation of its own after the line `prev`? Both must have their own
+ * relation: "a equals 1", then "b equals 2" is a new line; "x squared plus 5 x", then
+ * "plus 6 equals 0" carries on.
+ */
+export function startsOwnEquation(prev: string, next: string, corrections: Record<string, string> = {}): boolean {
+  const a = lexMath(prev, corrections, { mark: 'notFirst' });
+  const b = lexMath(next, corrections, { mark: 'notFirst' });
+  if (a.unknown.length || b.unknown.length || !b.tokens.length || CARRIES_ON.test(b.tokens[0].tok)) return false;
+  if (!a.tokens.some((t) => RELATIONS.has(t.tok)) || !b.tokens.some((t) => RELATIONS.has(t.tok))) return false;
+  const last = a.tokens[a.tokens.length - 1].tok;
+  if (CARRIES_ON.test(last) && !/^(?:SQ|CUBE|ENDROOT|RP|RPH)$/.test(last)) return false;
+  return parseSpokenMath(next, corrections).ok;
+}
+
+/**
+ * Equations said one after another in one breath: "a equals 1 b equals 2" is a = 1 and b = 2,
+ * not a = 1b = 2. Only the clear case is split: a number, then a single letter and a relation.
+ */
+export function splitEquations(words: string, corrections: Record<string, string> = {}): string[] {
+  const { tokens, unknown } = lexMath(words, corrections, { mark: 'notFirst' });
+  if (unknown.length) return [words];
+  const out: string[] = [];
+  let from = 0;
+  let depth = 0;
+  let sawRelation = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i].tok;
+    if (t === 'LP' || t === 'LPH') depth++;
+    else if (t === 'RP' || t === 'RPH') depth--;
+    if (depth || !RELATIONS.has(t)) continue;
+    if (sawRelation && i >= 2 && /^[$@]/.test(tokens[i - 1].tok) && tokens[i - 2].tok.startsWith('#')) {
+      out.push(mathWords(tokens.slice(from, i - 1)));
+      from = i - 1;
+    }
+    sawRelation = true;
+  }
+  if (!out.length) return [words];
+  out.push(mathWords(tokens.slice(from)));
+  return out;
+}
+
 /** For plotting "y equals x square minus 4": the right-hand side as math.js. */
 export function plotExpression(words: string): { mathjs: string; latex: string } | { error: string } {
   const r = parseSpokenMath(words);
@@ -84,6 +135,9 @@ export type LineParse =
 
 // Words that mean the student was trying to say maths (so a line that fails is an error, not prose).
 const MATHS_WORDS = /\b(?:equals?|plus|minus|squared?|cubed?|root|times|divided|multiplied|power|fraction|all over)\b/i;
+
+// "root" meaning a solution ("the first root is 3"): a word, as in lexer.ts, not a sign of maths.
+const SOLUTION_ROOT = /\b(?:(?:the|first|second|both|other) roots?|two roots|roots?(?= (?:is|are|of the equations?)\b))\b/gi;
 
 const escText = (t: string) =>
   t
@@ -129,7 +183,7 @@ export function parseMathLine(words: string, corrections: Record<string, string>
   // The old, looser reading (e.g. "4 ac") before giving up.
   const loose = parseSpokenMath(words, corrections);
   if (loose.ok) return { ok: true, latex: loose.latex, spoken: loose.spoken };
-  if (MATHS_WORDS.test(words)) return { ok: false, hint: loose.hint };
+  if (MATHS_WORDS.test(words.replace(SOLUTION_ROOT, ' '))) return { ok: false, hint: loose.hint };
   const text = formatSpoken(words, 'en', { capitalizeFirst: true }).text;
   return { ok: true, latex: `\\text{${escText(text)}}`, spoken: words, parts: [{ t: 'text', text }] };
 }

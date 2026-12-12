@@ -25,7 +25,8 @@ function qualifies(tokens: Token[], mode: 'text' | 'maths'): boolean {
   if (toks.length < 2 || operands < 1) return false;
   if (mode === 'maths') {
     // "50 percent" on a line of working is maths (50%), even with words around it.
-    return rel || has(STRONG) || toks.includes('PCT') || toks.some((t) => t.startsWith('F:') || t.startsWith('DDX:')) || (has(BINARY) && operands >= 2) || (toks.some((t) => t.startsWith('U:')) && toks.some((t) => t.startsWith('#')));
+    // A negative number on its own ("the other root is minus 5") is maths too.
+    return rel || has(STRONG) || (toks.length === 2 && toks[0] === 'MINUS' && isOperand(toks[1])) || toks.includes('PCT') || toks.some((t) => t.startsWith('F:') || t.startsWith('DDX:')) || (has(BINARY) && operands >= 2) || (toks.some((t) => t.startsWith('U:')) && toks.some((t) => t.startsWith('#')));
   }
   // Inside a sentence: a relation (=, ∝, ≈, <, >), an explicit power, a root, or "1 over λ".
   const greekOrNumber = toks.some((t) => t.startsWith('@') || t.startsWith('#'));
@@ -34,7 +35,7 @@ function qualifies(tokens: Token[], mode: 'text' | 'maths'): boolean {
 
 function tryParse(words: string[], mode: 'text' | 'maths', first: boolean, corrections: Record<string, string>): { ast: MathNode; tokens: Token[] } | null {
   const text = words.join(' ');
-  const { tokens, unknown, skipped } = lexMath(text, corrections, { strict: true, mark: mode === 'maths' && first ? 'notFirst' : 'all' });
+  const { tokens, unknown, skipped } = lexMath(text, corrections, { strict: true, prose: mode === 'text', mark: mode === 'maths' && first ? 'notFirst' : 'all' });
   // Inside a sentence every word must be part of the maths: "c is 3 × 10⁸" must not become "c3 × 10⁸".
   if (unknown.length || !tokens.length || (mode === 'text' && skipped) || !qualifies(tokens, mode)) return null;
   try {

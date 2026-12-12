@@ -584,7 +584,11 @@ export function applyOp(scene: Scene, op: DiagramOp): ApplyResult {
       const r = plotExpression(op.words);
       if ('error' in r) return fail(r.error);
       if (s.frame.kind !== 'axes') s.frame = { kind: 'axes', xmin: -5, xmax: 5, ymin: -5, ymax: 5 };
-      s.items.push({ id: nextId(s, 'f'), kind: 'plot', name: r.latex, expr: r.mathjs, latex: r.latex, xmin: s.frame.xmin, xmax: s.frame.xmax });
+      // A range said with the plot: the curve covers it, and the axes widen to show it.
+      const xmin = op.xmin ?? s.frame.xmin;
+      const xmax = op.xmax ?? s.frame.xmax;
+      s.frame = { ...s.frame, xmin: Math.min(s.frame.xmin, xmin), xmax: Math.max(s.frame.xmax, xmax) };
+      s.items.push({ id: nextId(s, 'f'), kind: 'plot', name: r.latex, expr: r.mathjs, latex: r.latex, xmin, xmax });
       return { ok: true, scene: s };
     }
     case 'grid': {

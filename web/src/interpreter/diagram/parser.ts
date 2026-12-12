@@ -1089,6 +1089,19 @@ const RULES: Rule[] = [
   },
   (c) => {
     if (!c.eat('plot', 'draw graph of', 'graph of', 'draw the graph of', 'plot the graph of', 'plot graph of', 'graph', 'the graph of')) return null;
+    // "plot y equals x squared minus 4 from minus 3 to 3": the range of x comes last.
+    const from = c.w.lastIndexOf('from');
+    if (from > c.i) {
+      const r = new Cursor(c.w.slice(from + 1), c.raw.slice(from + 1));
+      const min = r.num();
+      const max = min !== null && r.eat('to', 'till', 'until') ? r.num() : null;
+      if (min !== null && max !== null && r.done) {
+        const expr = c.raw.slice(c.i, from).join(' ').replace(/\s+(?:for x|for|with x)$/, '').trim();
+        if (!expr) return { ok: false, hint: 'Say "plot y equals x square minus 4 from minus 3 to 3".' };
+        if (max <= min) return { ok: false, hint: 'Say the range smaller number first: "from minus 3 to 3".' };
+        return ok({ op: 'plot', words: expr, xmin: min, xmax: max }, `plotted ${expr} from ${min} to ${max}`);
+      }
+    }
     const rest = c.rest();
     if (!rest) return { ok: false, hint: 'Say "plot y equals x square minus 4".' };
     return ok({ op: 'plot', words: rest }, `plotted ${rest}`);
