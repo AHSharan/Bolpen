@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
-import { dateTimeInputs, nextQuarter } from '../../../state/centre';
+import { dateTimeInputs, fromInputs, nextQuarter } from '../../../state/centre';
 import { compensatoryMinutes } from '../../../state/setup';
 import { findByName, useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
@@ -40,7 +40,7 @@ export function NewExam() {
   const groups = [...new Set(all.map((s) => s.group))];
   const allChosen = all.length > 0 && chosen.size === all.length;
   const withComp = all.filter((s) => chosen.has(s.id) && s.compensatory).length;
-  const when = new Date(`${date}T${time || '00:00'}`);
+  const when = fromInputs(date, time);
   const ready = !!paper && chosen.size > 0 && !Number.isNaN(when.getTime()) && duration >= 5 && duration <= 360;
 
   const choose = (ids: Iterable<string>) => {

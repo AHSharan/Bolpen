@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { CentreExam } from '@shared/centre';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
-import { lengthText, STATUS_TEXT, whenText } from '../../../state/centre';
+import { examLabel, lengthText, whenText } from '../../../state/centre';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
@@ -17,7 +17,9 @@ export function Exams() {
   const paperTitle = (id: string) => papers.data?.find((p) => p.id === id)?.title ?? '';
   const groups: { title: string; items: CentreExam[] }[] = [
     { title: 'Live now', items: list.filter((e) => e.status === 'live') },
-    { title: 'Scheduled', items: list.filter((e) => e.status === 'scheduled') },
+    { title: 'Scheduled', items: list.filter((e) => examLabel(e) === 'Scheduled') },
+    // Past their start time but never started: not "Scheduled" any more.
+    { title: 'Not started', items: list.filter((e) => examLabel(e) === 'Not started').reverse() },
     { title: 'Ended', items: list.filter((e) => e.status === 'ended').reverse() },
   ];
 
@@ -72,7 +74,7 @@ export function Exams() {
                       <ExamFlags exam={e} />
                     </div>
                     <div class="item-actions">
-                      <span class={`status ${e.status}`}>{STATUS_TEXT[e.status]}</span>
+                      <span class={`status ${e.status}`}>{examLabel(e)}</span>
                       {e.status !== 'live' && (
                         <button class="btn quiet" onClick={() => void remove(e)} aria-label={`Delete ${e.title}`}>
                           Delete
