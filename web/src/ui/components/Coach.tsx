@@ -4,7 +4,7 @@ import { hasRecognition } from '../../speech/support';
 import { engine, resetExamState, session } from '../../state/exam';
 import { SAMPLE_PAPER } from '../../paper/sample';
 import { autoplay, endGuide, guideInterim, guidePlaying, guideStep, sayState, setGuideStep, showMe, STEPS, stopAutoplay } from '../../state/guide';
-import { beginExam } from '../begin';
+import { beginExam, beginGuidedDemo } from '../begin';
 import { Icon } from './Icon';
 
 // The guided demo's coach: one small card beside the exam paper. One step at a time, the
@@ -81,6 +81,10 @@ export function Coach() {
   const playing = guidePlaying.value;
   const here = route.value.split('#')[0];
   const wrongPage = !done && (step.page === 'exam' ? !/^\/(exam|review)/.test(here) : step.page === 'sheet' ? !here.startsWith('/sheet') : !here.startsWith('/verify'));
+  // Once the paper is submitted the exam cannot be opened again: an exam step left undone
+  // points forward to the answer sheet, or to a fresh tour, never back to the exam.
+  const pastExam = !!session.value?.submitted && step.page === 'exam' && !done;
+  const afterExam = STEPS.findIndex((x) => x.page !== 'exam');
 
   if (!open)
     return (
@@ -131,7 +135,34 @@ export function Coach() {
         </p>
       )}
 
-      {wrongPage && step.page === 'exam' ? (
+      {pastExam ? (
+        <div class="coach-actions">
+          <p class="coach-body" data-testid="coach-submitted">
+            The paper is already submitted, so this step can no longer be tried.
+          </p>
+          <button
+            class="btn primary"
+            data-testid="coach-forward"
+            onClick={() => {
+              setGuideStep(afterExam);
+              if (!here.startsWith('/sheet')) navigate('/sheet');
+            }}
+          >
+            Go to the answer sheet
+            <Icon name="arrow" />
+          </button>
+          <button
+            class="btn quiet"
+            data-testid="coach-restart"
+            onClick={async () => {
+              resetExamState();
+              await beginGuidedDemo();
+            }}
+          >
+            Start the tour again
+          </button>
+        </div>
+      ) : wrongPage && step.page === 'exam' ? (
         <div class="coach-actions">
           <button class="btn primary" onClick={() => navigate('/exam')}>
             Back to the exam

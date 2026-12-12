@@ -306,6 +306,48 @@ test('the guide follows what is said, line by line, and Exit guide closes it', a
   await expect(page.getByTestId('answer')).toBeVisible();
 });
 
+test('submitting in the middle of the guide: the coach goes forward, never back to the submitted exam', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    await new Promise((r) => {
+      const q = indexedDB.deleteDatabase('bolpen');
+      q.onsuccess = q.onerror = q.onblocked = r;
+    });
+  });
+  await page.reload();
+  await page.getByTestId('start-guide').click();
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-step', 'q1');
+  if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
+  const submitNow = async () => {
+    await say(page, 'submit exam');
+    await say(page, 'yes submit');
+    await expect(page).toHaveURL(/\/sheet$/);
+  };
+  await submitNow();
+  // Step 1 was never done, but the exam is over: no way back to it, only forward or a fresh tour.
+  await expect(coach).toHaveAttribute('data-step', 'q1');
+  await expect(coach.getByRole('button', { name: 'Back to the exam' })).toHaveCount(0);
+  await expect(page.getByTestId('coach-submitted')).toBeVisible();
+  await expect(page.getByTestId('coach-forward')).toBeVisible();
+  // A fresh tour: a new exam, back at step 1.
+  await page.getByTestId('coach-restart').click();
+  await expect(page).toHaveURL(/\/exam/);
+  await expect(coach).toHaveAttribute('data-step', 'q1');
+  await expect(page.getByTestId('answer')).toBeVisible();
+  await expect(page.getByTestId('coach-submitted')).toHaveCount(0);
+  // Submitted again: forward goes to the answer sheet step.
+  if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
+  await submitNow();
+  await expect(coach.getByRole('button', { name: 'Back to the exam' })).toHaveCount(0);
+  await page.getByTestId('coach-forward').click();
+  await expect(coach).toHaveAttribute('data-step', 'sheet');
+  await expect(page).toHaveURL(/\/sheet$/);
+  await expect(page.getByTestId('coach-verify')).toBeVisible();
+});
+
 test('"See a finished answer sheet" fills in the whole paper by itself and the sheet verifies', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(async () => {
