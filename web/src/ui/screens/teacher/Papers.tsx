@@ -14,6 +14,7 @@ import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/Spa
 import { problem, useLoad } from '../../useLoad';
 import './teacher.css';
 import { TodayStrip } from './TodayStrip';
+import { PaperVoice } from './PaperVoice';
 
 /** What a paper holds, in one line: questions, marks and languages; and the questions whose picture has no description. */
 export function paperFacts(p: CentrePaper): { questions: number; marks: number; langs: string; pictures: number; undescribed: number[] } {
@@ -131,6 +132,7 @@ export function Papers() {
                       ))}
                     </ol>
                   </details>
+                  <PaperVoice paperId={p.id} />
                 </div>
                 <div class="item-actions">
                   <button class="btn" onClick={() => navigate(`/teacher/exams/new?paper=${encodeURIComponent(p.id)}`)} data-testid="paper-set-exam">

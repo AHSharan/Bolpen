@@ -3,7 +3,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Request, Response, Router } from 'express';
 import { cleanAccess, DISPLAY_KEYS } from '../shared/access';
-import { plannedEnd, type CentreExam, type CentrePaper, type Control, type ControlAction, type LiveReply, type LiveState, type LiveStatus, type LoginReply, type Student } from '../shared/centre';
+import {
+  plannedEnd,
+  type CentreExam,
+  type CentrePaper,
+  type Control,
+  type ControlAction,
+  type LiveReply,
+  type LiveState,
+  type LiveStatus,
+  type LoginReply,
+  type Student,
+} from '../shared/centre';
 import { SeatBook } from './seats';
 import { isLang } from '../shared/langs';
 import { parsePaper, withoutKey } from '../web/src/paper/parse';
@@ -90,8 +101,8 @@ const SAMPLE_KEYS: Record<string, Record<string, string>> = {
   gate: { Q1: 'A', Q2: 'A', Q3: 'A,B,D', Q4: '12.5', Q5: 'C', Q6: 'A', Q7: 'A,B,C', Q8: '3', Q9: 'A,B,D', Q10: '0.16 to 0.17' },
 };
 
-/** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes, camera]. Every candidate sits every one. */
-export const DEMO_EXAMS: [string, string, string, number, boolean?][] = [
+/** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes, camera, calculator]. Every candidate sits every one. */
+export const DEMO_EXAMS: [string, string, string, number, boolean?, boolean?][] = [
   // The English exam shows the camera: the student is asked first, and No thanks still lets them write.
   ['e-today', 'p-demo', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN, true],
   ['e-hindi', 'p-hi', 'हिंदी · Science and maths test', 30],
@@ -99,7 +110,8 @@ export const DEMO_EXAMS: [string, string, string, number, boolean?][] = [
   ['e-telugu', 'p-te', 'తెలుగు · Science and maths test', 30],
   ['e-gujarati', 'p-gu', 'ગુજરાતી · Science and maths test', 30],
   ['e-kannada', 'p-kn', 'ಕನ್ನಡ · Science and maths test', 30],
-  ['e-gate', 'p-gate', 'GATE-style practice paper', 30],
+  // GATE allows its on-screen calculator.
+  ['e-gate', 'p-gate', 'GATE-style practice paper', 30, false, true],
 ];
 
 /** The demo centre: one class, the sample papers, and today's exams in every language. */
@@ -115,14 +127,20 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
     dob: DEMO_DOB,
     ...(access ? { access } : {}),
   }));
-  const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({ id: `p-${p.id}`, title: parsePaper(p.text).paper.title, source: p.text, ...(SAMPLE_KEYS[p.id] ? { key: SAMPLE_KEYS[p.id] } : {}), createdAt: created }));
+  const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({
+    id: `p-${p.id}`,
+    title: parsePaper(p.text).paper.title,
+    source: p.text,
+    ...(SAMPLE_KEYS[p.id] ? { key: SAMPLE_KEYS[p.id] } : {}),
+    createdAt: created,
+  }));
 
   // Today's exams start at the next quarter hour, at least 15 minutes from now (and still today).
   let today = new Date(now);
   today.setMinutes(Math.ceil((today.getMinutes() + 15) / 15) * 15, 0, 0);
   if (today.getDate() !== now.getDate()) today = new Date(now);
 
-  const exams: CentreExam[] = DEMO_EXAMS.map(([id, paperId, title, durationMin, camera]) => ({
+  const exams: CentreExam[] = DEMO_EXAMS.map(([id, paperId, title, durationMin, camera, calculator]) => ({
     id,
     paperId,
     title,
@@ -133,6 +151,7 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
     fullStopsOnPauses: true,
     locked: true,
     camera: !!camera,
+    calculator: !!calculator,
     status: 'scheduled',
     createdAt: created,
   }));
@@ -261,7 +280,10 @@ export class CentreStore {
   deleteStudent(id: string) {
     const list = this.students();
     if (!list.some((s) => s.id === id)) throw new CentreError(404, 'No student with that id.');
-    this.write('students', list.filter((s) => s.id !== id));
+    this.write(
+      'students',
+      list.filter((s) => s.id !== id),
+    );
     // Taken off exams that have not started; a live or ended exam keeps its record.
     this.write(
       'exams',
@@ -291,7 +313,8 @@ export class CentreStore {
       const ids = new Set(parsed.paper.questions.map((q) => q.id));
       images = {};
       for (const [k, v] of Object.entries(body.images)) {
-        if (!ids.has(k) || typeof v !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(v)) throw new CentreError(400, `The picture for ${k} is not readable.`);
+        if (!ids.has(k) || typeof v !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(v))
+          throw new CentreError(400, `The picture for ${k} is not readable.`);
         images[k] = v;
       }
       if (!Object.keys(images).length) images = undefined;
@@ -316,7 +339,10 @@ export class CentreStore {
     if (!list.some((p) => p.id === id)) throw new CentreError(404, 'No paper with that id.');
     const using = this.exams().find((e) => e.paperId === id && e.status !== 'ended');
     if (using) throw new CentreError(409, `"${using.title}" uses this paper. Delete or finish that exam first.`);
-    this.write('papers', list.filter((p) => p.id !== id));
+    this.write(
+      'papers',
+      list.filter((p) => p.id !== id),
+    );
   }
 
   // Exams
@@ -353,6 +379,7 @@ export class CentreStore {
       fullStopsOnPauses: flag(b.fullStopsOnPauses, true),
       locked: flag(b.locked, false),
       camera: flag(b.camera, false),
+      calculator: flag(b.calculator, false),
     };
   }
 
@@ -365,7 +392,10 @@ export class CentreStore {
   deleteExam(id: string) {
     const e = this.exam(id);
     if (e.status === 'live') throw new CentreError(409, 'The exam is running. End it first.');
-    this.write('exams', this.exams().filter((x) => x.id !== id));
+    this.write(
+      'exams',
+      this.exams().filter((x) => x.id !== id),
+    );
   }
 
   private setStatus(id: string, change: (e: CentreExam) => CentreExam): CentreExam {
@@ -497,7 +527,8 @@ function liveFields(b: any): Omit<LiveStatus, 'seenAt'> {
   };
   if (typeof b.lockReason === 'string' && b.lockReason.trim()) s.lockReason = b.lockReason.trim().slice(0, 200);
   if (b.snapshot !== undefined) {
-    if (typeof b.snapshot !== 'string' || !/^data:image\/(?:jpeg|png|webp);base64,/.test(b.snapshot) || b.snapshot.length > 400_000) throw new CentreError(400, 'The camera snapshot is not readable.');
+    if (typeof b.snapshot !== 'string' || !/^data:image\/(?:jpeg|png|webp);base64,/.test(b.snapshot) || b.snapshot.length > 400_000)
+      throw new CentreError(400, 'The camera snapshot is not readable.');
     s.snapshot = b.snapshot;
   }
   if (typeof b.cameraOn === 'boolean') s.cameraOn = b.cameraOn;
@@ -524,19 +555,17 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
     });
   }
   // Runs a handler; a CentreError becomes its status and a sentence, anything else a 500.
-  const h =
-    (status: number, fn: (req: Request) => unknown) =>
-    (req: Request, res: Response) => {
-      try {
-        res.status(status).json(fn(req));
-      } catch (e) {
-        if (e instanceof CentreError) res.status(e.status).json({ error: e.message });
-        else {
-          console.error(e);
-          res.status(500).json({ error: 'Something went wrong on the centre server.' });
-        }
+  const h = (status: number, fn: (req: Request) => unknown) => (req: Request, res: Response) => {
+    try {
+      res.status(status).json(fn(req));
+    } catch (e) {
+      if (e instanceof CentreError) res.status(e.status).json({ error: e.message });
+      else {
+        console.error(e);
+        res.status(500).json({ error: 'Something went wrong on the centre server.' });
       }
-    };
+    }
+  };
   const id = (req: Request, what = 'id') => {
     const v = String(req.params[what] ?? '');
     if (!ID.test(v)) throw new CentreError(404, 'Not found.');
@@ -548,14 +577,35 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
     return { exam, studentId };
   };
 
-  r.get('/students', h(200, () => store.students()));
-  r.post('/students', h(201, (req) => store.addStudent(req.body)));
-  r.put('/students/:id', h(200, (req) => store.updateStudent(id(req), req.body)));
-  r.delete('/students/:id', h(200, (req) => (store.deleteStudent(id(req)), { ok: true })));
+  r.get(
+    '/students',
+    h(200, () => store.students()),
+  );
+  r.post(
+    '/students',
+    h(201, (req) => store.addStudent(req.body)),
+  );
+  r.put(
+    '/students/:id',
+    h(200, (req) => store.updateStudent(id(req), req.body)),
+  );
+  r.delete(
+    '/students/:id',
+    h(200, (req) => (store.deleteStudent(id(req)), { ok: true })),
+  );
 
-  r.get('/papers', h(200, () => store.papers()));
-  r.post('/papers', h(201, (req) => store.addPaper(req.body)));
-  r.delete('/papers/:id', h(200, (req) => (store.deletePaper(id(req)), { ok: true })));
+  r.get(
+    '/papers',
+    h(200, () => store.papers()),
+  );
+  r.post(
+    '/papers',
+    h(201, (req) => store.addPaper(req.body)),
+  );
+  r.delete(
+    '/papers/:id',
+    h(200, (req) => (store.deletePaper(id(req)), { ok: true })),
+  );
 
   r.get(
     '/exams',
@@ -564,10 +614,22 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
       return sid ? store.exams().filter((e) => e.studentIds.includes(sid)) : store.exams();
     }),
   );
-  r.post('/exams', h(201, (req) => store.addExam(req.body)));
-  r.get('/exams/:id', h(200, (req) => store.exam(id(req))));
-  r.delete('/exams/:id', h(200, (req) => (store.deleteExam(id(req)), { ok: true })));
-  r.post('/exams/:id/start', h(200, (req) => store.start(id(req))));
+  r.post(
+    '/exams',
+    h(201, (req) => store.addExam(req.body)),
+  );
+  r.get(
+    '/exams/:id',
+    h(200, (req) => store.exam(id(req))),
+  );
+  r.delete(
+    '/exams/:id',
+    h(200, (req) => (store.deleteExam(id(req)), { ok: true })),
+  );
+  r.post(
+    '/exams/:id/start',
+    h(200, (req) => store.start(id(req))),
+  );
   r.post(
     '/exams/:id/end',
     h(200, (req) => {
@@ -600,7 +662,17 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
       // On the board straight away, until the computer sends its own status.
       if (!room.get(exam.id, student.id)) {
         const questions = parsePaper(paper.source).paper.questions.length;
-        room.put({ examId: exam.id, studentId: student.id, state: 'waiting', question: 1, questions, words: 0, secondsLeft: exam.durationMin * 60, leftWindow: 0, seenAt: new Date().toISOString() });
+        room.put({
+          examId: exam.id,
+          studentId: student.id,
+          state: 'waiting',
+          question: 1,
+          questions,
+          words: 0,
+          secondsLeft: exam.durationMin * 60,
+          leftWindow: 0,
+          seenAt: new Date().toISOString(),
+        });
       }
       // The student's computer never gets the answer key.
       const { key: _key, ...forStudent } = paper;

@@ -49,6 +49,8 @@ export interface StoredSession {
   camera?: boolean;
   /** The student's answer to the camera: true once it was on in this exam, false for "No thanks"; unset until asked. */
   cameraConsent?: boolean;
+  /** The exam allows the on-screen calculator (see state/exam-calc.ts). */
+  calculator?: boolean;
   /** An exam set by the exam centre: the live status goes to the invigilator's board. */
   centre?: { examId: string; studentId: string; title?: string; startsAt?: string };
   /** The student signed in when it was started (accountKey): only they go back into it. */

@@ -167,7 +167,6 @@ export function Home() {
                 class={`lp-role accent-${w.role}`}
                 onClick={() => navigate(`/${w.role}`)}
                 data-testid={w.testid}
-                aria-label={`${w.title}: ${w.text}`}
               >
                 <span class="lp-role-top">
                   <Icon name={ROLE_ICON[w.role]} size={28} />

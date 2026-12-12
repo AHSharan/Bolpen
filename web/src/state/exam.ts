@@ -49,6 +49,8 @@ import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } 
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
 import { handleRoughStep, takeBackEmptyDiagram } from './exam-rough';
+import { calculatorHears } from './exam-calc';
+import { canPlayMadeVoice, madeVoicePlaying, playMadeVoice } from './question-voice';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
@@ -300,6 +302,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     if (!setup.centre) s.lockCodeHash = await sha256Hex(`${s.id}:${setup.code}`);
   }
   if (setup.camera) s.camera = true;
+  if (setup.calculator) s.calculator = true;
   if (setup.centre) s.centre = { ...setup.centre };
   const me = accounts.peek().student;
   if (me) s.startedBy = accountKey(me);
@@ -323,6 +326,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       pauseFullStops: setup.pauseFullStops !== false,
       ...(setup.lock ? { lock: true } : {}),
       ...(setup.camera ? { camera: true } : {}),
+      ...(setup.calculator ? { calculator: true } : {}),
       ...(setup.centre ? { centreExam: setup.centre.examId, studentId: setup.centre.studentId } : {}),
       ...(s.waiting ? { waiting: true } : {}),
       demoMode: serverConfig.value.demoMode,
@@ -459,7 +463,8 @@ engine.onFallback = (why) => {
 
 speechHooks.before = () => engine.holdForSpeech();
 speechHooks.after = () => engine.releaseAfterSpeech();
-engine.audible = speechAudible;
+// A made question voice is sound too (question-voice.ts).
+engine.audible = () => speechAudible() || madeVoicePlaying();
 engine.onSpeechStuck = stopSpeaking;
 
 // The internet dropped: speech moves to this laptop when it can, and the record says so.
@@ -683,6 +688,8 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
     },
   });
   if (await settingsHeard(u)) return true;
+  // The calculator, when the exam allows it: while it is open, everything said goes to it.
+  if (await calculatorHears(u)) return true;
   // Check-words mode reads its own answers.
   if (checkWords.active.value) {
     await checkWords.handle(u);
@@ -883,7 +890,11 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
 
 /** Reads a question aloud, with its picture's description for a student who has them on. */
 export function readQuestionAloud(q: Question) {
-  void speak(questionToSpeech(q, pictureDescriptions.value), speechLangFor(q.text, q.lang));
+  const text = questionToSpeech(q, pictureDescriptions.value);
+  const lang = speechLangFor(q.text, q.lang);
+  if (!canPlayMadeVoice()) return void speak(text, lang);
+  // The voice made for this paper before the exam when there is one (question-voice.ts), Piper otherwise.
+  void playMadeVoice(q, session.value?.paper.questions ?? [q], pictureDescriptions.value).then((done) => done || speak(text, lang));
 }
 
 /** A centre exam once it has started: the settings stay as they were set (text size and reading speed can still change). */
