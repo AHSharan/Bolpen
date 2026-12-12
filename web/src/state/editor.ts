@@ -291,8 +291,9 @@ export function deleteLastMathLine(a0: Answer): { answer: Answer; removed: MathL
 
 // ---------- diagram ----------
 
+/** The diagram being drawn: an answer has one, rough work can have several ("next diagram"). */
 export function diagramBlock(a: Answer): DiagramBlock | undefined {
-  return a.blocks.find((b): b is DiagramBlock => b.kind === 'diagram');
+  return a.blocks.findLast((b): b is DiagramBlock => b.kind === 'diagram');
 }
 
 export function setScene(a0: Answer, scene: Scene, step?: { utteranceId: string; explanation: string }): Answer {
