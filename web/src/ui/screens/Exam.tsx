@@ -59,7 +59,7 @@ import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
 import { confirmText, examLang, stringsFor, type Strings } from '../i18n';
-import { STATUS_LABEL, statusOf } from '../../state/palette';
+import { statusOf } from '../../state/palette';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 import { NatKeypad } from '../exam/NatKeypad';
 import { QuestionPalette } from '../exam/QuestionPalette';
@@ -349,17 +349,17 @@ function ExamRunning() {
 
 function engineStatus(tr: Strings): { text: string; cls: string; title: string } {
   const e = tr.engine;
-  if (noMic()) return { text: e.typing, cls: 'warn', title: 'No microphone. Typing works the same way as speaking.' };
+  const why = tr.engineTitle;
+  if (noMic()) return { text: e.typing, cls: 'warn', title: why.typing };
   if (offlineWarning.value) return { text: e.offlineType, cls: 'warn', title: offlineWarning.value };
   if (engine.error.value) return { text: e.reconnecting, cls: 'warn', title: engine.error.value };
-  if (paused.value) return { text: e.paused, cls: '', title: 'Say "start listening" to continue' };
-  if (engine.state.value === 'off') return { text: e.notListening, cls: '', title: 'Tap the microphone to start' };
-  if (engine.usingOnDevice.value && !online.value)
-    return { text: e.offlineLaptop, cls: 'live', title: 'No internet. Speech is recognised on this laptop, so you can keep speaking.' };
+  if (paused.value) return { text: e.paused, cls: '', title: why.paused };
+  if (engine.state.value === 'off') return { text: e.notListening, cls: '', title: why.off };
+  if (engine.usingOnDevice.value && !online.value) return { text: e.offlineLaptop, cls: 'live', title: why.offlineLaptop };
   return {
     text: engine.usingOnDevice.value ? e.listeningDevice : e.listeningCloud,
     cls: 'live',
-    title: engine.usingOnDevice.value ? 'Speech is recognised on this computer' : "Speech is recognised by the browser's cloud service",
+    title: engine.usingOnDevice.value ? why.device : why.cloud,
   };
 }
 
@@ -491,15 +491,13 @@ export function Dock() {
     paused.value = !paused.value;
     earcon(paused.value ? 'paused' : 'on');
     await log({ type: 'command', questionId: currentQuestion.value!.id, data: { command: paused.value ? 'pause' : 'resume', via: 'button' } });
-    showChip(paused.value ? 'Paused listening' : 'Listening again', 'info');
+    showChip(paused.value ? tr.pausedListening : tr.listeningAgain, 'info');
   }
 
   const shown = chip.value;
   const statusText =
     (missing
-      ? typeof isSecureContext === 'boolean' && !isSecureContext
-        ? 'No microphone, so voice is off: browsers allow it only on https:// or localhost. Type exactly what you would say below. It works the same way.'
-        : 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.'
+      ? tr.noMic(typeof isSecureContext === 'boolean' && !isSecureContext)
       : noSpeech
         ? noSpeech
         : offline

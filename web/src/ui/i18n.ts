@@ -20,6 +20,10 @@ const EN = {
   signIn: 'Sign in',
   signingIn: 'Signing in…',
   back: '← Back',
+  demo: 'Demo:',
+  fillIn: 'Fill in',
+  // The same words as lengthText in state/centre.ts.
+  examLength: (min: number, extra: number) => (extra ? `${min} min + ${extra} min compensatory` : `${min} min`),
   // Waiting room
   timeNow: 'Time now',
   exam: 'Exam',
@@ -80,6 +84,19 @@ const EN = {
     listeningDevice: 'Listening · on-device',
     listeningCloud: 'Listening · cloud speech',
   },
+  // The same states, said in full when pointed at.
+  engineTitle: {
+    typing: 'No microphone. Typing works the same way as speaking.',
+    paused: 'Say "start listening" to continue',
+    off: 'Tap the microphone to start',
+    offlineLaptop: 'No internet. Speech is recognised on this laptop, so you can keep speaking.',
+    device: 'Speech is recognised on this computer',
+    cloud: "Speech is recognised by the browser's cloud service",
+  },
+  noMic: (insecure: boolean) =>
+    `No microphone, so voice is off${insecure ? ': browsers allow it only on https:// or localhost' : ''}. Type exactly what you would say below. It works the same way.`,
+  pausedListening: 'Paused listening',
+  listeningAgain: 'Listening again',
   orb: {
     nomic: 'No microphone. Tap to try again.',
     error: 'Microphone problem. Tap to try again.',
@@ -138,6 +155,8 @@ const EN = {
   helpOn: (section: string) => `Help: ${section.toLowerCase()}`,
   showEverything: 'Show everything',
   closeHelp: 'Close (say "close help")',
+  helpIntro: 'Commands work only when said on their own. Start with "Bolpen" if you like. Anything else is written as your answer.',
+  helpTopics: ' For one topic, say "help drawing", "help maths" or "help fixing".',
   section: {
     'Moving around': 'Moving around',
     'Multiple choice': 'Multiple choice',
@@ -186,6 +205,9 @@ const HI: Partial<Strings> = {
   signIn: 'लॉग इन करें',
   signingIn: 'लॉग इन हो रहा है…',
   back: '← वापस',
+  demo: 'डेमो:',
+  fillIn: 'भरें',
+  examLength: (min, extra) => (extra ? `${min} मिनट + ${extra} मिनट प्रतिपूरक समय` : `${min} मिनट`),
   timeNow: 'अभी का समय',
   exam: 'परीक्षा',
   paperLanguage: 'प्रश्नपत्र की भाषा',
@@ -244,6 +266,18 @@ const HI: Partial<Strings> = {
     listeningDevice: 'सुन रहा है · इसी डिवाइस पर',
     listeningCloud: 'सुन रहा है · क्लाउड',
   },
+  engineTitle: {
+    typing: 'माइक्रोफ़ोन नहीं है। टाइप करना बोलने जैसा ही काम करता है।',
+    paused: 'जारी रखने के लिए "सुनो" कहिए',
+    off: 'शुरू करने के लिए माइक्रोफ़ोन पर टैप करें',
+    offlineLaptop: 'इंटरनेट नहीं है। आवाज़ इसी लैपटॉप पर पहचानी जा रही है, आप बोलते रहिए।',
+    device: 'आवाज़ इसी कंप्यूटर पर पहचानी जा रही है',
+    cloud: 'आवाज़ ब्राउज़र की क्लाउड सेवा पहचान रही है',
+  },
+  noMic: (insecure) =>
+    `माइक्रोफ़ोन नहीं है, इसलिए आवाज़ बंद है${insecure ? ': ब्राउज़र इसकी अनुमति केवल https:// या localhost पर देते हैं' : ''}। जो बोलते, वही नीचे टाइप कीजिए। यह बोलने जैसा ही काम करता है।`,
+  pausedListening: 'सुनना रोका',
+  listeningAgain: 'फिर से सुन रहा है',
   orb: {
     nomic: 'माइक्रोफ़ोन नहीं है। फिर कोशिश के लिए टैप करें।',
     error: 'माइक्रोफ़ोन में समस्या। फिर कोशिश के लिए टैप करें।',
@@ -298,6 +332,8 @@ const HI: Partial<Strings> = {
   helpOn: (section) => `मदद: ${section}`,
   showEverything: 'सब दिखाएं',
   closeHelp: 'बंद करें ("बंद करो" कहिए)',
+  helpIntro: 'आदेश तभी काम करते हैं जब उन्हें अकेले बोला जाए। चाहें तो पहले "बोलपेन" कहिए। बाकी सब कुछ आपके उत्तर में लिखा जाता है।',
+  helpTopics: ' एक विषय के लिए "help maths" या "help fixing" कहिए।',
   section: {
     'Moving around': 'प्रश्नों में आना-जाना',
     'Multiple choice': 'बहुविकल्पीय',
@@ -343,6 +379,9 @@ const MR: Partial<Strings> = {
   signIn: 'लॉग इन करा',
   signingIn: 'लॉग इन होत आहे…',
   back: '← मागे',
+  demo: 'डेमो:',
+  fillIn: 'भरा',
+  examLength: (min, extra) => (extra ? `${min} मिनिटे + ${extra} मिनिटे अतिरिक्त वेळ` : `${min} मिनिटे`),
   timeNow: 'आताची वेळ',
   exam: 'परीक्षा',
   paperLanguage: 'प्रश्नपत्रिकेची भाषा',
@@ -401,6 +440,18 @@ const MR: Partial<Strings> = {
     listeningDevice: 'ऐकत आहे · याच उपकरणावर',
     listeningCloud: 'ऐकत आहे · क्लाउड',
   },
+  engineTitle: {
+    typing: 'मायक्रोफोन नाही. टाइप करणे बोलण्यासारखेच चालते.',
+    paused: 'पुढे सुरू ठेवण्यासाठी "पुन्हा ऐका" म्हणा',
+    off: 'सुरू करण्यासाठी मायक्रोफोनवर टॅप करा',
+    offlineLaptop: 'इंटरनेट नाही. आवाज याच लॅपटॉपवर ओळखला जात आहे, बोलत रहा.',
+    device: 'आवाज याच संगणकावर ओळखला जात आहे',
+    cloud: 'आवाज ब्राउझरची क्लाउड सेवा ओळखत आहे',
+  },
+  noMic: (insecure) =>
+    `मायक्रोफोन नाही, त्यामुळे आवाज बंद आहे${insecure ? ': ब्राउझर फक्त https:// किंवा localhost वर परवानगी देतात' : ''}. जे बोलाल तेच खाली टाइप करा. हे बोलण्यासारखेच चालते.`,
+  pausedListening: 'ऐकणे थांबवले',
+  listeningAgain: 'पुन्हा ऐकत आहे',
   orb: {
     nomic: 'मायक्रोफोन नाही. पुन्हा प्रयत्नासाठी टॅप करा.',
     error: 'मायक्रोफोनमध्ये अडचण. पुन्हा प्रयत्नासाठी टॅप करा.',
@@ -456,6 +507,8 @@ const MR: Partial<Strings> = {
   helpOn: (section) => `मदत: ${section}`,
   showEverything: 'सर्व दाखवा',
   closeHelp: 'बंद करा ("close help" म्हणा)',
+  helpIntro: 'आज्ञा फक्त स्वतंत्रपणे म्हटल्या तरच चालतात. हवे तर आधी "बोलपेन" म्हणा. बाकी सर्व तुमच्या उत्तरात लिहिले जाते.',
+  helpTopics: ' एका विषयासाठी "help maths" किंवा "help fixing" म्हणा.',
   section: {
     'Moving around': 'प्रश्नांमध्ये फिरणे',
     'Multiple choice': 'बहुपर्यायी',
@@ -501,6 +554,9 @@ const TE: Partial<Strings> = {
   signIn: 'లాగిన్ అవ్వండి',
   signingIn: 'లాగిన్ అవుతోంది…',
   back: '← వెనుకకు',
+  demo: 'డెమో:',
+  fillIn: 'నింపు',
+  examLength: (min, extra) => (extra ? `${min} నిమిషాలు + ${extra} నిమిషాల అదనపు సమయం` : `${min} నిమిషాలు`),
   timeNow: 'ప్రస్తుత సమయం',
   exam: 'పరీక్ష',
   paperLanguage: 'ప్రశ్నపత్రం భాష',
@@ -559,6 +615,18 @@ const TE: Partial<Strings> = {
     listeningDevice: 'వింటోంది · ఈ పరికరంలో',
     listeningCloud: 'వింటోంది · క్లౌడ్',
   },
+  engineTitle: {
+    typing: 'మైక్రోఫోన్ లేదు. టైప్ చేయడం మాట్లాడినట్లే పనిచేస్తుంది.',
+    paused: 'కొనసాగించడానికి "మళ్ళీ విను" అనండి',
+    off: 'ప్రారంభించడానికి మైక్రోఫోన్‌ను నొక్కండి',
+    offlineLaptop: 'ఇంటర్నెట్ లేదు. మాటలు ఈ ల్యాప్‌టాప్‌లోనే గుర్తించబడుతున్నాయి, మాట్లాడుతూ ఉండండి.',
+    device: 'మాటలు ఈ కంప్యూటర్‌లోనే గుర్తించబడుతున్నాయి',
+    cloud: 'మాటలను బ్రౌజర్ క్లౌడ్ సేవ గుర్తిస్తోంది',
+  },
+  noMic: (insecure) =>
+    `మైక్రోఫోన్ లేదు, కాబట్టి వాయిస్ ఆఫ్‌లో ఉంది${insecure ? ': బ్రౌజర్లు https:// లేదా localhost లో మాత్రమే అనుమతిస్తాయి' : ''}. మీరు చెప్పేదే కింద టైప్ చేయండి. ఇది మాట్లాడినట్లే పనిచేస్తుంది.`,
+  pausedListening: 'వినడం ఆపింది',
+  listeningAgain: 'మళ్ళీ వింటోంది',
   orb: {
     nomic: 'మైక్రోఫోన్ లేదు. మళ్ళీ ప్రయత్నించడానికి నొక్కండి.',
     error: 'మైక్రోఫోన్ సమస్య. మళ్ళీ ప్రయత్నించడానికి నొక్కండి.',
@@ -613,6 +681,8 @@ const TE: Partial<Strings> = {
   helpOn: (section) => `సహాయం: ${section}`,
   showEverything: 'అన్నీ చూపించు',
   closeHelp: 'మూసివేయి ("close help" అనండి)',
+  helpIntro: 'ఆదేశాలు విడిగా చెప్పినప్పుడే పనిచేస్తాయి. మిగతాదంతా మీ సమాధానంగా రాయబడుతుంది.',
+  helpTopics: ' ఒక అంశం కోసం "help maths" లేదా "help fixing" అనండి.',
   section: {
     'Moving around': 'ప్రశ్నల మధ్య కదలడం',
     'Multiple choice': 'బహుళైచ్ఛిక',
@@ -658,6 +728,9 @@ const GU: Partial<Strings> = {
   signIn: 'લૉગ ઇન કરો',
   signingIn: 'લૉગ ઇન થઈ રહ્યું છે…',
   back: '← પાછા',
+  demo: 'ડેમો:',
+  fillIn: 'ભરો',
+  examLength: (min, extra) => (extra ? `${min} મિનિટ + ${extra} મિનિટ વધારાનો સમય` : `${min} મિનિટ`),
   timeNow: 'હાલનો સમય',
   exam: 'પરીક્ષા',
   paperLanguage: 'પ્રશ્નપત્રની ભાષા',
@@ -716,6 +789,18 @@ const GU: Partial<Strings> = {
     listeningDevice: 'સાંભળે છે · આ જ ઉપકરણ પર',
     listeningCloud: 'સાંભળે છે · ક્લાઉડ',
   },
+  engineTitle: {
+    typing: 'માઇક્રોફોન નથી. ટાઇપ કરવું બોલવા જેવું જ ચાલે છે.',
+    paused: 'ચાલુ રાખવા "ફરી સાંભળો" કહો',
+    off: 'શરૂ કરવા માઇક્રોફોન પર ટૅપ કરો',
+    offlineLaptop: 'ઇન્ટરનેટ નથી. અવાજ આ જ લૅપટૉપ પર ઓળખાય છે, બોલતા રહો.',
+    device: 'અવાજ આ જ કમ્પ્યુટર પર ઓળખાય છે',
+    cloud: 'અવાજ બ્રાઉઝરની ક્લાઉડ સેવા ઓળખે છે',
+  },
+  noMic: (insecure) =>
+    `માઇક્રોફોન નથી, તેથી અવાજ બંધ છે${insecure ? ': બ્રાઉઝર ફક્ત https:// કે localhost પર મંજૂરી આપે છે' : ''}. જે બોલો તે જ નીચે ટાઇપ કરો. તે બોલવા જેવું જ ચાલે છે.`,
+  pausedListening: 'સાંભળવાનું થોભાવ્યું',
+  listeningAgain: 'ફરી સાંભળે છે',
   orb: {
     nomic: 'માઇક્રોફોન નથી. ફરી પ્રયાસ માટે ટૅપ કરો.',
     error: 'માઇક્રોફોનમાં સમસ્યા. ફરી પ્રયાસ માટે ટૅપ કરો.',
@@ -770,6 +855,8 @@ const GU: Partial<Strings> = {
   helpOn: (section) => `મદદ: ${section}`,
   showEverything: 'બધું બતાવો',
   closeHelp: 'બંધ કરો ("close help" કહો)',
+  helpIntro: 'આદેશો એકલા બોલો ત્યારે જ ચાલે છે. બાકીનું બધું તમારા જવાબમાં લખાય છે.',
+  helpTopics: ' એક વિષય માટે "help maths" અથવા "help fixing" કહો.',
   section: {
     'Moving around': 'પ્રશ્નો વચ્ચે ફરવું',
     'Multiple choice': 'બહુવિકલ્પ',
@@ -805,7 +892,8 @@ const GU: Partial<Strings> = {
   submitExam: 'પરીક્ષા સબમિટ કરો',
 };
 
-// Kannada: the words to say stay English where Bolpen does not yet take Kannada ones.
+// Kannada: the words to say are the Kannada commands (interpreter/kannada.ts, which comes with
+// Kannada as an exam language), else English where there is no Kannada one.
 const KN: Partial<Strings> = {
   examNotFound: 'ಪರೀಕ್ಷೆ ಸಿಗಲಿಲ್ಲ',
   examEnded: 'ಈ ಪರೀಕ್ಷೆ ಮುಗಿದಿದೆ.',
@@ -816,6 +904,9 @@ const KN: Partial<Strings> = {
   signIn: 'ಲಾಗಿನ್ ಮಾಡಿ',
   signingIn: 'ಲಾಗಿನ್ ಆಗುತ್ತಿದೆ…',
   back: '← ಹಿಂದೆ',
+  demo: 'ಡೆಮೊ:',
+  fillIn: 'ತುಂಬಿಸಿ',
+  examLength: (min, extra) => (extra ? `${min} ನಿಮಿಷ + ${extra} ನಿಮಿಷ ಹೆಚ್ಚುವರಿ ಸಮಯ` : `${min} ನಿಮಿಷ`),
   timeNow: 'ಈಗಿನ ಸಮಯ',
   exam: 'ಪರೀಕ್ಷೆ',
   paperLanguage: 'ಪ್ರಶ್ನೆಪತ್ರಿಕೆಯ ಭಾಷೆ',
@@ -824,7 +915,7 @@ const KN: Partial<Strings> = {
   includesCompensatory: (n) => ` (${n} ನಿಮಿಷ ಹೆಚ್ಚುವರಿ ಸಮಯ ಸೇರಿ)`,
   starts: 'ಆರಂಭ',
   beforeYouBegin: 'ಆರಂಭಿಸುವ ಮೊದಲು',
-  rules: ['ಇದೇ ಪರದೆಯಲ್ಲಿರಿ. ಪರೀಕ್ಷೆ ತಾನಾಗಿಯೇ ತೆರೆಯುತ್ತದೆ.', 'ಮಾತನಾಡಿ ಉತ್ತರಿಸಿ. ಆದೇಶಗಳಿಗಾಗಿ "help" ಎನ್ನಿ.', 'ಸಹಾಯ ಬೇಕಿದ್ದರೆ ಕೈ ಎತ್ತಿ.', 'ಈ ವಿಂಡೋ ಬಿಟ್ಟರೆ ಪರೀಕ್ಷೆ ಲಾಕ್ ಆಗುತ್ತದೆ.'],
+  rules: ['ಇದೇ ಪರದೆಯಲ್ಲಿರಿ. ಪರೀಕ್ಷೆ ತಾನಾಗಿಯೇ ತೆರೆಯುತ್ತದೆ.', 'ಮಾತನಾಡಿ ಉತ್ತರಿಸಿ. ಆದೇಶಗಳಿಗಾಗಿ "ಸಹಾಯ" ಎನ್ನಿ.', 'ಸಹಾಯ ಬೇಕಿದ್ದರೆ ಕೈ ಎತ್ತಿ.', 'ಈ ವಿಂಡೋ ಬಿಟ್ಟರೆ ಪರೀಕ್ಷೆ ಲಾಕ್ ಆಗುತ್ತದೆ.'],
   microphone: 'ಮೈಕ್ರೊಫೋನ್',
   micWorking: 'ಕೆಲಸ ಮಾಡುತ್ತಿದೆ',
   micBlocked: 'ಅನುಮತಿ ಇಲ್ಲ. ಕೈ ಎತ್ತಿ.',
@@ -853,8 +944,8 @@ const KN: Partial<Strings> = {
   marks: (n) => (n === 1 ? '1 ಅಂಕ' : `${n} ಅಂಕಗಳು`),
   modeName: { text: 'ಬರಹ', maths: 'ಗಣಿತ', diagram: 'ಚಿತ್ರ', mcq: 'ಬಹು ಆಯ್ಕೆ', msq: 'ಬಹು ಉತ್ತರ', nat: 'ಸಂಖ್ಯಾ ಉತ್ತರ' },
   questionImage: (n) => `ಪ್ರಶ್ನೆಪತ್ರಿಕೆಯಲ್ಲಿ ಮುದ್ರಿಸಿದ ಪ್ರಶ್ನೆ ${n}`,
-  optionsMcq: 'ಆಯ್ಕೆಗಳು. ಅಕ್ಷರ ಹೇಳಿ, ಉದಾ. “option B”.',
-  optionsMsq: 'ಆಯ್ಕೆಗಳು. ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಸರಿ ಇರಬಹುದು. “options A and C”, “add B” ಅಥವಾ “remove A” ಎನ್ನಿ.',
+  optionsMcq: 'ಆಯ್ಕೆಗಳು. ಅಕ್ಷರ ಹೇಳಿ, ಉದಾ. “ಆಪ್ಷನ್ ಬಿ”.',
+  optionsMsq: 'ಆಯ್ಕೆಗಳು. ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಸರಿ ಇರಬಹುದು. “ಆಡ್ ಬಿ” ಅಥವಾ “ರಿಮೂವ್ ಎ” ಎನ್ನಿ.',
   readQuestionAloud: 'ಪ್ರಶ್ನೆ ಓದಿ ಕೇಳಿಸಿ',
   answerOrRough: 'ಉತ್ತರ ಅಥವಾ ರಫ್ ಕೆಲಸ',
   answer: 'ಉತ್ತರ',
@@ -874,23 +965,35 @@ const KN: Partial<Strings> = {
     listeningDevice: 'ಆಲಿಸುತ್ತಿದೆ · ಇದೇ ಸಾಧನದಲ್ಲಿ',
     listeningCloud: 'ಆಲಿಸುತ್ತಿದೆ · ಕ್ಲೌಡ್',
   },
+  engineTitle: {
+    typing: 'ಮೈಕ್ರೊಫೋನ್ ಇಲ್ಲ. ಟೈಪ್ ಮಾಡುವುದು ಮಾತನಾಡಿದಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ.',
+    paused: 'ಮುಂದುವರಿಸಲು "ಮತ್ತೆ ಕೇಳು" ಎನ್ನಿ',
+    off: 'ಆರಂಭಿಸಲು ಮೈಕ್ರೊಫೋನ್ ಒತ್ತಿ',
+    offlineLaptop: 'ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಮಾತು ಇದೇ ಲ್ಯಾಪ್‌ಟಾಪ್‌ನಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತಿದೆ, ಮಾತನಾಡುತ್ತಲೇ ಇರಿ.',
+    device: 'ಮಾತು ಇದೇ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತಿದೆ',
+    cloud: 'ಮಾತನ್ನು ಬ್ರೌಸರ್‌ನ ಕ್ಲೌಡ್ ಸೇವೆ ಗುರುತಿಸುತ್ತಿದೆ',
+  },
+  noMic: (insecure) =>
+    `ಮೈಕ್ರೊಫೋನ್ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಧ್ವನಿ ಆಫ್ ಆಗಿದೆ${insecure ? ': ಬ್ರೌಸರ್‌ಗಳು https:// ಅಥವಾ localhost ನಲ್ಲಿ ಮಾತ್ರ ಅನುಮತಿಸುತ್ತವೆ' : ''}. ನೀವು ಹೇಳುವುದನ್ನೇ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ. ಇದು ಮಾತನಾಡಿದಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ.`,
+  pausedListening: 'ಆಲಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ',
+  listeningAgain: 'ಮತ್ತೆ ಆಲಿಸುತ್ತಿದೆ',
   orb: {
     nomic: 'ಮೈಕ್ರೊಫೋನ್ ಇಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಒತ್ತಿ.',
     error: 'ಮೈಕ್ರೊಫೋನ್ ಸಮಸ್ಯೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಒತ್ತಿ.',
     speaking: 'ಬೋಲ್‌ಪೆನ್ ಮಾತನಾಡುತ್ತಿದೆ',
-    paused: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಒತ್ತಿ ಅಥವಾ "start listening" ಎನ್ನಿ.',
+    paused: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಒತ್ತಿ ಅಥವಾ "ಮತ್ತೆ ಕೇಳು" ಎನ್ನಿ.',
     hearing: 'ನಿಮ್ಮನ್ನು ಆಲಿಸುತ್ತಿದೆ',
     processing: 'ಆಲಿಸಲು ಆರಂಭಿಸುತ್ತಿದೆ',
     listening: 'ಆಲಿಸುತ್ತಿದೆ. ನಿಲ್ಲಿಸಲು ಒತ್ತಿ.',
   },
   undo: 'ರದ್ದುಮಾಡಿ',
-  pausedOnly: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಈಗ "start listening" ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ.',
+  pausedOnly: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಈಗ "ಮತ್ತೆ ಕೇಳು" ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ.',
   checkingWord: (n, total, word) => `ಪದ ${n} / ${total} ಪರಿಶೀಲನೆ: "${word}"`,
   spelling: 'ಸ್ಪೆಲ್ಲಿಂಗ್',
   youCanSay: 'ನೀವು ಹೇಳಬಹುದು',
   tryLabel: 'ಹೇಳಿ:',
   typeToggle: 'ಟೈಪ್ ಮಾಡಿ (ಮಾತನಾಡಿದಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ)',
-  typePlaceholder: 'ನೀವು ಹೇಳುವುದನ್ನೇ ಟೈಪ್ ಮಾಡಿ, ಉದಾ. "the sky is blue full stop"',
+  typePlaceholder: 'ನೀವು ಹೇಳುವುದನ್ನೇ ಟೈಪ್ ಮಾಡಿ, ಉದಾ. "ಆಕಾಶ ನೀಲಿಯಾಗಿದೆ ಪೂರ್ಣ ವಿರಾಮ"',
   typeAria: 'ಮಾತನಾಡುವ ಬದಲು ಟೈಪ್ ಮಾಡಿ. ಮಾತಿನಂತೆಯೇ ಅದೇ ಹಂತಗಳಲ್ಲಿ ಸಾಗುತ್ತದೆ.',
   send: 'ಕಳುಹಿಸಿ',
   yesSubmit: 'ಹೌದು, ಸಲ್ಲಿಸಿ',
@@ -905,10 +1008,10 @@ const KN: Partial<Strings> = {
   paletteLabel: 'ಪ್ರಶ್ನೆ ಪ್ಯಾಲೆಟ್',
   actionsLabel: 'ಪ್ರಶ್ನೆ ಬಟನ್‌ಗಳು',
   shapesLabel: 'ಆಕಾರಗಳ ಅರ್ಥ',
-  markNext: 'ಪರಿಶೀಲನೆಗೆ ಗುರುತಿಸಿ ಮುಂದೆ',
+  markNext: 'ಪರಿಶೀಲನೆಗೆ ಗುರುತಿಸಿ',
   clearResponse: 'ಉತ್ತರ ಅಳಿಸಿ',
   previous: 'ಹಿಂದಿನ ಪ್ರಶ್ನೆ',
-  saveNext: 'ಉಳಿಸಿ ಮುಂದೆ',
+  saveNext: 'ಉಳಿಸಿ ಮತ್ತು ಮುಂದೆ',
   submit: 'ಸಲ್ಲಿಸಿ',
   status: {
     not_visited: 'ನೋಡಿಲ್ಲ',
@@ -927,6 +1030,8 @@ const KN: Partial<Strings> = {
   helpOn: (section) => `ಸಹಾಯ: ${section}`,
   showEverything: 'ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ',
   closeHelp: 'ಮುಚ್ಚಿ ("close help" ಎನ್ನಿ)',
+  helpIntro: 'ಆದೇಶಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಹೇಳಿದಾಗ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತವೆ. ಉಳಿದದ್ದೆಲ್ಲ ನಿಮ್ಮ ಉತ್ತರವಾಗಿ ಬರೆಯಲಾಗುತ್ತದೆ.',
+  helpTopics: ' ಒಂದು ವಿಷಯಕ್ಕಾಗಿ "help maths" ಅಥವಾ "help fixing" ಎನ್ನಿ.',
   section: {
     'Moving around': 'ಪ್ರಶ್ನೆಗಳ ನಡುವೆ ಚಲನೆ',
     'Multiple choice': 'ಬಹು ಆಯ್ಕೆ',
@@ -1008,6 +1113,31 @@ const SCRIPTS: [UiLang, RegExp][] = [
 export function titleLang(title: string | undefined): UiLang {
   if (!title) return 'en';
   return NAMES.find(([, re]) => re.test(title))?.[0] ?? SCRIPTS.find(([, re]) => re.test(title))?.[0] ?? 'en';
+}
+
+/** The script a language is written in (Marathi in Devanagari, like Hindi), or null for English. */
+export function scriptOf(lang: string): RegExp | null {
+  return SCRIPTS.find(([l]) => l === (lang === 'mr' ? 'hi' : lang))?.[1] ?? null;
+}
+
+const LOCALE: Record<UiLang, string> = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN', te: 'te-IN', gu: 'gu-IN', kn: 'kn-IN' };
+
+/** The browser's locale for dates and times in a language, keeping the digits 0 to 9 used on the rest of the screen. */
+export const localeFor = (lang: string | undefined): string => (isUiLang(lang) && lang !== 'en' ? `${LOCALE[lang]}-u-nu-latn` : 'en-IN');
+
+/**
+ * "Today, 10:30 am" in a language other than English, as whenText (state/centre.ts) says it in
+ * English, with the browser's own words for today, tomorrow and the days of the week.
+ */
+export function whenIn(lang: string, iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const locale = localeFor(lang);
+  const days = Math.round((new Date(iso).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  const day =
+    Math.abs(days) <= 1
+      ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
+      : d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${day}, ${d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export type ConfirmKind = 'submit' | 'clear' | 'clear_diagram';

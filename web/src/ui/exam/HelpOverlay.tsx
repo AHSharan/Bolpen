@@ -1,9 +1,15 @@
 import { useEffect } from 'preact/hooks';
 import { commandPhrases } from '../../interpreter/commands';
-import { helpOpen, helpTopic, isNotebook } from '../../state/exam';
+import { helpOpen, helpTopic, isNotebook, session } from '../../state/exam';
+import { examLang, scriptOf, stringsFor } from '../i18n';
+import { allHints, helpSections, type HintKey } from './hints';
 
 const GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Moving around', ids: ['next', 'prev', 'read_question', 'scroll_down', 'scroll_up', 'review', 'submit'] },
+  { title: 'Multiple choice', ids: [] },
+  { title: 'Multiple select', ids: [] },
+  { title: 'Numerical answer', ids: [] },
+  { title: 'Question palette', ids: ['save_next', 'mark_next', 'clear_response', 'status_counts'] },
   { title: 'Writing', ids: ['new_paragraph', 'new_line', 'new_point', 'spell', 'end_spell', 'language'] },
   { title: 'Fixing', ids: ['undo', 'redo', 'scratch', 'delete_sentence', 'delete_word', 'check_words', 'clear'] },
   { title: 'Listening and reading', ids: ['read_answer', 'read_last', 'describe_picture', 'more_detail', 'pause', 'resume', 'time_left', 'slower', 'faster'] },
@@ -15,6 +21,9 @@ const GROUPS: { title: string; ids: string[] }[] = [
 ];
 
 const EXTRA: Record<string, string[]> = {
+  'Multiple choice': ['option B · the answer is C · clear my choice'],
+  'Multiple select': ['options A and C · add B · remove A'],
+  'Numerical answer': ['2.5 · minus 3 point 7 5 · backspace'],
   Writing: [
     'full stop · comma · question mark · open bracket … close bracket',
     'poorn viram (।) · alpviram (,)',
@@ -80,43 +89,59 @@ export function HelpOverlay() {
     helpOpen.value = false;
     helpTopic.value = null;
   };
-  // Notebook commands only matter in a notebook; "help drawing" shows just that section.
-  const groups = GROUPS.filter((g) => g.title !== 'Notebooks' || isNotebook.value).filter((g) => !helpTopic.value || g.title === helpTopic.value);
+  // Only the sections this paper uses (no diagrams on a paper without any, notebooks only in a
+  // notebook); "help drawing" shows just that section.
+  const s = session.value;
+  const notebook = isNotebook.value;
+  const shown = helpSections({ modes: s?.paper.questions.map((q) => q.mode) ?? [], mode: s?.ui.mode, notebook, topic: helpTopic.value });
+  const groups = GROUPS.filter((g) => shown.includes(g.title));
+  // Headings in the exam's language, and each command's phrases in its script first.
+  const lang = notebook ? 'en' : examLang(s?.paper);
+  const tr = stringsFor(lang);
+  const script = scriptOf(lang);
+  const ordered = (phrases: string[]) => (script ? [...phrases.filter((p) => script.test(p)), ...phrases.filter((p) => !script.test(p))] : phrases);
+  // The test sections' own phrases in the exam's language, as the hints give them.
+  const local = (title: string): string[] => {
+    const key = ({ 'Multiple choice': 'mcq', 'Multiple select': 'msq', 'Numerical answer': 'nat' } as Record<string, HintKey>)[title];
+    const words = key && script ? allHints(key, { lang }).filter((p) => script.test(p)) : [];
+    return words.length ? [words.join(' · ')] : [];
+  };
   return (
-    <div class="overlay" role="dialog" aria-modal="true" aria-label="What you can say" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div class="panel" data-testid="help" data-topic={helpTopic.value ?? 'all'}>
+    <div class="overlay" role="dialog" aria-modal="true" aria-label={tr.helpTitle} onClick={(e) => e.target === e.currentTarget && close()}>
+      <div class="panel" data-testid="help" data-topic={helpTopic.value ?? 'all'} lang={lang === 'en' ? undefined : lang}>
         <div class="row" style={{ marginBottom: '14px', gap: '8px' }}>
-          <h2 style={{ margin: 0 }}>{helpTopic.value ? `Help: ${helpTopic.value.toLowerCase()}` : 'What you can say'}</h2>
+          <h2 style={{ margin: 0 }}>{helpTopic.value ? tr.helpOn(tr.section[helpTopic.value] ?? helpTopic.value) : tr.helpTitle}</h2>
           <span class="spacer" />
           {helpTopic.value && (
             <button class="btn" onClick={() => (helpTopic.value = null)} data-testid="help-all">
-              Show everything
+              {tr.showEverything}
             </button>
           )}
           <button class="btn" onClick={close} autoFocus>
-            Close (say "close help")
+            {tr.closeHelp}
           </button>
         </div>
         <p class="small muted">
-          Commands work only when said on their own. Start with "Bolpen" if you like. Anything else is written as your answer.
-          {!helpTopic.value && ' For one topic, say "help drawing", "help maths" or "help fixing".'}
+          {tr.helpIntro}
+          {!helpTopic.value && tr.helpTopics}
         </p>
         <div class={`help-grid${helpTopic.value ? ' one' : ''}`}>
           {groups.map((g) => (
             <section key={g.title}>
-              <h3>{g.title}</h3>
+              <h3>{tr.section[g.title] ?? g.title}</h3>
               <ul>
                 {g.ids.flatMap((id) =>
                   all
                     .filter((c) => c.id === id)
-                    .map((c) => (
-                      <li key={c.phrases[0]}>
-                        <strong>{c.phrases[0]}</strong>
-                        <span class="alt"> · {c.phrases.slice(1, 4).join(' · ')}</span>
+                    .map((c) => ordered(c.phrases))
+                    .map((p) => (
+                      <li key={p[0]}>
+                        <strong>{p[0]}</strong>
+                        <span class="alt"> · {p.slice(1, 4).join(' · ')}</span>
                       </li>
                     )),
                 )}
-                {(EXTRA[g.title] ?? []).map((t) => (
+                {[...local(g.title), ...(EXTRA[g.title] ?? [])].map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
