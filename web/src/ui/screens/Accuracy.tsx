@@ -66,7 +66,7 @@ function AreaScore({ s }: { s: Score | null }) {
             <b>
               {s.passed} of {s.total}
             </b>{' '}
-            words right
+            phrases right
           </p>
         ) : (
           <>
