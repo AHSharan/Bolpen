@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 import type { CentreExam, Student } from '@shared/centre';
-import { centreApi } from '../../../api';
+import { api, centreApi, type SheetSummary } from '../../../api';
 import { navigate } from '../../../router';
 import { accounts, signOut } from '../../../state/account';
 import { comingUp, lengthText, whenText } from '../../../state/centre';
 import { resetExamState } from '../../../state/exam';
-import { useVoiceNav } from '../../../state/voice-nav';
+import { findByName, useVoiceNav } from '../../../state/voice-nav';
 import { beginExam, beginGuidedDemo } from '../../begin';
 import { Icon } from '../../components/Icon';
 import { OpenExamNotice, openExamCommands, useOpenExam } from '../../components/OpenExamNotice';
@@ -19,6 +19,7 @@ export function ComingUp() {
   const me = accounts.value.student!;
   const exams = useLoad(() => (me.studentId ? centreApi.exams(me.studentId) : Promise.resolve([] as CentreExam[])), [me.studentId], 5000);
   const record = useLoad(() => (me.studentId ? centreApi.students().then((all) => all.find((s) => s.id === me.studentId) ?? null) : Promise.resolve(null)), [me.studentId]);
+  const sheets = useLoad(() => (me.roll ? api.sheets(me.roll) : Promise.resolve([] as SheetSummary[])), [me.roll]);
   const { open, leave } = useOpenExam();
   const inProgress = !!open;
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,9 @@ export function ComingUp() {
   const list = exams.data ?? [];
   const live = list.filter((e) => e.status === 'live');
   const later = comingUp(list);
-  const done = list.filter((e) => e.status === 'ended');
+  // Each finished exam with the answer sheet the student submitted in it, if any.
+  const done = list.filter((e) => e.status === 'ended').map((exam) => ({ exam, title: exam.title, sheet: sheets.data?.find((s) => s.examId === exam.id) }));
+  const opened = done.filter((d) => d.sheet);
   const student: Student | null = record.data ?? null;
   // Why the buttons are greyed out, said beside them: only one exam can be open on a computer.
   const why = open ? (open.canLeave ? 'Leave the open exam first.' : 'Finish your open exam first.') : null;
@@ -56,11 +59,24 @@ export function ComingUp() {
         run: () => why ?? (next ? void enterRoom(next) : 'No exam is set for you right now.'),
       },
       ...openExamCommands(open, leave),
+      ...(opened.length
+        ? [
+            {
+              sayWith: ['open my sheet for', 'open the sheet for', 'open my answer sheet for', 'open'],
+              hint: 'Open my sheet for …',
+              run: (rest: string) => {
+                const f = findByName(opened, (d) => d.title, rest);
+                if (f.item) return void navigate(`/sheet/${f.item.sheet!.id}`);
+                return f.many ? `Which one: ${f.many.map((d) => `"${d.title}"`).join(' or ')}? Say the full name.` : `There is no answer sheet for "${rest}".`;
+              },
+            },
+          ]
+        : []),
       { say: ['try a sample exam', 'sample exam', 'try it now', 'guided demo', 'take the tour'], hint: 'Try a sample exam', run: () => why ?? void sample(true) },
       { say: ['sample exam on my own', 'try the sample exam on my own'], run: () => why ?? void sample(false) },
       ...spaceCommands('student'),
     ],
-    [list, open],
+    [list, open, sheets.data],
   );
 
   return (
@@ -131,11 +147,17 @@ export function ComingUp() {
         <section class="section" aria-labelledby="done-h">
           <h2 id="done-h">Finished</h2>
           <ul class="exam-list quiet">
-            {done.map((e) => (
-              <li key={e.id} class="exam-row">
+            {done.map(({ exam: e, sheet }) => (
+              <li key={e.id} class="exam-row" data-testid="finished-exam">
                 <span class="exam-when">{whenText(e.startsAt)}</span>
                 <span class="exam-title">{e.title}</span>
-                <span class="status ended">Ended</span>
+                {sheet ? (
+                  <button class="btn small-btn" onClick={() => navigate(`/sheet/${sheet.id}`)} aria-label={`Open my sheet for ${e.title}`} data-testid="finished-sheet">
+                    Open my sheet
+                  </button>
+                ) : (
+                  <span class="status ended">Ended</span>
+                )}
               </li>
             ))}
           </ul>

@@ -9,6 +9,8 @@ export interface SheetSummary {
   paperTitle: string;
   submittedAt: string;
   questions: number;
+  /** The exam set by the centre that it was written in (absent for a sample or practice exam). */
+  examId?: string;
 }
 
 function safe<T>(fn: () => T): T | null {
@@ -59,6 +61,7 @@ export class Storage {
     for (const id of fs.readdirSync(this.root)) {
       const b = safe(() => this.load(id));
       if (!b?.submission) continue;
+      const examId = b.events?.find((e) => e.type === 'session_start')?.data?.centreExam;
       out.push({
         id,
         candidate: b.header.candidate.name,
@@ -66,6 +69,7 @@ export class Storage {
         paperTitle: b.header.paperTitle,
         submittedAt: b.submission.submittedAt,
         questions: b.paper?.questions?.length ?? 0,
+        ...(typeof examId === 'string' && examId ? { examId } : {}),
       });
     }
     return out.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));

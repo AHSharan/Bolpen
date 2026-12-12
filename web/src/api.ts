@@ -44,6 +44,8 @@ export interface SheetSummary {
   paperTitle: string;
   submittedAt: string;
   questions: number;
+  /** The exam set by the centre that it was written in (absent for a sample or practice exam). */
+  examId?: string;
 }
 
 const send = (method: string, body?: unknown): RequestInit => ({

@@ -30,14 +30,14 @@ afterAll(() => {
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
-async function makeBundle(): Promise<{ bundle: Bundle; wav: Uint8Array }> {
+async function makeBundle(o: { roll?: string; examId?: string } = {}): Promise<{ bundle: Bundle; wav: Uint8Array }> {
   const header: SessionHeader = {
     app: 'bolpen',
     appVersion: 'test',
     sessionId: 'S1',
     paperHash: await sha256Canonical(SAMPLE_PAPER),
     paperTitle: SAMPLE_PAPER.title,
-    candidate: { name: 'A', roll: 'R1' },
+    candidate: { name: 'A', roll: o.roll ?? 'R1' },
     centre: 'Test Centre',
     startedAt: new Date().toISOString(),
     durationMin: 60,
@@ -54,7 +54,7 @@ async function makeBundle(): Promise<{ bundle: Bundle; wav: Uint8Array }> {
     prev = await makeEvent(prev, genesis, { type, questionId: 'Q1', data, ...extra });
     events.push(prev);
   };
-  await add('session_start', {});
+  await add('session_start', o.examId ? { centreExam: o.examId } : {});
   await add('utterance', { transcript: 'hello', source: 'voice', startMs: 0, endMs: 900 }, { utteranceId: 'u1', audioSha256: sha });
   await add('content_append', { text: 'Hello.', heard: 'hello full stop' });
   await add('submit', { answersHash: await sha256Canonical(answers) });
@@ -111,6 +111,16 @@ describe('server API', () => {
     expect(v.report.ok).toBe(false);
     expect(v.report.chain.firstBrokenSeq).toBe(2);
     expect(v.changes.join(' ')).toContain('Hellx.');
+  });
+
+  it("a student's sheets say which exam each was written in; a sample exam's sheet is listed too", async () => {
+    for (const examId of ['e-light', undefined]) {
+      const { bundle, wav } = await makeBundle({ roll: 'R7', examId });
+      expect((await post('/submissions', { bundle, audio: { [bundle.audioIndex[0].sha256]: bytesToBase64(wav) } })).status).toBe(200);
+    }
+    const mine = await (await fetch(`${base}/submissions?roll=r7`)).json();
+    expect(mine).toHaveLength(2);
+    expect(mine.map((s: { examId?: string }) => s.examId).sort()).toEqual(['e-light', undefined]);
   });
 
   it('rejects a broken chain and mismatched audio', async () => {
