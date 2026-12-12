@@ -4,7 +4,7 @@ import { navigate } from '../../router';
 import { hasRecognition, recognitionSharesMic, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { askCamera, cameraNote, cameraState } from '../../state/camera';
 import { engine, mic, startListening } from '../../state/exam';
-import { compensatoryMinutes, loadSetup, saveSetup, serverConfig } from '../../state/setup';
+import { asSignedIn, compensatoryMinutes, loadSetup, saveSetup, serverConfig } from '../../state/setup';
 import { matchCode, spokenName, spokenRoll } from '../../state/voice-match';
 import { useVoiceNav } from '../../state/voice-nav';
 import { beginExam } from '../begin';
@@ -22,7 +22,7 @@ export function Start() {
   // An exam set by the centre has no code: it starts from the exam room, never from here.
   const [setup, setSetup] = useState(() => {
     const s = loadSetup();
-    return s?.centre ? null : s;
+    return !s || s.centre ? null : asSignedIn(s);
   });
   const [code, setCode] = useState('');
   const [codeOk, setCodeOk] = useState(false);

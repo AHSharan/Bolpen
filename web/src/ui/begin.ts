@@ -2,9 +2,10 @@ import { centreApi } from '../api';
 import { navigate } from '../router';
 import { hasRecognition } from '../speech/support';
 import { CalibrationProfile, demoCalibration, loadCalibration } from '../state/calibration-types';
+import { accounts, signIn } from '../state/account';
 import { resetExamState, startListening, startSession } from '../state/exam';
 import { playWholeDemo, startGuide } from '../state/guide';
-import { defaultSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
+import { asSignedIn, defaultSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
 
 // One way into the exam from every screen. It must run inside a click: the browser
 // only allows fullscreen and the microphone after a user gesture.
@@ -25,8 +26,9 @@ export function defaultProfile(roll: string): CalibrationProfile | null {
 export async function beginExam(profile?: CalibrationProfile | null, opts: { listen?: boolean; demoPaper?: boolean; setup?: SetupConfig } = {}) {
   const listen = opts.listen ?? true;
   // The guided and self-playing demos always use the demo paper (a teacher's saved paper is left as it is).
-  const setup = opts.setup ?? (opts.demoPaper ? defaultSetup() : ((serverConfig.value.demoMode ? ensureDemoSetup() : null) ?? loadSetup()));
-  if (!setup) return navigate('/setup');
+  const chosen = opts.setup ?? (opts.demoPaper ? defaultSetup() : ((serverConfig.value.demoMode ? ensureDemoSetup() : null) ?? loadSetup()));
+  if (!chosen) return navigate('/setup');
+  const setup = asSignedIn(chosen);
   if (listen) enterFullscreen();
   await startSession(setup, profile === undefined ? defaultProfile(setup.roll) : profile);
   navigate('/exam');
@@ -58,6 +60,10 @@ export async function loginToCentreExam(examId: string, roll: string, dob: strin
   const skew = Number.isFinite(serverNow) ? serverNow - (sentAt + Date.now()) / 2 : 0;
   const setup = setupFromCentre(exam, paper, student);
   saveSetup(setup);
+  // The roll number and date of birth say who is here now: a different student signed in on this
+  // computer is signed out, so the exam is never taken for theirs.
+  const was = accounts.value.student;
+  if (was && was.studentId !== student.id) signIn({ role: 'student', name: student.name, studentId: student.id, roll: student.roll });
   resetExamState();
   enterFullscreen();
   const started = exam.status === 'live' && exam.startedAt;

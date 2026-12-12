@@ -9,7 +9,7 @@ import { getRecognitionCtor, recognitionSharesMic } from '../../speech/support';
 import { deriveCorrections, mathsWer, pauseWindow, PROMPTS, snrDb, wer, wordsOf } from '../../state/calibration';
 import { CalibrationProfile, saveCalibration } from '../../state/calibration-types';
 import { calibration, mic } from '../../state/exam';
-import { loadSetup } from '../../state/setup';
+import { asSignedIn, loadSetup } from '../../state/setup';
 import { MicMeter } from '../components/MicMeter';
 import { AppHeader } from '../components/AppHeader';
 import { beginExam } from '../begin';
@@ -110,7 +110,9 @@ async function recogniseRecording(pcm: Float32Array, rate: number, lang: string)
 type Phase = 'intro' | 'noise' | 'prompt' | 'analysing' | 'result';
 
 export function Calibrate() {
-  const setup = loadSetup();
+  // Saved under the signed-in student's own roll number, which their sample exam uses too.
+  const saved = loadSetup();
+  const setup = saved && asSignedIn(saved);
   const vocab = (setup?.paper.questions ?? []).filter((q) => q.lang === 'en').flatMap((q) => q.vocab).slice(0, 6);
   const prompts = PROMPTS(vocab);
   const [phase, setPhase] = useState<Phase>('intro');

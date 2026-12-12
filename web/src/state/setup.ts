@@ -5,6 +5,7 @@ import type { Paper } from '@shared/paper';
 import { api, ServerConfig } from '../api';
 import { parsePaper } from '../paper/parse';
 import { SAMPLE_DURATION_MIN, SAMPLE_PAPER_TEXT } from '../paper/sample';
+import { accounts } from './account';
 
 // What the invigilator prepared. Stored in this browser (the exam laptop).
 export interface SetupConfig {
@@ -97,6 +98,19 @@ export function compensatoryMinutes(durationMin: number, on: boolean): number {
   return on ? Math.ceil((durationMin * 20) / 60) : 0;
 }
 
+/** The stand-in candidate of a sample exam when nobody is signed in. */
+export const DEMO_CANDIDATE = { candidateName: 'Demo Student', roll: 'DEMO-001' };
+
+/**
+ * A sample exam carries the name and roll number of the student signed in, not the stand-in's, so
+ * the answer sheet says who wrote it. A candidate the invigilator named is left as it is.
+ */
+export function asSignedIn(setup: SetupConfig): SetupConfig {
+  const me = accounts.peek().student;
+  if (!me || setup.centre || setup.roll !== DEMO_CANDIDATE.roll || setup.candidateName !== DEMO_CANDIDATE.candidateName) return setup;
+  return { ...setup, candidateName: me.name, roll: me.roll ?? setup.roll };
+}
+
 export function defaultSetup(): SetupConfig {
   const { paper } = parsePaper(SAMPLE_PAPER_TEXT);
   return {
@@ -104,8 +118,7 @@ export function defaultSetup(): SetupConfig {
     paper,
     durationMin: SAMPLE_DURATION_MIN,
     compensatory: true,
-    candidateName: 'Demo Student',
-    roll: 'DEMO-001',
+    ...DEMO_CANDIDATE,
     code: newStartCode(),
     createdAt: new Date().toISOString(),
     preferOnDevice: false,
@@ -133,7 +146,7 @@ export function saveSetup(s: SetupConfig) {
 export function ensureDemoSetup(): SetupConfig | null {
   const existing = loadSetup();
   // An older demo paper saved in this browser is replaced by the current one.
-  const outdated = existing && existing.roll === 'DEMO-001' && existing.paperText !== SAMPLE_PAPER_TEXT && /^title: (?:Bolpen Demo Paper|Sample Paper)/.test(existing.paperText);
+  const outdated = existing && existing.roll === DEMO_CANDIDATE.roll && existing.paperText !== SAMPLE_PAPER_TEXT && /^title: (?:Bolpen Demo Paper|Sample Paper)/.test(existing.paperText);
   if ((existing && !outdated) || !serverConfig.value.demoMode) return existing;
   const s = defaultSetup();
   saveSetup(s);
