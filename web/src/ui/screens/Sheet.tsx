@@ -85,6 +85,19 @@ function ExamOver({ bundle }: { bundle: Bundle }) {
           <p class="small faint" style={{ margin: 0 }}>
             Answer fingerprint <span class="mono">{shortFingerprint(bundle.finalHash)}</span>
           </p>
+          {/* The demo runs on one laptop: the presenter goes on to the signed sheet or the next exam. */}
+          {serverConfig.value.demoMode && (
+            <p class="row small" style={{ justifyContent: 'center', margin: '6px 0 0' }} data-testid="exam-over-demo">
+              {bundle.submission && (
+                <button class="link-btn" onClick={() => navigate(`/sheet/${encodeURIComponent(bundle.submission!.id)}`)} data-testid="exam-over-sheet">
+                  Answer sheet
+                </button>
+              )}
+              <button class="link-btn" onClick={() => navigate('/')} data-testid="exam-over-home">
+                Front page
+              </button>
+            </p>
+          )}
         </div>
       </main>
     </div>

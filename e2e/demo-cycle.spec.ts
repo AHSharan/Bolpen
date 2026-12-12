@@ -61,6 +61,29 @@ test('one laptop: the demo exam room, Sit, Start from the board, and no lock for
   await expect(page.getByTestId('lock-screen')).toContainText('Exam paused');
 });
 
+test('after End, the demo laptop goes on to the signed answer sheet or the front page', async ({ page }) => {
+  await page.addInitScript(FAKE);
+  await page.goto('/');
+  await page.request.post('/api/centre/reset');
+  await page.reload();
+  await page.getByTestId('demo-exam').filter({ hasText: 'GATE-style' }).getByTestId('demo-sit').click();
+  await page.getByTestId('login-demo-fill').click();
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('waiting-room')).toBeVisible();
+  expect((await page.request.post('/api/centre/exams/e-gate/start')).ok()).toBe(true);
+  await expect(page.getByTestId('question-text')).toContainText('Section A', { timeout: 10_000 });
+  await page.getByTestId('option-A').click();
+  await expect(page.getByTestId('option-A')).toHaveAttribute('aria-pressed', 'true');
+  expect((await page.request.post('/api/centre/exams/e-gate/end')).ok()).toBe(true);
+  await expect(page.getByTestId('exam-over-sent')).toHaveText('Your answers are saved and sent.', { timeout: 15_000 });
+  await expect(page.getByTestId('exam-over-home')).toBeVisible();
+  await page.getByTestId('exam-over-sheet').click();
+  await expect(page.getByTestId('cover-summary')).toBeVisible();
+  await expect(page.getByTestId('sheet-mcq').first()).toContainText('went ahead');
+  await page.goto('/');
+  await expect(page.getByTestId('continue-front')).toHaveCount(0);
+});
+
 test('Start the demo again: every exam back to Scheduled and this laptop free for the next candidate', async ({ page }) => {
   await page.addInitScript(FAKE);
   await page.goto('/');
