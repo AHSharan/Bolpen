@@ -42,7 +42,6 @@ export function QuestionPalette() {
   const s = session.value;
   if (!s) return null;
   const qs = s.paper.questions;
-  const counts = statusCounts(qs, s);
   const tr = stringsFor(examLang(s.paper));
   return (
     <section class="qpanel" aria-label={tr.paletteLabel} data-testid="palette">
@@ -68,17 +67,6 @@ export function QuestionPalette() {
           })}
         </ol>
       </nav>
-      <ul class="cbt-legend" aria-label={tr.shapesLabel} data-testid="palette-legend">
-        {STATUSES.map((st) => (
-          <li key={st}>
-            <StatusShape status={st} n={counts[st]} />
-            <span data-testid={`count-${st}`} data-count={counts[st]}>
-              {tr.status[st]}
-              <span class="sr-only">: {counts[st]}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
       {/* The one way to hand the exam in: it opens the summary, which asks "are you sure?". */}
       <div class="qpanel-submit" data-testid="finish">
         <button class="btn" onClick={() => submitTyped('submit exam', 'tap')} data-testid="gate-submit">
@@ -86,5 +74,26 @@ export function QuestionPalette() {
         </button>
       </div>
     </section>
+  );
+}
+
+/** What each shape means and how many questions have it: one line under the paper and the palette. */
+export function PaletteLegend() {
+  const s = session.value;
+  if (!s) return null;
+  const counts = statusCounts(s.paper.questions, s);
+  const tr = stringsFor(examLang(s.paper));
+  return (
+    <ul class="cbt-legend" aria-label={tr.shapesLabel} data-testid="palette-legend">
+      {STATUSES.map((st) => (
+        <li key={st}>
+          <StatusShape status={st} n={counts[st]} />
+          <span data-testid={`count-${st}`} data-count={counts[st]}>
+            {tr.status[st]}
+            <span class="sr-only">: {counts[st]}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

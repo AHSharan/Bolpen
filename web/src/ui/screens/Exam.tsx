@@ -66,7 +66,7 @@ import { confirmText, examLang, stringsFor, titleLang, type Strings } from '../i
 import '../exam/exam.css';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 import { NatKeypad } from '../exam/NatKeypad';
-import { ExamActions, QuestionPalette } from '../exam/QuestionPalette';
+import { ExamActions, PaletteLegend, QuestionPalette } from '../exam/QuestionPalette';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -400,7 +400,12 @@ function ExamRunning() {
           </section>
           {!notebook && <ExamActions words={tr} />}
         </article>
-        {!notebook && <QuestionPalette />}
+        {!notebook && (
+          <>
+            <QuestionPalette />
+            <PaletteLegend />
+          </>
+        )}
         </div>
       </main>
 

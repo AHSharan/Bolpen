@@ -74,6 +74,9 @@ test('the GATE exam screen: five statuses, the five buttons by voice and by tap,
   await expect(buttons).toHaveText(['Back', 'Clear response', 'Mark for review and next', 'Save and next']);
   await expect(palette.getByRole('button').last()).toHaveText('Submit');
 
+  // What the shapes mean: one line on a laptop.
+  expect(new Set(await page.getByTestId('palette-legend').locator('li').evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().top)))).size).toBe(1);
+
   // Q1 answered, then "save and next" by voice.
   await say(page, 'option B');
   await say(page, 'save and next');
