@@ -12,6 +12,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import 'katex/dist/katex.min.css';
 import './ui/styles.css';
+import './ui/theme-booklet.css';
 import './state/prefs';
 import { App } from './app';
 import { loadServerConfig } from './state/setup';
