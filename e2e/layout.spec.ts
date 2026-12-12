@@ -27,5 +27,9 @@ for (const [w, h] of [
     await expect(page.getByTestId('timer')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('settings-open')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('coach-show')).toBeInViewport();
+    // Submit, at the end of the palette, is reached by scrolling down, never sideways.
+    await page.getByTestId('finish').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('gate-submit')).toBeInViewport({ ratio: 1 });
+    expect(await overflow()).toBeLessThanOrEqual(0);
   });
 }

@@ -102,3 +102,145 @@
     font-size: 0.72rem;
   }
 }
+
+/* ---------- the buttons at the foot of the paper ---------- */
+.cbt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 30px;
+  border-top: 1px solid var(--hair-2);
+  background: var(--surface-2);
+}
+
+.cbt-actions .btn {
+  padding: 8px 18px;
+  font-size: 0.74rem;
+}
+
+/* Back and Clear on the left; the two that move on, on the right, with Save and next last. */
+.cbt-actions [data-testid='gate-clear'] {
+  margin-right: auto;
+}
+
+/* ---------- the question palette ----------
+   Its class is not "cbt": that is the waiting room's whole page (cbt.css), as tall as the screen. */
+.has-cbt {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.has-cbt > .paper {
+  max-width: none;
+}
+
+.qpanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 12px;
+}
+
+.qpanel > nav {
+  flex: 1 1 260px;
+}
+
+.cbt-palette {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.cbt-palette .st-shape.current {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.cbt-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  font-size: 0.65rem;
+  color: var(--ink-2);
+}
+
+.cbt-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cbt-legend .st-shape {
+  width: 26px;
+  height: 26px;
+  font-size: 0.6rem;
+}
+
+.cbt-legend .st-answered_marked::after {
+  width: 14px;
+  height: 14px;
+  font-size: 9px;
+}
+
+/* A laptop: the palette is a panel beside the paper, as in JEE and GATE, with Submit at its foot.
+   In the guided tour the coach takes that side, so the palette stays a strip under the paper. */
+@media (min-width: 1000px) {
+  .exam:not(.guided) .has-cbt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: 12px 16px;
+  }
+
+  .exam:not(.guided) .qpanel {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 14px;
+    margin: 0;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--hair-2);
+  }
+
+  .exam:not(.guided) .qpanel > nav {
+    flex: none;
+  }
+
+  .exam:not(.guided) .qpanel-submit {
+    margin-top: auto;
+  }
+
+  .exam:not(.guided) .qpanel-submit .btn {
+    width: 100%;
+  }
+}
+
+/* A phone: two buttons to a line, the same size. */
+@media (max-width: 600px) {
+  .cbt-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 10px 12px;
+  }
+
+  .cbt-actions .btn {
+    padding: 6px 8px;
+    font-size: 0.68rem;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .qpanel-submit,
+  .qpanel-submit .btn {
+    width: 100%;
+  }
+}

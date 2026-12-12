@@ -134,7 +134,7 @@ const EN = {
   shapesLabel: 'What the shapes mean',
   markNext: 'Mark for review and next',
   clearResponse: 'Clear response',
-  previous: 'Previous',
+  previous: 'Back',
   saveNext: 'Save and next',
   submit: 'Submit',
   status: {
