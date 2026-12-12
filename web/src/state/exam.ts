@@ -41,6 +41,7 @@ import {
 import { changeAccess, currentAccess, cyclePaper, focusMode, isDark, nudgeAnswerSize, paper, PAPER_NAME, pictureDescriptions, readAloud, settingsOpen, showShapeNumbers, speechRate, theme } from './prefs';
 import type { Paper } from './prefs';
 import type { AccessProfile } from '@shared/access';
+import { accountKey, accounts, isOwn } from './account';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
@@ -293,6 +294,8 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
   }
   if (setup.camera) s.camera = true;
   if (setup.centre) s.centre = { ...setup.centre };
+  const me = accounts.peek().student;
+  if (me) s.startedBy = accountKey(me);
   if (access) s.access = access;
   if (clockFrom && 'waiting' in clockFrom) s.waiting = true;
   await clearSession();
@@ -462,7 +465,8 @@ engine.onFinal = (r) => {
   // Anywhere else, speech moves around the app: it is never written into a notebook or an
   // answer, and is not part of any record. Decided by the screen shown, so words said just
   // after leaving a notebook can never land in it.
-  if (!WRITING_SCREENS.test(route.value.split('#')[0])) {
+  // Nor is it ever written into another student's exam left open on this computer.
+  if (!WRITING_SCREENS.test(route.value.split('#')[0]) || !isOwn(session.peek())) {
     void handleNavSoon(r.transcript, r.alternatives);
     return;
   }
@@ -1315,7 +1319,8 @@ export async function doSubmit(auto: boolean, u?: Utterance, endedBy?: 'invigila
     confirmPrompt.value = null;
     const result = await submitExam({ auto, utteranceId: u?.id, endedBy });
     engine.stop();
-    navigate(`/sheet`, true);
+    // Another student's exam whose time ran out is handed in; their sheet is not shown here.
+    if (isOwn(session.peek())) navigate(`/sheet`, true);
     return result;
   } finally {
     submitting = false;

@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { navigate } from '../router';
+import type { StoredSession } from '../trust/db';
 
 // Who is using each space on this computer. The demo has no passwords: a student chooses their
 // name from the class list, and teachers and invigilators sign in with a demo account. Nothing
@@ -53,6 +54,17 @@ export function signOut(role: Role, to = '/') {
   delete next[role];
   save(next);
   navigate(to);
+}
+
+/** Which account started an exam: kept with it on this computer, never on the answer sheet. */
+export const accountKey = (a: Account) => a.studentId ?? 'guest';
+
+/** True when the exam was started by the student signed in now. Nobody signed in: nobody else's. */
+export function isOwn(s: StoredSession | null, me: Account | undefined = accounts.peek().student): boolean {
+  if (!s || s.header.kind === 'notebook' || !me) return true;
+  if (s.centre && me.studentId) return s.centre.studentId === me.studentId;
+  if (s.startedBy) return s.startedBy === accountKey(me);
+  return !!me.roll && s.header.candidate.roll === me.roll;
 }
 
 export const initials = (name: string) =>

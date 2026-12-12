@@ -5,6 +5,8 @@ import { answerToSpeech, hasAnswer, uncertainList } from '../../state/editor';
 import { askSubmitConfirmation, confirmPrompt, goToQuestion, session } from '../../state/exam';
 import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
+import { isOwn } from '../../state/account';
+import { openExam } from '../../state/open-exam';
 import { Icon } from '../components/Icon';
 import { Wordmark } from '../components/Wordmark';
 import { ExamGuard } from '../exam/ExamGuard';
@@ -15,9 +17,13 @@ import { StatusShape } from '../exam/QuestionPalette';
 
 // Before submitting: what is missing, what to double-check, then one button.
 export function Review() {
-  const [ready, setReady] = useState(!!session.value);
+  const [ready, setReady] = useState(!!session.value && isOwn(session.value));
   useEffect(() => {
-    if (!session.value) resumeExam().then((ok) => (ok ? setReady(true) : navigate('/', true)));
+    void openExam().then((open) => {
+      // Another student's exam: the exam page says whose it is.
+      if (open && !open.mine) navigate('/exam', true);
+      else if (!session.value) void resumeExam().then((ok) => (ok ? setReady(true) : navigate('/', true)));
+    });
   }, []);
   if (!ready || !session.value) return <main class="screen">Loading…</main>;
   const s = session.value;

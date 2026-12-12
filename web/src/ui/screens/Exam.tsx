@@ -31,7 +31,9 @@ import {
   submitTyped,
   undoFromChip,
 } from '../../state/exam';
+import { accounts, isOwn } from '../../state/account';
 import { closeNotebook } from '../../state/notebooks';
+import { openExam } from '../../state/open-exam';
 import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
@@ -48,6 +50,8 @@ import { guideStep } from '../../state/guide';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { Menu, MenuItem } from '../components/Menu';
+import { OpenExamNotice, openExamCommands, useOpenExam } from '../components/OpenExamNotice';
+import { ScreenVoice } from '../components/ScreenVoice';
 import { SettingsButton } from '../components/Settings';
 import { SpeedPill } from '../components/SpeedPill';
 import { HandsFree } from '../components/HandsFree';
@@ -77,12 +81,15 @@ function fmtTime(ms: number) {
 }
 
 export function Exam() {
-  const running = () => !!session.value && !session.value.submitted && (engine.state.value !== 'off' || listenRequested.value || !hasRecognition);
-  const [phase, setPhase] = useState<'loading' | 'resume' | 'running'>(running() ? 'running' : 'loading');
+  const running = () => !!session.value && !session.value.submitted && isOwn(session.value) && (engine.state.value !== 'off' || listenRequested.value || !hasRecognition);
+  const [phase, setPhase] = useState<'loading' | 'resume' | 'running' | 'other'>(running() ? 'running' : 'loading');
 
   useEffect(() => {
     if (phase !== 'loading') return;
     (async () => {
+      // Another student's exam left open on this computer is never opened (or touched) here.
+      const open = await openExam();
+      if (open && !open.mine) return setPhase('other');
       if (!session.value) await resumeExam();
       const s = session.value;
       if (!s) return navigate('/', true);
@@ -97,6 +104,7 @@ export function Exam() {
   const tr = stringsFor(notebook ? 'en' : examLang(session.value?.paper));
 
   if (phase === 'loading') return <main class="screen">Loading…</main>;
+  if (phase === 'other') return <OthersExam />;
   if (session.value?.waiting && !session.value.submitted) return <WaitingRoom />;
   if (phase === 'resume') {
     return (
@@ -124,6 +132,28 @@ export function Exam() {
     );
   }
   return <ExamRunning />;
+}
+
+/** The exam open on this computer is another student's: whose, and leaving it. Their answers are not shown. */
+function OthersExam() {
+  const { open, leave } = useOpenExam();
+  const home = () => navigate(accounts.value.student ? '/student' : '/', true);
+  useEffect(() => {
+    if (open === null) home();
+  }, [open]);
+  return (
+    <main class="screen narrow">
+      <AppHeader />
+      <h1>This is not your exam</h1>
+      {open && <OpenExamNotice open={open} leave={leave} />}
+      <p>
+        <button class="link-btn" onClick={home} data-testid="others-exam-back">
+          Back to my exams
+        </button>
+      </p>
+      <ScreenVoice commands={openExamCommands(open, leave)} />
+    </main>
+  );
 }
 
 function ExamRunning() {

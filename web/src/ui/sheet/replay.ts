@@ -237,7 +237,7 @@ export function buildReplay(paper: Paper, events: BolpenEvent[], notebook = fals
     }
     if (e.type === 'mode_switch') return `Switched to ${MODE_NAME[str(d.mode)] ?? str(d.mode)} mode`;
     if (e.type === 'blocked_request') return 'Refused: Bolpen does not give answers';
-    if (e.type === 'submit') return d.endedBy === 'invigilator' ? 'The invigilator ended the exam' : d.auto ? 'Submitted automatically (time up)' : 'Submitted';
+    if (e.type === 'submit') return d.endedBy === 'invigilator' ? 'The invigilator ended the exam' : d.endedBy === 'closed' ? 'Handed in when the exam was closed on this computer' : d.auto ? 'Submitted automatically (time up)' : 'Submitted';
     if (!key) return null;
     // A new question or area: the cursor and the selection belong to the answer they were made in.
     if (st.at !== key) {

@@ -5,11 +5,11 @@ import { accounts } from '../../state/account';
 import { dobText, lengthText, whenText } from '../../state/centre';
 import { compensatoryMinutes } from '../../state/setup';
 import { engine } from '../../state/exam';
-import { examInProgress } from '../../state/notebooks';
 import { serverConfig } from '../../state/setup';
 import { spokenDate, spokenRoll } from '../../state/voice-match';
 import { useVoiceNav } from '../../state/voice-nav';
 import { loginToCentreExam } from '../begin';
+import { OpenExamNotice, openExamCommands, useOpenExam } from '../components/OpenExamNotice';
 import { VoiceBar } from '../components/VoiceBar';
 import { problem, useLoad } from '../useLoad';
 import { stringsFor, titleLang, whenIn } from '../i18n';
@@ -29,7 +29,7 @@ export function CandidateLogin({ id }: { id: string }) {
   const [dob, setDob] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [inProgress, setInProgress] = useState(false);
+  const { open, leave } = useOpenExam(id);
   const first = useRef<HTMLInputElement>(null);
   const e = exam.data;
   // Only the exam's title is known before login: a title in Hindi (or named "हिंदी · …") makes the
@@ -37,9 +37,6 @@ export function CandidateLogin({ id }: { id: string }) {
   const lang = titleLang(e?.title);
   const tr = stringsFor(lang);
 
-  useEffect(() => {
-    void examInProgress().then(setInProgress);
-  }, []);
   useEffect(() => first.current?.focus(), [e?.id]);
 
   // In the demo: the details of the student signed in here, or of the first student on the exam.
@@ -67,6 +64,7 @@ export function CandidateLogin({ id }: { id: string }) {
   said.current = { roll, dob };
   useVoiceNav(
     [
+      ...openExamCommands(open, leave),
       {
         sayWith: ['my roll number is', 'roll number is', 'my roll number', 'roll number', 'my roll is', 'roll'],
         hint: 'My roll number is …',
@@ -98,7 +96,7 @@ export function CandidateLogin({ id }: { id: string }) {
         },
       },
     ],
-    [id, busy],
+    [id, busy, open],
   );
 
   return (
@@ -135,10 +133,15 @@ export function CandidateLogin({ id }: { id: string }) {
             <p class="notice" role="status">
               {tr.examEnded}
             </p>
-          ) : inProgress ? (
+          ) : open && (!open.mine || open.canLeave) ? (
+            <OpenExamNotice open={open} leave={leave} continueId="login-continue" />
+          ) : open ? (
             <>
               <p class="notice warn" role="status">
-                {tr.examInProgress}
+                {tr.examInProgress}{' '}
+                <strong data-testid="login-open-name">
+                  {open.name} ({open.roll})
+                </strong>
               </p>
               <button class="btn primary big" type="button" onClick={() => navigate('/exam')} data-testid="login-continue">
                 {tr.continueTheExam}

@@ -31,7 +31,7 @@ export function buildBundle(s: StoredSession): Bundle {
 }
 
 /** Logs the submit event (binding the answers), then uploads for signing. */
-export async function submitExam(opts: { auto: boolean; utteranceId?: string; endedBy?: 'invigilator' }) {
+export async function submitExam(opts: { auto: boolean; utteranceId?: string; endedBy?: 'invigilator' | 'closed' }) {
   const s = session.value!;
   if (s.submitted) return s.submission ?? null;
   const answersHash = await sha256Canonical(s.answers);

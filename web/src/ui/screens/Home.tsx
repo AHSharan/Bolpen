@@ -7,11 +7,12 @@ import { isToday, STATUS_TEXT } from '../../state/centre';
 import { hasRecognition, UNSUPPORTED_MESSAGE } from '../../speech/support';
 import { resetExamState } from '../../state/exam';
 import { ensureDemoSetup, loadSetup, serverConfig } from '../../state/setup';
-import { clearSession, loadSession } from '../../trust/db';
+import { clearSession } from '../../trust/db';
 import { beginExam, beginFinishedDemo, beginGuidedDemo } from '../begin';
 import { preloadExam } from './lazy';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
+import { OpenExamNotice, openExamCommands, useOpenExam } from '../components/OpenExamNotice';
 import { ScreenVoice } from '../components/ScreenVoice';
 import { useLoad } from '../useLoad';
 import type { NavCommand } from '../../state/voice-nav';
@@ -37,48 +38,55 @@ const SAY: { kind: string; said: string; wrote: string; math?: boolean }[] = [
 ];
 
 export function Home() {
-  const [inProgress, setInProgress] = useState(false);
+  const { open, leave } = useOpenExam();
+  // The student's own exam is continued; a real exam, or another student's, is left or finished
+  // before a sample starts in its place.
+  const mine = !!open?.mine;
+  const blocked = !!open && (!open.mine || !open.practice);
   const [busy, setBusy] = useState(false);
   const demo = serverConfig.value.demoMode;
 
   useEffect(() => {
     preloadExam();
     ensureDemoSetup();
-    loadSession().then((s) => setInProgress(!!s && !s.submitted));
   }, [demo]);
 
+  const why = () => (open?.canLeave ? 'Leave the open exam first.' : 'Finish your open exam first.');
+
   async function guided() {
+    if (blocked) return why();
     setBusy(true);
     resetExamState();
     await beginGuidedDemo();
   }
 
   async function own() {
-    if (inProgress) return navigate('/exam');
-    if (!demo) return navigate('/start');
+    if (mine) return void navigate('/exam');
+    if (blocked) return why();
+    if (!demo) return void navigate('/start');
     setBusy(true);
     // An exam joined from the centre is not the sample: the sample paper is used instead.
     await beginExam(undefined, { demoPaper: !!loadSetup()?.centre });
   }
 
   async function finished() {
+    if (blocked) return why();
     setBusy(true);
     resetExamState();
     await beginFinishedDemo();
   }
 
   // The same words as the buttons, so the front page works by voice too (after "go home" or Back).
-  const continueWords = ['continue your exam', 'continue my exam', 'continue the exam'];
   const voice: NavCommand[] = [
     { say: ['student', "i'm a student", 'i am a student', 'student space'], hint: 'Student', run: () => navigate('/student') },
     { say: ['teacher', "i'm a teacher", 'i am a teacher', 'teacher space'], hint: 'Teacher', run: () => navigate('/teacher') },
     { say: ['invigilator', "i'm the invigilator", 'i am the invigilator', 'administrator', 'exam room'], hint: 'Invigilator', run: () => navigate('/invigilator') },
-    ...(inProgress ? [{ say: continueWords, hint: 'Continue your exam', run: () => void own() }] : []),
+    ...openExamCommands(open, leave),
     ...(demo
       ? [
-          { say: ['try it now', 'try it', 'guided demo', 'guided tour', 'start the guided demo', 'show me how it works', 'take the tour'], hint: 'Guided tour', run: () => void guided() },
-          { say: ['try the sample exam', 'try the sample exam on my own', 'sample exam', 'try the sample exam on your own'], run: () => void own() },
-          { say: ['see a finished answer sheet', 'finished answer sheet', 'show a finished answer sheet'], run: () => void finished() },
+          { say: ['try it now', 'try it', 'guided demo', 'guided tour', 'start the guided demo', 'show me how it works', 'take the tour'], hint: 'Guided tour', run: guided },
+          { say: ['try the sample exam', 'try the sample exam on my own', 'sample exam', 'try the sample exam on your own'], run: own },
+          { say: ['see a finished answer sheet', 'finished answer sheet', 'show a finished answer sheet'], run: finished },
         ]
       : [{ say: ['start your exam', 'start my exam', 'start the exam', 'join an exam', 'i have a start code'], hint: 'I have a start code', run: () => void own() }]),
     { say: ['check a sheet', 'check an answer sheet', 'check a answer sheet', 'verify a sheet'], hint: 'Check a sheet', run: () => navigate('/verify') },
@@ -93,12 +101,9 @@ export function Home() {
           <h1 id="front-h">
             Writes exactly what you say. <span class="front-h-2">Nothing more.</span>
           </h1>
-          {inProgress && (
-            <div class="notice warn front-continue" role="status">
-              <span>An exam is in progress on this laptop.</span>
-              <button class="btn primary" onClick={() => navigate('/exam')} data-testid="continue-front">
-                Continue your exam
-              </button>
+          {open && (
+            <div class="front-continue">
+              <OpenExamNotice open={open} leave={leave} continueId="continue-front" />
             </div>
           )}
 
@@ -117,26 +122,26 @@ export function Home() {
           {demo ? (
             <p class="front-try">
               <span class="muted">New here?</span>
-              <button class="link-btn strong" onClick={guided} disabled={busy} data-testid="start-guide">
+              <button class="link-btn strong" onClick={guided} disabled={busy || blocked} data-testid="start-guide">
                 Take the 5-minute guided tour
               </button>
               <span class="muted" aria-hidden="true">
                 ·
               </span>
-              <button class="link-btn" onClick={own} disabled={busy} data-testid="try-demo">
-                {inProgress ? 'Continue your exam' : 'Try the sample exam'}
+              <button class="link-btn" onClick={own} disabled={busy || (blocked && !mine)} data-testid="try-demo">
+                {mine ? 'Continue your exam' : 'Try the sample exam'}
               </button>
               <span class="muted" aria-hidden="true">
                 ·
               </span>
-              <button class="link-btn" disabled={busy} data-testid="see-finished" title="The whole paper fills itself in, in about 20 seconds" onClick={finished}>
+              <button class="link-btn" disabled={busy || blocked} data-testid="see-finished" title="The whole paper fills itself in, in about 20 seconds" onClick={finished}>
                 See a finished answer sheet
               </button>
             </p>
           ) : (
             <p class="front-try">
               <button class="link-btn strong" onClick={own} disabled={busy} data-testid="try-demo">
-                {inProgress ? 'Continue your exam' : 'I have a start code'}
+                {mine ? 'Continue your exam' : 'I have a start code'}
               </button>
             </p>
           )}

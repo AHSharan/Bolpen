@@ -51,6 +51,8 @@ export interface StoredSession {
   cameraConsent?: boolean;
   /** An exam set by the exam centre: the live status goes to the invigilator's board. */
   centre?: { examId: string; studentId: string; title?: string; startsAt?: string };
+  /** The student signed in when it was started (accountKey): only they go back into it. */
+  startedBy?: string;
   /** Logged in at a centre computer, waiting for the invigilator to start the exam: the clock has not started. */
   waiting?: boolean;
   /** Locked now: since when and why. Kept through a refresh. */

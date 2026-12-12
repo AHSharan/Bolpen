@@ -1,16 +1,14 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { CentreExam, Student } from '@shared/centre';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { accounts, signOut } from '../../../state/account';
 import { comingUp, lengthText, whenText } from '../../../state/centre';
 import { resetExamState } from '../../../state/exam';
-import { examInProgress } from '../../../state/notebooks';
-import { loadSetup } from '../../../state/setup';
-import { clearSession } from '../../../trust/db';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { beginExam, beginGuidedDemo } from '../../begin';
 import { Icon } from '../../components/Icon';
+import { OpenExamNotice, openExamCommands, useOpenExam } from '../../components/OpenExamNotice';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { useLoad } from '../../useLoad';
 
@@ -21,14 +19,9 @@ export function ComingUp() {
   const me = accounts.value.student!;
   const exams = useLoad(() => (me.studentId ? centreApi.exams(me.studentId) : Promise.resolve([] as CentreExam[])), [me.studentId], 5000);
   const record = useLoad(() => (me.studentId ? centreApi.students().then((all) => all.find((s) => s.id === me.studentId) ?? null) : Promise.resolve(null)), [me.studentId]);
-  const [inProgress, setInProgress] = useState(false);
-  // Only a real exam (joined from the centre) blocks joining another; a practice or sample exam can be closed.
-  const openIsPractice = inProgress && !loadSetup()?.centre;
+  const { open, leave } = useOpenExam();
+  const inProgress = !!open;
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    void examInProgress().then(setInProgress);
-  }, []);
 
   const list = exams.data ?? [];
   const live = list.filter((e) => e.status === 'live');
@@ -36,14 +29,7 @@ export function ComingUp() {
   const done = list.filter((e) => e.status === 'ended');
   const student: Student | null = record.data ?? null;
   // Why the buttons are greyed out, said beside them: only one exam can be open on a computer.
-  const why = inProgress ? (openIsPractice ? 'Close the practice exam first.' : 'Finish your open exam first.') : null;
-
-  async function closePractice() {
-    if (!confirm('Close the practice exam on this computer? Its answers are not kept.')) return;
-    resetExamState();
-    await clearSession();
-    setInProgress(false);
-  }
+  const why = open ? (open.canLeave ? 'Leave the open exam first.' : 'Finish your open exam first.') : null;
 
   async function sample(guided: boolean) {
     setBusy(true);
@@ -59,7 +45,7 @@ export function ComingUp() {
         say: ['join an exam', 'join the exam', 'join exam', 'start an exam'],
         hint: 'Join an exam',
         run: () => {
-          if (inProgress) return void navigate('/exam');
+          if (open) return open.mine ? void navigate('/exam') : `${open.heading} Say "leave the exam" first.`;
           if (live.length) return void enterRoom(live[0]);
           navigate('/start');
         },
@@ -67,35 +53,21 @@ export function ComingUp() {
       {
         say: ['enter the exam room', 'enter exam room', 'go to the exam room', 'exam room'],
         hint: next ? 'Enter the exam room' : undefined,
-        run: () => (next ? void enterRoom(next) : 'No exam is set for you right now.'),
+        run: () => why ?? (next ? void enterRoom(next) : 'No exam is set for you right now.'),
       },
-      ...(inProgress ? [{ say: ['continue your exam', 'continue my exam', 'continue the exam'], run: () => navigate('/exam') }] : []),
-      { say: ['try a sample exam', 'sample exam', 'try it now', 'guided demo', 'take the tour'], hint: 'Try a sample exam', run: () => void sample(true) },
-      { say: ['sample exam on my own', 'try the sample exam on my own'], run: () => void sample(false) },
+      ...openExamCommands(open, leave),
+      { say: ['try a sample exam', 'sample exam', 'try it now', 'guided demo', 'take the tour'], hint: 'Try a sample exam', run: () => why ?? void sample(true) },
+      { say: ['sample exam on my own', 'try the sample exam on my own'], run: () => why ?? void sample(false) },
       ...spaceCommands('student'),
     ],
-    [list, inProgress],
+    [list, open],
   );
 
   return (
     <SpaceShell role="student">
       <PageHead title={`Hello, ${me.name.split(' ')[0]}`} />
 
-      {inProgress && (
-        <div class="notice warn row" role="status" data-testid="exam-running">
-          <span style={{ flex: 1 }}>
-            <b>{openIsPractice ? 'A practice exam is open on this computer.' : 'An exam is in progress on this computer.'}</b>
-          </span>
-          {openIsPractice && (
-            <button class="btn" onClick={() => void closePractice()} data-testid="close-practice">
-              Close it
-            </button>
-          )}
-          <button class="btn primary" onClick={() => navigate('/exam')} data-testid="continue-exam-link">
-            Continue your exam
-          </button>
-        </div>
-      )}
+      {open && <OpenExamNotice open={open} leave={leave} />}
 
       {exams.error && (
         <p class="notice error" role="alert">
