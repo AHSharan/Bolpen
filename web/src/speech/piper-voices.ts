@@ -33,6 +33,7 @@ export const PIPER_VOICES: PiperVoice[] = [
   voice('te_IN-padmavathi-medium', 'te', 'Padmavathi', 63_516_050),
   voice('te_IN-venkatesh-medium', 'te', 'Venkatesh', 63_516_050),
   voice('gu_IN-google-medium', 'gu', 'Gujarati voice', 76_821_427),
+  voice('kn_IN-google-medium', 'kn', 'Kannada voice', 76_841_907),
 ];
 
 export const piperVoicesFor = (lang: Lang) => PIPER_VOICES.filter((v) => v.lang === lang);

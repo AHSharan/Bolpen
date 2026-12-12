@@ -55,6 +55,7 @@ import { measureFrom, resetSpeed } from './speed';
 import { handleNavSoon } from './voice-nav';
 import { LANGS, speechLangFor, type Lang } from '@shared/langs';
 import { scrollView, type ScrollWay } from '../ui/scroll';
+import { confirmText, examLang, stringsFor } from '../ui/i18n';
 
 
 // ---------- state ----------
@@ -374,8 +375,11 @@ function tick() {
       s.warned.push(min);
       persist();
       earcon('warning');
-      showChip(`${min} minutes left`, 'hint');
-      void speak(`${min} minutes left.`, 'en');
+      // In the exam's language, like the rest of the candidate's screen.
+      const lang = examLang(s.paper);
+      const left = stringsFor(lang).minutesLeft(min);
+      showChip(left, 'hint');
+      void speak(`${left}${LANGS[lang]?.fullStop ?? '.'}`, lang);
     }
   }
   if (left <= 0 && !submitting) {
@@ -1098,9 +1102,10 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'time_left': {
       await logCommand(id, u);
       const mins = Math.ceil(remainingMs.value / 60_000);
-      const t = `You have ${mins} minute${mins === 1 ? '' : 's'} left.`;
+      const lang = examLang(s.paper);
+      const t = stringsFor(lang).youHaveMinutes(mins);
       showChip(`${explanation}: ${t}`, 'info');
-      say(t);
+      void speak(t, lang);
       return;
     }
     case 'pause':
@@ -1219,15 +1224,15 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
       await logCommand(id, u);
       return openReview(id === 'submit');
     case 'clear':
-      confirmPrompt.value = { kind: 'clear', text: 'Clear this whole answer? Say "yes clear" or "no".' };
-      say('Clear this whole answer? Say yes clear, or no.');
+    case 'clear_diagram': {
+      // Asked in the exam's language, naming replies the interpreter takes in it.
+      const lang = examLang(s.paper);
+      const c = confirmText(lang, id);
+      confirmPrompt.value = { kind: id, text: c.shown };
+      void speak(c.spoken, lang);
       showChip(explanation, 'hint');
       return;
-    case 'clear_diagram':
-      confirmPrompt.value = { kind: 'clear_diagram', text: 'Clear the whole diagram? Say "yes clear" or "no".' };
-      say('Clear the whole diagram? Say yes clear, or no.');
-      showChip(explanation, 'hint');
-      return;
+    }
     case 'confirm_yes': {
       const kind = confirmPrompt.value?.kind;
       confirmPrompt.value = null;
@@ -1270,10 +1275,13 @@ route.subscribe((r) => {
 
 /** Before submitting: how many questions are in each state, said aloud, then "are you sure?". */
 export function askSubmitConfirmation() {
-  confirmPrompt.value = { kind: 'submit', text: 'Are you sure? Say "yes submit" or "no".' };
   const s = session.value;
-  const summary = s && s.header.kind !== 'notebook' ? `${countsToSpeech(statusCounts(s.paper.questions, s))} ` : '';
-  void speak(`${summary}Are you sure? Say yes submit, or no.`, 'en');
+  // Shown and said in the exam's language, with the summary before it in the same language.
+  const lang = examLang(s?.paper);
+  const c = confirmText(lang, 'submit');
+  confirmPrompt.value = { kind: 'submit', text: c.shown };
+  const summary = s && s.header.kind !== 'notebook' ? `${countsToSpeech(statusCounts(s.paper.questions, s), lang)} ` : '';
+  void speak(`${summary}${c.spoken}`, lang);
 }
 
 /**

@@ -5,6 +5,7 @@ import { LETTER_NAMES, lettersFromSpeech } from './text';
 import { editCommand, softKey } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
 import { hasIndic, ordinalQuestion, romanCommandKey } from './hinglish';
+import { KANNADA_COMMANDS } from './kannada';
 import { LANGS } from '@shared/langs';
 
 // Global and text commands in English, Hinglish (Latin script) and Hindi (Devanagari).
@@ -130,10 +131,11 @@ const DEFS: CommandDef[] = [
   { id: 'mode', args: { mode: 'text' }, phrases: ['text mode', 'writing mode', 'टेक्स्ट मोड'], explain: 'switched to text mode' },
   { id: 'mode', args: { mode: 'diagram' }, phrases: ['diagram mode', 'drawing mode', 'chitra mode', 'आरेख मोड', 'चित्र मोड'], explain: 'switched to diagram mode' },
   { id: 'language', args: { lang: 'hi' }, phrases: ['switch to hindi', 'hindi mein likho', 'hindi me likho', 'हिंदी में लिखो'], explain: 'now writing in Hindi' },
-  { id: 'language', args: { lang: 'en' }, phrases: ['switch to english', 'english mein likho', 'english me likho', 'इंग्लिश में लिखो', 'अंग्रेजी में लिखो', 'इंग्रजीत लिहा', 'इंग्रजी मध्ये लिहा', 'ఇంగ్లీష్ లో రాయి', 'ఇంగ్లీష్లో రాయి', 'ఇంగ్లీషులో రాయి', 'ఇంగ్లీష్ లో రాయండి', 'અંગ્રેજીમાં લખો', 'અંગ્રેજી માં લખો', 'ઇંગ્લિશમાં લખો', 'ઇંગ્લિશ માં લખો'], explain: 'now writing in English' },
+  { id: 'language', args: { lang: 'en' }, phrases: ['switch to english', 'english mein likho', 'english me likho', 'इंग्लिश में लिखो', 'अंग्रेजी में लिखो', 'इंग्रजीत लिहा', 'इंग्रजी मध्ये लिहा', 'ఇంగ్లీష్ లో రాయి', 'ఇంగ్లీష్లో రాయి', 'ఇంగ్లీషులో రాయి', 'ఇంగ్లీష్ లో రాయండి', 'અંગ્રેજીમાં લખો', 'અંગ્રેજી માં લખો', 'ઇંગ્લિશમાં લખો', 'ઇંગ્લિશ માં લખો', 'ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆ', 'ಇಂಗ್ಲಿಷ್ ನಲ್ಲಿ ಬರೆ', 'ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ', 'ಇಂಗ್ಲೀಷ್‌ನಲ್ಲಿ ಬರೆ', 'ಆಂಗ್ಲದಲ್ಲಿ ಬರೆ'], explain: 'now writing in English' },
   { id: 'language', args: { lang: 'mr' }, phrases: ['switch to marathi', 'marathi madhe lihi', 'marathit lihi', 'मराठीत लिहा', 'मराठी मध्ये लिहा', 'मराठीमध्ये लिहा', 'मराठी में लिखो'], explain: 'now writing in Marathi' },
   { id: 'language', args: { lang: 'te' }, phrases: ['switch to telugu', 'telugu lo rayi', 'telugulo rayi', 'తెలుగులో రాయి', 'తెలుగులో రాయండి', 'తెలుగు లో రాయి', 'तेलुगु में लिखो'], explain: 'now writing in Telugu' },
   { id: 'language', args: { lang: 'gu' }, phrases: ['switch to gujarati', 'gujarati ma lakho', 'gujaratima lakho', 'ગુજરાતીમાં લખો', 'ગુજરાતી માં લખો', 'ગુજરાતીમાં લખ', 'गुजराती में लिखो'], explain: 'now writing in Gujarati' },
+  { id: 'language', args: { lang: 'kn' }, phrases: ['switch to kannada', 'kannadadalli bari', 'kannada alli bari', 'ಕನ್ನಡದಲ್ಲಿ ಬರೆ', 'ಕನ್ನಡದಲ್ಲಿ ಬರೆಯಿರಿ', 'ಕನ್ನಡ ದಲ್ಲಿ ಬರೆ', 'कन्नड़ में लिखो'], explain: 'now writing in Kannada' },
   { id: 'spell', phrases: ['spell', 'spell word', 'spell a word', 'spelling'], explain: 'spelling mode. Say the letters, then "end spell"' },
   { id: 'end_spell', phrases: ['end spell', 'stop spelling', 'end spelling', 'done spelling'], explain: 'finished spelling' },
   // Never "add full stop" on its own: that could mean the punctuation itself.
@@ -216,6 +218,8 @@ const MORE_PHRASES: Partial<Record<CommandId, string[]>> = {
   review: ['उत्तरे तपासा', 'माझी उत्तरे तपासा', 'సమాధానాలు చూడు', 'నా సమాధానాలు చూడు', 'જવાબો તપાસો', 'મારા જવાબો તપાસો'],
   submit: ['परीक्षा सबमिट करा', 'पेपर सबमिट करा', 'పరీక్ష సబ్మిట్ చేయి', 'పేపర్ సబ్మిట్ చేయి', 'పరీక్ష సమర్పించు', 'સબમિટ કરો', 'પરીક્ષા સબમિટ કરો', 'પેપર સબમિટ કરો'],
 };
+// Kannada's phrases live in kannada.ts.
+for (const [id, phrases] of Object.entries(KANNADA_COMMANDS)) (MORE_PHRASES[id as CommandId] ??= []).push(...phrases);
 for (const d of DEFS) if (!d.args) d.phrases.push(...(MORE_PHRASES[d.id] ?? []));
 
 // Marathi, Telugu and Gujarati commands match only as listed, never as a near miss: in these
@@ -224,14 +228,14 @@ for (const d of DEFS) if (!d.args) d.phrases.push(...(MORE_PHRASES[d.id] ?? []))
 // "read my answer". Marathi is written in Devanagari like Hindi, so its phrases are listed here.
 const MARATHI_IN_DEFS = ['पुढचा मुद्दा', 'इंग्रजीत लिहा', 'इंग्रजी मध्ये लिहा', 'मराठीत लिहा', 'मराठी मध्ये लिहा', 'मराठीमध्ये लिहा'];
 const EXACT_ONLY = new Set([...Object.values(MORE_PHRASES).flat(), ...MARATHI_IN_DEFS].map((p) => tokens(commandKey(p)).join(' ')));
-const exactOnlyPhrase = (k: string[]) => EXACT_ONLY.has(k.join(' ')) || LANGS.te.script.test(k[0]) || LANGS.gu.script.test(k[0]);
+const exactOnlyPhrase = (k: string[]) => EXACT_ONLY.has(k.join(' ')) || LANGS.te.script.test(k[0]) || LANGS.gu.script.test(k[0]) || LANGS.kn.script.test(k[0]);
 
 const CONFIRM_YES: Record<string, string[]> = {
-  submit: ['yes submit', 'haan jama karo', 'han jama karo', 'हां जमा करो', 'हो सबमिट करा', 'होय सबमिट करा', 'అవును సబ్మిట్ చేయి', 'అవును సబ్మిట్', 'હા સબમિટ કરો', 'હા સબમિટ'],
-  clear: ['yes clear', 'haan clear karo', 'yes', 'हो', 'होय', 'అవును', 'હા'],
+  submit: ['yes submit', 'haan jama karo', 'han jama karo', 'हां जमा करो', 'हो सबमिट करा', 'होय सबमिट करा', 'అవును సబ్మిట్ చేయి', 'అవును సబ్మిట్', 'હા સબમિટ કરો', 'હા સબમિટ', 'ಹೌದು ಸಲ್ಲಿಸು', 'ಹೌದು ಸಲ್ಲಿಸಿ', 'ಹೌದು ಸಬ್ಮಿಟ್', 'ಹೌದು ಸಬ್ಮಿಟ್ ಮಾಡಿ'],
+  clear: ['yes clear', 'haan clear karo', 'yes', 'हो', 'होय', 'అవును', 'હા', 'ಹೌದು', 'ಹೌದು ಅಳಿಸು', 'ಹೌದು ಅಳಿಸಿ'],
   clear_diagram: ['yes clear', 'yes'],
 };
-const CONFIRM_NO = ['no', 'cancel', 'nahin', 'nahi', 'नहीं', 'no thanks', "don't submit", 'do not submit', 'नाही', 'नको', 'వద్దు', 'లేదు', 'కాదు', 'ના', 'નહીં', 'નહિ', 'રહેવા દો'];
+const CONFIRM_NO = ['no', 'cancel', 'nahin', 'nahi', 'नहीं', 'no thanks', "don't submit", 'do not submit', 'नाही', 'नको', 'వద్దు', 'లేదు', 'కాదు', 'ના', 'નહીં', 'નહિ', 'રહેવા દો', 'ಬೇಡ', 'ಇಲ್ಲ'];
 
 const RESUME = DEFS.find((d) => d.id === 'resume')!;
 
@@ -256,7 +260,7 @@ export function explain(heard: string, what: string): string {
 /** Commands with parameters: go to question N, replace X with Y. */
 function parameterised(key: string, heard: string, ctx: Ctx): Action | null {
   // "number" after the question word: "પ્રશ્ન નંબર ત્રણ" is read back as "પ્રશ્ન number three".
-  let m =/^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |page number |page |prashn |prashna |sawal |प्रश्न |सवाल |ప్రశ్న |પ્રશ્ન |સવાલ )(?:number )?(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ| वर जा| कडे जा| కి వెళ్ళు| కు వెళ్ళు| కి వెళ్లు| కు వెళ్లు| પર જાઓ| પર જાવ| પર જા)?$/.exec(key);
+  let m =/^(?:go to |goto |jump to |move to |open |go back to |take me to )?(?:question number |question no |question |page number |page |prashn |prashna |sawal |प्रश्न |सवाल |ప్రశ్న |પ્રશ્ન |સવાલ |ಪ್ರಶ್ನೆ )(?:number )?(.+?)(?: par jao| pe jao| पर जाओ| पे जाओ| वर जा| कडे जा| కి వెళ్ళు| కు వెళ్ళు| కి వెళ్లు| కు వెళ్లు| પર જાઓ| પર જાવ| પર જા| ?(?:ಕ್ಕೆ|ಗೆ)? ಹೋಗು| ?(?:ಕ್ಕೆ|ಗೆ)? ಹೋಗಿ)?$/.exec(key);
   if (m) {
     const n = phraseToInteger(m[1], true);
     const what = /^(?:go to |goto |jump to |move to |open |go back to |take me to )?page /.test(key) ? 'page' : 'question';

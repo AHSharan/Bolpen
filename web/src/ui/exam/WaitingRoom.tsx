@@ -11,6 +11,7 @@ import { MicMeter } from '../components/MicMeter';
 import { SettingsButton } from '../components/Settings';
 import { ExamGuard } from './ExamGuard';
 import { HelpOverlay } from './HelpOverlay';
+import { examLang, localeFor, stringsFor, whenIn } from '../i18n';
 import './cbt.css';
 
 // A centre computer after the candidate logged in and before the invigilator starts the exam: who
@@ -25,7 +26,10 @@ export function WaitingRoom() {
   const centre = s.centre;
   const [clock, setClock] = useState(() => new Date());
   const [micCheck, setMicCheck] = useState<MicCheck>('idle');
-  const langs = [...new Set(s.paper.questions.map((q) => q.lang))].map((l) => LANGS[l]?.name ?? l).join(', ');
+  // In the paper's language, with the languages by their own names ("हिंदी"); English as before.
+  const lang = examLang(s.paper);
+  const tr = stringsFor(lang);
+  const langs = [...new Set(s.paper.questions.map((q) => q.lang))].map((l) => (lang === 'en' ? LANGS[l]?.name : LANGS[l]?.native) ?? l).join(', ');
   const total = h.durationMin + h.compensatoryMin;
 
   useEffect(() => {
@@ -46,12 +50,12 @@ export function WaitingRoom() {
   }
 
   return (
-    <div class="cbt" inert={blocked.value} data-testid="waiting-room">
+    <div class="cbt" inert={blocked.value} data-testid="waiting-room" lang={lang === 'en' ? undefined : lang}>
       <header class="cbt-bar">
         <span class="cbt-centre">{serverConfig.value.centreName}</span>
         <span class="cbt-title">{centre?.title ?? h.paperTitle}</span>
-        <span class="cbt-clock mono" aria-label="Time now">
-          {clock.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
+        <span class="cbt-clock mono" aria-label={tr.timeNow}>
+          {clock.toLocaleTimeString(localeFor(lang), { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
         </span>
         <SettingsButton />
       </header>
@@ -66,39 +70,39 @@ export function WaitingRoom() {
           </h1>
           <dl class="cbt-facts">
             <div>
-              <dt>Roll number</dt>
+              <dt>{tr.rollNumber}</dt>
               <dd class="mono" data-testid="room-roll">
                 {h.candidate.roll}
               </dd>
             </div>
             <div>
-              <dt>Exam</dt>
+              <dt>{tr.exam}</dt>
               <dd>{centre?.title ?? h.paperTitle}</dd>
             </div>
             <div>
-              <dt>Paper language</dt>
+              <dt>{tr.paperLanguage}</dt>
               <dd>{langs}</dd>
             </div>
             <div>
-              <dt>Duration</dt>
+              <dt>{tr.duration}</dt>
               <dd data-testid="room-duration">
-                {total} min{h.compensatoryMin ? ` (includes ${h.compensatoryMin} min compensatory time)` : ''}
+                {tr.minutes(total)}
+                {h.compensatoryMin ? tr.includesCompensatory(h.compensatoryMin) : ''}
               </dd>
             </div>
             {centre?.startsAt && (
               <div>
-                <dt>Starts</dt>
-                <dd>{whenText(centre.startsAt)}</dd>
+                <dt>{tr.starts}</dt>
+                <dd>{lang === 'en' ? whenText(centre.startsAt) : whenIn(lang, centre.startsAt)}</dd>
               </div>
             )}
           </dl>
           <div class="cbt-before">
-            <h2>Before you begin</h2>
+            <h2>{tr.beforeYouBegin}</h2>
             <ul>
-              <li>Stay on this screen. The exam opens by itself.</li>
-              <li>Answer by speaking. Say "help" for the commands.</li>
-              <li>Raise your hand if you need help.</li>
-              <li>Leaving this window locks the exam.</li>
+              {tr.rules.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
             </ul>
           </div>
           <div class={`check-row cbt-mic${micCheck === 'ok' ? ' ok' : ''}`} data-testid="room-mic">
@@ -106,23 +110,17 @@ export function WaitingRoom() {
               <Icon name={micCheck === 'ok' ? 'check' : 'mic'} />
             </span>
             <div class="cbt-mic-text">
-              <strong>Microphone</strong>
+              <strong>{tr.microphone}</strong>
               {micCheck !== 'idle' && (
                 <span class="small muted">
-                  {micCheck === 'ok'
-                    ? 'Working'
-                    : micCheck === 'denied'
-                      ? 'Blocked. Raise your hand.'
-                      : micCheck === 'none'
-                        ? 'No microphone found. Raise your hand.'
-                        : 'Choose Allow in the browser prompt.'}
+                  {micCheck === 'ok' ? tr.micWorking : micCheck === 'denied' ? tr.micBlocked : micCheck === 'none' ? tr.micNone : tr.micAsking}
                 </span>
               )}
               {micCheck === 'ok' && recognitionSharesMic() && <MicMeter />}
             </div>
             {(micCheck === 'idle' || micCheck === 'asking') && (
               <button class="btn" onClick={() => void testMic()} disabled={micCheck === 'asking'} data-testid="room-mic-test">
-                Test microphone
+                {tr.testMicrophone}
               </button>
             )}
           </div>
@@ -131,7 +129,7 @@ export function WaitingRoom() {
 
       <div class="cbt-status" role="status" data-testid="waiting-status">
         <span class="pulse" aria-hidden="true" />
-        Waiting for the invigilator to start the exam
+        {tr.waitingForInvigilator}
       </div>
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {announce.value}

@@ -219,6 +219,20 @@ describe('Gujarati', () => {
   ]);
 });
 
+describe('Kannada', () => {
+  cases('kn', [
+    ['CO₂', 'ಸಿ ಓ 2'],
+    ['6 cm', '6 ಸೆಂಟಿಮೀಟರ್'],
+    ['2.5 kg', '2 ಪಾಯಿಂಟ್ 5 ಕಿಲೋಗ್ರಾಂ'],
+    ['x³', 'ಎಕ್ಸ್ ಘನ'],
+    ['60°', '60 ಡಿಗ್ರಿ'],
+    ['10⁸', '10 ಘಾತ 8'],
+    ['1/2', '1 ಬೈ 2'],
+    ['37°C', '37 ಡಿಗ್ರಿ ಸೆಲ್ಸಿಯಸ್'],
+    ['ಉದಾ. ನೀರು', 'ಉದಾಹರಣೆಗೆ ನೀರು'],
+  ]);
+});
+
 describe('the words themselves', () => {
   it('every language has a word for every unit and every Greek letter', () => {
     for (const w of Object.values(WORDS)) {
@@ -304,7 +318,7 @@ describe('the Compare voices sentences', () => {
   });
 
   it('in the Indian languages, no Latin letter is left for the voice to guess', () => {
-    for (const lang of ['hi', 'mr', 'te', 'gu'] as Lang[])
+    for (const lang of ['hi', 'mr', 'te', 'gu', 'kn'] as Lang[])
       for (const text of COMPARE_SENTENCES[lang]) expect(sayable(text, lang), text).not.toMatch(/[A-Za-z]/);
   });
 

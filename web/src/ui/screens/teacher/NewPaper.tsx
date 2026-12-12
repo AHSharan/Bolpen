@@ -133,7 +133,7 @@ export function NewPaper() {
               <details class="small muted">
                 <summary>How to write a paper</summary>
                 <pre class="format-example">
-                  {'title: the paper\'s name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nModes: text, maths, diagram, mcq. Languages: en, hi, mr, te, gu.'}
+                  {'title: the paper\'s name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nModes: text, maths, diagram, mcq. Languages: en, hi, mr, te, gu, kn.'}
                 </pre>
               </details>
             </section>

@@ -20,6 +20,7 @@ const FIRST_TEXT: Record<Lang, string> = {
   mr: '"आकाश निळे आहे पूर्णविराम"',
   te: '"ఆకాశం నీలంగా ఉంది ఫుల్ స్టాప్"',
   gu: '"આકાશ વાદળી છે પૂર્ણવિરામ"',
+  kn: '"ಆಕಾಶ ನೀಲಿಯಾಗಿದೆ ಪೂರ್ಣ ವಿರಾಮ"',
 };
 
 const clean = (w: string) => w.toLowerCase().replace(/[.,?!।;:“”"()]/g, '');

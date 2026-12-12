@@ -7,7 +7,6 @@ import {
   cameraNote,
   cameraState,
   cameraStream,
-  closeCamera,
   declineCamera,
   noteCamera,
   reopenCameraIfAllowed,
@@ -200,13 +199,11 @@ function useExtras() {
     if (!id) return;
     if (centre) startLive();
     if (camera) {
+      // Only after a refresh, when the student turned it on in this exam (even under a lock screen).
       void reopenCameraIfAllowed();
       startSnapshots();
     }
-    return () => {
-      // Submitted: the camera goes off with the exam.
-      if (session.value?.submitted) closeCamera();
-    };
+    // Submitted or put away, the camera goes off with the exam (see state/camera.ts).
   }, [id, centre, camera]);
   const state = cameraState.value;
   useEffect(() => {
@@ -365,32 +362,51 @@ function HoldScreen() {
   );
 }
 
-/** Asked once, before writing, when the exam uses the camera and it was not turned on before the start. */
+/**
+ * Asked before the paper, once in each exam that uses the camera, unless it was turned on before
+ * the start: in the waiting room, or as the exam opens for a student who logs in after the start.
+ * After a refresh it asks only if the camera did not come back.
+ */
 function CameraConsent() {
   const s = session.value!;
   const state = cameraState.value;
   const [ready, setReady] = useState(false);
+  const yes = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    // After a refresh the camera comes back by itself if it was allowed.
+    // After a refresh the camera comes back by itself only if the student turned it on in this exam.
     void reopenCameraIfAllowed().finally(() => setReady(true));
   }, []);
-  if (!ready || (state !== 'off' && state !== 'asking')) return null;
+  const asking = ready && s.cameraConsent !== false && (state === 'off' || state === 'asking');
+  useEffect(() => {
+    if (!asking) return;
+    // The page behind waits for the answer: nothing on it can be reached or read until then.
+    const page = document.getElementById('app');
+    page?.setAttribute('inert', '');
+    yes.current?.focus();
+    return () => page?.removeAttribute('inert');
+  }, [asking]);
+  if (!asking) return null;
   return (
-    <div class="guard-overlay" role="dialog" aria-modal="true" aria-labelledby="camera-title" data-testid="camera-consent">
+    <div class="guard-overlay" role="dialog" aria-modal="true" aria-labelledby="camera-title" aria-describedby="camera-why" data-testid="camera-consent">
       <div class="guard-panel">
         <h1 id="camera-title">This exam uses your camera</h1>
-        <p class="guard-lead">{cameraNote(!!s.centre)}</p>
+        <p class="guard-lead" id="camera-why">
+          {cameraNote(!!s.centre)}
+        </p>
+        <p class="small muted" data-testid="camera-without">
+          If you choose No thanks, you can still write the exam. {s.centre ? 'Your invigilator sees that the camera is off.' : 'Your answer sheet says the camera was off.'}
+        </p>
         {state === 'asking' ? (
           <p class="small muted" role="status">
             Choose Allow in the browser prompt.
           </p>
         ) : (
           <div class="row" style={{ justifyContent: 'center' }}>
-            <button class="btn primary big" autoFocus onClick={() => void askCamera()} data-testid="camera-on">
+            <button ref={yes} class="btn primary big" onClick={() => void askCamera()} data-testid="camera-on">
               Turn on the camera
             </button>
             <button class="btn" onClick={declineCamera} data-testid="camera-decline">
-              Continue without it
+              No thanks
             </button>
           </div>
         )}

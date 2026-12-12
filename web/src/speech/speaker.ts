@@ -108,6 +108,7 @@ const SAMPLE: Record<Lang, string> = {
   mr: 'मी तुमचे प्रश्न याच आवाजात वाचेन.',
   te: 'నేను మీ ప్రశ్నలను ఈ గొంతుతో చదువుతాను.',
   gu: 'હું તમારા પ્રશ્નો આ અવાજમાં વાંચીશ.',
+  kn: 'ನಾನು ನಿಮ್ಮ ಪ್ರಶ್ನೆಗಳನ್ನು ಈ ಧ್ವನಿಯಲ್ಲಿ ಓದುತ್ತೇನೆ.',
 };
 
 const readerLabel = (r: Reader) => (r.kind === 'piper' ? `${r.voice.name} (on this laptop)` : r.kind === 'browser' ? voiceLabel(r.voice) : null);

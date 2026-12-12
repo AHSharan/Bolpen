@@ -203,3 +203,171 @@ export function coverSummary(bundle: Pick<Bundle, 'events' | 'header'>): CoverSu
     cameraOff: ev.filter((e) => e.type === 'camera' && e.data.on === false).length,
   };
 }
+
+// ---------- session stats ----------
+// How the exam was worked, measured from the record alone: no new logging, so every number here
+// can be recomputed from the downloaded file, and an older record simply shows less. Kept apart
+// from coverSummary, which is written into the submit event and must stay as it is.
+
+/** Spoken lines, and test lines typed (or played by the guided demo) instead. */
+export interface BySource {
+  spoken: number;
+  typed: number;
+}
+
+/** Keyboard and mouse use in the exam, by kind. A total of 0 means the exam was hands-free. */
+export interface Touches {
+  total: number;
+  /** Test lines typed instead of spoken, and numbers typed into a numerical answer's box. */
+  typed: number;
+  /** Buttons pressed: an option, the keypad, a question number, Undo, Pause, a setting. */
+  clicks: number;
+  /** Saves from "Edit with the keyboard". */
+  keyboardEdits: number;
+  /** Lines the guided demo played when its button was pressed. */
+  guided: number;
+  /** Pasting, copying, Back or closing the tab, all blocked. */
+  blocked: number;
+}
+
+/** Bolpen's own time from the words being confirmed to the change being recorded, over these lines. */
+export interface Speed {
+  lines: number;
+  /** Which lines were timed: spoken ones when there are any, typed ones otherwise. */
+  source: 'spoken' | 'typed';
+  averageMs: number;
+  /** Nearest-rank 95th percentile: 1 line in 20 took longer than this. */
+  p95Ms: number;
+}
+
+export interface SessionStats {
+  /** Words written into answers from what was said: text, spelled words and maths. */
+  words: BySource;
+  /** Lines that moved, edited, switched mode or language, or submitted. Drawing is counted on its own. */
+  commands: BySource;
+  /** Null when the record has no timings (an older record, or nothing said). */
+  speed: Speed | null;
+  touches: Touches;
+  /** Words Bolpen marked to check, and "x or one?" questions; how many the candidate then answered. */
+  unclear: { asked: number; checked: number };
+  /** Undo, scratch that, replace, delete and other corrections, said or typed as a line. */
+  fixes: BySource;
+  /** Times the exam was opened again after a refresh. */
+  refreshes: number;
+}
+
+/** The spoken or typed line each event came from. */
+const LINE_TYPES: ReadonlySet<string> = new Set(['utterance', 'typed_input']);
+/** Effects of a line that make it a command. */
+const COMMAND_TYPES: ReadonlySet<string> = new Set(['command', 'edit', 'mode_switch', 'language_switch', 'submit']);
+/** Edits that lay out the answer (new point, paragraph, line) or keep a word as it is: not fixes. */
+const NOT_FIXES: ReadonlySet<string> = new Set(['new_point', 'new_paragraph', 'new_line', 'check_keep']);
+/** Drawing commands that correct the drawing. */
+const DIAGRAM_FIXES: ReadonlySet<string> = new Set(['delete', 'delete_shape', 'move', 'move_label', 'clear']);
+/** The candidate's answers to Bolpen's questions about unclear words. */
+const CHECKED: ReadonlySet<string> = new Set(['check_keep', 'check_replace', 'check_spell', 'x_or_one']);
+/** A button or key, not a line: pressed on the screen, the keypad or the Settings panel. */
+const CLICK_VIA: ReadonlySet<string> = new Set(['click', 'button', 'keypad', 'tap']);
+/** Longer than this from words to change is not one line's handling (a clock reset, a stuck tab). */
+const MAX_LINE_MS = 60_000;
+
+/** Words in a piece of text: runs between spaces with a letter or digit in them ("=" and "." are not words). */
+export function countWords(text: unknown): number {
+  if (typeof text !== 'string') return 0;
+  return text.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
+}
+
+/**
+ * Keyboard and mouse use, from the events that record it: typed lines, presses logged with how
+ * they were made ("via"), keyboard edits, and blocked pasting, copying and leaving. A setting
+ * changed by voice is logged straight after the line that asked for it, so only the others count.
+ */
+export function countTouches(ev: Pick<BolpenEvent, 'type' | 'data' | 'utteranceId'>[]): Touches {
+  const t: Touches = { total: 0, typed: 0, clicks: 0, keyboardEdits: 0, guided: 0, blocked: 0 };
+  ev.forEach((e, i) => {
+    const via = e.data.via;
+    if (e.type === 'typed_input') {
+      if (via === 'guide') t.guided++;
+      else if (via === 'tap') t.clicks++;
+      else t.typed++;
+    } else if (e.type === 'keyboard_edit') t.keyboardEdits++;
+    else if (e.type === 'paste_blocked' || e.type === 'copy_blocked' || e.type === 'leave_blocked') t.blocked++;
+    else if (e.type === 'command' || e.type === 'edit') {
+      if (via === 'keyboard') t.typed++;
+      else if (typeof via === 'string' && CLICK_VIA.has(via)) t.clicks++;
+      // The on-device speech switch in Settings (the automatic one when offline gives a reason).
+      else if (e.data.command === 'engine' && !e.utteranceId && e.data.reason === undefined) t.clicks++;
+    } else if (e.type === 'language_switch' && via === 'settings') t.clicks++;
+    else if (e.type === 'settings_applied' && via === 'student' && !LINE_TYPES.has(ev[i - 1]?.type ?? '')) t.clicks++;
+  });
+  t.total = t.typed + t.clicks + t.keyboardEdits + t.guided + t.blocked;
+  return t;
+}
+
+/** "Hands-free · 0 touches", or "Keyboard or mouse · 3 touches". */
+export function touchesLine(total: number): string {
+  return total ? `Keyboard or mouse · ${total} ${total === 1 ? 'touch' : 'touches'}` : 'Hands-free · 0 touches';
+}
+
+export function sessionStats(ev: BolpenEvent[]): SessionStats {
+  const source = new Map<string, keyof BySource>();
+  const words: BySource = { spoken: 0, typed: 0 };
+  const fixes: BySource = { spoken: 0, typed: 0 };
+  const commandLines: Record<keyof BySource, Set<string>> = { spoken: new Set(), typed: new Set() };
+  const unclear = { asked: 0, checked: 0 };
+  const times: Record<keyof BySource, number[]> = { spoken: [], typed: [] };
+  // Lines waiting for their first change, by utterance id. A refresh starts a new clock.
+  const waiting = new Map<string, BolpenEvent>();
+
+  for (const e of ev) {
+    if (e.type === 'session_resumed') waiting.clear();
+    const id = e.utteranceId;
+    if (LINE_TYPES.has(e.type)) {
+      if (id) {
+        source.set(id, e.type === 'typed_input' ? 'typed' : 'spoken');
+        waiting.set(id, e);
+      }
+      continue;
+    }
+    // An event with no line behind it (a click, a pause's full stop) is not the candidate's speech.
+    const by = id ? source.get(id) : undefined;
+    if (id && waiting.has(id)) {
+      const line = waiting.get(id)!;
+      waiting.delete(id);
+      const ms = e.monoMs - Number(line.data.endMs);
+      if (Number.isFinite(ms) && ms >= 0 && ms <= MAX_LINE_MS) times[source.get(id)!].push(ms);
+    }
+    if (e.type === 'content_append') {
+      if (Array.isArray(e.data.uncertain)) unclear.asked += e.data.uncertain.length;
+      if (by) words[by] += countWords(e.data.text);
+    } else if (e.type === 'math_append') {
+      if (e.data.xOrOne) unclear.asked++;
+      if (by) words[by] += countWords(e.data.said ?? e.data.heard);
+    }
+    if (e.type === 'edit' && CHECKED.has(String(e.data.op))) unclear.checked++;
+    if (!by || !id) continue;
+    if (COMMAND_TYPES.has(e.type)) commandLines[by].add(id);
+    const op = e.data.op as { op?: unknown } | undefined;
+    if ((e.type === 'edit' && !NOT_FIXES.has(String(e.data.op))) || (e.type === 'diagram_op' && e.data.ok !== false && DIAGRAM_FIXES.has(String(op?.op)))) fixes[by]++;
+  }
+
+  const timed: keyof BySource = times.spoken.length ? 'spoken' : 'typed';
+  const sorted = [...times[timed]].sort((a, b) => a - b);
+  const speed: Speed | null = sorted.length
+    ? {
+        lines: sorted.length,
+        source: timed,
+        averageMs: Math.round(sorted.reduce((n, x) => n + x, 0) / sorted.length),
+        p95Ms: sorted[Math.min(sorted.length, Math.max(1, Math.ceil(0.95 * sorted.length))) - 1],
+      }
+    : null;
+  return {
+    words,
+    commands: { spoken: commandLines.spoken.size, typed: commandLines.typed.size },
+    speed,
+    touches: countTouches(ev),
+    unclear,
+    fixes,
+    refreshes: ev.filter((e) => e.type === 'session_resumed').length,
+  };
+}

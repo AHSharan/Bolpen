@@ -21,7 +21,7 @@ describe('papers', () => {
     const p = parsePaper('title: t\nQ1 [2 marks] [lang: mr] [mode: text]: प्रश्न\nQ2 [2 marks] [lang: te] [mode: text]: ప్రశ్న');
     expect(p.errors).toEqual([]);
     expect(p.paper.questions.map((q) => q.lang)).toEqual(['mr', 'te']);
-    expect(parsePaper('title: t\nQ1 [2 marks] [lang: xx]: q').errors[0]).toContain('en, hi, mr, te');
+    expect(parsePaper('title: t\nQ1 [2 marks] [lang: xx]: q').errors[0]).toContain('en, hi, mr, te, gu, kn');
   });
 
   it.each(SAMPLE_PAPERS.map((p) => [p.id, p.text]))('sample paper %s is complete and parses cleanly', (id, text) => {
@@ -142,12 +142,15 @@ describe('switching language', () => {
     ['స్విచ్ టు ఇంగ్లీష్', 'en', 'te'],
     ['ఇంగ్లీష్ లో రాయి', 'en', 'te'],
     ['इंग्रजीत लिहा', 'en', 'mr'],
+    ['switch to kannada', 'kn', 'en'],
+    ['ಕನ್ನಡದಲ್ಲಿ ಬರೆ', 'kn', 'hi'],
+    ['ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆ', 'en', 'kn'],
   ])('%s → %s', (said, lang, from) => expect(cmd(said, from)).toEqual({ id: 'language', args: { lang } }));
 });
 
 describe('helpers', () => {
   it('digits in any Indian script', () => {
-    expect(asciiDigits('१२ ౩౪ ೫')).toBe('12 34 5');
+    expect(asciiDigits('१२ ౩౪ ೫ ೬೭')).toBe('12 34 5 67');
   });
   it('reads text aloud in its own language when it is in that script', () => {
     expect(speechLangFor('ప్రశ్న చదువు', 'te')).toBe('te');
@@ -169,5 +172,7 @@ describe('multiple choice in any script', () => {
     ['विकल्प बी', 'hi', 'B'],
     ['ऑप्शन बी', 'hi', 'B'],
     ['पर्याय 2', 'mr', 'B'],
+    ['ಆಪ್ಷನ್ ಬಿ', 'kn', 'B'],
+    ['ಆಯ್ಕೆ ಸಿ', 'kn', 'C'],
   ])('%s → %s', (said, lang, letter) => expect(mcq(said, lang)).toBe(letter));
 });

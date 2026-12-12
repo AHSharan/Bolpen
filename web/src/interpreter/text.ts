@@ -51,6 +51,12 @@ const PUNCT: Punct[] = [
   { words: ['ઉદ્ગાર ચિહ્ન', 'ઉદ્ગારચિહ્ન', 'ઉદ્ગાર ચિન્હ', 'ઉદ્ગારચિન્હ', 'આશ્ચર્યચિહ્ન', 'આશ્ચર્ય ચિહ્ન'], mark: '!', kind: 'attach' },
   { words: ['અર્ધવિરામ', 'અર્ધ વિરામ'], mark: ';', kind: 'attach' },
   { words: ['ગુરુવિરામ', 'ગુરુ વિરામ'], mark: ':', kind: 'attach' },
+  // Kannada: the Kannada words, and the English ones as Chrome writes them in Kannada script.
+  // Awaiting a native speaker's check, as are the words in kannada.ts.
+  { words: ['ಪೂರ್ಣ ವಿರಾಮ', 'ಪೂರ್ಣವಿರಾಮ', 'ಫುಲ್ ಸ್ಟಾಪ್', 'ಫುಲ್‌ಸ್ಟಾಪ್', 'ಫುಲ್ಸ್ಟಾಪ್'], mark: '.', kind: 'attach' },
+  { words: ['ಅಲ್ಪ ವಿರಾಮ', 'ಅಲ್ಪವಿರಾಮ', 'ಕಾಮಾ'], mark: ',', kind: 'attach' },
+  { words: ['ಪ್ರಶ್ನಾರ್ಥಕ ಚಿಹ್ನೆ', 'ಪ್ರಶ್ನಾರ್ಥಕಚಿಹ್ನೆ', 'ಪ್ರಶ್ನಾರ್ಥಕ ಚಿನ್ಹೆ', 'ಕ್ವೆಶ್ಚನ್ ಮಾರ್ಕ್', 'ಕ್ವಶ್ಚನ್ ಮಾರ್ಕ್'], mark: '?', kind: 'attach' },
+  { words: ['ಆಶ್ಚರ್ಯಸೂಚಕ ಚಿಹ್ನೆ', 'ಆಶ್ಚರ್ಯ ಚಿಹ್ನೆ', 'ಆಶ್ಚರ್ಯಸೂಚಕ ಚಿನ್ಹೆ'], mark: '!', kind: 'attach' },
 ];
 
 // Longest phrases first so "question mark" wins over anything shorter.

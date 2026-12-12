@@ -16,11 +16,11 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 
 ## The whole exam on one laptop
 
-The front page's **Demo exam room** lists today's six exams: Science and Maths in English (writing, maths and diagrams), a science and maths test in Hindi, Marathi, Telugu and Gujarati (writing, maths and MCQ), and a GATE-style paper (MCQ, MSQ and NAT). Every candidate sits every exam: roll numbers **00001** to **00008**, all born **01-01-2010**. **00004** is Priya, who has low vision: high contrast, large print and every question read aloud.
+The front page's **Demo exam room** lists today's seven exams: Science and Maths in English (writing, maths and diagrams), a science and maths test in Hindi, Marathi, Telugu, Gujarati and Kannada (writing, maths and MCQ), and a GATE-style paper (MCQ, MSQ and NAT). Every candidate sits every exam: roll numbers **00001** to **00008**, all born **01-01-2010**. **00004** is Priya, who has low vision: high contrast, large print and every question read aloud.
 
 1. **Start the demo again** (under the list) puts every exam back to Scheduled and clears this laptop's exam.
 2. **Invigilate** on the exam you want opens the invigilator's board in a second window. Sign in with the demo invigilator.
-3. Back on the front page, **Sit** opens the candidate login. **Fill in**, then **Sign in**: the waiting room.
+3. Back on the front page, **Sit** opens the candidate login. **Fill in**, then **Sign in**: the waiting room. The English exam (Science and Maths) uses the camera, so it first asks **Turn on the camera** or **No thanks**, even if the browser already allows the camera. With the camera on, the board shows a small picture every 30 seconds; with No thanks the student still writes and the board shows "camera off". A student who signs in after the start is asked the same way before the paper. A refresh does not ask again.
 4. Switch to the board, then **Start exam** → **Start anyway**. Switch back: the exam is open. Being on the board while it started does not lock it.
 5. From now on, leaving the exam window locks it (the lock-mode moment). **Unlock** it from the board.
 6. **End** on the board submits every computer: "Your exam is over". On this laptop, **Answer sheet** opens the signed sheet and **Front page** goes back to the demo exam room. Every signed sheet is also under **Results** in the teacher's space.

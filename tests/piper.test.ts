@@ -130,12 +130,13 @@ describe('the sentence queue', () => {
 
 describe('the Piper voices', () => {
   it('one default voice per language, from rhasspy/piper-voices', () => {
-    expect(['en', 'hi', 'mr', 'te', 'gu'].map((l) => defaultPiperVoice(l as never)?.id)).toEqual([
+    expect(['en', 'hi', 'mr', 'te', 'gu', 'kn'].map((l) => defaultPiperVoice(l as never)?.id)).toEqual([
       'en_GB-cori-medium',
       'hi_IN-rohan-medium',
       'mr_IN-google-medium',
       'te_IN-padmavathi-medium',
       'gu_IN-google-medium',
+      'kn_IN-google-medium',
     ]);
     const rohan = piperVoiceById('piper:hi_IN-rohan-medium')!;
     expect(modelUrl(rohan)).toBe('https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx');

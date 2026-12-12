@@ -1,5 +1,6 @@
 import { goToQuestion, session, submitTyped } from '../../state/exam';
-import { STATUS_LABEL, STATUSES, statusCounts, statusOf, type Status } from '../../state/palette';
+import { STATUSES, statusCounts, statusOf, type Status } from '../../state/palette';
+import { examLang, stringsFor, type Strings } from '../i18n';
 
 // The computer-based-test controls under the paper, as in GATE and JEE: the five buttons, then
 // the question palette with a legend. Each button says the same words as its voice command and
@@ -15,11 +16,13 @@ export function StatusShape({ status, n }: { status: Status; n?: number }) {
   );
 }
 
-const BUTTONS: { say: string; label: string; testid: string; primary?: boolean }[] = [
-  { say: 'mark for review and next', label: 'Mark for review and next', testid: 'gate-mark-next' },
-  { say: 'clear response', label: 'Clear response', testid: 'gate-clear' },
-  { say: 'previous question', label: 'Previous', testid: 'gate-prev' },
-  { say: 'save and next', label: 'Save and next', testid: 'gate-save-next', primary: true },
+// A tap sends the English command, which works on an exam in any language; the button shows the
+// exam's own name for it.
+const BUTTONS: { say: string; label: keyof Strings; testid: string; primary?: boolean }[] = [
+  { say: 'mark for review and next', label: 'markNext', testid: 'gate-mark-next' },
+  { say: 'clear response', label: 'clearResponse', testid: 'gate-clear' },
+  { say: 'previous question', label: 'previous', testid: 'gate-prev' },
+  { say: 'save and next', label: 'saveNext', testid: 'gate-save-next', primary: true },
 ];
 
 export function QuestionPalette() {
@@ -27,20 +30,21 @@ export function QuestionPalette() {
   if (!s) return null;
   const qs = s.paper.questions;
   const counts = statusCounts(qs, s);
+  const tr = stringsFor(examLang(s.paper));
   return (
-    <section class="cbt" aria-label="Question palette" data-testid="palette">
-      <div class="cbt-actions" role="group" aria-label="Question actions">
+    <section class="cbt" aria-label={tr.paletteLabel} data-testid="palette">
+      <div class="cbt-actions" role="group" aria-label={tr.actionsLabel}>
         {BUTTONS.map((b) => (
           <button key={b.testid} class={`btn${b.primary ? ' primary' : ''}`} onClick={() => submitTyped(b.say, 'tap')} data-testid={b.testid}>
-            {b.label}
+            {tr[b.label] as string}
           </button>
         ))}
         <span class="spacer" />
         <button class="btn" onClick={() => submitTyped('submit exam', 'tap')} data-testid="gate-submit">
-          Submit
+          {tr.submit}
         </button>
       </div>
-      <ol class="cbt-palette" aria-label="Questions">
+      <ol class="cbt-palette" aria-label={tr.questions}>
         {qs.map((q, i) => {
           const st = statusOf(q, s);
           const current = i === s.ui.current;
@@ -48,7 +52,7 @@ export function QuestionPalette() {
             <li key={q.id}>
               <button
                 class={`st-shape st-${st}${current ? ' current' : ''}`}
-                aria-label={`Question ${q.number}, ${STATUS_LABEL[st].toLowerCase()}`}
+                aria-label={tr.questionStatus(q.number, tr.status[st])}
                 aria-current={current ? 'step' : undefined}
                 onClick={() => goToQuestion(i)}
                 data-testid={`palette-${q.number}`}
@@ -60,12 +64,12 @@ export function QuestionPalette() {
           );
         })}
       </ol>
-      <ul class="cbt-legend" aria-label="What the shapes mean" data-testid="palette-legend">
+      <ul class="cbt-legend" aria-label={tr.shapesLabel} data-testid="palette-legend">
         {STATUSES.map((st) => (
           <li key={st}>
             <StatusShape status={st} n={counts[st]} />
             <span data-testid={`count-${st}`} data-count={counts[st]}>
-              {STATUS_LABEL[st]}
+              {tr.status[st]}
               <span class="sr-only">: {counts[st]}</span>
             </span>
           </li>

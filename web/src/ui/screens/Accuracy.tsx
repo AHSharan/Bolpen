@@ -31,7 +31,7 @@ function Shown({ s }: { s: string }) {
 }
 
 type VoiceSet = 'en' | Exclude<Lang, 'en'>;
-const SET_NAME: Record<VoiceSet, string> = { en: 'English (all areas)', hi: 'Hindi', mr: 'Marathi', te: 'Telugu', gu: 'Gujarati' };
+const SET_NAME: Record<VoiceSet, string> = { en: 'English (all areas)', hi: 'Hindi', mr: 'Marathi', te: 'Telugu', gu: 'Gujarati', kn: 'Kannada' };
 // A language is offered for a voice session only once it has phrases to say.
 const VOICE_SETS = (Object.keys(SET_NAME) as VoiceSet[]).filter((k) => PHRASES.some((p) => (p.lang ?? 'en') === k));
 
@@ -68,7 +68,7 @@ export function Accuracy() {
       <section class="card stack" aria-labelledby="acc-bolpen-h">
         <h2 id="acc-bolpen-h">Bolpen's score on 150 phrases</h2>
         <p class="muted">
-          150 things students say, written the way Chrome writes speech, across writing, science, maths, diagrams, commands, editing, Hindi, Marathi, Telugu and multiple choice. The right result for each was worked out by hand. This measures Bolpen alone: given Chrome's words, does it write the right thing? It runs again on every change to the code.
+          150 things students say, written the way Chrome writes speech, across writing, science, maths, diagrams, commands, editing, Hindi, Marathi, Telugu, Gujarati, Kannada and multiple choice. The right result for each was worked out by hand. This measures Bolpen alone: given Chrome's words, does it write the right thing? It runs again on every change to the code.
         </p>
         <div class="acc-score" data-testid="acc-score">
           <b>{s.percent}%</b>

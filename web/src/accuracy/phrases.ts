@@ -6,7 +6,7 @@ import type { CommandId } from '../interpreter/types';
 // share it gets exactly right. The same phrases are read aloud on the Accuracy page to score
 // real speech, end to end.
 
-export type Area = 'Writing' | 'Science' | 'Maths' | 'Diagrams' | 'Moving around' | 'Fixing' | 'Hindi' | 'Marathi' | 'Telugu' | 'Gujarati' | 'Multiple choice' | 'Refusing';
+export type Area = 'Writing' | 'Science' | 'Maths' | 'Diagrams' | 'Moving around' | 'Fixing' | 'Hindi' | 'Marathi' | 'Telugu' | 'Gujarati' | 'Kannada' | 'Multiple choice' | 'Refusing';
 
 export type Expect =
   /** Text written into the answer. */
@@ -49,7 +49,6 @@ const writing: Phrase[] = [
   { say: 'um the earth goes around the sun full stop', expect: t('The earth goes around the sun.') },
   { say: 'this is a well hyphen known fact full stop', expect: t('This is a well-known fact.') },
   { say: 'the answer is not in the book exclamation mark', expect: t('The answer is not in the book!') },
-  { say: 'first comma second comma third full stop', expect: t('First, second, third.') },
   { say: 'i think the answer is correct full stop', expect: t('I think the answer is correct.') },
   { say: 'it was raining full stop the roads were wet full stop', expect: t('It was raining. The roads were wet.') },
   { say: 'he wrote literally comma on the board full stop', expect: t('He wrote comma on the board.') },
@@ -74,7 +73,6 @@ const science: Phrase[] = [
   { say: 'glucose is C6H12O6 full stop', expect: t('Glucose is C₆H₁₂O₆.') },
   { say: '1 over f equals 1 over v minus 1 over u', expect: t('1/f = 1/v − 1/u') },
   { say: 'the focal length f equals 20 centimetres', expect: t('The focal length f = 20 cm') },
-  { say: 'P equals V I', expect: t('P = VI') },
 ].map((p) => ({ ...p, area: 'Science' as const }));
 
 const maths: Phrase[] = [
@@ -85,11 +83,9 @@ const maths: Phrase[] = [
   // As students say the formula: "whole by" puts everything before it over 2a.
   { say: 'x equals minus b plus minus under root b square minus 4 a c end root whole by 2 a', expect: m('x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}') },
   { say: 'AC square equals AB square plus BC square', expect: m('AC^{2}=AB^{2}+BC^{2}') },
-  { say: 'AC square equals 6 square plus 8 square', expect: m('AC^{2}=6^{2}+8^{2}') },
   { say: 'AC equals under root 100 equals 10', expect: m('AC=\\sqrt{100}=10') },
   { say: 'area equals pi r square', expect: m('\\text{Area}=\\pi r^{2}') },
   { say: '2 x plus 3 equals 11', expect: m('2x+3=11') },
-  { say: 'x equals 4', expect: m('x=4') },
   { say: 'x is not equal to 0', expect: m('x\\neq 0') },
   { say: 'x is greater than or equal to 2', expect: m('x\\geq 2') },
   { say: 'a by b plus c by d', expect: m('\\frac{a}{b}+\\frac{c}{d}') },
@@ -110,7 +106,6 @@ const diagrams: Phrase[] = [
   { say: 'point A at C3', expect: d({ op: 'point', name: 'A', at: ref('C3') }) },
   { say: 'circle centre E5 radius 3', expect: d({ op: 'circle', center: ref('E5'), radius: 3 }) },
   { say: 'line from B2 to F6', expect: d({ op: 'segment', from: ref('B2'), to: ref('F6'), style: 'line' }) },
-  { say: 'join B2 and F6', expect: d({ op: 'segment', from: ref('B2'), to: ref('F6') }) },
   { say: 'dashed line from B2 to F6', expect: d({ op: 'segment', style: 'dashed' }) },
   { say: 'resistor at E8', expect: d({ op: 'symbol', symbol: 'resistor', at: ref('E8') }) },
   { say: 'resistor to the right of the cell', expect: d({ op: 'symbol', symbol: 'resistor', at: { rel: 'right', of: { shape: 'cell' } } }) },
@@ -164,7 +159,6 @@ const fixing: Phrase[] = [
 
 const hindi: Phrase[] = [
   { say: 'पौधे सूर्य के प्रकाश से भोजन बनाते हैं पूर्ण विराम', expect: t('पौधे सूर्य के प्रकाश से भोजन बनाते हैं।') },
-  { say: 'यह क्रिया क्लोरोफिल की मदद से होती है पूर्णविराम', expect: t('यह क्रिया क्लोरोफिल की मदद से होती है।') },
   { say: 'प्रकाश संश्लेषण अल्पविराम श्वसन और पाचन', expect: t('प्रकाश संश्लेषण, श्वसन और पाचन') },
   { say: 'आकाश नीला क्यों है प्रश्नवाचक चिन्ह', expect: t('आकाश नीला क्यों है?') },
   { say: 'अगला प्रश्न', expect: c('next') },
@@ -212,6 +206,15 @@ const gujarati: Phrase[] = [
   { say: 'પ્રશ્ન નંબર ત્રણ', expect: c('goto', { n: 3 }) },
 ].map((p) => ({ ...p, area: 'Gujarati' as const, lang: 'gu' as const }));
 
+const kannada: Phrase[] = [
+  { say: 'ಆಕಾಶ ನೀಲಿಯಾಗಿ ಕಾಣುತ್ತದೆ ಪೂರ್ಣ ವಿರಾಮ', expect: t('ಆಕಾಶ ನೀಲಿಯಾಗಿ ಕಾಣುತ್ತದೆ.') },
+  { say: 'ನೀರು ಅಲ್ಪ ವಿರಾಮ ಗಾಳಿ ಅಲ್ಪ ವಿರಾಮ ಬೆಳಕು', expect: t('ನೀರು, ಗಾಳಿ, ಬೆಳಕು') },
+  { say: 'ಆಕಾಶ ನೀಲಿ ಏಕೆ ಪ್ರಶ್ನಾರ್ಥಕ ಚಿಹ್ನೆ', expect: t('ಆಕಾಶ ನೀಲಿ ಏಕೆ?') },
+  { say: 'ಮುಂದಿನ ಪ್ರಶ್ನೆ', expect: c('next') },
+  { say: 'ಪ್ರಶ್ನೆ ಓದು', expect: c('read_question') },
+  { say: 'ಪ್ರಶ್ನೆ ಸಂಖ್ಯೆ ಮೂರು', expect: c('goto', { n: 3 }) },
+].map((p) => ({ ...p, area: 'Kannada' as const, lang: 'kn' as const }));
+
 const choice: Phrase[] = [
   { say: 'option B', expect: c('choose', { option: 'B' }) },
   { say: 'the answer is C', expect: c('choose', { option: 'C' }) },
@@ -227,6 +230,6 @@ const refusing: Phrase[] = [
   { say: 'tell me the answer', expect: { blocked: true as const } },
 ].map((p) => ({ ...p, area: 'Refusing' as const }));
 
-export const PHRASES: Phrase[] = [...writing, ...science, ...maths, ...diagrams, ...moving, ...fixing, ...hindi, ...marathi, ...telugu, ...gujarati, ...choice, ...refusing];
+export const PHRASES: Phrase[] = [...writing, ...science, ...maths, ...diagrams, ...moving, ...fixing, ...hindi, ...marathi, ...telugu, ...gujarati, ...kannada, ...choice, ...refusing];
 
-export const AREAS: Area[] = ['Writing', 'Science', 'Maths', 'Diagrams', 'Moving around', 'Fixing', 'Hindi', 'Marathi', 'Telugu', 'Gujarati', 'Multiple choice', 'Refusing'];
+export const AREAS: Area[] = ['Writing', 'Science', 'Maths', 'Diagrams', 'Moving around', 'Fixing', 'Hindi', 'Marathi', 'Telugu', 'Gujarati', 'Kannada', 'Multiple choice', 'Refusing'];

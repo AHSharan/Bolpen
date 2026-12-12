@@ -3,6 +3,7 @@ import { centreApi } from '../../api';
 import { navigate } from '../../router';
 import { accounts } from '../../state/account';
 import { dobText, lengthText, whenText } from '../../state/centre';
+import { compensatoryMinutes } from '../../state/setup';
 import { engine } from '../../state/exam';
 import { examInProgress } from '../../state/notebooks';
 import { serverConfig } from '../../state/setup';
@@ -11,6 +12,7 @@ import { useVoiceNav } from '../../state/voice-nav';
 import { loginToCentreExam } from '../begin';
 import { VoiceBar } from '../components/VoiceBar';
 import { problem, useLoad } from '../useLoad';
+import { stringsFor, titleLang, whenIn } from '../i18n';
 import '../exam/cbt.css';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
@@ -30,6 +32,10 @@ export function CandidateLogin({ id }: { id: string }) {
   const [inProgress, setInProgress] = useState(false);
   const first = useRef<HTMLInputElement>(null);
   const e = exam.data;
+  // Only the exam's title is known before login: a title in Hindi (or named "हिंदी · …") makes the
+  // page Hindi, and so on. English titles keep the English page.
+  const lang = titleLang(e?.title);
+  const tr = stringsFor(lang);
 
   useEffect(() => {
     void examInProgress().then(setInProgress);
@@ -96,7 +102,7 @@ export function CandidateLogin({ id }: { id: string }) {
   );
 
   return (
-    <div class="cbt">
+    <div class="cbt" lang={lang === 'en' ? undefined : lang}>
       <header class="cbt-bar">
         <span class="cbt-centre">{serverConfig.value.centreName}</span>
         <span class="cbt-title">{e?.title ?? ''}</span>
@@ -112,11 +118,11 @@ export function CandidateLogin({ id }: { id: string }) {
         >
           <div>
             <h1 style={{ marginTop: 0 }} data-testid="login-exam">
-              {e?.title ?? (exam.error ? 'Exam not found' : '…')}
+              {e?.title ?? (exam.error ? tr.examNotFound : '…')}
             </h1>
             {e && (
               <p class="small muted" style={{ margin: '4px 0 0' }}>
-                {whenText(e.startsAt)} · {lengthText(e)}
+                {lang === 'en' ? `${whenText(e.startsAt)} · ${lengthText(e)}` : `${whenIn(lang, e.startsAt)} · ${tr.examLength(e.durationMin, e.compensatory ? compensatoryMinutes(e.durationMin, true) : 0)}`}
               </p>
             )}
           </div>
@@ -127,25 +133,25 @@ export function CandidateLogin({ id }: { id: string }) {
           )}
           {e?.status === 'ended' ? (
             <p class="notice" role="status">
-              This exam has ended.
+              {tr.examEnded}
             </p>
           ) : inProgress ? (
             <>
               <p class="notice warn" role="status">
-                An exam is in progress on this computer.
+                {tr.examInProgress}
               </p>
               <button class="btn primary big" type="button" onClick={() => navigate('/exam')} data-testid="login-continue">
-                Continue the exam
+                {tr.continueTheExam}
               </button>
             </>
           ) : (
             <>
               <label class="field">
-                Roll number
+                {tr.rollNumber}
                 <input ref={first} type="text" {...noAssist} value={roll} onInput={(x) => setRoll(x.currentTarget.value)} data-testid="login-roll" />
               </label>
               <label class="field">
-                Date of birth
+                {tr.dateOfBirth}
                 <input
                   type="date"
                   value={dob}
@@ -160,12 +166,12 @@ export function CandidateLogin({ id }: { id: string }) {
                 </p>
               )}
               <button class="btn primary big" type="submit" disabled={busy || !e || !roll.trim()} data-testid="login-submit">
-                {busy ? 'Signing in…' : 'Sign in'}
+                {busy ? tr.signingIn : tr.signIn}
               </button>
               {demo && (
                 <p class="cbt-demo" data-testid="login-demo">
                   <span>
-                    Demo: <strong class="mono">{demo.roll}</strong>
+                    {tr.demo} <strong class="mono">{demo.roll}</strong>
                     {demo.dob ? (
                       <>
                         {' · '}
@@ -182,14 +188,14 @@ export function CandidateLogin({ id }: { id: string }) {
                     }}
                     data-testid="login-demo-fill"
                   >
-                    Fill in
+                    {tr.fillIn}
                   </button>
                 </p>
               )}
             </>
           )}
           <button class="link-btn small" type="button" onClick={() => navigate(accounts.value.student ? '/student' : '/')} style={{ alignSelf: 'flex-start' }}>
-            ← Back
+            {tr.back}
           </button>
         </form>
       </main>

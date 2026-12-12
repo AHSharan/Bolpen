@@ -5,7 +5,7 @@ import { UNIT_ATOMS, WORDS, type Words } from './reading-words';
 // The reading layer: before any voice (Piper or the browser's) reads exam text aloud, it is
 // turned into what should be said. H₂O -> "H 2 O", x² -> "x squared", 3 × 10⁸ m/s -> "3 times
 // 10 to the power 8 metres per second", 1/2 -> "1 by 2", λ -> "lambda", and the same in Hindi,
-// Marathi, Telugu and Gujarati. Pure functions: the words on screen never change.
+// Marathi, Telugu, Gujarati and Kannada. Pure functions: the words on screen never change.
 
 const LETTER = '\\p{L}\\p{M}';
 const WORD = '\\p{L}\\p{M}\\p{N}';
@@ -192,7 +192,7 @@ function unitWord(w: Words, atom: string, power: number, plural: boolean): strin
   const names = w.units[base];
   const name = typeof names === 'string' ? names : names[plural ? 1 : 0];
   const pre = prefix ? w.prefixes[prefix] : '';
-  const word = pre ? `${pre}${/^[aeiouAEIOUऄ-औఅ-ఔઅ-ઔ]/.test(name) ? ' ' : ''}${name}` : name;
+  const word = pre ? `${pre}${/^[aeiouAEIOUऄ-औఅ-ఔઅ-ઔಅ-ಔ]/.test(name) ? ' ' : ''}${name}` : name;
   if (power === 2) return base === 's' ? `${word} ${w.squared}` : `${w.square} ${word}`;
   if (power === 3) return `${w.cubic} ${word}`;
   return word;

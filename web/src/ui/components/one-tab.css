@@ -1,0 +1,25 @@
+/* Another Bolpen tab in this browser is busy (OneTabNotice): a small card at the top, over the
+   page, that takes no focus and can be closed. */
+.one-tab {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 16px;
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+}
+
+.one-tab p {
+  margin: 0;
+}
+
+.one-tab .btn {
+  flex: none;
+}
