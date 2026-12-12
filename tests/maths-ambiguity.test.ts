@@ -1,0 +1,114 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Maths that can be read two ways: Bolpen writes the likelier reading, asks "say 1 or 2", and
+// rewrites the line with the answer. Runs the exam state the way exam-flow.test.ts does.
+vi.hoisted(() => {
+  const g = globalThis as any;
+  g.location ??= { pathname: '/exam', hash: '' };
+  g.history ??= { pushState() {}, replaceState() {} };
+  g.addEventListener ??= () => {};
+  g.removeEventListener ??= () => {};
+  g.scrollTo ??= () => {};
+  g.cancelAnimationFrame ??= () => {};
+  g.document ??= { documentElement: { dataset: {}, style: { setProperty() {} } } };
+  g.window ??= g;
+});
+
+vi.mock('../web/src/trust/db', () => ({
+  saveSession: async () => {},
+  loadSession: async () => null,
+  clearSession: async () => {},
+  putAudio: async () => {},
+  getAudio: async () => undefined,
+  allAudio: async () => [],
+  outboxStore: { all: async () => [], has: async () => false, put: async () => {}, remove: async () => {} },
+}));
+
+import { findAmbiguity, likelyReading } from '../web/src/interpreter/math/ambiguity';
+import { parseMathLine } from '../web/src/interpreter/math';
+import { mathLines } from '../web/src/state/editor';
+import { chip, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
+import { choice } from '../web/src/state/exam-edit';
+import { defaultSetup } from '../web/src/state/setup';
+import { route } from '../web/src/router';
+
+const tex = (words: string) => {
+  const r = parseMathLine(words);
+  return r.ok ? r.latex.replace(/\\left|\\right|\s/g, '') : `FAILED: ${r.hint}`;
+};
+const QUADRATIC = 'x equals minus b plus or minus root of b squared minus 4 a c over 2 a';
+const ROOTS = 'minus 2 plus minus root 64 by 2';
+
+describe('readings that need a question', () => {
+  it('the quadratic formula said without "end root" or "all over": two questions, then the formula', () => {
+    const first = findAmbiguity(QUADRATIC)!;
+    expect(first.kind).toBe('root');
+    expect(first.question).toBe('Is the root over b squared only, or over b squared minus 4 a c? Say 1 or 2.');
+    expect(tex(first.words[0])).toContain('\\sqrt{b^{2}}-4a');
+    const second = findAmbiguity(first.words[1])!;
+    expect(second.kind).toBe('over');
+    expect(tex(second.words[1])).toBe('x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}');
+    expect(tex(second.words[0])).toBe('x=-b\\pm\\frac{\\sqrt{b^{2}-4ac}}{2a}');
+    expect(findAmbiguity(second.words[1])).toBeNull();
+    expect(tex(likelyReading(QUADRATIC))).toBe('x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}');
+  });
+
+  it('"minus 2 plus minus root 64 by 2": only the over is asked', () => {
+    const a = findAmbiguity(ROOTS)!;
+    expect(a.kind).toBe('over');
+    expect(a.options).toEqual(['only root 64 by 2', 'all of it by 2']);
+    expect(tex(a.words[1])).toBe('\\frac{-2\\pm\\sqrt{64}}{2}');
+    expect(tex(a.words[0])).toBe('-2\\pm\\frac{\\sqrt{64}}{2}');
+  });
+
+  it('"under root … end root" and "all over" are never asked about', () => {
+    for (const w of [
+      'x equals minus b plus or minus under root b squared minus 4 a c end root all over 2 a',
+      'x equals minus b plus or minus under root b squared minus 4 a c end root',
+      'a plus b all over 2',
+      'x by 2',
+      'root of open bracket x plus 1 close bracket minus 3',
+      'x square plus 2 x minus 15 equals 0',
+      'a by b plus c by d equals 1',
+    ])
+      expect(findAmbiguity(w), w).toBeNull();
+  });
+});
+
+describe('asking in the exam', () => {
+  beforeEach(async () => {
+    resetExamState({ keepListening: true });
+    route.value = '/exam';
+    await startSession(defaultSetup(), null);
+    submitTyped('maths mode');
+    await whenIdle();
+  });
+  afterEach(() => resetExamState({ keepListening: true }));
+
+  const lines = () => mathLines(session.value!.answers[session.value!.paper.questions[0].id]);
+
+  it('writes the likelier reading in amber, asks, and ends as the formula after the answers', async () => {
+    submitTyped(QUADRATIC);
+    await whenIdle();
+    expect(choice.value?.prompt).toContain('Say 1 or 2');
+    expect(chip.value?.kind).toBe('hint');
+    submitTyped('2');
+    await whenIdle();
+    expect(choice.value?.prompt).toContain('or all of it');
+    submitTyped('2');
+    await whenIdle();
+    expect(choice.value).toBeNull();
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0].latex.replace(/\\left|\\right|\s/g, '')).toBe('x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}');
+    const logged = session.value!.events.filter((e) => e.type === 'edit' && (e.data as any).op === 'math_reading');
+    expect(logged.map((e) => (e.data as any).chose)).toEqual([2, 2]);
+  });
+
+  it('answer 1 keeps only the last term over the denominator', async () => {
+    submitTyped(ROOTS);
+    await whenIdle();
+    submitTyped('1');
+    await whenIdle();
+    expect(lines()[0].latex.replace(/\\left|\\right|\s/g, '')).toBe('-2\\pm\\frac{\\sqrt{64}}{2}');
+  });
+});
