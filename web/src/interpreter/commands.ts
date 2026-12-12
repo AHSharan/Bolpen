@@ -5,6 +5,7 @@ import { LETTER_NAMES, lettersFromSpeech } from './text';
 import { editCommand, softKey } from './edit-commands';
 import type { Action, CommandId, Ctx } from './types';
 import { hasIndic, ordinalQuestion, romanCommandKey } from './hinglish';
+import { scriptSound, soundIndex } from './phonetic';
 import { LANGS } from '@shared/langs';
 
 // Global and text commands in English, Hinglish (Latin script) and Hindi (Devanagari).
@@ -238,6 +239,22 @@ const RESUME = DEFS.find((d) => d.id === 'resume')!;
 // Pre-normalised phrase tables, built once.
 const TABLE = DEFS.map((d) => ({ def: d, keys: d.phrases.map((p) => tokens(commandKey(p))) }));
 
+// The English words of the commands, for matching commands said in an Indian script by sound.
+// Hinglish words are left out: they are Hindi, and Hindi dictation must never sound like a command.
+const HINGLISH = new Set(
+  ('agla agle aage aakhri akhri aur bacha bache baaki bada band batao bolo chhota chitra dheere ganit gujaratima haan han hai hain hatao jaancho jancho ' +
+    'jama jao jaldi jawab ka kaam kachcha karo ke kholo kitna kitne lakho likho lihi liye lo ma madad madhe marathit mein mera mita nahi nahin naya nayi nai neeche ' +
+    'padh padho par pe pichla pichle prashn prashna pura rayi ruko sabse samay savaal sawal se shabd sunao suno tasveer telugulo upar uttar vakya vapas varnan vistar wapas').split(' '),
+);
+// Words of the commands that carry the student's words ("change X to Y", "delete X", "go to question 3").
+const GRAMMAR = ['change', 'replace', 'with', 'to', 'delete', 'remove', 'erase', 'select', 'correct', 'insert', 'after', 'before', 'word', 'sentence', 'question', 'number', 'page'];
+const NUMBER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+const ENGLISH_WORDS = [...new Set([...TABLE.flatMap((t) => t.keys.flat()), ...GRAMMAR, ...NUMBER_WORDS, ...Object.values(CONFIRM_YES).flat().flatMap((p) => p.split(' ')), ...CONFIRM_NO.flatMap((p) => p.split(' '))])].filter(
+  // Not the loose letters of "what's" or "don't".
+  (w) => /^(?:[a-z]{2,}|a|i)$/.test(w) && !HINGLISH.has(w),
+);
+const soundsOf = soundIndex(ENGLISH_WORDS);
+
 /** Polite or filler words around a command ("please go to the next question", "okay, undo that"). */
 export function stripPrefix(key: string): string {
   return key
@@ -359,7 +376,106 @@ export function matchCommand(text: string, ctx: Ctx, opts: { fuzzy: boolean } = 
   // On a Hindi, Marathi, Telugu or Gujarati question, English commands arrive in that script: try them read back as English.
   const roman = stripPrefix(romanCommandKey(commandKey(text)));
   const again = roman !== stripPrefix(commandKey(text)) ? matchKey(text, roman, ctx, opts) : null;
-  return again && again.type === 'command' ? again : direct;
+  if (again && again.type === 'command') return again;
+  // Then by sound, for the spellings the word table does not have ("स्क्रॉल डाउन", "ಸಬ್ಮಿಟ್ ದ ಎಕ್ಸಾಮ್").
+  return matchBySound(text, ctx, opts) ?? direct;
+}
+
+// Arguments that hold the student's own words ("change X to Y", "delete X"): given back as heard.
+const SAID_ARGS = ['from', 'to', 'phrase', 'text', 'title'];
+
+/**
+ * English commands said in Hindi, Marathi, Gujarati, Telugu or Kannada script, matched by sound.
+ * Each word that sounds like an English command word is read as that word (the script of the text
+ * decides, not the language chosen); the others stay as heard. Then the usual matching runs, so:
+ * - one word alone is never a command;
+ * - at least one word must sound distinctly English (three letters of sound or more: "scroll",
+ *   "settings", "submit"), as short words sound like everyday words ("करा आणि" is not "carry on");
+ * - destructive and exact-only commands need every word to sound the same, never a near miss;
+ * - a word left in the script must be one the command carries ("चेंज ब्लू टू वायलेट" replaces
+ *   ब्लू with वायलेट), so a sentence with a word or two that sound English is still written.
+ */
+function matchBySound(text: string, ctx: Ctx, opts: { fuzzy: boolean }): Action | null {
+  const keyWords = tokens(commandKey(text));
+  if (keyWords.length < 2 || keyWords.length > 12) return null;
+  // The words as said line up with the key's words, so a word the command carries is given back as said.
+  const heard = saidWords(text);
+  const said = heard.length === keyWords.length ? heard : keyWords;
+  const options = keyWords.map((w) => {
+    if (!hasIndic(w)) return [w];
+    const known = romanCommandKey(w);
+    if (known !== w) return [known];
+    const like = soundsOf(w);
+    return like.length ? like : [w];
+  });
+  if (options.every((o, i) => o.length === 1 && o[0] === keyWords[i])) return null;
+  const left = keyWords.map((w, i) => hasIndic(w) && options[i].length === 1 && options[i][0] === w);
+  if (!keyWords.some((w, i) => hasIndic(w) && !left[i] && scriptSound(w).length >= 3)) return null;
+  for (const words of combinations(options, 24)) {
+    const line = words.join(' ');
+    const key = stripPrefix(line);
+    if (tokens(key).length < 2) continue;
+    const hit = matchKey(line, key, ctx, opts);
+    if (!hit || hit.type !== 'command') continue;
+    const back = giveBack(hit, words, said, text.trim());
+    if (left.every((l, i) => !l || back.covered.has(i))) return back.action;
+  }
+  return null;
+}
+
+/** The words of an utterance as said, without end-of-word punctuation. */
+function saidWords(text: string): string[] {
+  return text
+    .normalize('NFC')
+    .replace(/[“”"]/g, '')
+    .replace(/[,;:!?।.]+(?=\s|$)/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** Every way of reading the words, the first choices first, at most `max`. */
+function* combinations(options: string[][], max: number): Generator<string[]> {
+  const at = options.map(() => 0);
+  for (let n = 0; n < max; n++) {
+    yield options.map((o, i) => o[at[i]]);
+    let i = options.length - 1;
+    while (i >= 0 && ++at[i] === options[i].length) at[i--] = 0;
+    if (i < 0) return;
+  }
+}
+
+/**
+ * The command with the student's words put back as they were said: the answer is in that script,
+ * so "ब्लू" must be found there, not "blue". Also says which word positions the command carries.
+ */
+function giveBack(hit: Extract<Action, { type: 'command' }>, words: string[], said: string[], heard: string): { action: Action; covered: Set<number> } {
+  const covered = new Set<number>();
+  let explanation = hit.explanation.replace(`Heard "${words.join(' ')}"`, `Heard "${heard}"`);
+  if (!hit.args) return { action: { ...hit, explanation }, covered };
+  const args = { ...hit.args };
+  for (const name of SAID_ARGS) {
+    const v = args[name];
+    if (typeof v !== 'string' || !v) continue;
+    const want = v.toLowerCase().split(' ');
+    // The new words come last ("change X to Y"); the others straight after the command word.
+    const at = findWords(words, want, name === 'to' || name === 'text' || name === 'title');
+    if (at < 0) continue;
+    for (let k = 0; k < want.length; k++) covered.add(at + k);
+    const was = said.slice(at, at + want.length).join(' ');
+    if (was !== v) {
+      args[name] = was;
+      explanation = explanation.replace(`"${v}"`, `"${was}"`);
+    }
+  }
+  return { action: { ...hit, args, explanation }, covered };
+}
+
+/** Where `want` occurs in `words` after the first word: the first place, or the last. -1 if nowhere. */
+function findWords(words: string[], want: string[], last: boolean): number {
+  const found: number[] = [];
+  for (let i = 1; i + want.length <= words.length; i++) if (want.every((w, k) => words[i + k] === w)) found.push(i);
+  return found.length ? (last ? found[found.length - 1] : found[0]) : -1;
 }
 
 function matchKey(text: string, key: string, ctx: Ctx, opts: { fuzzy: boolean }): Action | null {

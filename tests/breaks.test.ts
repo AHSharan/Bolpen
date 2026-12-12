@@ -71,7 +71,7 @@ describe('shorter break words, said mid-sentence', () => {
     ['roses are red line break violets are blue', ['text: roses are red', 'line', 'text: violets are blue']],
   ])('%s', (said, want) => expect(steps(said)).toEqual(want));
 
-  it('"next line" and "next paragraph" only at the end', () => {
+  it('"next line" and "next paragraph" in the middle of a sentence stay words', () => {
     expect(steps('this is the next line of the poem')).toEqual(['text: this is the next line of the poem']);
     expect(steps('the next paragraph explains it')).toEqual(['text: the next paragraph explains it']);
   });
