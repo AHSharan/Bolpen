@@ -1,6 +1,7 @@
 /* Another Bolpen tab in this browser is busy (OneTabNotice): a small card at the top, over the
-   page, that takes no focus and can be closed. */
-.one-tab {
+   page, that takes no focus and can be closed. The live region itself is placed, so the card
+   sits inside its box (an empty region has no size and covers nothing). */
+.one-tab-live {
   position: fixed;
   top: 10px;
   left: 50%;
@@ -8,6 +9,9 @@
   z-index: 95;
   width: max-content;
   max-width: min(640px, calc(100vw - 24px));
+}
+
+.one-tab {
   display: flex;
   align-items: center;
   gap: 14px;
