@@ -5,7 +5,7 @@ Without a microphone, type each line into **Type instead** and press Enter. It g
 
 The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and runs them in order, so this file is also the test script.
 
-> **The quickest way to see all of this is the guided demo.** Open http://localhost:3000 and click **Start the guided demo**. Each step shows the sentence to say, and **Show me** plays it for you if you have no microphone. This script is the full version for the video.
+> **The quickest way to see all of this is the guided demo.** Open http://localhost:3000 and click **Take the 5-minute guided tour**. Each step shows the sentence to say, and **Show me** plays it for you if you have no microphone. This script is the full version for the video.
 
 ## Before you start
 
@@ -16,14 +16,14 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 
 ## The whole exam on one laptop
 
-The front page's **Demo exam room** lists today's six exams: Science and Maths in English (writing, maths and diagrams), the same science test in Hindi, Marathi, Telugu and Gujarati, and a GATE-style paper (MCQ, MSQ and NAT). Every candidate sits every exam: roll numbers **00001** to **00008**, all born **01-01-2010**. **00004** is Priya, who has low vision: high contrast, large print and every question read aloud.
+The front page's **Demo exam room** lists today's six exams: Science and Maths in English (writing, maths and diagrams), a science and maths test in Hindi, Marathi, Telugu and Gujarati (writing, maths and MCQ), and a GATE-style paper (MCQ, MSQ and NAT). Every candidate sits every exam: roll numbers **00001** to **00008**, all born **01-01-2010**. **00004** is Priya, who has low vision: high contrast, large print and every question read aloud.
 
 1. **Start the demo again** (under the list) puts every exam back to Scheduled and clears this laptop's exam.
 2. **Invigilate** on the exam you want opens the invigilator's board in a second window. Sign in with the demo invigilator.
 3. Back on the front page, **Sit** opens the candidate login. **Fill in**, then **Sign in**: the waiting room.
 4. Switch to the board, then **Start exam** → **Start anyway**. Switch back: the exam is open. Being on the board while it started does not lock it.
 5. From now on, leaving the exam window locks it (the lock-mode moment). **Unlock** it from the board.
-6. **End** on the board submits every computer. The signed answer sheets are under **Results** in the teacher's space.
+6. **End** on the board submits every computer: "Your exam is over". On this laptop, **Answer sheet** opens the signed sheet and **Front page** goes back to the demo exam room. Every signed sheet is also under **Results** in the teacher's space.
 
 ## Q1 · Science, in English · "State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue."
 
@@ -154,7 +154,7 @@ If the server runs on this same laptop, it is still reachable with Wi-Fi off, so
 Show that leaving the exam is caught, and that only the invigilator can open it again. The guided demo has no lock, so use a session from **Invigilator setup** (lock mode is on by default), or an exam set by the exam centre with the invigilator's live board open on a second laptop.
 
 1. Mid-answer, press **Alt+Tab** (or Esc). The exam is covered at once: **Exam paused. Your invigilator has been told.** Listening stops; nothing said now is written. The exam clock keeps running.
-2. On the invigilator's board the student's card turns red and an alert appears at the top: "… locked: left the exam window". Click **Unlock**. Within 5 seconds the exam opens again and Bolpen says "Your invigilator unlocked the exam."
+2. On the invigilator's board the student's card turns red and an alert appears at the top: "… locked: left the exam window". Click **Unlock**. Within about a second the exam opens again and Bolpen says "Your invigilator unlocked the exam."
 3. On one laptop, with no board: the invigilator types the start code on the lock screen (and can add 5 minutes for the time lost).
 4. After submitting, the cover summary says "Left the exam window 1 time, locked for 25 s", and how it was unlocked.
 
