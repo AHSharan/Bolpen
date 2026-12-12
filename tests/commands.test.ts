@@ -231,7 +231,8 @@ describe('context: paused, confirmation, spelling, mode', () => {
 
   it('maths-only commands only work in maths mode', () => {
     expect(cmd('next step', { mode: 'maths' })).toBe('next_step');
-    expect(cmd('next step', { mode: 'text' })).toBe('content_text');
+    // In a written answer a step is a line.
+    expect(cmd('next step', { mode: 'text' })).toBe('new_line');
     expect(cmd('delete last term', { mode: 'maths' })).toBe('delete_term');
   });
 

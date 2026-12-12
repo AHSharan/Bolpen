@@ -74,6 +74,15 @@ describe('shorter break words, said mid-sentence', () => {
   it('"next line" and "next paragraph" in the middle of a sentence stay words', () => {
     expect(steps('this is the next line of the poem')).toEqual(['text: this is the next line of the poem']);
     expect(steps('the next paragraph explains it')).toEqual(['text: the next paragraph explains it']);
+    expect(steps('the next step is to heat it')).toEqual(['text: the next step is to heat it']);
+    expect(steps('this next step will help')).toEqual(['text: this next step will help']);
+  });
+
+  it('"next step" and "new line" said mid-sentence in a written answer start a line (#10)', () => {
+    expect(steps('the salt dissolves next step we heat it')).toEqual(['text: the salt dissolves', 'line', 'text: we heat it']);
+    expect(steps('the salt dissolves new line we heat it')).toEqual(['text: the salt dissolves', 'line', 'text: we heat it']);
+    expect(steps('next step we heat it')).toEqual(['line', 'text: we heat it']);
+    expect(steps('the salt dissolves next step')).toEqual(['text: the salt dissolves', 'line']);
   });
 
   it('in Hindi, Marathi, Gujarati and Telugu', () => {

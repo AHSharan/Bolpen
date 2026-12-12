@@ -197,6 +197,11 @@ describe('breaks said at the start, and English break words in an Indian script'
     expect(steps('ಕವಿತೆಯ ನೆಕ್ಸ್ಟ್ ಲೈನ್ ಸುಂದರವಾಗಿದೆ', { lang: 'en' })).toEqual(['text: ಕವಿತೆಯ ನೆಕ್ಸ್ಟ್ ಲೈನ್ ಸುಂದರವಾಗಿದೆ']);
   });
 
+  it('"पिछला मिटाओ" deletes the previous word; a sentence with पिछला stays words', () => {
+    for (const s of ['पिछला मिटाओ', 'पिछला शब्द मिटाओ', 'pichla mitao', 'पिछला हटाओ']) expect(said(s), s).toBe('delete_word');
+    expect(said('पिछला साल अच्छा था')).toBe('content_text');
+  });
+
   it('Hindi words that only look like "new line" stay words', () => {
     expect(steps('राम ने लाइन खींची')).toEqual(['text: राम ने लाइन खींची']);
   });

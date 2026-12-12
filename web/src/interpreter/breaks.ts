@@ -16,10 +16,16 @@ const BREAKS = [
   'નવો ફકરો', 'નવી લીટી', 'નવી લાઇન', 'નવી લાઈન',
   'కొత్త పేరా', 'కొత్త లైన్',
 ];
-// Only at the very start or the very end: "the next line of the poem" and "the next paragraph
-// explains" stay words, but "next line plants need water" starts a line.
-const END_BREAKS = ['next line', 'next paragraph', 'next para', 'अगला पैराग्राफ', 'अगला पैरा'];
-const LINE = /line|लाइन|ओळ|લીટી|લાઇન|લાઈન|లైన్/i;
+// Only where they cannot be part of the sentence: "the next line of the poem", "the next step is
+// to heat it" and "the next paragraph explains" stay words, but "next line plants need water" and
+// "it dissolves next step we heat it" start a line. A step is a line of a written answer, as a
+// step is a line of maths working. In an Indian script, only at the very start or the very end.
+const END_BREAKS = ['next line', 'next paragraph', 'next para', 'next step', 'अगला पैराग्राफ', 'अगला पैरा', 'अगला स्टेप'];
+const LINE = /line|step|लाइन|स्टेप|ओळ|લીટી|લાઇન|લાઈન|లైన్/i;
+// The word before that makes them part of the sentence ("the", "this", "of", "poem's", "की"), and the
+// word after ("is", "of", "will", "है", "में").
+const OWNED = /(?:^|\s)(?:the|a|an|this|that|these|those|my|your|our|his|her|their|its|each|every|any|no|which|what|whose|of|for|to|in|on|at|from|by|with|into|as|\S+['’]s|का|की|के|यह|वह|इस|उस|ये|वो)$/iu;
+const GOES_ON = /^(?:is|was|are|were|will|would|should|could|can|may|might|must|has|had|have|of|in|on|at|to|for|from|with|after|before|here|there|and|or|says|said|reads|shows|explains|involves|comes|follows|starts|begins|है|हैं|था|थी|में|पर|को|से|का|की|के)(?![\p{L}\p{M}])/iu;
 
 // The English break words as Chrome writes them in an Indian script ("न्यू लाइन", "નેક્સ્ટ લાઇન",
 // "ನ್ಯೂ ಲೈನ್"), found by sound so that every spelling counts. "para" is left out: it sounds like
@@ -29,16 +35,26 @@ const SAID_BREAKS = [
   { first: 'new', second: 'paragraph', anywhere: true },
   { first: 'next', second: 'line', anywhere: false },
   { first: 'next', second: 'paragraph', anywhere: false },
+  { first: 'next', second: 'step', anywhere: false },
 ];
 
 interface Marker {
   at: number;
   len: number;
-  /** brk: anywhere; end: only at the start or the end; pt: a numbered point. */
+  /** brk: anywhere; end: only where it cannot be part of the sentence; pt: a numbered point. */
   kind: 'brk' | 'end' | 'pt';
   line: boolean;
   word?: string;
   num?: string;
+}
+
+/** Is "next line" or "next step" here a break, not words of the sentence? */
+function standsAlone(text: string, m: Marker, from: number): boolean {
+  const before = text.slice(0, m.at).trim();
+  const after = text.slice(m.at + m.len).trim();
+  if (OWNED.test(before) || GOES_ON.test(after)) return false;
+  // In an Indian script the words around are not checked as closely: only at the start or the end.
+  return !INDIC.test(text.slice(m.at, m.at + m.len)) || !text.slice(from, m.at).trim() || !after;
 }
 
 /** English break words written in an Indian script, two words each. */
@@ -50,7 +66,7 @@ function scriptBreaks(text: string): Marker[] {
     if (!INDIC.test(a[0]) || !INDIC.test(b[0])) continue;
     const hit = SAID_BREAKS.find((s) => soundsLike(a[0], s.first) && soundsLike(b[0], s.second));
     if (!hit) continue;
-    out.push({ at: a.index, len: b.index + b[0].length - a.index, kind: hit.anywhere ? 'brk' : 'end', line: hit.second === 'line' });
+    out.push({ at: a.index, len: b.index + b[0].length - a.index, kind: hit.anywhere ? 'brk' : 'end', line: hit.second !== 'paragraph' });
     i++;
   }
   return out;
@@ -105,7 +121,7 @@ export function splitBreaks(raw: string): BreakPiece[] | null {
     // Inside words already taken as a break.
     if (m.at < from) continue;
     const before = text.slice(from, m.at);
-    if (m.kind === 'end' && m.at > 0 && m.at + m.len < text.length) continue;
+    if (m.kind === 'end' && !standsAlone(text, m, from)) continue;
     if (m.kind === 'pt' && !SENTENCE_END.test(before.trim())) continue;
     if (before.trim()) out.push({ t: 'text', text: before.trim() });
     if (m.kind === 'pt') out.push({ t: 'point', n: pointNumber(m.word, m.num) });
