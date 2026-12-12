@@ -437,7 +437,7 @@ function engineStatus(tr: Strings, full: boolean): { text: string; cls: string; 
   return {
     text: !full ? e.listening : engine.usingOnDevice.value ? e.listeningDevice : e.listeningCloud,
     cls: 'live',
-    title: engine.usingOnDevice.value ? why.device : why.cloud,
+    title: engine.eleven.value ? 'Speech is recognised by ElevenLabs' : engine.usingOnDevice.value ? why.device : why.cloud,
   };
 }
 

@@ -10,11 +10,11 @@
   },
   "scripts": {
     "gen": "peggy --format es --output web/src/interpreter/math/grammar.generated.js web/src/interpreter/math/grammar.peggy",
-    "dev": "npm run gen && vite --config vite.config.ts",
+    "dev": "npm run gen && node --env-file-if-exists=.env node_modules/vite/bin/vite.js --config vite.config.ts",
     "build": "npm run gen && npm run build:web && npm run build:server",
     "build:web": "vite build --config vite.config.ts",
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/server/index.mjs",
-    "start": "node dist/server/index.mjs",
+    "start": "node --env-file-if-exists=.env dist/server/index.mjs",
     "test": "npm run gen && vitest run",
     "e2e": "playwright test",
     "typecheck": "npm run gen && tsc --noEmit -p tsconfig.json",

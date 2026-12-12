@@ -17,7 +17,7 @@ import { earcon } from '../speech/earcons';
 import { NO_DETAIL, NO_PICTURE, pictureToSpeech, questionToSpeech } from '../paper/speech';
 import { QUESTION_WORDS } from '../speech/reading-words';
 import { countsToSpeech, STATUS_LABEL, STATUSES, statusCounts } from './palette';
-import { SpeechEngine } from '../speech/engine';
+import { ElevenEngine } from '../speech/engine-eleven';
 import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
 import { speak, speechAudible, speechHooks, stopSpeaking } from '../speech/speaker';
@@ -43,6 +43,7 @@ import { changeAccess, currentAccess, cyclePaper, focusMode, isDark, nudgeAnswer
 import type { Paper } from './prefs';
 import type { AccessProfile } from '@shared/access';
 import { onReview } from './exam-review';
+import { elevenFailed, elevenToken, FELL_BACK, wantsEleven } from './speech-engine';
 import { accountKey, accounts, isOwn } from './account';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
@@ -55,7 +56,7 @@ import { choice, cursor, editHandlers, selection } from './exam-edit';
 import { PAUSE_FULL_STOP_MS, pauseFullStop, pauseMayEndSentence, PauseWatch } from './pause-stop';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import { measureFrom, resetSpeed } from './speed';
-import { handleNavSoon } from './voice-nav';
+import { handleNavSoon, navCommands, navMessage } from './voice-nav';
 import { LANGS, speechLangFor, type Lang } from '@shared/langs';
 import { scrollView, type ScrollWay } from '../ui/scroll';
 import { confirmText, examLang, stringsFor } from '../ui/i18n';
@@ -64,7 +65,8 @@ import { confirmText, examLang, stringsFor } from '../ui/i18n';
 // ---------- state ----------
 
 export const session = signal<StoredSession | null>(null);
-export const engine = new SpeechEngine();
+// Chrome's recogniser, or ElevenLabs when the student chose it (see speech-engine.ts).
+export const engine = new ElevenEngine({ onChunk: (fn) => mic.onChunk(fn), sampleRate: () => mic.sampleRate, token: elevenToken });
 export const mic = new MicPipeline();
 
 export interface Chip {
@@ -321,7 +323,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       ...(setup.centre ? { centreExam: setup.centre.examId, studentId: setup.centre.studentId } : {}),
       ...(s.waiting ? { waiting: true } : {}),
       demoMode: serverConfig.value.demoMode,
-      engine: engine.preferOnDevice ? 'on-device' : 'cloud',
+      engine: wantsEleven() ? 'elevenlabs' : engine.preferOnDevice ? 'on-device' : 'cloud',
       browser: navigator.userAgent,
     },
   });
@@ -406,13 +408,16 @@ export async function startListening() {
   engine.preferOnDevice = setup?.preferOnDevice ?? false;
   // Only the result of a check the user asked for (see Start.tsx); never probed automatically.
   onDeviceStatus.value = setup?.onDeviceStatus ?? 'unknown';
-  if (recognitionSharesMic()) {
+  const eleven = wantsEleven();
+  // ElevenLabs is sent the sound of the page's own microphone, on a phone too.
+  if (eleven || recognitionSharesMic()) {
     try {
       await mic.open();
     } catch {
       /* recognition may still work with its own mic access */
     }
   } else mic.close(); // a phone: recognition needs the microphone to itself
+  engine.eleven.value = eleven && mic.ready.value;
   engine.start(recognitionSharesMic() ? mic.track : null);
   earcon('on');
 }
@@ -437,6 +442,17 @@ export function boostPhrases(): string[] {
   // a name like "Rayleigh" matters more than one more way to say a command.
   return [...vocab, ...(calibration.value?.learnedWords ?? []), ...maths, ...cmds];
 }
+
+// ElevenLabs failed (no internet, no credit, a bad key): Chrome goes on listening, and it is said.
+engine.onFallback = (why) => {
+  elevenFailed.value = true;
+  // On a phone Chrome needs the microphone to itself.
+  if (!recognitionSharesMic()) mic.close();
+  showChip(FELL_BACK, 'info');
+  if (navCommands.peek()) navMessage.value = { heard: '', text: FELL_BACK, ok: true, at: Date.now() };
+  const s = session.value;
+  if (s && !s.submitted) void log({ type: 'command', questionId: currentQuestion.value?.id ?? null, data: { command: 'engine', engine: 'chrome', reason: why } });
+};
 
 speechHooks.before = () => engine.holdForSpeech();
 speechHooks.after = () => engine.releaseAfterSpeech();

@@ -7,6 +7,8 @@ export interface ServerConfig {
   demoMode: boolean;
   centreName: string;
   appVersion: string;
+  /** The server can offer ElevenLabs speech recognition (it has a key). */
+  elevenLabs?: boolean;
 }
 
 export interface CentreKeyInfo {
@@ -84,6 +86,8 @@ export const api = {
   /** Every answer sheet the centre holds, or one student's (by roll number). */
   sheets: (roll?: string) => request(`/api/submissions${roll ? `?roll=${encodeURIComponent(roll)}` : ''}`).then((r) => json<SheetSummary[]>(r)),
   config: () => request('/api/config', undefined, navigator.onLine === false ? 1 : 3).then((r) => json<ServerConfig>(r)),
+  /** A single-use token for one ElevenLabs speech session. One try: if it fails, Chrome listens. */
+  elevenToken: () => request('/api/speech/eleven/token', { method: 'POST' }, 1).then((r) => json<{ token: string; model: string }>(r)),
   centreKey: () => request('/api/centre-key').then((r) => json<CentreKeyInfo>(r)),
   submission: (id: string) => request(`/api/submissions/${encodeURIComponent(id)}`).then((r) => json<any>(r)),
   // With no internet, one try: the centre server may still be on this laptop or network, and if

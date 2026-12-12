@@ -9,6 +9,7 @@ import { markSheet } from '../shared/marks';
 import { centreRouter, CentreStore } from './centre';
 import { loadOrCreateCentreKey } from './keys';
 import { Storage } from './storage';
+import { hasElevenKey, speechRouter } from './speech';
 
 export async function apiRouter(config: Config): Promise<Router> {
   const key = loadOrCreateCentreKey(config.dataDir);
@@ -31,8 +32,11 @@ export async function apiRouter(config: Config): Promise<Router> {
   });
 
   r.get('/config', (_req, res) => {
-    res.json({ demoMode: config.demoMode, centreName: config.centreName, appVersion: config.appVersion });
+    res.json({ demoMode: config.demoMode, centreName: config.centreName, appVersion: config.appVersion, elevenLabs: hasElevenKey() });
   });
+
+  // ElevenLabs speech, when this server has a key (see speech.ts).
+  r.use('/speech', speechRouter());
 
   r.get('/centre-key', (_req, res) => {
     res.json({ algorithm: 'Ed25519', publicKeyHex: key.publicKeyHex, fingerprint, centreName: config.centreName });

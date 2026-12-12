@@ -59,6 +59,7 @@ import {
 import { navHelpOpen } from '../../state/voice-nav';
 import { Icon } from './Icon';
 import { MicMeter } from './MicMeter';
+import { SpeechEngineChoice } from './SpeechEngineChoice';
 import './settings.css';
 
 // One place for every setting: Display, Reading and Voice. A panel at the side of the screen,
@@ -459,7 +460,9 @@ export function SettingsPanel() {
                 </select>
               </label>
             )}
+            <SpeechEngineChoice disabled={fixed} />
             {writing &&
+              !engine.eleven.value &&
               (onDeviceStatus.value === 'available' ? (
                 <Check label="On-device speech" on={engine.usingOnDevice.value} onChange={() => void toggleOnDevice()} testid="set-on-device" />
               ) : (

@@ -107,6 +107,8 @@ test('Settings: the gear and the voice open it; high contrast and large print ap
   expect(await say(page, 'settings')).toBe(true);
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId('set-text-large')).toBeChecked();
+  // With no ElevenLabs key on the server there is no choice of speech engine.
+  await expect(panel.getByTestId('set-speech-engine')).toHaveCount(0);
   await expect(panel.getByTestId('set-theme-contrast')).toBeChecked();
   await expect(panel.getByTestId('set-answer-size')).toHaveText('28 px');
   // Large print 24 pt bold, by click, while the panel is open: the question grows behind it.
