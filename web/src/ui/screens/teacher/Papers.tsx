@@ -47,7 +47,7 @@ export function Papers() {
 
   return (
     <SpaceShell role="teacher">
-      <PageHead title="Papers" sub="Question papers you have made. Set any of them as an exam.">
+      <PageHead title="Papers">
         <button class="btn primary" onClick={() => navigate('/teacher/papers/new')} data-testid="new-paper">
           <Icon name="plus" /> New paper
         </button>

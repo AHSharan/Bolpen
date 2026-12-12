@@ -76,7 +76,7 @@ export function NewPaper() {
 
   return (
     <SpaceShell role="teacher" wide>
-      <PageHead title="New paper" sub="Speak it, type it, or make it from photos of a printed paper.">
+      <PageHead title="New paper">
         <button class="btn" onClick={() => navigate('/teacher')}>
           Cancel
         </button>
