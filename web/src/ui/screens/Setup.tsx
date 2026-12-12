@@ -24,6 +24,7 @@ export function Setup() {
   // Lock mode is on unless the invigilator turns it off; the camera only when turned on.
   const [lock, setLock] = useState(initial.lock !== false);
   const [camera, setCamera] = useState(!!initial.camera);
+  const [calculator, setCalculator] = useState(!!initial.calculator);
   const [name, setName] = useState(initial.candidateName);
   const [roll, setRoll] = useState(initial.roll);
   const [started, setStarted] = useState<SetupConfig | null>(null);
@@ -51,6 +52,7 @@ export function Setup() {
       preferOnDevice: false,
       lock,
       camera,
+      calculator,
     };
     const profile = cleanAccess(access);
     if (profile) s.access = profile;
@@ -127,9 +129,12 @@ export function Setup() {
         <section class="card stack">
           <h2>Question paper</h2>
           <div class="small muted">
-            One question per line. Modes: <b>text</b>, <b>maths</b>, <b>diagram</b>, <b>mcq</b> (multiple choice), <b>msq</b> (multiple select) or <b>nat</b> (numerical answer).
+            One question per line. Modes: <b>text</b>, <b>maths</b>, <b>diagram</b>, <b>mcq</b> (multiple choice), <b>msq</b> (multiple select) or <b>nat</b>{' '}
+            (numerical answer).
             <pre class="format-example">
-              {'Q1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail'}
+              {
+                'Q1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail'
+              }
             </pre>
           </div>
           <textarea class="paper-text" {...noAssist} value={paperText} onInput={(e) => setPaperText(e.currentTarget.value)} aria-label="Question paper text" />
@@ -155,7 +160,8 @@ export function Setup() {
               </select>
             </label>
             <span class="muted small" data-testid="paper-summary">
-              {parsed.paper.questions.length} {parsed.paper.questions.length === 1 ? 'question' : 'questions'}, {parsed.paper.questions.reduce((n, q) => n + q.marks, 0)} marks
+              {parsed.paper.questions.length} {parsed.paper.questions.length === 1 ? 'question' : 'questions'},{' '}
+              {parsed.paper.questions.reduce((n, q) => n + q.marks, 0)} marks
               {pictures ? `, ${pictures} with pictures` : ''}
             </span>
           </div>
@@ -192,6 +198,10 @@ export function Setup() {
           <label class="toggle">
             <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.currentTarget.checked)} data-testid="camera-mode" />
             Camera
+          </label>
+          <label class="toggle">
+            <input type="checkbox" checked={calculator} onChange={(e) => setCalculator(e.currentTarget.checked)} data-testid="calculator-mode" />
+            Calculator allowed
           </label>
           <AccessFields value={access} onChange={setAccess} legend="Accessibility for this candidate" testid="setup-access" />
           <ol class="small muted" style={{ paddingLeft: '20px', margin: 0 }}>

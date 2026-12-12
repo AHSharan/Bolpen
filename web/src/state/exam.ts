@@ -295,6 +295,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     if (!setup.centre) s.lockCodeHash = await sha256Hex(`${s.id}:${setup.code}`);
   }
   if (setup.camera) s.camera = true;
+  if (setup.calculator) s.calculator = true;
   if (setup.centre) s.centre = { ...setup.centre };
   const me = accounts.peek().student;
   if (me) s.startedBy = accountKey(me);
@@ -318,6 +319,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       pauseFullStops: setup.pauseFullStops !== false,
       ...(setup.lock ? { lock: true } : {}),
       ...(setup.camera ? { camera: true } : {}),
+      ...(setup.calculator ? { calculator: true } : {}),
       ...(setup.centre ? { centreExam: setup.centre.examId, studentId: setup.centre.studentId } : {}),
       ...(s.waiting ? { waiting: true } : {}),
       demoMode: serverConfig.value.demoMode,
