@@ -27,7 +27,7 @@ const ERRORS: Record<string, string> = {
   'not-allowed': 'Microphone permission was blocked. Allow the microphone for this site, then try again.',
   'service-not-allowed': 'Speech recognition is blocked in this browser. Use Chrome or Edge, or Type instead.',
   network: 'Speech service unreachable. Check internet or switch to on-device.',
-  'audio-capture': 'No microphone found.',
+  'audio-capture': 'No microphone is working: it may be unplugged, or in use by another app. Check it, then tap the microphone to try again.',
   'language-not-supported': 'This language is not available for speech recognition here.',
 };
 
@@ -309,10 +309,12 @@ export class SpeechEngine {
     try {
       // Newer Chrome accepts an audio track, so one microphone stream feeds recognition,
       // the level meter and the audio capture. Older versions ignore the argument.
-      if (this.track && this.track.readyState === 'live' && !mobile) rec.start(this.track);
+      rec.__track = !!this.track && this.track.readyState === 'live' && !mobile;
+      if (rec.__track) rec.start(this.track);
       else rec.start();
     } catch {
       try {
+        rec.__track = false;
         rec.start();
       } catch {
         this.rec = null;
@@ -367,6 +369,13 @@ export class SpeechEngine {
     if (kind === 'language-not-supported' && this.usingOnDevice.value) {
       // On-device pack missing for this language: fall back to cloud.
       this.localBroken = true;
+      return;
+    }
+    if (kind === 'audio-capture' && rec.__track) {
+      // The microphone it was started with is gone (a headset unplugged or switched): try once
+      // more with the one the browser uses now, before saying there is none.
+      this.track = null;
+      rec.__restart = true;
       return;
     }
     if (kind === 'not-allowed' || kind === 'service-not-allowed' || kind === 'audio-capture') {

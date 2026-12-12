@@ -507,7 +507,10 @@ export function Dock() {
   const shown = chip.value;
   const statusText =
     (missing
-      ? tr.noMic(typeof isSecureContext === 'boolean' && !isSecureContext)
+      ? // A microphone that stopped working says what to check (that line is English only).
+        engine.errorKind.value === 'audio-capture' && engine.error.value && tr === stringsFor('en')
+        ? `${engine.error.value} Or type below. It works the same way.`
+        : tr.noMic(typeof isSecureContext === 'boolean' && !isSecureContext)
       : noSpeech
         ? noSpeech
         : offline

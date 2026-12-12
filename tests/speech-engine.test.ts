@@ -173,4 +173,38 @@ describe('speech engine keeps every word', () => {
     vi.advanceTimersByTime(SILENT_SPEECH_MS * 2);
     expect(FakeRec.all).toHaveLength(2);
   });
+
+  it("the headset is unplugged: listening goes on with the browser's own microphone", () => {
+    const track = { readyState: 'live' } as MediaStreamTrack;
+    engine.stop();
+    engine.start(track);
+    expect(latest().track).toBe(track);
+    const before = FakeRec.all.length;
+    latest().onerror?.({ error: 'audio-capture' });
+    latest().end();
+    vi.advanceTimersByTime(0);
+    expect(FakeRec.all).toHaveLength(before + 1);
+    expect(latest().track).toBeNull();
+    expect(engine.listening).toBe(true);
+    expect(engine.error.value).toBeNull();
+    latest().final('still heard');
+    expect(heard.map((h) => h.transcript)).toEqual(['still heard']);
+  });
+
+  it('no microphone at all: it tries once without the track, then stops and says why', () => {
+    engine.stop();
+    engine.start({ readyState: 'live' } as MediaStreamTrack);
+    latest().onerror?.({ error: 'audio-capture' });
+    latest().end();
+    vi.advanceTimersByTime(0);
+    const tries = FakeRec.all.length;
+    latest().onerror?.({ error: 'audio-capture' });
+    latest().end();
+    vi.advanceTimersByTime(10_000);
+    expect(FakeRec.all).toHaveLength(tries);
+    expect(engine.listening).toBe(false);
+    expect(engine.state.value).toBe('error');
+    expect(engine.errorKind.value).toBe('audio-capture');
+    expect(engine.error.value).toMatch(/unplugged|another app/);
+  });
 });
