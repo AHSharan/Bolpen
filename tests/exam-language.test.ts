@@ -4,6 +4,8 @@ import { formatSpoken } from '../web/src/interpreter/text';
 import { isLang, LANGS } from '../shared/langs';
 import { confirmText, examLang, isUiLang, stringsFor, titleLang } from '../web/src/ui/i18n';
 import { allHints, answerWords, helpSections, hintsFor, HINTS, type HintKey } from '../web/src/ui/exam/hints';
+import { questionToSpeech } from '../web/src/paper/speech';
+import { sayable } from '../web/src/speech/reading';
 import { SAMPLE_PAPERS } from '../web/src/paper/sample';
 import { parsePaper } from '../web/src/paper/parse';
 
@@ -147,6 +149,22 @@ describe('hints', () => {
   it('while "are you sure?" waits, the hints are its own replies', () => {
     expect(allHints('confirm', { confirm: confirmText('hi', 'clear') })).toEqual(['यस क्लियर', 'नहीं']);
     expect(allHints('confirm', { confirm: confirmText('en', 'clear') })).toEqual(['yes clear', 'no']);
+  });
+
+  it('no maths or diagram hint is a step of a question in any paper: it would show on the others too', () => {
+    // "x² + 2x − 15 = 0" and "x square plus 2 x minus 15 equals 0" compare equal.
+    const plain = (t: string) => sayable(t, 'en').toLowerCase().replace(/squared/g, 'square').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const tips = [...HINTS.maths, ...HINTS.diagram, '"y equals 3 x plus 4"'].map(plain);
+    for (const { id, text } of SAMPLE_PAPERS) {
+      for (const q of parsePaper(text).paper.questions) {
+        const asked = plain(questionToSpeech(q));
+        for (const t of tips) {
+          if (t.split(' ').length >= 4) expect(asked.includes(t), `${id} ${q.id}: "${t}"`).toBe(false);
+          for (const v of q.vocab.map(plain).filter((x) => x && !['axes', 'angle', 'under root', 'plot'].includes(x))) expect(` ${t} `.includes(` ${v} `), `${id} ${q.id}: "${t}" names "${v}"`).toBe(false);
+        }
+      }
+    }
+    expect(HINTS.maths.join(' ')).not.toMatch(/pythagoras|minus 15|2 a\b/i);
   });
 
   // Every hint, in every language, is taken by the interpreter in that language.

@@ -12,7 +12,8 @@ export function renderLatex(latex: string, display = true): string {
 }
 
 // The first-run example, per mode. It disappears as soon as the answer has something in it.
-const FIRST_TIP = { text: '"the sky is blue full stop"', maths: '"x square plus 2 x minus 15 equals 0"', diagram: '"point A at C3"' } as const;
+/** Shown on every empty answer of its kind, so never a step of a question in a paper. */
+export const FIRST_TIP = { text: '"the sky is blue full stop"', maths: '"y equals 3 x plus 4"', diagram: '"point A at C3"' } as const;
 /** A first sentence to say in each language, with its spoken full stop. */
 const FIRST_TEXT: Record<Lang, string> = {
   en: FIRST_TIP.text,

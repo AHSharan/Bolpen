@@ -11,7 +11,8 @@ export const HINTS: Record<HintKey, string[]> = {
   msq: ['options A and C', 'add B', 'remove A', 'save and next', 'mark for review and next', 'clear response', 'how many are left'],
   nat: ['2.5', 'minus 3 point 7 5', 'backspace', 'save and next', 'mark for review and next', 'clear response', 'how many are left'],
   text: ['full stop', 'new paragraph', 'delete the word before', 'go to the end', 'read sentence 2', 'scratch that', 'next question', 'help'],
-  maths: ['x square plus 2 x minus 15 equals 0', 'by Pythagoras theorem comma …', 'under root ... end root', 'all over 2 a', 'next step', 'read equation', 'scratch that', 'text mode'],
+  // Shown on every maths question, so never a step of a question in a paper: that would be a hint to its answer.
+  maths: ['y equals 3 x plus 4', 'under root ... end root', 'all over 5', 'next step', 'read equation', 'scratch that', 'text mode'],
   diagram: ['point A at C3', 'line from A to B', 'circle centre E5 radius 3', 'oval from B3 to H7', 'label line 1 as mirror', 'label it nucleus', 'grid 15 by 15', 'describe the diagram', 'draw axes', 'undo'],
   paused: ['start listening', 'suno'],
   spelling: ['P for Pune', 'H O T', 'end spell'],
