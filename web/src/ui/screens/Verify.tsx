@@ -9,6 +9,7 @@ import { serverConfig } from '../../state/setup';
 import { tamperOneCharacter } from '../../trust/tamper';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
+import { SessionStatsBox } from '../components/SessionStatsBox';
 
 interface Result {
   report: VerifyReport;
@@ -111,6 +112,7 @@ export function Verify({ id }: { id?: string }) {
       {busy && <p>Checking…</p>}
       {error && <p class="notice error">{error}</p>}
       {result && <Verdict result={result} bundle={bundle} />}
+      {result?.report.ok && bundle && <SessionStatsBox events={bundle.events} />}
       {tamperNote && <p class="notice warn small">{tamperNote}</p>}
 
       {bundle && (
