@@ -122,21 +122,6 @@ export function Home() {
             <p class="lp-lede">
               For students who cannot hold a pen. Words, maths and diagrams go on the sheet exactly as said, signed, and playable in the student's own voice.
             </p>
-          </div>
-          <div class="lp-hero-card">
-            {open?.mine && (
-              <div class="lp-continue" role="status">
-                <p class="lp-label">Open on this laptop</p>
-                <p class="lp-continue-title">{open.title}</p>
-                <p class="small">{open.reason}</p>
-                <button class="btn primary big" onClick={() => navigate('/exam')} data-testid="continue-front">
-                  {continueLabel(open)} <Icon name="arrow" />
-                </button>
-                {open.canLeave && <LeaveButton open={open} leave={leave} />}
-              </div>
-            )}
-            {/* Another student's exam: whose it is, and leaving it. Never a way into it. */}
-            {open && !open.mine && <OpenExamNotice open={open} leave={leave} />}
             <p class="lp-say">
               <Icon name="mic" />
               <span>
@@ -146,6 +131,26 @@ export function Home() {
               </span>
             </p>
           </div>
+          {/* Only while an exam is open on this laptop: the card holds just that, nothing else. */}
+          {open?.mine && (
+            <div class="lp-hero-card lp-continue" role="status">
+              <p class="lp-label">Open on this laptop</p>
+              <p class="lp-continue-title">{open.title}</p>
+              <p class="small lp-continue-why">{open.reason}</p>
+              <div class="lp-continue-actions">
+                <button class="btn primary" onClick={() => navigate('/exam')} data-testid="continue-front">
+                  {continueLabel(open)} <Icon name="arrow" />
+                </button>
+                {open.canLeave && <LeaveButton open={open} leave={leave} />}
+              </div>
+            </div>
+          )}
+          {/* Another student's exam: whose it is, and leaving it. Never a way into it. */}
+          {open && !open.mine && (
+            <div class="lp-hero-side">
+              <OpenExamNotice open={open} leave={leave} />
+            </div>
+          )}
         </section>
       </div>
 
@@ -165,7 +170,7 @@ export function Home() {
                 aria-label={`${w.title}: ${w.text}`}
               >
                 <span class="lp-role-top">
-                  <Icon name={ROLE_ICON[w.role]} size={36} />
+                  <Icon name={ROLE_ICON[w.role]} size={28} />
                   <span class="lp-chip">say "{w.role}"</span>
                 </span>
                 <span class="lp-role-text">
