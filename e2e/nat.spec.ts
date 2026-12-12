@@ -71,6 +71,7 @@ test('numerical answer: said, entered on the keypad or typed, logged, and on the
 
   // On the signed answer sheet.
   await say(page, 'submit exam');
+  await say(page, 'hand in my answers');
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });
   await expect(page.getByTestId('sheet-nat')).toContainText('Answer: 2.5');

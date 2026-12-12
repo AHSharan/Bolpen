@@ -99,13 +99,16 @@ test("Priya's exam by keyboard alone: login, waiting room, the question read alo
   await page.keyboard.press('Enter');
   await expect.poll(() => spoken(page)).toContain('This question has no picture.');
 
-  // Submitting: the summary is read, then "yes submit"; the exam is over.
+  // Submitting: the summary is read, then "hand in my answers" and "yes submit"; the exam is over.
   await page.keyboard.type('submit exam');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('review')).toBeVisible();
-  await expect.poll(() => spoken(page)).toContain('Are you sure? Say yes submit, or no.');
+  await expect.poll(() => spoken(page)).toContain('hand in my answers');
   await audit(page, 'review');
   await page.getByTestId('type-input').focus();
+  await page.keyboard.type('hand in my answers');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => spoken(page)).toContain('Are you sure? Say yes submit, or no.');
   await page.keyboard.type('yes submit');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('exam-over-sent')).toHaveText('Your answers are saved and sent.', { timeout: 15_000 });

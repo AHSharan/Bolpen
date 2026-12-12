@@ -1,0 +1,114 @@
+/* The student's Exams page: one card for the next exam with one button, then plain ruled lines. */
+.next-exam {
+  margin: 0 0 28px;
+}
+
+.next-card {
+  padding: 20px 24px;
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.next-card.live {
+  border-left: 6px solid var(--rec);
+}
+
+.next-card > p {
+  margin: 0;
+}
+
+.next-title {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.next-facts {
+  color: var(--ink-2);
+}
+
+.next-card .btn {
+  margin-top: 6px;
+}
+
+.exam-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hair-2);
+}
+
+.exam-lines > li {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 52px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--hair-2);
+}
+
+.exam-lines-when {
+  color: var(--ink-2);
+  font-size: 0.74rem;
+}
+
+.exam-lines-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.exam-lines .link-btn {
+  min-height: 44px;
+}
+
+.handed-in {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.missed {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+/* Trying a sample exam: a line of its own, quieter than the real thing. */
+.try-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 28px 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--hair-2);
+  border-bottom: 1px solid var(--hair-2);
+}
+
+.try-line h2 {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .next-card {
+    padding: 16px;
+  }
+
+  .next-card .btn {
+    width: 100%;
+  }
+
+  .exam-lines > li {
+    grid-template-columns: 1fr auto;
+    padding: 10px 2px;
+  }
+
+  .exam-lines-when,
+  .exam-lines-title {
+    grid-column: 1 / -1;
+  }
+}

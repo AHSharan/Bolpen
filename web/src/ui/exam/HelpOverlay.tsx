@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { commandPhrases } from '../../interpreter/commands';
 import { helpOpen, helpTopic, isNotebook, session } from '../../state/exam';
 import { examLang, scriptOf, stringsFor } from '../i18n';
+import { PanelVoice } from '../components/PanelVoice';
 import { allHints, helpSections, type HintKey } from './hints';
 
 const GROUPS: { title: string; ids: string[] }[] = [
@@ -121,10 +122,17 @@ export function HelpOverlay() {
             {tr.closeHelp}
           </button>
         </div>
+        <PanelVoice panel="help" />
         <p class="small muted">
           {tr.helpIntro}
           {!helpTopic.value && tr.helpTopics}
         </p>
+        {/* Calling the invigilator is here, not on the exam screen. */}
+        {!notebook && !helpTopic.value && (
+          <p class="help-person" data-testid="help-invigilator">
+            {tr.rules[2]}
+          </p>
+        )}
         <div class={`help-grid${helpTopic.value ? ' one' : ''}`}>
           {groups.map((g) => (
             <section key={g.title}>

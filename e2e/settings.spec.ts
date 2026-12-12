@@ -107,6 +107,8 @@ test('Settings: the gear and the voice open it; high contrast and large print ap
   expect(await say(page, 'settings')).toBe(true);
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId('set-text-large')).toBeChecked();
+  // With no ElevenLabs key on the server there is no choice of speech engine.
+  await expect(panel.getByTestId('set-speech-engine')).toHaveCount(0);
   await expect(panel.getByTestId('set-theme-contrast')).toBeChecked();
   await expect(panel.getByTestId('set-answer-size')).toHaveText('28 px');
   // Large print 24 pt bold, by click, while the panel is open: the question grows behind it.
@@ -114,6 +116,14 @@ test('Settings: the gear and the voice open it; high contrast and large print ap
   await expect(html(page)).toHaveAttribute('data-text', 'larger');
   await expect(page.getByTestId('question-text')).toHaveCSS('font-size', '32px');
   await expect(page.getByTestId('question-text')).toHaveCSS('font-weight', '700');
+  // With Settings open, speech is for Settings only: it says so, and nothing is written behind it.
+  await expect(panel.getByTestId('panel-voice')).toContainText('Settings is open');
+  expect(await say(page, 'the sky is blue full stop')).toBe(true);
+  await expect(page.getByTestId('answer')).not.toContainText('sky is blue.');
+  expect(await say(page, 'yellow')).toBe(true);
+  await expect(html(page)).toHaveAttribute('data-paper', 'yellow');
+  await expect(panel.getByTestId('panel-voice')).toContainText('Paper: Yellow');
+  await expect(panel.getByTestId('set-lang').getByRole('radio')).toHaveCount(6);
   expect(await say(page, 'close settings')).toBe(true);
   await expect(panel).toBeHidden();
   // The exam's menu keeps only writing; display and speech are in Settings.
@@ -124,7 +134,7 @@ test('Settings: the gear and the voice open it; high contrast and large print ap
   // Nothing cut off or overlapping at 1366 by 768 in large print: the header fits.
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   expect(await fits()).toBe(true);
-  await expect(page.getByTestId('finish')).toBeInViewport();
+  await expect(page.getByTestId('timer')).toBeInViewport({ ratio: 1 });
 });
 
 test('Settings on a phone: large print in high contrast fits at 390 px, on the front page, the panel and the exam', async ({ browser }) => {
@@ -153,8 +163,8 @@ test('Settings on a phone: large print in high contrast fits at 390 px, on the f
   await page.getByTestId('try-demo').click();
   await expect(page.getByTestId('question-text')).toBeVisible();
   expect(await overflow()).toBeLessThanOrEqual(0);
-  await expect(page.getByTestId('finish')).toBeInViewport();
-  await expect(page.getByTestId('settings-open')).toBeInViewport();
+  await expect(page.getByTestId('timer')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('settings-open')).toBeInViewport({ ratio: 1 });
   await context.close();
 });
 

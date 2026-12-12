@@ -25,7 +25,7 @@ export const SPACES: Record<'student' | 'teacher' | 'invigilator', { name: strin
     name: 'Student',
     icon: 'pencil',
     links: [
-      { text: 'Coming up', to: '/student', testid: 'nav-coming', icon: 'calendar', say: ['my exams', 'exams'] },
+      { text: 'Exams', to: '/student', testid: 'nav-coming', icon: 'calendar', say: ['my exams', 'coming up', 'next exam'] },
       { text: 'Practice', to: '/student/practice', testid: 'nav-notebooks', icon: 'book', say: ['notebooks', 'my notebooks'] },
       { text: 'My sheets', to: '/student/sheets', testid: 'nav-sheets', icon: 'file', say: ['my answer sheets', 'answer sheets', 'sheets'] },
     ],

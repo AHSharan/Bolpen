@@ -16,6 +16,16 @@ import { confirmPrompt, currentQuestion, log, paperQuestion, paused, session, se
 
 export type RoughStep = 'diagram' | 'next_diagram' | 'writing' | 'maths';
 
+/**
+ * The three switches above rough work, and what each tap says. Diagram goes back to the newest
+ * drawing ("diagram mode"); "add a diagram" and "next diagram" are said for another grid.
+ */
+export const ROUGH_MODES: { mode: Mode; say: string }[] = [
+  { mode: 'text', say: 'back to writing' },
+  { mode: 'maths', say: 'maths' },
+  { mode: 'diagram', say: 'diagram mode' },
+];
+
 const PHRASES: Record<RoughStep, string[]> = {
   diagram: ['add a diagram', 'add diagram', 'add a drawing', 'add a figure', 'add a graph', 'draw a diagram', 'make a diagram', 'new diagram', 'new drawing', 'diagram', 'a diagram', 'diagram banao', 'chitra banao', 'चित्र बनाओ', 'डायग्राम बनाओ'],
   next_diagram: ['next diagram', 'another diagram', 'one more diagram', 'next drawing', 'another drawing', 'next figure', 'next graph', 'agla diagram', 'agla chitra', 'अगला चित्र', 'अगला डायग्राम'],
@@ -24,8 +34,16 @@ const PHRASES: Record<RoughStep, string[]> = {
 };
 const STEP = new Map(Object.entries(PHRASES).flatMap(([step, phrases]) => phrases.map((p) => [commandKey(p), step as RoughStep])));
 
+// The names on the three switches, said on their own in the exam's language ("say what you see").
+const NAMES: Record<'writing' | 'maths' | 'diagram', string[]> = {
+  writing: ['लेखन', 'రాత', 'લેખન', 'ಬರಹ'],
+  maths: ['గణితం', 'ગણિત', 'ಗಣಿತ'],
+  diagram: ['चित्र', 'आकृती', 'బొమ్మ', 'આકૃતિ', 'ಚಿತ್ರ'],
+};
+for (const [step, names] of Object.entries(NAMES)) for (const n of names) STEP.set(commandKey(n), step as RoughStep);
+
 /** One word that is a step only when it changes something: "next" while writing is a word to write. */
-const LOOSE = new Set(['writing', 'next', 'diagram', 'a diagram']);
+const LOOSE = new Set(['writing', 'next', 'diagram', 'a diagram', ...[...NAMES.writing, ...NAMES.diagram].map((n) => commandKey(n))]);
 
 /**
  * What a whole utterance asks of rough work, or null when it is something to write or another

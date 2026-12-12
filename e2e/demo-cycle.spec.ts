@@ -78,7 +78,13 @@ test('after End, the demo laptop goes on to the signed answer sheet or the front
   await expect(page.getByTestId('exam-over-sent')).toHaveText('Your answers are saved and sent.', { timeout: 15_000 });
   await expect(page.getByTestId('exam-over-home')).toBeVisible();
   await page.getByTestId('exam-over-sheet').click();
+  // The cover summary is one line; Details opens it.
+  await expect(page.getByTestId('cover-line')).toContainText(/, \d+ flags?$/);
+  await expect(page.getByTestId('cover-summary')).toBeHidden();
+  await page.getByTestId('cover-details').click();
   await expect(page.getByTestId('cover-summary')).toBeVisible();
+  await expect(page.getByTestId('cover-roll')).toHaveAttribute('data-value', '00001');
+  await expect(page.getByTestId('cover-centre-code')).toHaveAttribute('data-value', '000001');
   await expect(page.getByTestId('sheet-mcq').first()).toContainText('went ahead');
   await page.goto('/');
   await expect(page.getByTestId('continue-front')).toHaveCount(0);

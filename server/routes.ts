@@ -10,6 +10,8 @@ import { MarksStore, teacherMarksRouter } from './teacher-marks';
 import { centreRouter, CentreStore } from './centre';
 import { loadOrCreateCentreKey } from './keys';
 import { Storage } from './storage';
+import { hasElevenKey, speechRouter } from './speech';
+import { QuestionVoices, questionVoiceRouter } from './question-voice';
 
 export async function apiRouter(config: Config): Promise<Router> {
   const key = loadOrCreateCentreKey(config.dataDir);
@@ -46,8 +48,11 @@ export async function apiRouter(config: Config): Promise<Router> {
   });
 
   r.get('/config', (_req, res) => {
-    res.json({ demoMode: config.demoMode, centreName: config.centreName, appVersion: config.appVersion });
+    res.json({ demoMode: config.demoMode, centreName: config.centreName, ...(config.centreCode ? { centreCode: config.centreCode } : {}), appVersion: config.appVersion, elevenLabs: hasElevenKey() });
   });
+
+  // ElevenLabs speech, when this server has a key (see speech.ts).
+  r.use('/speech', speechRouter());
 
   r.get('/centre-key', (_req, res) => {
     res.json({ algorithm: 'Ed25519', publicKeyHex: key.publicKeyHex, fingerprint, centreName: config.centreName });
@@ -144,6 +149,9 @@ export async function apiRouter(config: Config): Promise<Router> {
     }
     res.json({ report, changes, storedCopy: !!original });
   });
+
+  // Question voices made with ElevenLabs before the exam, when this server has a key (see question-voice.ts).
+  r.use(questionVoiceRouter(new QuestionVoices(config.dataDir, centre)));
 
   // Students, papers, exams and the live board.
   r.use('/centre', centreRouter(config, centre));

@@ -6024,33 +6024,7 @@ textarea.desc-text {
   padding-left: 18px;
 }
 
-/* ---------- the computer-based-test controls: actions, question palette, legend ---------- */
-.cbt {
-  display: grid;
-  gap: 14px;
-  margin: 16px 0 0;
-}
-
-.cbt-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.cbt-actions .spacer {
-  flex: 1;
-}
-
-.cbt-palette {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-}
-
+/* ---------- the question statuses (the exam's palette, and the summary before submitting) ---------- */
 /* Each status has its own shape, drawn behind the number so focus rings stay visible:
    not visited a square, not answered a pentagon pointing down, answered one pointing up,
    marked for review a circle, answered and marked a circle with a tick. */
@@ -6134,41 +6108,6 @@ button.st-shape {
   line-height: 1;
 }
 
-.cbt-palette .st-shape.current {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 6px;
-}
-
-.cbt-legend {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 0;
-  padding: 0;
-  font-size: 0.65rem;
-  color: var(--ink-2);
-}
-
-.cbt-legend li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cbt-legend .st-shape {
-  width: 30px;
-  height: 30px;
-  font-size: 0.6rem;
-}
-
-.cbt-legend .st-answered_marked::after {
-  width: 14px;
-  height: 14px;
-  font-size: 9px;
-}
-
 /* The summary before submitting. */
 .submit-summary {
   border-collapse: collapse;
@@ -6211,73 +6150,6 @@ button.st-shape {
   width: 12px;
   height: 12px;
   font-size: 8px;
-}
-
-/* On a laptop screen the palette and its buttons sit beside the paper, always in view, as on
-   GATE; on narrower screens (and in the guided demo, whose coach card takes that side) they
-   follow the paper. */
-.exam-body {
-  margin: 0 auto;
-}
-
-/* The guided tour's coach takes the palette's place beside the paper; the tour is said, step by step. */
-.exam.guided .exam-body.has-cbt > .cbt {
-  display: none;
-}
-
-/* From a 1280 × 720 laptop up, the palette and its buttons sit beside the paper, always in view. */
-@media (min-width: 1180px) {
-  .exam:not(.guided) .exam-body.has-cbt {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 860px) minmax(240px, 1fr);
-    gap: 16px;
-    align-items: start;
-  }
-
-  .exam:not(.guided) .exam-body.has-cbt > .paper {
-    grid-column: 2;
-    width: 100%;
-  }
-
-  .exam:not(.guided) .exam-body.has-cbt > .cbt {
-    grid-column: 3;
-    max-width: 300px;
-    margin: 0;
-    position: sticky;
-    top: 0;
-    gap: 12px;
-  }
-
-  .exam:not(.guided) .has-cbt .cbt-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-
-  .exam:not(.guided) .has-cbt .cbt-actions .spacer {
-    display: none;
-  }
-
-  .exam:not(.guided) .has-cbt .cbt-actions .btn {
-    padding: 6px 8px;
-    font-size: 0.6rem;
-    line-height: 1.25;
-    white-space: normal;
-  }
-
-  .exam:not(.guided) .has-cbt .cbt-actions [data-testid='gate-submit'] {
-    grid-column: 1 / -1;
-  }
-
-  .exam:not(.guided) .has-cbt .cbt-legend {
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .exam:not(.guided) .has-cbt .cbt-legend .st-shape {
-    width: 26px;
-    height: 26px;
-  }
 }
 
 /* Lists read as one table: rows share hairlines instead of floating as separate cards. */

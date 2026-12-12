@@ -8,6 +8,7 @@ import { cameraOn, latestSnapshot } from './camera';
 import { clockNow, session } from './exam';
 import { addTime, endFromBoard, guardHooks, holdExam, lockFromBoard, releaseExam, settingsFromBoard, startFromBoard, unlockFromBoard } from './lock';
 import { currentAccess } from './prefs';
+import { wordCount } from './review-summary';
 
 // The live status of an exam set by the exam centre: every second (and at once when it locks,
 // unlocks, moves to another question or is submitted) the student's computer tells the centre
@@ -24,12 +25,11 @@ export const OFFLINE_EVERY_MS = 5000;
 /** Words written in the answers (rough work and drawings not counted). */
 export function wordsWritten(answers: Record<string, Answer>): number {
   let n = 0;
-  const count = (t: string) => (t.match(/[\p{L}\p{N}]+(?:['â€™][\p{L}]+)*/gu) ?? []).length;
   for (const [key, a] of Object.entries(answers)) {
     if (key.includes('~')) continue;
     for (const b of a.blocks) {
-      if (b.kind === 'text') for (const p of b.paragraphs) for (const s of p.sentences) n += count(s.text);
-      else if (b.kind === 'math') for (const l of b.lines) n += count(l.words);
+      if (b.kind === 'text') for (const p of b.paragraphs) for (const s of p.sentences) n += wordCount(s.text);
+      else if (b.kind === 'math') for (const l of b.lines) n += wordCount(l.words);
     }
   }
   return n;

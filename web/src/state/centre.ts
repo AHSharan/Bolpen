@@ -27,6 +27,20 @@ export function comingUp(exams: CentreExam[], now = new Date()): CentreExam[] {
   });
 }
 
+/**
+ * A student's exams as their page shows them: the one to go to next (one that has started first),
+ * the others still to come, and the finished ones with the sheet they handed in, if any. An exam
+ * the student has handed in is finished for them, even while others are still writing it. One that
+ * was never started is not theirs to have missed, so it is left out.
+ */
+export function studentExams<S extends { examId?: string }>(exams: CentreExam[], sheets: S[], now = new Date()) {
+  const sheetOf = (e: CentreExam) => sheets.find((s) => s.examId === e.id);
+  const open = exams.filter((e) => e.status !== 'ended' && !sheetOf(e));
+  const [next, ...later] = [...open.filter((e) => e.status === 'live'), ...comingUp(open, now)];
+  const finished = exams.filter((e) => e.status === 'ended' || sheetOf(e)).map((exam) => ({ exam, title: exam.title, sheet: sheetOf(exam) }));
+  return { next: next as CentreExam | undefined, later, finished };
+}
+
 /** "6:00 pm IST". */
 export function timeText(iso: string): string {
   return `${new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: IST })} IST`;

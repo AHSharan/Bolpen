@@ -91,7 +91,7 @@ test('"scroll down" in a notebook scrolls and writes nothing', async ({ page }) 
   await expect(page.getByTestId('answer')).toContainText('Line 25');
   expect(await say(page, 'go to the top')).toBe(true);
   expect(await say(page, 'scroll down')).toBe(true);
-  await expect(page.getByTestId('last-action')).toContainText(/Scrolled down|already showing/);
+  await expect(page.getByTestId('last-action')).toContainText('Scrolled down');
   await expect(page.getByTestId('answer')).not.toContainText('scroll');
   await expect(page.getByTestId('answer')).not.toContainText('Scroll');
 });

@@ -46,10 +46,22 @@ describe('submitting', () => {
   });
   afterEach(() => resetExamState({ keepListening: true }));
 
+  it('submitting opens the review page and asks nothing; "hand in my answers" there asks "are you sure?"', async () => {
+    await say('the sky is blue full stop', 'submit exam');
+    expect(confirmPrompt.value).toBeNull();
+    route.value = '/review';
+    await say('yes submit');
+    expect(session.value!.submitted).toBe(false);
+    await say('hand in my answers');
+    expect(confirmPrompt.value?.kind).toBe('submit');
+    expect(firstAnswer()).toBe('The sky is blue.');
+  });
+
   it('going back to the exam from the review page cancels "are you sure?", so speech is written again', async () => {
     await say('submit exam');
-    expect(confirmPrompt.value?.kind).toBe('submit');
     route.value = '/review';
+    await say('hand in my answers');
+    expect(confirmPrompt.value?.kind).toBe('submit');
     // The review page's "Back to the exam" button, or the browser's Back.
     route.value = '/exam';
     expect(confirmPrompt.value).toBeNull();
@@ -88,7 +100,8 @@ describe('submitting', () => {
       const read = (w: string) => interpret(w, { mode: 'text', lang, paused: false, awaiting: null, spelling: false });
       expect(read(t.submitExam), lang).toMatchObject({ type: 'command', id: 'submit' });
       expect(onReview(read(t.backToExam), t.backToExam, lang), lang).toBe('back');
-      expect(t.reviewNext.toLowerCase(), lang).toContain(t.submitExam.toLowerCase());
+      expect(read(t.handIn), lang).toMatchObject({ type: 'command', id: 'submit' });
+      expect(t.reviewNext.toLowerCase(), lang).toContain(t.handIn.toLowerCase());
       expect(t.reviewNext.toLowerCase(), lang).toContain(t.backToExam.toLowerCase());
     }
   });
@@ -96,6 +109,7 @@ describe('submitting', () => {
   it('on the review page, "are you sure?" still takes only "yes submit" or "no"', async () => {
     await say('submit exam');
     route.value = '/review';
+    await say('hand in my answers');
     await say('the sky is blue full stop');
     expect(firstAnswer()).toBe('');
     expect(confirmPrompt.value?.kind).toBe('submit');

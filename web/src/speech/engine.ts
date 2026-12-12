@@ -66,7 +66,7 @@ export class SpeechEngine {
   /** When the last sentence passed on ended: the next one's recording never starts before it. */
   private lastEnd = 0;
   private track: MediaStreamTrack | null = null;
-  private phrases: string[] = [];
+  protected phrases: string[] = [];
   private phrasesBroken = false;
   private localBroken = false;
 
@@ -226,6 +226,11 @@ export class SpeechEngine {
     this.timer = null;
   }
 
+  /** The recogniser for the next session: Chrome's own (engine-eleven.ts adds another). */
+  protected newRecogniser(): any {
+    return new (getRecognitionCtor()!)();
+  }
+
   private launch() {
     this.timer = null;
     if (!this.wanted || this.tts || this.rec) return;
@@ -238,8 +243,7 @@ export class SpeechEngine {
     }
     this.restarts.push(now);
 
-    const Ctor = getRecognitionCtor()!;
-    const rec = new Ctor();
+    const rec = this.newRecogniser();
     // Chrome on Android repeats results in continuous mode. There, each session takes one
     // utterance and ends, and onend starts the next one straight away.
     const mobile = isMobileBrowser();

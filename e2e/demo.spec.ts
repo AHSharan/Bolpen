@@ -323,6 +323,7 @@ test('submitting in the middle of the guide: the coach goes forward, never back 
   if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
   const submitNow = async () => {
     await say(page, 'submit exam');
+    await say(page, 'hand in my answers');
     await say(page, 'yes submit');
     await expect(page).toHaveURL(/\/sheet$/);
   };

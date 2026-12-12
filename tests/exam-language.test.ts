@@ -31,6 +31,7 @@ describe('the words on the candidate screens', () => {
   it('English is exactly what the screens said before', () => {
     const t = stringsFor('en');
     expect(t.saveNext).toBe('Save and next');
+    expect(t.writeIt).toBe('Write it');
     expect(t.markNext).toBe('Mark for review and next');
     expect(t.yesSubmit).toBe('Yes, submit');
     expect(t.status.answered_marked).toBe('Answered and marked for review');
@@ -59,7 +60,7 @@ describe('the words on the candidate screens', () => {
 
   it('a language without a word, or one not listed, shows the English one', () => {
     expect(stringsFor('xx')).toBe(stringsFor('en'));
-    expect(stringsFor(undefined).finish).toBe('Finish');
+    expect(stringsFor(undefined).submit).toBe('Submit');
     expect(isUiLang('kn')).toBe(true);
     expect(isUiLang('xx')).toBe(false);
     expect(isUiLang('toString')).toBe(false);

@@ -18,7 +18,9 @@ import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { AnswerView } from '../exam/AnswerView';
 import '../exam/cbt.css';
+import { coverFlags, coverLine } from '../sheet/flags';
 import { Replay } from '../sheet/ReplayView';
+import { SheetCover } from '../sheet/SheetCover';
 
 /** The answer sheet: /sheet for the student's own submission, /sheet/:id for an examiner. */
 export function Sheet({ id }: { id?: string }) {
@@ -153,6 +155,8 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
   const sub = bundle.submission;
   const cover = coverSummary(bundle);
   const stops = pauseStops(bundle.events);
+  const flags = coverFlags(cover);
+  const [details, setDetails] = useState(false);
   // A centre exam started when the invigilator started it (the candidate logged in before).
   const start = bundle.events.find((e) => e.type === 'invigilator_control' && e.data.action === 'start') ?? bundle.events.find((e) => e.type === 'session_start');
   const end = [...bundle.events].reverse().find((e) => e.type === 'submit');
@@ -225,38 +229,29 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
       </div>
 
       <article class="sheet" data-testid="sheet">
-        <h1>{bundle.header.paperTitle}</h1>
-        <table>
-          <tbody>
-            <tr>
-              <th>Candidate</th>
-              <td>
-                {bundle.header.candidate.name} ({bundle.header.candidate.roll})
-              </td>
-            </tr>
-            <tr>
-              <th>Centre</th>
-              <td>{bundle.header.centre}</td>
-            </tr>
-            <tr>
-              <th>Started · submitted</th>
-              <td>
-                {start ? fmt(start.ts) : '-'} · {end ? fmt(end.ts) : '-'}
-                {cover.autoSubmitted ? ' (automatically, time up)' : ''}
-                {cover.endedByInvigilator ? ' (the invigilator ended the exam)' : ''}
-              </td>
-            </tr>
-            <tr>
-              <th>Answer fingerprint</th>
-              <td class="fp" data-testid="fingerprint">
-                {shortFingerprint(bundle.finalHash)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <SheetCover
+          bundle={bundle}
+          started={start ? fmt(start.ts) : '-'}
+          submitted={end ? fmt(end.ts) : '-'}
+          note={`${cover.autoSubmitted ? ' (automatically, time up)' : ''}${cover.endedByInvigilator ? ' (the invigilator ended the exam)' : ''}`}
+        />
 
-        <h2>Cover summary</h2>
-        <p style={{ fontSize: '12px', margin: '0 0 6px' }}>Bolpen writes and draws exactly what the candidate says. It never generates, completes or corrects content.</p>
+        {/* One line for a busy examiner; everything behind it is one press away, and always prints. */}
+        <section class="cover-line" aria-label="Cover summary">
+          <strong data-testid="cover-line">{coverLine(cover, countTouches(bundle.events))}</strong>
+          <button class="btn small no-print" onClick={() => setDetails(!details)} aria-expanded={details} aria-controls="cover-more" data-testid="cover-details">
+            {details ? 'Hide details' : 'Details'}
+          </button>
+          {flags.length > 0 && (
+            <ul class="cover-flags" data-testid="cover-flags">
+              {flags.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <div class="cover-more" id="cover-more" hidden={!details}>
+        <p style={{ fontSize: '12px', margin: '10px 0 6px' }}>Bolpen writes and draws exactly what the candidate says. It never generates, completes or corrects content.</p>
         <table data-testid="cover-summary">
           <tbody>
             <tr>
@@ -359,6 +354,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
           </tbody>
         </table>
         <SessionStatsBox events={bundle.events} />
+        </div>
 
         {bundle.paper.questions.map((q) => {
           const a = bundle.answers[q.id];

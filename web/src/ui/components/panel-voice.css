@@ -1,0 +1,23 @@
+/* The line at the top of Settings and Help that says what can be said there, and what was heard. */
+.panel-voice {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+.panel-voice.miss {
+  border-left-color: var(--amber);
+}
+.panel .panel-voice {
+  margin-bottom: 12px;
+}
+
+/* Settings → Language: one language to a line, each in its own script. */
+.set-langs .set-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}

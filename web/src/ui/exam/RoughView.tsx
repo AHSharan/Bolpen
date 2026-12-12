@@ -1,8 +1,28 @@
 import type { Answer, Block } from '@shared/answers';
 import type { Question } from '@shared/paper';
 import type { Scene } from '@shared/scene';
+import type { Mode } from '../../interpreter/types';
+import { submitTyped } from '../../state/exam';
+import { ROUGH_MODES } from '../../state/exam-rough';
+import type { Strings } from '../i18n';
 import { AnswerView } from './AnswerView';
 import { DiagramPanel } from './DiagramPanel';
+
+/**
+ * Writing, Maths and Diagram, above the rough work of every kind of question. Each tap goes the
+ * same way as the voice words ("maths", "back to writing"), so it is in the record like speech.
+ */
+export function RoughModes({ mode, words: tr }: { mode: Mode; words: Strings }) {
+  return (
+    <div class="rough-modes" role="group" aria-label={tr.roughWork}>
+      {ROUGH_MODES.map((m) => (
+        <button key={m.mode} class={m.mode === mode ? 'on' : ''} aria-pressed={m.mode === mode} onClick={() => m.mode !== mode && submitTyped(m.say, 'tap')} data-testid={`rough-${m.mode}`}>
+          {m.mode === 'text' ? tr.writingSwitch : tr.modeName[m.mode]}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 type ViewProps = Omit<Parameters<typeof AnswerView>[0], 'answer'>;
 

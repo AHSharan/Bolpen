@@ -58,6 +58,7 @@ test('home, guided exam, diagram, sheet and verify pass the WCAG A/AA checks', a
 
   await say('submit exam');
   await audit(page, 'review');
+  await say('hand in my answers');
   await say('yes submit');
   await expect(page).toHaveURL(/sheet$/);
   await page.waitForTimeout(800);

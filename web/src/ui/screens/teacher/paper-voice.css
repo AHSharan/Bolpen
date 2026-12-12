@@ -1,0 +1,22 @@
+/* "Make voice" on a paper card (PaperVoice.tsx). */
+.paper-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+
+.paper-voice .btn {
+  min-height: 32px;
+  padding: 4px 12px;
+}
+
+.paper-voice .ok {
+  color: var(--accent);
+}
+
+.paper-voice .error {
+  color: var(--red);
+}

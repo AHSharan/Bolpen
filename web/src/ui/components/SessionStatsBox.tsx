@@ -39,7 +39,7 @@ export function SessionStatsBox({ events }: { events: BolpenEvent[] }) {
           {rows.map(([k, v, id]) => (
             <tr key={id}>
               <th>{k}</th>
-              <td data-testid={`stats-${id}`}>{v}</td>
+              <td data-testid={`stats-${id}`}>{id === 'touches' ? <span data-testid="hands-free">{v}</span> : v}</td>
             </tr>
           ))}
         </tbody>

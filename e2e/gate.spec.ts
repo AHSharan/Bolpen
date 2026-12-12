@@ -66,6 +66,17 @@ test('the GATE exam screen: five statuses, the five buttons by voice and by tap,
   await expect(status(page, 2)).toHaveAttribute('aria-label', 'Question 2, not visited');
   for (const name of ['Answered', 'Not answered', 'Not visited', 'Marked for review', 'Answered and marked for review']) await expect(page.getByTestId('palette-legend')).toContainText(name);
 
+  // The question's line: plain text, in one line.
+  await expect(page.getByTestId('question-line')).toHaveText('Q1 · 1 mark · Multiple choice · English');
+
+  // The buttons under the answer, in the NTA's order, then Submit at the end of the palette.
+  const buttons = page.getByRole('group', { name: 'Question actions' }).getByRole('button');
+  await expect(buttons).toHaveText(['Back', 'Clear response', 'Mark for review and next', 'Save and next']);
+  await expect(palette.getByRole('button').last()).toHaveText('Submit');
+
+  // What the shapes mean: one line on a laptop.
+  expect(new Set(await page.getByTestId('palette-legend').locator('li').evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().top)))).size).toBe(1);
+
   // Q1 answered, then "save and next" by voice.
   await say(page, 'option B');
   await say(page, 'save and next');
@@ -82,7 +93,7 @@ test('the GATE exam screen: five statuses, the five buttons by voice and by tap,
   await say(page, 'mark for review and next');
   await expect(status(page, 3)).toHaveAttribute('data-status', 'marked');
 
-  // Q4: answer, then "clear response" clears it; Previous goes back to Q3.
+  // Q4: answer, then "clear response" clears it; Back goes back to Q3.
   await say(page, 'option A');
   await expect(status(page, 4)).toHaveAttribute('data-status', 'answered');
   await page.getByTestId('gate-clear').click();
@@ -115,6 +126,12 @@ test('the GATE exam screen: five statuses, the five buttons by voice and by tap,
   await expect(page.getByTestId('summary-not_answered')).toHaveText('2');
   await expect(page.getByTestId('summary-not_visited')).toHaveText('0');
   await expect(page.getByTestId('summary-answered_marked')).toHaveText('1');
+  // Nothing is asked on arrival; each row says what is there.
+  await expect(page.getByTestId('confirm-bar')).toHaveCount(0);
+  await expect(page.getByTestId('review-heading')).toContainText('3 of 5 answered');
+  await expect(page.getByTestId('wrote-1')).toHaveText('B');
+  await expect(page.getByTestId('review-who')).toBeVisible();
+  await say(page, 'hand in my answers');
   await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });

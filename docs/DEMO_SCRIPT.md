@@ -201,10 +201,11 @@ Show a student who cannot see the page hearing a question and its picture in a n
 
 ```bolpen
 submit exam
+hand in my answers
 yes submit
 ```
 
-Bolpen opens the review screen, asks "Are you sure? Say 'yes submit' or 'no'", and then shows the signed answer sheet.
+Bolpen opens the review screen (what each answer holds, and which may be unfinished). "Hand in my answers" asks "Are you sure? Say 'yes submit' or 'no'", and then the signed answer sheet shows.
 
 ## On the answer sheet
 

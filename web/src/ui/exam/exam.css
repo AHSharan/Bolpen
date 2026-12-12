@@ -1,0 +1,607 @@
+/* The exam screen (not a student's notebook, which keeps the plain top bar): the header, the
+   buttons under the answer, the question palette, and an answer that fills the screen. Loaded
+   with the exam, after styles.css and the theme. */
+
+/* ---------- the header: which exam, the listening light, the time, help and settings ---------- */
+.exam > .topbar.exam-top {
+  height: 56px;
+  gap: 14px;
+  background: var(--surface);
+  border-bottom: 1.5px solid var(--ink);
+  backdrop-filter: none;
+}
+
+.exam-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--hair-2);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Never hidden, on any screen: the student must always see whether Bolpen is listening. */
+.exam-top .engine-status {
+  flex: none;
+  gap: 8px;
+  padding: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.exam-top .engine-status i {
+  width: 11px;
+  height: 11px;
+}
+
+/* Five bars that follow the voice. Grey and still when nothing is heard. */
+.level {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  margin-left: 2px;
+}
+
+.exam-top .engine-status .level i {
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--hair-2);
+  box-shadow: none;
+  animation: none;
+}
+
+.exam-top .engine-status .level i:nth-child(2) {
+  height: 6px;
+}
+.exam-top .engine-status .level i:nth-child(3) {
+  height: 9px;
+}
+.exam-top .engine-status .level i:nth-child(4) {
+  height: 11px;
+}
+.exam-top .engine-status .level i:nth-child(5) {
+  height: 14px;
+}
+
+.exam-top .engine-status .level i.on {
+  background: var(--rec);
+}
+
+/* Reduce motion: the word and the dot are enough. */
+:root[data-motion='reduce'] .level {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .level {
+    display: none;
+  }
+}
+
+.exam-top .timer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.exam-top .timer svg {
+  color: var(--ink-3);
+}
+
+.exam-top .timer.low {
+  border-color: var(--red);
+  background: var(--red-tint);
+}
+
+.exam-top .timer.low svg {
+  color: var(--red);
+}
+
+.exam > .topbar.exam-top > .icon-btn {
+  display: inline-grid;
+  flex: none;
+  margin: 0 -6px;
+}
+
+@media (min-width: 601px) {
+  .exam-top .wordmark {
+    flex: none;
+    gap: 8px;
+    font-size: 0.85rem !important;
+  }
+}
+
+/* A phone: the exam's name takes the second line, so the light and the time are never cut off. */
+@media (max-width: 600px) {
+  .exam > .topbar.exam-top {
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 12px;
+    padding: 4px 12px 6px;
+  }
+  .exam-top .wordmark {
+    margin-right: auto;
+  }
+  .exam-name {
+    order: 1;
+    flex: 1 0 100%;
+    padding-left: 0;
+    border-left: 0;
+    font-size: 0.72rem;
+  }
+}
+
+/* ---------- the question's line: "Q1 · 3 marks · Text · English" ---------- */
+.qline {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.qline b {
+  color: var(--ink);
+}
+
+/* ---------- the buttons at the foot of the paper ---------- */
+.cbt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 30px;
+  border-top: 1px solid var(--hair-2);
+  background: var(--surface-2);
+}
+
+.cbt-actions .btn {
+  padding: 8px 18px;
+  font-size: 0.74rem;
+}
+
+/* Back and Clear on the left; the two that move on, on the right, with Save and next last. */
+.cbt-actions [data-testid='gate-clear'] {
+  margin-right: auto;
+}
+
+/* ---------- the question palette ----------
+   Its class is not "cbt": that is the waiting room's whole page (cbt.css), as tall as the screen. */
+.has-cbt {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.has-cbt > .paper {
+  max-width: none;
+  min-width: 0;
+  /* Not centred: with auto margins a short question would shrink the paper to its text. */
+  margin: 0;
+}
+
+.qpanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.qpanel > nav {
+  flex: 1 1 260px;
+}
+
+.cbt-palette {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.cbt-palette .st-shape.current {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* What the shapes mean, on one line under the paper and the palette (two or three on a phone, or
+   in large print). Every status is named, not only drawn. */
+.cbt-legend {
+  list-style: none;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  margin: 0;
+  padding: 0 2px;
+  font-size: 0.62rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+.cbt-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cbt-legend .st-shape {
+  width: 22px;
+  height: 22px;
+  font-size: 0.55rem;
+}
+
+.cbt-legend .st-answered_marked::after {
+  width: 12px;
+  height: 12px;
+  font-size: 8px;
+  right: -4px;
+  bottom: -2px;
+}
+
+/* A laptop: the palette is a panel beside the paper, as in JEE and GATE, with Submit at its foot.
+   In the guided tour the coach takes that side, so the palette stays a strip under the paper. */
+@media (min-width: 1000px) {
+  .exam:not(.guided) .has-cbt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+  }
+
+  .exam:not(.guided) .qpanel {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--hair-2);
+  }
+
+  .exam:not(.guided) .qpanel > nav {
+    flex: none;
+  }
+
+  .exam:not(.guided) .qpanel-submit {
+    margin-top: auto;
+  }
+
+  .exam:not(.guided) .qpanel-submit .btn {
+    width: 100%;
+  }
+}
+
+/* A phone: two buttons to a line, the same size. */
+@media (max-width: 600px) {
+  .cbt-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 10px 12px;
+  }
+
+  .cbt-actions [data-testid='gate-clear'] {
+    margin-right: 0;
+  }
+
+  .cbt-actions .btn {
+    padding: 6px 8px;
+    font-size: 0.68rem;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .qpanel-submit,
+  .qpanel-submit .btn {
+    width: 100%;
+  }
+}
+
+/* ---------- the paper fills the screen ----------
+   The answer takes all the height the question and the buttons leave, with ruled lines to its
+   foot, like a booklet page. A long answer (or a long question, or large print) makes the paper
+   taller and the area scrolls, with the buttons, the palette and Submit staying in view. */
+.exam-main.exam-fill {
+  /* Holds the hidden words for screen readers too: without this they lengthen the whole page. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 24px 10px;
+  /* What gets the focus is never left under the buttons. */
+  scroll-padding: 8px 0 76px;
+}
+
+.exam-fill > .spoken-note {
+  flex: none;
+  width: 100%;
+  max-width: 1240px;
+  margin-bottom: 10px;
+}
+
+.exam-fill > .has-cbt {
+  flex: 1 0 auto;
+  width: 100%;
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-auto-rows: auto;
+  gap: 8px 16px;
+}
+
+.has-cbt > .paper {
+  display: flex;
+  flex-direction: column;
+}
+
+.has-cbt .paper-head {
+  flex: none;
+  padding: 16px 30px 14px;
+}
+
+.has-cbt .area-switch {
+  flex: none;
+  align-self: flex-start;
+}
+
+.has-cbt .answer {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 30px 18px;
+}
+
+/* At least three lines to write on, however small the screen. */
+.has-cbt .answer .answer-body {
+  flex: 1 0 auto;
+  min-height: 3lh;
+}
+
+.has-cbt .cbt-actions {
+  flex: none;
+}
+
+@media (min-width: 601px) {
+  .has-cbt .cbt-actions {
+    position: sticky;
+    /* Down to the edge of the scrolling area, past its padding: no line of text shows below. */
+    bottom: -10px;
+    z-index: 5;
+  }
+}
+
+/* The number keypad beside the question and its box, not under them: on a 1280 x 720 laptop that
+   leaves the height for rough work. */
+@media (min-width: 760px) {
+  .has-cbt > .paper:not(.is-diagram) .paper-q:has(> .nat) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .has-cbt > .paper:not(.is-diagram) .paper-q:has(> .nat) > :not(.nat) {
+    grid-column: 1;
+  }
+
+  /* Its box and its keys each take their own place in that grid. */
+  .has-cbt > .paper:not(.is-diagram) .nat {
+    display: contents;
+  }
+
+  .has-cbt > .paper:not(.is-diagram) .nat-display {
+    grid-column: 1;
+    max-width: 320px;
+    margin-top: 10px;
+  }
+
+  .has-cbt > .paper:not(.is-diagram) .nat-keys {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+}
+
+/* The box never runs under the keys. */
+.has-cbt .nat-input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .exam:not(.guided) .qpanel > nav {
+    position: sticky;
+    top: 0;
+  }
+
+  .exam:not(.guided) .qpanel-submit {
+    position: sticky;
+    bottom: 4px;
+  }
+}
+
+/* ---------- rough work: what it is, and Writing, Maths, Diagram ---------- */
+.rough-top {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+
+/* A long label wraps beside the switches rather than pushing them to a line of their own. */
+.rough-top > span {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.rough-modes {
+  display: inline-flex;
+  gap: 2px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+
+.rough-modes button {
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.rough-modes button:hover {
+  background: var(--surface-2);
+}
+
+/* Filled, and underlined too: not told apart by colour alone. */
+.rough-modes button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Beside an option list or a keypad, rough work needs less room than a written answer. */
+.has-cbt .answer:has(> .rough-label) .answer-body {
+  min-height: 2lh;
+}
+
+@media (max-width: 600px) {
+  .rough-modes {
+    flex: 1 1 100%;
+  }
+
+  .rough-modes button {
+    flex: 1;
+    min-height: 44px;
+    padding: 4px 6px;
+  }
+}
+
+/* A drawing: the question beside the board (styles.css), and the buttons under both. */
+@media (min-width: 1100px) {
+  .has-cbt > .paper.is-diagram {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    max-width: none;
+  }
+
+  .has-cbt > .paper.is-diagram .area-switch {
+    justify-self: start;
+  }
+
+  .has-cbt > .paper.is-diagram .cbt-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .has-cbt > .paper.is-diagram .answer {
+    padding: 12px 24px;
+  }
+
+  /* As big as the height allows, so the whole board is in view with the buttons under it. */
+  .has-cbt > .paper.is-diagram :is(.board-wrap, .board-tools) {
+    max-width: min(640px, calc(100vh - 396px - var(--less, 0px)));
+  }
+
+  /* Rough work has its own row of switches; the guided tour has the palette under the paper. */
+  .has-cbt > .paper.is-diagram .answer.is-rough {
+    --less: 62px;
+  }
+
+  .exam.guided .has-cbt > .paper.is-diagram .answer {
+    --less: 56px;
+  }
+
+  .exam.guided .has-cbt > .paper.is-diagram .answer.is-rough {
+    --less: 118px;
+  }
+}
+
+/* The board is the answer here: no empty ruled lines under it, unless words are being heard. */
+.has-cbt > .paper.is-diagram .answer-body {
+  flex: none;
+  min-height: 0;
+}
+
+.has-cbt > .paper.is-diagram .answer-body:not(:has(> :not(.answer-tail), .interim)) {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .exam-main.exam-fill {
+    padding: 10px 10px 12px;
+  }
+
+  .has-cbt .paper-head {
+    padding: 12px 16px 10px;
+  }
+
+  .has-cbt .area-switch {
+    margin: 10px 16px 0;
+  }
+
+  .has-cbt .answer {
+    padding: 14px 16px 16px;
+  }
+}
+
+/* "Try: ..." is printed grey, in the plain font: never taken for the student's own blue words. */
+.exam-fill .placeholder.tip {
+  font-family: var(--sans);
+  color: var(--ink-3);
+}
+
+.exam-fill .placeholder.tip b {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.help-person {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--rec);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* The bar below lines up with the paper above it, and leaves the height to the answer. */
+.exam-fill ~ .dock {
+  padding: 4px 24px 12px;
+}
+
+.exam-fill ~ .dock :is(.dock-bar, .typebox) {
+  max-width: 1240px;
+}
+
+@media (max-width: 900px) {
+  .exam-fill ~ .dock {
+    padding: 4px 10px 10px;
+  }
+}

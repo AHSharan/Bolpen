@@ -17,7 +17,7 @@ import { earcon } from '../speech/earcons';
 import { NO_DETAIL, NO_PICTURE, pictureToSpeech, questionToSpeech } from '../paper/speech';
 import { QUESTION_WORDS } from '../speech/reading-words';
 import { countsToSpeech, STATUS_LABEL, STATUSES, statusCounts } from './palette';
-import { SpeechEngine } from '../speech/engine';
+import { ElevenEngine } from '../speech/engine-eleven';
 import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
 import { speak, speechAudible, speechHooks, stopSpeaking } from '../speech/speaker';
@@ -43,11 +43,14 @@ import { changeAccess, currentAccess, cyclePaper, focusMode, isDark, nudgeAnswer
 import type { Paper } from './prefs';
 import type { AccessProfile } from '@shared/access';
 import { onReview } from './exam-review';
+import { elevenFailed, elevenToken, FELL_BACK, wantsEleven } from './speech-engine';
 import { accountKey, accounts, isOwn } from './account';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
 import { handleRoughStep, takeBackEmptyDiagram } from './exam-rough';
+import { calculatorHears } from './exam-calc';
+import { canPlayMadeVoice, madeVoicePlaying, playMadeVoice } from './question-voice';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
@@ -55,7 +58,9 @@ import { choice, cursor, editHandlers, selection } from './exam-edit';
 import { PAUSE_FULL_STOP_MS, pauseFullStop, pauseMayEndSentence, PauseWatch } from './pause-stop';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import { measureFrom, resetSpeed } from './speed';
-import { handleNavSoon } from './voice-nav';
+import { panelSpeech, settingSpeech } from './settings-voice';
+import { allowedLangs } from './languages';
+import { handleNavSoon, navCommands, navHelpOpen, navMessage, navPanel, navPaused } from './voice-nav';
 import { LANGS, speechLangFor, type Lang } from '@shared/langs';
 import { scrollView, type ScrollWay } from '../ui/scroll';
 import { confirmText, examLang, stringsFor } from '../ui/i18n';
@@ -64,7 +69,8 @@ import { confirmText, examLang, stringsFor } from '../ui/i18n';
 // ---------- state ----------
 
 export const session = signal<StoredSession | null>(null);
-export const engine = new SpeechEngine();
+// Chrome's recogniser, or ElevenLabs when the student chose it (see speech-engine.ts).
+export const engine = new ElevenEngine({ onChunk: (fn) => mic.onChunk(fn), sampleRate: () => mic.sampleRate, token: elevenToken });
 export const mic = new MicPipeline();
 
 export interface Chip {
@@ -262,6 +268,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     paperTitle: paper.title,
     candidate: { name: setup.candidateName, roll: setup.roll },
     centre: serverConfig.value.centreName,
+    ...(serverConfig.value.centreCode ? { centreCode: serverConfig.value.centreCode } : {}),
     startedAt: new Date().toISOString(),
     durationMin: setup.durationMin,
     compensatoryMin: compMin,
@@ -295,6 +302,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     if (!setup.centre) s.lockCodeHash = await sha256Hex(`${s.id}:${setup.code}`);
   }
   if (setup.camera) s.camera = true;
+  if (setup.calculator) s.calculator = true;
   if (setup.centre) s.centre = { ...setup.centre };
   const me = accounts.peek().student;
   if (me) s.startedBy = accountKey(me);
@@ -318,10 +326,11 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       pauseFullStops: setup.pauseFullStops !== false,
       ...(setup.lock ? { lock: true } : {}),
       ...(setup.camera ? { camera: true } : {}),
+      ...(setup.calculator ? { calculator: true } : {}),
       ...(setup.centre ? { centreExam: setup.centre.examId, studentId: setup.centre.studentId } : {}),
       ...(s.waiting ? { waiting: true } : {}),
       demoMode: serverConfig.value.demoMode,
-      engine: engine.preferOnDevice ? 'on-device' : 'cloud',
+      engine: wantsEleven() ? 'elevenlabs' : engine.preferOnDevice ? 'on-device' : 'cloud',
       browser: navigator.userAgent,
     },
   });
@@ -406,13 +415,16 @@ export async function startListening() {
   engine.preferOnDevice = setup?.preferOnDevice ?? false;
   // Only the result of a check the user asked for (see Start.tsx); never probed automatically.
   onDeviceStatus.value = setup?.onDeviceStatus ?? 'unknown';
-  if (recognitionSharesMic()) {
+  const eleven = wantsEleven();
+  // ElevenLabs is sent the sound of the page's own microphone, on a phone too.
+  if (eleven || recognitionSharesMic()) {
     try {
       await mic.open();
     } catch {
       /* recognition may still work with its own mic access */
     }
   } else mic.close(); // a phone: recognition needs the microphone to itself
+  engine.eleven.value = eleven && mic.ready.value;
   engine.start(recognitionSharesMic() ? mic.track : null);
   earcon('on');
 }
@@ -438,9 +450,21 @@ export function boostPhrases(): string[] {
   return [...vocab, ...(calibration.value?.learnedWords ?? []), ...maths, ...cmds];
 }
 
+// ElevenLabs failed (no internet, no credit, a bad key): Chrome goes on listening, and it is said.
+engine.onFallback = (why) => {
+  elevenFailed.value = true;
+  // On a phone Chrome needs the microphone to itself.
+  if (!recognitionSharesMic()) mic.close();
+  showChip(FELL_BACK, 'info');
+  if (navCommands.peek()) navMessage.value = { heard: '', text: FELL_BACK, ok: true, at: Date.now() };
+  const s = session.value;
+  if (s && !s.submitted) void log({ type: 'command', questionId: currentQuestion.value?.id ?? null, data: { command: 'engine', engine: 'chrome', reason: why } });
+};
+
 speechHooks.before = () => engine.holdForSpeech();
 speechHooks.after = () => engine.releaseAfterSpeech();
-engine.audible = speechAudible;
+// A made question voice is sound too (question-voice.ts).
+engine.audible = () => speechAudible() || madeVoicePlaying();
 engine.onSpeechStuck = stopSpeaking;
 
 // The internet dropped: speech moves to this laptop when it can, and the record says so.
@@ -603,9 +627,47 @@ export function ctx() {
   };
 }
 
+// ---------- Settings and Help by voice (settings-voice.ts) ----------
+
+// On the screens outside the exam, Help and pausing are their own.
+navPanel.hear = async (said) => {
+  const took = await panelSpeech(said, {
+    helpShown: () => navHelpOpen.peek(),
+    showHelp: (on) => (navHelpOpen.value = on),
+    isPaused: () => navPaused.peek(),
+    pause: (on) => (navPaused.value = on),
+  });
+  return took;
+};
+navPanel.setting = settingSpeech;
+
+/**
+ * Takes what was said when it is for an open panel, or is a setting said on its own. True when it
+ * did: none of it goes near the answer.
+ */
+async function settingsHeard(u: Utterance): Promise<boolean> {
+  // "Help maths" moves the open Help to that topic.
+  if (helpOpen.peek() && !settingsOpen.peek()) {
+    const a = interpret(u.transcript, ctx());
+    if (a.type === 'command' && a.id === 'help_topic') {
+      await runCommand(a.id, a.args ?? {}, u, a.explanation);
+      return true;
+    }
+  }
+  if (await panelSpeech(u.transcript)) return true;
+  if ((paused.value && u.via !== 'tap') || confirmPrompt.value || spelling.value !== null) return false;
+  const set = await settingSpeech(u.transcript);
+  if (!set) return false;
+  earcon(set.ok ? 'recognised' : 'error');
+  showChip(`Heard "${u.transcript}" → ${set.text}`, set.ok ? 'info' : 'hint');
+  return true;
+}
+
 /** Handles one utterance; returns false when there was no exam to apply it to. */
 async function handleUtterance(u: Utterance): Promise<boolean> {
   const s = session.value;
+  // In the waiting room nothing is written, but the screen can be set up by voice.
+  if (s?.waiting && !s.submitted && !s.locked && !s.held) return settingsHeard(u);
   // Nothing is written while the exam is locked, paused by the invigilator, or not started.
   if (!s || s.submitted || s.locked || s.held || s.waiting) return false;
   const q = currentQuestion.value!;
@@ -625,6 +687,9 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
       ...(u.via ? { via: u.via } : {}),
     },
   });
+  if (await settingsHeard(u)) return true;
+  // The calculator, when the exam allows it: while it is open, everything said goes to it.
+  if (await calculatorHears(u)) return true;
   // Check-words mode reads its own answers.
   if (checkWords.active.value) {
     await checkWords.handle(u);
@@ -810,8 +875,9 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   await flushPending();
   const q = s.paper.questions[index];
   // A multiple-choice question is answered by ticking; anything else said is rough work, as text.
-  // Moving to a question always lands on its answer, not its rough work.
-  s.ui = { ...s.ui, current: index, rough: false, mode: s.ui.modeByQuestion[q.id] ?? writingMode(q.mode), lang: q.lang };
+  // Moving to a question always lands on its answer, not its rough work: on a choice or number
+  // question that is also its plain writing, where "B" and "15" answer it.
+  s.ui = { ...s.ui, current: index, rough: false, mode: isObjective(q.mode) ? 'text' : (s.ui.modeByQuestion[q.id] ?? writingMode(q.mode)), lang: q.lang };
   if (!s.visited?.includes(q.id)) s.visited = [...(s.visited ?? []), q.id];
   session.value = { ...s };
   engine.setLang(recogniserLang(q.lang));
@@ -824,7 +890,11 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
 
 /** Reads a question aloud, with its picture's description for a student who has them on. */
 export function readQuestionAloud(q: Question) {
-  void speak(questionToSpeech(q, pictureDescriptions.value), speechLangFor(q.text, q.lang));
+  const text = questionToSpeech(q, pictureDescriptions.value);
+  const lang = speechLangFor(q.text, q.lang);
+  if (!canPlayMadeVoice()) return void speak(text, lang);
+  // The voice made for this paper before the exam when there is one (question-voice.ts), Piper otherwise.
+  void playMadeVoice(q, session.value?.paper.questions ?? [q], pictureDescriptions.value).then((done) => done || speak(text, lang));
 }
 
 /** A centre exam once it has started: the settings stay as they were set (text size and reading speed can still change). */
@@ -1224,6 +1294,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     }
     case 'language': {
       const lang = String(args.lang) as Lang;
+      if (!allowedLangs(s).includes(lang)) return showChip(`${LANGS[lang].name} is not allowed in this exam.`, 'hint');
       s.ui = { ...s.ui, lang };
       session.value = { ...s };
       engine.setLang(recogniserLang(lang));
@@ -1273,6 +1344,8 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'review':
     case 'submit':
       await logCommand(id, u);
+      // On the review page, handing in is asked for: now, and only now, "are you sure?".
+      if (id === 'submit' && route.value.startsWith('/review')) return askSubmitConfirmation();
       return openReview(id === 'submit');
     case 'clear':
     case 'clear_diagram': {
@@ -1314,8 +1387,7 @@ export async function openReview(fromSubmit: boolean) {
   const q = currentQuestion.value!;
   await log({ type: 'review', questionId: q.id, data: { fromSubmit } });
   navigate('/review');
-  // "Are you sure?" only once the student has asked to submit: looking over the answers asks nothing.
-  if (fromSubmit) return askSubmitConfirmation();
+  // Nothing is asked on arrival: "are you sure?" waits for "hand in my answers".
   const s = session.value!;
   const lang = examLang(s.paper);
   void speak(`${countsToSpeech(statusCounts(s.paper.questions, s), lang)} ${stringsFor(lang).reviewNext}`, lang);
@@ -1328,15 +1400,15 @@ route.subscribe((r) => {
   if (confirmPrompt.peek()?.kind === 'submit' && !r.startsWith('/review')) confirmPrompt.value = null;
 });
 
-/** Before submitting: how many questions are in each state, said aloud, then "are you sure?". */
+/** "Are you sure?", after the student asked to hand in. */
 export function askSubmitConfirmation() {
   const s = session.value;
   // Shown and said in the exam's language, with the summary before it in the same language.
   const lang = examLang(s?.paper);
   const c = confirmText(lang, 'submit');
   confirmPrompt.value = { kind: 'submit', text: c.shown };
-  const summary = s && s.header.kind !== 'notebook' ? `${countsToSpeech(statusCounts(s.paper.questions, s), lang)} ` : '';
-  void speak(`${summary}${c.spoken}`, lang);
+  // The counts were read aloud when the page opened.
+  void speak(c.spoken, lang);
 }
 
 /**

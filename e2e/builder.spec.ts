@@ -92,6 +92,7 @@ test('multiple choice: tick by voice, rough work stays rough work, the sheet sho
   await expect(page.getByTestId('option-C')).toHaveAttribute('aria-pressed', 'true');
   await say('option B');
   await say('submit exam');
+  await say('hand in my answers');
   await say('yes submit');
   await expect(page).toHaveURL(/\/sheet$/);
   const sheet = page.getByTestId('sheet-mcq');

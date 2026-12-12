@@ -13,7 +13,7 @@ vi.hoisted(() => {
 
 import type { CentreExam } from '../shared/centre';
 import { CentreStore, dateOfBirth } from '../server/centre';
-import { comingUp, dobSlashes, typedDob, whenSlashes } from '../web/src/state/centre';
+import { comingUp, dobSlashes, studentExams, typedDob, whenSlashes } from '../web/src/state/centre';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bolpen-coming-'));
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -45,6 +45,24 @@ describe("the student's Coming up", () => {
     const at = new Date(2026, 11, 14, 9, 0);
     const list = [exam('a', at), exam('b', at), exam('c', new Date(2026, 11, 15, 9, 0)), exam('d', at, { title: 'Motion' })];
     expect(comingUp(list, now).map((e) => e.id)).toEqual(['a', 'c', 'd']);
+  });
+
+  it('one exam is next, the others are later, and finished says handed in or missed', () => {
+    const tomorrow = new Date(2026, 11, 14, 9, 0);
+    const list = [
+      exam('soon', new Date(2026, 11, 13, 15, 0)),
+      exam('live', new Date(2026, 11, 13, 11, 0), { status: 'live' }),
+      exam('tomorrow', tomorrow),
+      exam('written', new Date(2026, 11, 12, 9, 0), { status: 'ended' }),
+      exam('missed', new Date(2026, 11, 11, 9, 0), { status: 'ended' }),
+      exam('never-ran', new Date(2026, 11, 10, 9, 0)),
+      exam('handed-in-early', new Date(2026, 11, 13, 11, 30), { status: 'live' }),
+    ];
+    const r = studentExams(list, [{ examId: 'written' }, { examId: 'handed-in-early' }, {}], now);
+    expect(r.next?.id).toBe('live');
+    expect(r.later.map((e) => e.id)).toEqual(['soon', 'tomorrow']);
+    expect(r.finished.map((f) => [f.exam.id, !!f.sheet])).toEqual([['written', true], ['missed', false], ['handed-in-early', true]]);
+    expect(studentExams([], [], now).next).toBeUndefined();
   });
 
   it('a demo exam nobody started today is set for later today, and stays coming up', () => {

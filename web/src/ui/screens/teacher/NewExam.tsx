@@ -24,6 +24,7 @@ export function NewExam() {
   const [comp, setComp] = useState(true);
   const [locked, setLocked] = useState(true);
   const [camera, setCamera] = useState(false);
+  const [calculator, setCalculator] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -71,6 +72,7 @@ export function NewExam() {
         fullStopsOnPauses: true,
         locked,
         camera,
+        calculator,
       });
       saved('exam', e, `Set "${e.title}" for ${whenText(e.startsAt)}.`);
       navigate('/teacher/exams');
@@ -110,7 +112,7 @@ export function NewExam() {
       { say: ['cancel'], run: () => navigate('/teacher/exams') },
       ...spaceCommands('teacher'),
     ],
-    [ready, all, chosen, paperId, title, date, time, duration, comp, locked, camera],
+    [ready, all, chosen, paperId, title, date, time, duration, comp, locked, camera, calculator],
   );
 
   return (
@@ -255,6 +257,13 @@ export function NewExam() {
           <label class="toggle">
             <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.currentTarget.checked)} data-testid="exam-camera" />
             <span>Camera</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" checked={calculator} onChange={(e) => setCalculator(e.currentTarget.checked)} data-testid="exam-calculator" />
+            <span>
+              Calculator allowed
+              <span class="toggle-note">A scientific calculator on screen, as in GATE. Every sum goes in the record.</span>
+            </span>
           </label>
         </section>
 

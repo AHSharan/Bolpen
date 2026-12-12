@@ -31,6 +31,8 @@ export interface SetupConfig {
   lock?: boolean;
   /** Camera proctoring for this exam. */
   camera?: boolean;
+  /** The on-screen scientific calculator is allowed in this exam. */
+  calculator?: boolean;
   /** The candidate's accessibility profile, applied when the exam opens: from the class list (with the paper's display defaults) or the setup screen. */
   access?: AccessProfile;
 }
@@ -54,6 +56,7 @@ export function setupFromCentre(exam: CentreExam, paper: CentrePaper, student: S
     centre: { examId: exam.id, studentId: student.id, title: exam.title, startsAt: exam.startsAt },
     lock: exam.locked,
     camera: exam.camera,
+    calculator: !!exam.calculator,
     // Everyday settings, then the paper's display defaults, then the student's own profile.
     access: mergeAccess(paper.display, student.access),
   };
@@ -135,7 +138,11 @@ export function saveSetup(s: SetupConfig) {
 export function ensureDemoSetup(): SetupConfig | null {
   const existing = loadSetup();
   // An older demo paper saved in this browser is replaced by the current one.
-  const outdated = existing && existing.roll === DEMO_CANDIDATE.roll && existing.paperText !== SAMPLE_PAPER_TEXT && /^title: (?:Bolpen Demo Paper|Sample Paper)/.test(existing.paperText);
+  const outdated =
+    existing &&
+    existing.roll === DEMO_CANDIDATE.roll &&
+    existing.paperText !== SAMPLE_PAPER_TEXT &&
+    /^title: (?:Bolpen Demo Paper|Sample Paper)/.test(existing.paperText);
   if ((existing && !outdated) || !serverConfig.value.demoMode) return existing;
   const s = defaultSetup();
   saveSetup(s);

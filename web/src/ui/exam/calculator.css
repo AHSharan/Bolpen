@@ -1,0 +1,252 @@
+/* The on-screen calculator (exam/Calculator.tsx): a button at the side of the exam and a small
+   panel above it. Colours come from the theme, so it follows light, dark and high contrast. */
+
+.calc-launch {
+  position: fixed;
+  right: 20px;
+  bottom: 112px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge, var(--hair-2));
+  border-radius: var(--r-m, 8px);
+  box-shadow: var(--shadow-3);
+  cursor: pointer;
+}
+
+.calc-launch:hover {
+  border-color: var(--accent);
+}
+
+.calc-launch.on {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.calc-launch svg {
+  flex: none;
+}
+
+.calc {
+  position: fixed;
+  right: 20px;
+  bottom: 160px;
+  z-index: 25;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 230px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 12px 10px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge, var(--hair-2));
+  border-radius: var(--r-l, 12px);
+  box-shadow:
+    var(--shadow-3),
+    0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.calc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calc-title {
+  flex: 1;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.calc-angle {
+  display: inline-flex;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-s, 6px);
+  overflow: hidden;
+}
+
+.calc-angle button {
+  padding: 3px 9px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.calc-angle button[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  font-weight: 600;
+}
+
+.calc-close {
+  width: 30px;
+  height: 30px;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-s, 6px);
+  cursor: pointer;
+}
+
+.calc-close:hover {
+  border-color: var(--hair-2);
+}
+
+.calc-display {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 8px;
+  background: var(--surface-2, var(--bg));
+  border: 1px solid var(--hair);
+  border-radius: var(--r-m, 8px);
+}
+
+.calc-line {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  font-family: var(--mono, monospace);
+  font-size: 1rem;
+  text-align: right;
+  color: var(--ink-2);
+  background: transparent;
+  border: none;
+  outline-offset: 2px;
+}
+
+.calc-result {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 1.6em;
+  font-family: var(--mono, monospace);
+  font-size: 1.45rem;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.calc-result.error {
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--red);
+}
+
+.calc-mem {
+  margin-right: auto;
+  font-size: 0.75rem;
+  color: var(--ink-3, var(--ink-2));
+}
+
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.calc-k {
+  min-height: 34px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-s, 6px);
+  cursor: pointer;
+}
+
+.calc-k:hover {
+  border-color: var(--accent);
+}
+
+.calc-k:active {
+  transform: translateY(1px);
+}
+
+.calc-k.num {
+  font-weight: 600;
+}
+
+.calc-k.fn,
+.calc-k.mem {
+  font-size: 0.85rem;
+  background: var(--surface-2, var(--bg));
+}
+
+.calc-k.op {
+  font-size: 1.1rem;
+  background: var(--accent-tint, var(--surface-2));
+}
+
+.calc-k.del {
+  color: var(--red);
+}
+
+.calc-k.eq {
+  grid-column: span 2;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.calc-say {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+/* A narrow screen: a round button above the exam's buttons, and the panel across the screen. */
+@media (max-width: 600px) {
+  .calc-launch {
+    right: 14px;
+    bottom: 156px;
+    width: 48px;
+    height: 48px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .calc-launch-text {
+    display: none;
+  }
+
+  .calc {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    bottom: 212px;
+    max-height: calc(100vh - 290px);
+  }
+}
+
+@media print {
+  .calc-launch,
+  .calc {
+    display: none;
+  }
+}

@@ -19,7 +19,6 @@ import {
   log,
   mic,
   natInput,
-  openReview,
   paused,
   readQuestionAloud,
   remainingMs,
@@ -54,21 +53,22 @@ import { OpenExamNotice, openExamCommands, useOpenExam } from '../components/Ope
 import { ScreenVoice } from '../components/ScreenVoice';
 import { SettingsButton } from '../components/Settings';
 import { SpeedPill } from '../components/SpeedPill';
-import { HandsFree } from '../components/HandsFree';
 import { livePreview } from '../../state/preview';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
 import { DiagramPanel } from '../exam/DiagramPanel';
-import { RoughView } from '../exam/RoughView';
+import { RoughModes, RoughView } from '../exam/RoughView';
 import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
+import { LevelMeter } from '../exam/LevelMeter';
+import { Calculator } from '../exam/Calculator';
 import { hintsFor } from '../exam/hints';
-import { confirmText, examLang, stringsFor, type Strings } from '../i18n';
-import { statusOf } from '../../state/palette';
+import { confirmText, examLang, stringsFor, titleLang, type Strings } from '../i18n';
+import '../exam/exam.css';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 import { NatKeypad } from '../exam/NatKeypad';
-import { QuestionPalette } from '../exam/QuestionPalette';
+import { ExamActions, PaletteLegend, QuestionPalette } from '../exam/QuestionPalette';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
@@ -209,44 +209,69 @@ function ExamRunning() {
     if (readAloud.value && !notebook) readQuestionAloud(q);
   }, [s.id]);
 
-  const status = engineStatus(tr);
+  // A long answer: the words just written (or being heard), or the board being drawn on, stay in view, above the buttons, as
+  // the student cannot be expected to scroll after every sentence. Nothing moves unless the
+  // writing changed, so "scroll up" to read is never undone; a new question starts at its top.
+  const shownId = useRef<string | null>(null);
+  const hearing = view.interim;
+  useEffect(() => {
+    const main = document.getElementById('main');
+    if (notebook || !main) return;
+    if (shownId.current !== q.id) {
+      shownId.current = q.id;
+      main.scrollTop = 0;
+      return;
+    }
+    main.querySelector(mode === 'diagram' ? '.board-panel' : '.caret')?.scrollIntoView({ block: 'nearest' });
+  }, [q.id, a.blocks, hearing, mode]);
+
+  const status = engineStatus(tr, notebook);
+  const name = s.centre?.title ?? s.paper.title;
 
   return (
     <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`} inert={blocked} lang={langAttr(s.paper, notebook)}>
-      <header class="topbar">
+      {/* In an exam: which exam, whether Bolpen is listening, the time, help and settings, and nothing
+          else. The question numbers are in the palette, and writing tools are in the bar below. */}
+      <header class={`topbar${notebook ? '' : ' exam-top'}`}>
         <Wordmark small />
-        {notebook && (
-          <span class="nb-title" title={s.paper.title} data-testid="notebook-title">
-            {s.paper.title}
-          </span>
+        {notebook ? (
+          <>
+            <span class="nb-title" title={s.paper.title} data-testid="notebook-title">
+              {s.paper.title}
+            </span>
+            <nav class="navdots" aria-label="Pages">
+              {s.paper.questions.map((x, i) => (
+                <button
+                  key={x.id}
+                  class={`${i === s.ui.current ? 'current' : ''} ${hasAnswer(x, s.answers[x.id]) ? 'answered' : ''}`}
+                  aria-label={`Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}`}
+                  aria-current={i === s.ui.current ? 'step' : undefined}
+                  onClick={() => goToQuestion(i)}
+                >
+                  {x.number}
+                </button>
+              ))}
+              <button class="nav-add" onClick={() => void addPage()} aria-label="New page" title="New page (say &quot;new page&quot;)" data-testid="new-page">
+                +
+              </button>
+            </nav>
+            <span class="spacer" />
+          </>
+        ) : (
+          <h1 class="exam-name" lang={titleLang(name)} title={name} data-testid="exam-name">
+            {name}
+          </h1>
         )}
-        <nav class="navdots" aria-label={notebook ? 'Pages' : tr.questions}>
-          {s.paper.questions.map((x, i) => (
-            <button
-              key={x.id}
-              class={`${i === s.ui.current ? 'current' : ''} ${hasAnswer(x, s.answers[x.id]) ? 'answered' : ''}`}
-              aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : tr.questionStatus(x.number, tr.status[statusOf(x, s)])}
-              aria-current={i === s.ui.current ? 'step' : undefined}
-              onClick={() => goToQuestion(i)}
-            >
-              {x.number}
-            </button>
-          ))}
-          {notebook && (
-            <button class="nav-add" onClick={() => void addPage()} aria-label="New page" title="New page (say &quot;new page&quot;)" data-testid="new-page">
-              +
-            </button>
-          )}
-        </nav>
-        <span class="spacer" />
         <span class={`engine-status ${status.cls}`} title={status.title} data-testid="engine-pill">
           <i />
           {status.text}
+          {!notebook && status.cls === 'live' && <LevelMeter />}
         </span>
-        <SpeedPill />
-        {!notebook && <HandsFree />}
-        {!notebook && (
+        {notebook ? (
+          <SpeedPill />
+        ) : (
           <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={tr.timeLeft(fmtTime(left))} data-testid="timer">
+            <Icon name="clock" size={16} />
             {fmtTime(left)}
           </span>
         )}
@@ -254,19 +279,17 @@ function ExamRunning() {
           <Icon name="help" />
         </button>
         <SettingsButton />
-        <Menu items={menu} label={tr.moreOptions} testid="exam-menu" />
-        {notebook ? (
-          <button class="btn" onClick={() => void closeNotebook()} data-testid="close-notebook">
-            Close notebook
-          </button>
-        ) : (
-          <button class="btn" onClick={() => openReview(false)} data-testid="finish">
-            {tr.finish}
-          </button>
+        {notebook && (
+          <>
+            <Menu items={menu} label={tr.moreOptions} testid="exam-menu" />
+            <button class="btn" onClick={() => void closeNotebook()} data-testid="close-notebook">
+              Close notebook
+            </button>
+          </>
         )}
       </header>
 
-      <main class="exam-main" id="main">
+      <main class={`exam-main${notebook ? '' : ' exam-fill'}`} id="main">
         {lastSpoken.value && !lastSpoken.value.voiced && (
           <p class="notice warn spoken-note" role="status" lang={lastSpoken.value.lang}>
             <strong>{tr.bolpenSays}</strong> {lastSpoken.value.text}
@@ -275,19 +298,27 @@ function ExamRunning() {
         <div class={`exam-body${notebook ? '' : ' has-cbt'}`}>
         <article class={`paper${mode === 'diagram' ? ' is-diagram' : ''}`}>
           <header class="paper-head">
-            <div style={{ flex: 1 }}>
-              <div class="meta">
-                <span>
-                  {notebook ? `Page ${q.number} of ${s.paper.questions.length}` : tr.question(q.number)}
-                </span>
-                {!notebook && <span>{tr.marks(q.marks)}</span>}
-                <span class="tag" data-testid="mode-pill">
-                  {isObjective(q.mode) ? tr.modeName[q.mode] : tr.modeName[mode]}
-                </span>
-                <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
-                  {LANGS[s.ui.lang].native}
-                </span>
-              </div>
+            <div class="paper-q" style={{ flex: 1 }}>
+              {notebook ? (
+                <div class="meta">
+                  <span>{`Page ${q.number} of ${s.paper.questions.length}`}</span>
+                  <span class="tag" data-testid="mode-pill">
+                    {tr.modeName[mode]}
+                  </span>
+                  <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
+                    {LANGS[s.ui.lang].native}
+                  </span>
+                </div>
+              ) : (
+                // One plain line, as printed on a paper: "Q1 · 3 marks · Text · English".
+                <p class="qline" data-testid="question-line">
+                  <b>{tr.questionShort(q.number)}</b> · {tr.marks(q.marks)} ·{' '}
+                  <span data-testid="mode-pill">{isObjective(q.mode) ? tr.modeName[q.mode] : tr.modeName[mode]}</span> ·{' '}
+                  <span data-testid="lang-pill" lang={s.ui.lang}>
+                    {LANGS[s.ui.lang].native}
+                  </span>
+                </p>
+              )}
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">
                 {q.text}
               </div>
@@ -339,10 +370,11 @@ function ExamRunning() {
             data-testid="answer"
             data-area={rough ? 'rough' : 'answer'}
           >
-            {isObjective(q.mode) && <div class="rough-label">{tr.roughNotMarked}</div>}
-            {rough && (
-              <div class="rough-label" data-testid="rough-label">
-                {tr.roughKept}
+            {(rough || isObjective(q.mode)) && (
+              // The label stays directly inside the answer area: the theme leaves out the ruled lines by it.
+              <div class="rough-label rough-top">
+                <span data-testid={rough ? 'rough-label' : undefined}>{rough ? tr.roughKept : tr.roughNotMarked}</span>
+                <RoughModes mode={mode} words={tr} />
               </div>
             )}
             {rough || isObjective(q.mode) ? (
@@ -370,14 +402,21 @@ function ExamRunning() {
             )}
             {mode === 'text' && <KeyboardEdit key={q.id} answer={a} />}
           </section>
+          {!notebook && <ExamActions words={tr} />}
         </article>
-        {!notebook && <QuestionPalette />}
+        {!notebook && (
+          <>
+            <QuestionPalette />
+            <PaletteLegend />
+          </>
+        )}
         </div>
       </main>
 
-      <Dock />
+      <Dock menu={notebook ? undefined : menu} />
       <ConfirmBar />
       <HelpOverlay />
+      <Calculator />
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {announce.value}
       </div>
@@ -387,7 +426,8 @@ function ExamRunning() {
   );
 }
 
-function engineStatus(tr: Strings): { text: string; cls: string; title: string } {
+/** The light in the header. An exam says only "Listening"; where the speech goes is in its title and in Settings. */
+function engineStatus(tr: Strings, full: boolean): { text: string; cls: string; title: string } {
   const e = tr.engine;
   const why = tr.engineTitle;
   if (noMic()) return { text: e.typing, cls: 'warn', title: why.typing };
@@ -397,9 +437,9 @@ function engineStatus(tr: Strings): { text: string; cls: string; title: string }
   if (engine.state.value === 'off') return { text: e.notListening, cls: '', title: why.off };
   if (engine.usingOnDevice.value && !online.value) return { text: e.offlineLaptop, cls: 'live', title: why.offlineLaptop };
   return {
-    text: engine.usingOnDevice.value ? e.listeningDevice : e.listeningCloud,
+    text: !full ? e.listening : engine.usingOnDevice.value ? e.listeningDevice : e.listeningCloud,
     cls: 'live',
-    title: engine.usingOnDevice.value ? why.device : why.cloud,
+    title: engine.eleven.value ? 'Speech is recognised by ElevenLabs' : engine.usingOnDevice.value ? why.device : why.cloud,
   };
 }
 
@@ -445,7 +485,7 @@ const answerText = (a: { blocks: any[] } | null) =>
 const typingOpen = signal(!hasRecognition);
 
 /** The one place the student looks for feedback: mic, what just happened (with Undo), what to say next. */
-export function Dock() {
+export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
   const typing = typingOpen.value;
   const [typed, setTyped] = useState('');
   const [tick, setTick] = useState(0);
@@ -525,7 +565,7 @@ export function Dock() {
   // The review page has its own two things to say, until "are you sure?" is asked.
   const reviewing = route.value.startsWith('/review') && !c && !checkWords.active.value;
   const hintList = (key: typeof hintKey, at: number) =>
-    reviewing ? [tr.submitExam, tr.backToExam].map((t) => t.toLowerCase()) : pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2, hintOpts)] : hintsFor(key, at, 3, hintOpts);
+    reviewing ? [tr.handIn, tr.backToExam].map((t) => t.toLowerCase()) : pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2, hintOpts)] : hintsFor(key, at, 3, hintOpts);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {
@@ -620,6 +660,8 @@ export function Dock() {
         >
           <Icon name="keyboard" />
         </button>
+        {/* Writing in other ways, beside the keyboard button: the exam's header has no menu. */}
+        {menu && <Menu up items={menu} label={tr.moreOptions} testid="exam-menu" />}
       </div>
 
       {typing && (
@@ -643,7 +685,7 @@ export function Dock() {
             data-testid="type-input"
           />
           <button class="btn primary" type="submit" data-testid="type-send">
-            {tr.send}
+            {s.header.kind === 'notebook' ? 'Send' : tr.writeIt}
           </button>
         </form>
       )}

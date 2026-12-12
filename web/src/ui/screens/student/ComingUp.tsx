@@ -3,14 +3,15 @@ import type { CentreExam, Student } from '@shared/centre';
 import { api, centreApi, type SheetSummary } from '../../../api';
 import { navigate } from '../../../router';
 import { accounts, signOut } from '../../../state/account';
-import { comingUp, lengthText, whenSlashes } from '../../../state/centre';
+import { lengthText, studentExams, whenSlashes } from '../../../state/centre';
 import { resetExamState } from '../../../state/exam';
 import { findByName, useVoiceNav } from '../../../state/voice-nav';
 import { beginExam, beginGuidedDemo, loginToCentreExam } from '../../begin';
-import { Icon } from '../../components/Icon';
 import { OpenExamNotice, openExamCommands, useOpenExam } from '../../components/OpenExamNotice';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
+import { titleLang } from '../../i18n';
 import { useLoad } from '../../useLoad';
+import './exams.css';
 
 /** The student's home: exams set for them (each one opens its waiting room, or the exam once it has started), and a sample exam to try. */
 export function ComingUp() {
@@ -23,10 +24,7 @@ export function ComingUp() {
   const [busy, setBusy] = useState(false);
 
   const list = exams.data ?? [];
-  const live = list.filter((e) => e.status === 'live');
-  const later = comingUp(list);
-  // Each finished exam with the answer sheet the student submitted in it, if any.
-  const done = list.filter((e) => e.status === 'ended').map((exam) => ({ exam, title: exam.title, sheet: sheets.data?.find((s) => s.examId === exam.id) }));
+  const { next, later, finished: done } = studentExams(list, sheets.data ?? []);
   const opened = done.filter((d) => d.sheet);
   const student: Student | null = record.data ?? null;
   // Why the buttons are greyed out, said beside them: only one exam can be open on a computer.
@@ -54,7 +52,6 @@ export function ComingUp() {
     }
   }
 
-  const next = live[0] ?? later[0];
   useVoiceNav(
     [
       {
@@ -62,7 +59,7 @@ export function ComingUp() {
         hint: 'Join an exam',
         run: () => {
           if (open) return open.mine ? void navigate('/exam') : `${open.heading} Say "leave the exam" first.`;
-          if (live.length) return void enterRoom(live[0]);
+          if (next?.status === 'live') return void enterRoom(next);
           navigate('/start');
         },
       },
@@ -104,51 +101,64 @@ export function ComingUp() {
         </p>
       )}
 
-      {live.map((e) => (
-        <LiveExamCard key={e.id} exam={e} enter={() => void enterRoom(e)} student={student} disabled={inProgress || busy} why={why} />
-      ))}
-
-      <section class="section" aria-labelledby="coming-h">
-        <h2 id="coming-h">Coming up</h2>
+      <section class="next-exam" aria-labelledby="next-h">
+        <h2 id="next-h">Next exam</h2>
         {!me.studentId ? (
           <Empty text="Signed in as a guest.">
             <button class="btn" onClick={() => signOut('student', '/student')}>
               Choose my name
             </button>
           </Empty>
-        ) : exams.data && !later.length ? (
-          <Empty text="Nothing coming up." testid="nothing-coming" />
+        ) : next ? (
+          <div class={`next-card${next.status === 'live' ? ' live' : ''}`} data-testid={next.status === 'live' ? 'live-exam' : 'coming-exam'}>
+            <p class="next-title" lang={titleLang(next.title)}>
+              {next.title}
+            </p>
+            <p class="next-facts">
+              {next.status === 'live' ? <b>Started</b> : whenSlashes(next.startsAt)} · {lengthText(next, student?.compensatory)}
+            </p>
+            <button class="btn primary big" disabled={inProgress || busy} aria-describedby={why ? 'next-why' : 'next-note'} onClick={() => void enterRoom(next)} data-testid="enter-room">
+              Enter the exam room
+            </button>
+            <p class="small muted" id="next-note">
+              {next.status === 'live' ? 'The exam has started: you go straight in, with the time that is left.' : 'You go straight to the waiting room. The exam opens when the invigilator starts it.'}
+            </p>
+            {why && <Why id="next-why" text={why} />}
+          </div>
         ) : (
-          <>
-            {why && later.length > 0 && <Why id="coming-why" text={why} />}
-            <ul class="exam-list" data-testid="coming-up">
-              {later.map((e) => (
-                <li key={e.id} class="exam-row" data-testid="coming-exam">
-                  <span class="exam-when">
-                    <Icon name="calendar" />
-                    {whenSlashes(e.startsAt)}
-                  </span>
-                  <span class="exam-title">{e.title}</span>
-                  <span class="muted small">{lengthText(e, student?.compensatory)}</span>
-                  <button class="btn small-btn" disabled={inProgress || busy} aria-describedby={why ? 'coming-why' : undefined} onClick={() => void enterRoom(e)} data-testid="enter-room">
-                    Enter the exam room
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
+          exams.data && <Empty text="No exam is set for you right now." testid="nothing-coming" />
         )}
       </section>
 
-      <section class="card try-card" aria-labelledby="try-h">
+      {later.length > 0 && (
+        <section class="section" aria-labelledby="coming-h">
+          <h2 id="coming-h">Later</h2>
+          {why && <Why id="coming-why" text={why} />}
+          <ul class="exam-lines" data-testid="coming-up">
+            {later.map((e) => (
+              <li key={e.id} data-testid="coming-exam">
+                <span class="exam-lines-when">{e.status === 'live' ? 'Started' : whenSlashes(e.startsAt)}</span>
+                <span class="exam-lines-title" lang={titleLang(e.title)}>
+                  {e.title}
+                </span>
+                <span class="muted small">{lengthText(e, student?.compensatory)}</span>
+                <button class="link-btn" disabled={inProgress || busy} aria-describedby={why ? 'coming-why' : undefined} aria-label={`Enter the exam room for ${e.title}`} onClick={() => void enterRoom(e)} data-testid="enter-room">
+                  Enter the exam room
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section class="try-line" aria-labelledby="try-h">
         <div>
           <h2 id="try-h">Try a sample exam</h2>
           {why && <Why id="try-why" text={why} />}
         </div>
         <div class="row">
-          <button class="btn primary" disabled={busy || inProgress} aria-describedby={why ? 'try-why' : undefined} onClick={() => void sample(true)} data-testid="student-guide">
+          <button class="btn" disabled={busy || inProgress} aria-describedby={why ? 'try-why' : undefined} onClick={() => void sample(true)} data-testid="student-guide">
             Start with the guide
-            <Icon name="arrow" />
           </button>
           <button class="btn" disabled={busy || inProgress} aria-describedby={why ? 'try-why' : undefined} onClick={() => void sample(false)} data-testid="student-sample">
             On my own
@@ -159,17 +169,22 @@ export function ComingUp() {
       {done.length > 0 && (
         <section class="section" aria-labelledby="done-h">
           <h2 id="done-h">Finished</h2>
-          <ul class="exam-list quiet">
+          <ul class="exam-lines" data-testid="finished">
             {done.map(({ exam: e, sheet }) => (
-              <li key={e.id} class="exam-row" data-testid="finished-exam">
-                <span class="exam-when">{whenSlashes(e.startsAt)}</span>
-                <span class="exam-title">{e.title}</span>
+              <li key={e.id} data-testid="finished-exam">
+                <span class="exam-lines-when">{whenSlashes(e.startsAt)}</span>
+                <span class="exam-lines-title" lang={titleLang(e.title)}>
+                  {e.title}
+                </span>
+                <span class={sheet ? 'handed-in' : 'missed'} data-testid="finished-how">
+                  {sheet ? 'Handed in' : 'Missed'}
+                </span>
                 {sheet ? (
-                  <button class="btn small-btn" onClick={() => navigate(`/sheet/${sheet.id}`)} aria-label={`Open my sheet for ${e.title}`} data-testid="finished-sheet">
+                  <button class="link-btn" onClick={() => navigate(`/sheet/${sheet.id}`)} aria-label={`Open my sheet for ${e.title}`} data-testid="finished-sheet">
                     Open my sheet
                   </button>
                 ) : (
-                  <span class="status ended">Ended</span>
+                  <span />
                 )}
               </li>
             ))}
@@ -192,28 +207,5 @@ function Why({ id, text }: { id: string; text: string }) {
     <p class="small muted why-off" id={id} data-testid="why-disabled">
       {text}
     </p>
-  );
-}
-
-/** A live exam: straight into it. */
-function LiveExamCard({ exam, enter, student, disabled, why }: { exam: CentreExam; enter: () => void; student: Student | null; disabled: boolean; why: string | null }) {
-  return (
-    <section class="card live-card" aria-labelledby={`live-${exam.id}`} data-testid="live-exam">
-      <div class="live-head">
-        <span class="status live">
-          <span class="pulse" aria-hidden="true" />
-          Live now
-        </span>
-        <h2 id={`live-${exam.id}`}>{exam.title}</h2>
-        <p class="muted">{lengthText(exam, student?.compensatory)}</p>
-      </div>
-      <div class="row">
-        <button class="btn primary big" disabled={disabled} aria-describedby={why ? `live-why-${exam.id}` : undefined} onClick={enter} data-testid="enter-room">
-          Enter the exam room
-          <Icon name="arrow" />
-        </button>
-      </div>
-      {why && <Why id={`live-why-${exam.id}`} text={why} />}
-    </section>
   );
 }

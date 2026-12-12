@@ -1,5 +1,6 @@
 # Render Blueprint: a public demo of Bolpen from this repository's Dockerfile.
-# No secrets: every value below is an ordinary setting, and the app starts without a .env file.
+# No secrets here: every value below is an ordinary setting, and the app starts without a .env file.
+# ELEVENLABS_API_KEY is optional and typed into Render's own Environment page, never into this file.
 # The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute)
 # and keeps no files across restarts, so submitted demo sheets and the demo signing key are
 # temporary. A real exam runs on the exam centre's own computer instead (docker compose up).
@@ -19,5 +20,7 @@ services:
         value: "3000"
       - key: DEMO_MODE
         value: "true"
+      - key: ELEVENLABS_API_KEY
+        sync: false
       - key: CENTRE_NAME
         value: Bolpen public demo

@@ -27,12 +27,13 @@ vi.mock('../web/src/trust/db', () => ({
 import { roughKey, type Answer, type DiagramBlock } from '@shared/answers';
 import { verifyChain } from '@shared/chain';
 import { answerToSpeech, hasAnswer, isAnswered } from '../web/src/state/editor';
-import { chip, paused, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
-import { roughStep } from '../web/src/state/exam-rough';
+import { chip, engine, paused, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
+import { ROUGH_MODES, roughStep } from '../web/src/state/exam-rough';
 import { statusCounts } from '../web/src/state/palette';
 import { defaultSetup } from '../web/src/state/setup';
 import { parsePaper } from '../web/src/paper/parse';
 import { route } from '../web/src/router';
+import { stringsFor } from '../web/src/ui/i18n';
 
 const say = async (...lines: string[]) => {
   for (const l of lines) submitTyped(l);
@@ -69,6 +70,17 @@ describe('rough-work steps (pure)', () => {
     // Said in full, they are steps anywhere.
     expect(roughStep('back to writing', 'text')).toBe('writing');
     expect(roughStep('add a diagram', 'diagram')).toBe('diagram');
+  });
+
+  it("the switches' names work when said, in every language", () => {
+    for (const lang of ['en', 'hi', 'mr', 'te', 'gu', 'kn'] as const) {
+      const t = stringsFor(lang);
+      expect(roughStep(t.modeName.maths, 'text'), lang).toBe('maths');
+      expect(roughStep(t.modeName.diagram, 'text'), lang).toBe('diagram');
+      expect(roughStep(t.writingSwitch, 'maths'), lang).toBe('writing');
+      // While writing, the word for writing is a word to write.
+      expect(roughStep(t.writingSwitch, 'text'), lang).toBeNull();
+    }
   });
 
   it('words that only mention a diagram or maths are not steps', () => {
@@ -215,5 +227,141 @@ describe('rough work under a multiple-choice question', () => {
     await say('option B', 'next');
     expect(s().answers.Q1.choice).toBe('B');
     expect(s().ui.current).toBe(1);
+  });
+});
+
+// Writing, Maths and Diagram work in the rough space of every kind of question, and nothing
+// worked out there can change the answer.
+describe('maths and diagrams in rough work, on every type of question', () => {
+  const PAPER = [
+    'Q1 [1 marks] [lang: en] [mode: mcq]: 45 divided by 3 is',
+    'options: A) 12 | B) 15 | C) 18 | D) 5',
+    'Q2 [2 marks] [lang: en] [mode: msq]: Which are vectors?',
+    'options: A) force | B) mass | C) velocity | D) time',
+    'Q3 [2 marks] [lang: en] [mode: nat]: A cell of 12 V drives 4 A. Find the resistance in ohm.',
+    'Q4 [2 marks] [lang: en] [mode: text]: State Ohm’s law.',
+  ].join('\n');
+  beforeEach(async () => {
+    resetExamState({ keepListening: true });
+    route.value = '/exam';
+    await startSession({ ...defaultSetup(), paper: parsePaper(PAPER).paper }, null);
+  });
+  afterEach(() => resetExamState({ keepListening: true }));
+
+  const maths = (a: Answer) => a.blocks.flatMap((b) => (b.kind === 'math' ? b.lines.map((l) => l.latex) : []));
+  const written = (a: Answer) => a.blocks.flatMap((b) => (b.kind === 'text' ? b.paragraphs.flatMap((p) => p.sentences.map((x) => x.text)) : []));
+  const answered = (a: Answer) => ({ choice: a.choice, choices: a.choices, number: a.number });
+
+  it.each([
+    ['multiple choice', 1, ['option B'], { choice: 'B' }],
+    ['multiple select', 2, ['options A and C'], { choices: ['A', 'C'] }],
+    ['numerical', 3, ['3'], { number: '3' }],
+  ] as const)('%s: a line of maths, a diagram, back to writing, and the answer stays as it was', async (_name, n, answer, want) => {
+    await say(`go to question ${n}`, ...answer);
+    const a = () => s().answers[`Q${n}`];
+    const before = answered(a());
+    expect(before).toMatchObject(want);
+
+    await say('maths', '45 divided by 3 equals 15');
+    expect(s().ui.mode).toBe('maths');
+    expect(maths(a())).toHaveLength(1);
+    expect(maths(a())[0].replace(/\s+/g, '')).toBe('45\\div3=15');
+
+    await say('add a diagram', 'point A at B2', 'point B at E2', 'line from A to B');
+    expect(s().ui.mode).toBe('diagram');
+    expect(diagrams(a())).toHaveLength(1);
+    expect(diagrams(a())[0].scene.items).toHaveLength(3);
+
+    await say('back to writing', 'so it is fifteen full stop');
+    expect(s().ui.mode).toBe('text');
+    expect(written(a()).join(' ')).toMatch(/so it is fifteen\./i);
+
+    expect(kinds(a())).toEqual(['math', 'diagram', 'text']);
+    expect(answered(a())).toEqual(before);
+
+    // In the record, all of it, and the answer still counts as given.
+    const types = s().events.filter((e) => e.questionId === `Q${n}`).map((e) => e.type);
+    expect(types).toEqual(expect.arrayContaining(['mode_switch', 'math_append', 'diagram_op', 'content_append']));
+    expect((await verifyChain(s().header, s().events)).ok).toBe(true);
+    expect(hasAnswer(s().paper.questions[n - 1], a())).toBe(true);
+  });
+
+  it('working in maths or on a diagram never ticks an option or enters a number', async () => {
+    // Multiple choice: a letter on its own is algebra here.
+    await say('option B', 'maths', 'b', 'next step', 'it is a');
+    expect(s().answers.Q1.choice).toBe('B');
+    expect(maths(s().answers.Q1).length).toBeGreaterThan(0);
+    // Multiple select: "plus b" goes on with the line, and "remove a" is about the drawing.
+    await say('go to question 2', 'options A and C', 'maths', 'a', 'plus b');
+    expect(s().answers.Q2.choices).toEqual(['A', 'C']);
+    await say('add a diagram', 'point A at B2', 'remove a');
+    expect(s().answers.Q2.choices).toEqual(['A', 'C']);
+    // Numerical: a number on its own is a line of working.
+    await say('go to question 3', '3', 'maths', '12 divided by 4', 'next step', '15');
+    expect(s().answers.Q3.number).toBe('3');
+    expect(maths(s().answers.Q3)).toHaveLength(2);
+  });
+
+  it('naming the option or the answer still answers from there', async () => {
+    await say('maths', '45 divided by 3 equals 15', 'option B');
+    expect(s().answers.Q1.choice).toBe('B');
+    await say('go to question 2', 'maths', 'a plus b', 'options A and C');
+    expect(s().answers.Q2.choices).toEqual(['A', 'C']);
+    await say('go to question 3', 'maths', '12 divided by 4', 'the answer is 3');
+    expect(s().answers.Q3.number).toBe('3');
+    expect(s().ui.mode).toBe('maths');
+  });
+
+  it('coming back to a choice or number question lands on its answer, so "b" and "15" answer it', async () => {
+    await say('maths', '45 divided by 3', 'next question', 'go to question 1');
+    expect(s().ui.mode).toBe('text');
+    await say('b');
+    expect(s().answers.Q1.choice).toBe('B');
+    expect(maths(s().answers.Q1)).toHaveLength(1);
+  });
+
+  it('no word is marked to check in rough work, though it is on an answer', async () => {
+    const speak = async (text: string) => {
+      engine.onFinal({ transcript: text, alternatives: [text, text.replace('scattering', 'shattering')], confidence: 0.2, startMs: 0, endMs: 1, lang: 'en-IN' });
+      await new Promise((r) => setTimeout(r, 20));
+      await whenIdle();
+    };
+    const marked = (a: Answer) => a.blocks.flatMap((b) => (b.kind === 'text' ? b.paragraphs.flatMap((p) => p.sentences.flatMap((x) => x.uncertain)) : []));
+    await speak('light is scattering in the air');
+    expect(written(s().answers.Q1).length).toBe(1);
+    expect(marked(s().answers.Q1)).toEqual([]);
+    await say('go to question 4', 'rough work');
+    await speak('light is scattering in the air');
+    expect(marked(rough('Q4'))).toEqual([]);
+    await say('back to answer');
+    await speak('light is scattering in the air');
+    expect(marked(s().answers.Q4).length).toBeGreaterThan(0);
+  });
+
+  it('a written question has the same three in its rough work', async () => {
+    await say('go to question 4', 'rough work', 'maths', '45 divided by 3 equals 15', 'add a diagram', 'point A at B2', 'back to writing', 'done full stop');
+    expect(kinds(rough('Q4'))).toEqual(['math', 'diagram', 'text']);
+    expect(s().answers.Q4.blocks).toEqual([]);
+  });
+
+  it('the switches above the rough work: Diagram goes back to the last drawing, and adds no empty one', async () => {
+    const tap = async (mode: 'text' | 'maths' | 'diagram') => {
+      const b = ROUGH_MODES.find((x) => x.mode === mode)!;
+      submitTyped(b.say, 'tap');
+      await whenIdle();
+      expect(s().ui.mode).toBe(mode);
+    };
+    await tap('diagram');
+    await tap('maths');
+    await tap('diagram');
+    expect(s().answers.Q1.blocks).toEqual([]);
+    await say('point A at B2');
+    await tap('text');
+    await say('a note full stop');
+    await tap('diagram');
+    await say('point B at C3');
+    expect(diagrams(s().answers.Q1)).toHaveLength(1);
+    expect(diagrams(s().answers.Q1)[0].scene.items).toHaveLength(2);
+    expect(written(s().answers.Q1)).toEqual(['A note.']);
   });
 });

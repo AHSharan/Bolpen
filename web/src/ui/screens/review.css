@@ -1,0 +1,113 @@
+/* The page before handing in: who is handing in, what each answer holds, and one button. */
+.topbar.review-top {
+  background: var(--surface);
+  border-bottom: 1.5px solid var(--ink);
+  backdrop-filter: none;
+}
+
+.review-who {
+  min-width: 0;
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--hair-2);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-who .mono {
+  margin-left: 6px;
+  color: var(--ink-2);
+}
+
+.review-top .timer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-m);
+  font-size: 0.85rem;
+}
+
+.review-kicker {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+h1.qtext {
+  margin: 0;
+  font-weight: 600;
+}
+
+.review-unfinished {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--amber);
+}
+
+.review-wrote {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--ink-2);
+}
+
+/* The first words of the answer, in the student's ink. */
+.review-start {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pen);
+  font-family: var(--serif);
+  font-size: 0.8rem;
+}
+
+.ink-given {
+  color: var(--pen);
+}
+
+.review-none {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.review-check {
+  flex: none;
+  padding: 2px 8px;
+  border: 1.5px solid currentColor;
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+}
+
+/* The number box is the same size whether or not there is an answer. */
+.review-list .qn.empty {
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .topbar.review-top {
+    gap: 6px 8px;
+  }
+
+  .review-top .btn {
+    padding: 0 4px;
+    font-size: 0.72rem;
+  }
+
+  .review-list li {
+    flex-wrap: wrap;
+  }
+
+  .review-check {
+    order: 1;
+    margin-left: 48px;
+  }
+}

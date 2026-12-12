@@ -14,7 +14,8 @@ import {
   THEMES,
 } from '@shared/access';
 import type { AccessProfile } from '@shared/access';
-import { LANG_CODES, LANGS, type Lang } from '@shared/langs';
+import { LANGS, type Lang } from '@shared/langs';
+import { allowedLangs } from '../../state/languages';
 import { navigate, route } from '../../router';
 import { bestVoiceLabel, chooseRate, chooseReadingVoice, voicesFor } from '../../speech/speaker';
 import {
@@ -59,6 +60,8 @@ import {
 import { navHelpOpen } from '../../state/voice-nav';
 import { Icon } from './Icon';
 import { MicMeter } from './MicMeter';
+import { PanelVoice } from './PanelVoice';
+import { SpeechEngineChoice } from './SpeechEngineChoice';
 import './settings.css';
 
 // One place for every setting: Display, Reading and Voice. A panel at the side of the screen,
@@ -221,7 +224,6 @@ export function SettingsPanel() {
         <div class="settings-in">
           <header class="settings-head">
             <h2 id="settings-title">Settings</h2>
-            <p class="small muted settings-say">Say "close settings" to close.</p>
             <button
               class="icon-btn"
               onClick={() => (settingsOpen.value = false)}
@@ -233,11 +235,32 @@ export function SettingsPanel() {
                 ×
               </span>
             </button>
+            <PanelVoice panel="settings" />
           </header>
           {fixed && (
             <p class="notice small" role="status" data-testid="settings-fixed">
               Set for this exam. Text size and reading speed can still change.
             </p>
+          )}
+
+          {writing && (
+            // Only the languages this exam allows. The reading voice below follows the one chosen.
+            <section class="settings-sec set-langs" aria-labelledby="set-language">
+              <h3 id="set-language">Language</h3>
+              <Choice
+                label="Answer language"
+                name="lang"
+                value={lang}
+                options={allowedLangs(s)}
+                onPick={(l) => void setAnswerLanguage(l)}
+                render={(l) => (
+                  <span lang={l}>
+                    {LANGS[l].native}
+                    {l !== 'en' && <span class="muted"> · {LANGS[l].name}</span>}
+                  </span>
+                )}
+              />
+            </section>
           )}
 
           <section class="settings-sec" aria-labelledby="set-display">
@@ -446,20 +469,9 @@ export function SettingsPanel() {
                 </button>
               )}
             </div>
-            {writing && (
-              <label class="field">
-                Answer language
-                <select value={lang} onChange={(e) => void setAnswerLanguage(e.currentTarget.value as Lang)} data-testid="set-lang">
-                  {LANG_CODES.map((l) => (
-                    <option key={l} value={l}>
-                      {LANGS[l].name}
-                      {l !== 'en' ? ` · ${LANGS[l].native}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            <SpeechEngineChoice disabled={fixed} />
             {writing &&
+              !engine.eleven.value &&
               (onDeviceStatus.value === 'available' ? (
                 <Check label="On-device speech" on={engine.usingOnDevice.value} onChange={() => void toggleOnDevice()} testid="set-on-device" />
               ) : (

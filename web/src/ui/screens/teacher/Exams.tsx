@@ -109,7 +109,7 @@ export function Exams() {
                     <div class="item-actions">
                       <span class={`status ${e.status}`}>{examLabel(e)}</span>
                       {examActions(e.status).includes('watch') && (
-                        <button class="btn" onClick={() => navigate(`/teacher/exams/${e.id}`)} aria-label={`Watch ${e.title} live`} data-testid="exam-watch">
+                        <button class="btn" onClick={() => navigate(`/teacher/exams/${e.id}`)} aria-label={`Watch live: ${e.title}`} data-testid="exam-watch">
                           Watch live
                         </button>
                       )}
@@ -136,7 +136,12 @@ export function Exams() {
 
 /** The exam's switches that are on, as small tags. In the exam room only the two the invigilator needs. */
 export function ExamFlags({ exam, room = false }: { exam: CentreExam; room?: boolean }) {
-  const tags = [exam.compensatory && 'Compensatory time', exam.locked && 'Lock mode', !room && exam.camera && 'Camera'].filter(Boolean) as string[];
+  const tags = [
+    exam.compensatory && 'Compensatory time',
+    exam.locked && 'Lock mode',
+    !room && exam.camera && 'Camera',
+    !room && exam.calculator && 'Calculator',
+  ].filter(Boolean) as string[];
   if (!tags.length) return null;
   return (
     <ul class="tags" aria-label="Settings">

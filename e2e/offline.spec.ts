@@ -94,6 +94,7 @@ test('offline: a sheet submitted with no internet is sent and signed when it is 
   await say(page, 'submit exam');
   await expect(page.getByTestId('review')).toBeVisible();
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'hand in my answers');
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/);
   const status = page.getByTestId('upload-status');

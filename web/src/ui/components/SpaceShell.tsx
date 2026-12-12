@@ -11,6 +11,7 @@ import { Menu, type MenuItem } from './Menu';
 import { SettingsButton } from './Settings';
 import { VoiceBar } from './VoiceBar';
 import { Wordmark } from './Wordmark';
+import './student-shell.css';
 
 /** Going to each of the space's places, and signing out, by voice. */
 export function spaceCommands(role: Role): NavCommand[] {
@@ -32,10 +33,69 @@ export function studentMenu(me: Account): MenuItem[] {
 }
 
 /**
+ * The student's pages: the name is a menu (details, settings, switch student, sign out), the places
+ * are plain words, and the voice bar has a row of its own at the foot, so it can never cover
+ * anything: the page scrolls in the space between.
+ */
+function StudentShell({ children }: { children: ComponentChildren }) {
+  const me = accounts.value.student;
+  return (
+    <div class="space space-student student-shell accent-student">
+      <header class="space-top no-print">
+        <div class="space-top-in">
+          <Wordmark />
+          <nav class="student-nav" aria-label={`${SPACES.student.name} places`} data-testid="spacenav">
+            {SPACES.student.links.map((l) => {
+              const current = isCurrent(l);
+              return (
+                <button key={l.to} class={current ? 'current' : ''} aria-current={current ? 'page' : undefined} onClick={() => navigate(l.to)} data-testid={l.testid}>
+                  {l.text}
+                </button>
+              );
+            })}
+          </nav>
+          <span class="spacer" />
+          {serverConfig.value.demoMode && (
+            <span class="student-demo" title="A sample centre is loaded. Nothing here is a real exam.">
+              Demo
+            </span>
+          )}
+          {me && (
+            <Menu items={studentMenu(me)} label="Your details, settings and sign out" testid="signed-in-as">
+              <span class="space-me-name">{me.name}</span>
+              <span class="student-caret" aria-hidden="true">
+                ▾
+              </span>
+            </Menu>
+          )}
+          <SettingsButton />
+          <Menu items={appMenuItems([], true)} label="Menu" testid="app-menu" />
+        </div>
+      </header>
+      <main class="student-scroll">
+        <div class="space-frame">
+          <div class="space-main">{children}</div>
+        </div>
+      </main>
+      <VoiceBar docked />
+    </div>
+  );
+}
+
+/**
  * A role's own space: its header with who is signed in, its navigation (tabs for students, a
  * side bar for teachers, one bar for invigilators) and its accent colour.
  */
 export function SpaceShell({ role, children, wide }: { role: Role; children: ComponentChildren; wide?: boolean }) {
+  if (role === 'student') return <StudentShell>{children}</StudentShell>;
+  return (
+    <StaffShell role={role} wide={wide}>
+      {children}
+    </StaffShell>
+  );
+}
+
+function StaffShell({ role, children, wide }: { role: Exclude<Role, 'student'>; children: ComponentChildren; wide?: boolean }) {
   const me = accounts.value[role];
   const space = SPACES[role];
   const listening = engine.state.value !== 'off';
@@ -68,15 +128,7 @@ export function SpaceShell({ role, children, wide }: { role: Role; children: Com
           )}
           {role === 'invigilator' && nav}
           <span class="spacer" />
-          {me && role === 'student' && (
-            <Menu items={studentMenu(me)} label="Your details, settings and sign out" testid="signed-in-as">
-              <span class="avatar" aria-hidden="true">
-                {initials(me.name)}
-              </span>
-              <span class="space-me-name">{me.name}</span>
-            </Menu>
-          )}
-          {me && role !== 'student' && (
+          {me && (
             <span class="space-me" data-testid="signed-in-as">
               <span class="avatar" aria-hidden="true">
                 {initials(me.name)}
@@ -84,31 +136,26 @@ export function SpaceShell({ role, children, wide }: { role: Role; children: Com
               <span class="space-me-name">{me.name}</span>
             </span>
           )}
-          {me && role !== 'student' && (
+          {me && (
             <button class="btn quiet sign-out" onClick={() => signOut(role)} data-testid="sign-out">
               <Icon name="logout" />
               <span>Sign out</span>
             </button>
           )}
           <SettingsButton />
-          <Menu items={appMenuItems([], role === 'student')} label="Menu" testid="app-menu" />
+          <Menu items={appMenuItems([], false)} label="Menu" testid="app-menu" />
         </div>
-        {role === 'student' && <div class="space-tabs">{nav}</div>}
       </header>
       <div class={`space-frame${wide ? ' wide' : ''}`}>
         {role === 'teacher' && nav}
-        <main class={`space-main${role === 'student' ? ' has-voicebar' : ''}`}>
+        <main class="space-main">
           {children}
-          {/* Students start voice from the bar; on the staff screens it shows only while listening. */}
-          {role === 'student' ? (
-            <VoiceBar />
-          ) : (
-            listening && (
-              <>
-                <div class="voicebar-spacer" aria-hidden="true" />
-                <VoiceBar />
-              </>
-            )
+          {/* On the staff screens the voice bar shows only while listening. */}
+          {listening && (
+            <>
+              <div class="voicebar-spacer" aria-hidden="true" />
+              <VoiceBar />
+            </>
           )}
         </main>
       </div>
