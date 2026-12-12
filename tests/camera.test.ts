@@ -27,8 +27,22 @@ vi.mock('../web/src/trust/db', () => ({
 import { buildBundle } from '../web/src/trust/submit';
 import { bytesToBase64, sha256Hex } from '../shared/hash';
 import { coverSummary } from '../shared/cover';
-import { cameraState, closeCamera, dataUrlBytes, declineCamera, noteCamera, openCamera, SNAPSHOT_WIDTH, takeSnapshot } from '../web/src/state/camera';
-import { resetExamState, session, startSession } from '../web/src/state/exam';
+import { sampleCentre } from '../server/centre';
+import {
+  askCamera,
+  cameraState,
+  cameraStream,
+  closeCamera,
+  dataUrlBytes,
+  declineCamera,
+  noteCamera,
+  openCamera,
+  reopenCameraIfAllowed,
+  SNAPSHOT_WIDTH,
+  takeSnapshot,
+} from '../web/src/state/camera';
+import { answerToSpeech } from '../web/src/state/editor';
+import { resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
 import { defaultSetup } from '../web/src/state/setup';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 0xff, 0xd9]);
@@ -127,5 +141,124 @@ describe('the camera in the record', () => {
     expect(bundle).toContain(shot.sha256);
     expect(bundle).not.toContain(shot.dataUrl.split(',')[1]);
     expect(coverSummary(session.value!).cameraSnapshots).toBe(1);
+  });
+});
+
+/** A camera that hands out one video track; stopping it is counted. */
+function fakeStream() {
+  const track = Object.assign(new EventTarget(), { stop: vi.fn() });
+  return { active: true, getVideoTracks: () => [track], getTracks: () => [track], track };
+}
+
+/** The browser: what it says the site may do with the camera, and a camera that is there. */
+function browser(permission: PermissionState) {
+  const stream = fakeStream();
+  const getUserMedia = vi.fn(async () => stream);
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia }, permissions: { query: async () => ({ state: permission }) } });
+  return { getUserMedia, stream };
+}
+
+describe('asking the student first', () => {
+  const events = (type: string) => session.value!.events.filter((e) => e.type === type);
+  /** What a refresh does to the camera: the page starts with it off, the exam is the same. */
+  const refresh = () => closeCamera();
+
+  beforeEach(async () => {
+    resetExamState({ keepListening: true });
+    closeCamera();
+    await startSession({ ...defaultSetup(), camera: true }, null);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    closeCamera();
+    resetExamState({ keepListening: true });
+  });
+
+  it('the camera never turns on by itself before the student says yes, even when the browser already allows it', async () => {
+    const { getUserMedia } = browser('granted');
+    await reopenCameraIfAllowed();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(cameraState.value).toBe('off');
+    expect(session.value!.cameraConsent).toBeUndefined();
+  });
+
+  it('after a refresh it comes back by itself only when the student turned it on in this exam', async () => {
+    const { getUserMedia } = browser('granted');
+    expect(await askCamera()).toBe(true);
+    await noteCamera();
+    expect(session.value!.cameraConsent).toBe(true);
+    refresh();
+    await reopenCameraIfAllowed();
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    expect(cameraState.value).toBe('on');
+    // The browser no longer allows it without asking: no prompt out of the blue, the student is asked again.
+    refresh();
+    browser('prompt');
+    await reopenCameraIfAllowed();
+    expect(cameraState.value).toBe('off');
+  });
+
+  it('No thanks is kept through a refresh, the camera stays off, and the student still writes', async () => {
+    const { getUserMedia } = browser('granted');
+    declineCamera();
+    await noteCamera();
+    expect(session.value!.cameraConsent).toBe(false);
+    refresh();
+    await reopenCameraIfAllowed();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(cameraState.value).toBe('denied');
+    await noteCamera();
+    expect(events('camera').map((e) => e.data)).toEqual([{ on: false, why: 'not allowed' }]);
+    submitTyped('the sky is blue full stop');
+    await whenIdle();
+    expect(answerToSpeech(session.value!.answers[session.value!.paper.questions[0].id])).toContain('The sky is blue.');
+  });
+
+  it('turned on before the exam, on the start screen, counts as yes', async () => {
+    resetExamState({ keepListening: true });
+    browser('prompt');
+    expect(await askCamera()).toBe(true);
+    await startSession({ ...defaultSetup(), camera: true }, null);
+    expect(cameraState.value).toBe('on');
+    await noteCamera();
+    expect(session.value!.cameraConsent).toBe(true);
+    expect(events('camera').map((e) => e.data)).toEqual([{ on: true, why: 'on' }]);
+  });
+
+  it('goes off when its exam is put away, and the next exam asks again', async () => {
+    const { getUserMedia, stream } = browser('granted');
+    expect(await askCamera()).toBe(true);
+    await noteCamera();
+    resetExamState({ keepListening: true });
+    expect(stream.track.stop).toHaveBeenCalled();
+    expect([cameraState.value, cameraStream.value]).toEqual(['off', null]);
+    await startSession({ ...defaultSetup(), camera: true }, null);
+    expect(session.value!.cameraConsent).toBeUndefined();
+    await reopenCameraIfAllowed();
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(cameraState.value).toBe('off');
+  });
+
+  it('asks the browser once at a time, and a camera that arrives after its exam was put away is turned off', async () => {
+    const stream = fakeStream();
+    let give: (s: typeof stream) => void = () => {};
+    const getUserMedia = vi.fn(() => new Promise<typeof stream>((r) => (give = r)));
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    const first = openCamera();
+    const second = openCamera();
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(cameraState.value).toBe('asking');
+    resetExamState({ keepListening: true });
+    give(stream);
+    expect([await first, await second]).toEqual([false, false]);
+    expect(stream.track.stop).toHaveBeenCalled();
+    expect([cameraState.value, cameraStream.value]).toEqual(['off', null]);
+  });
+});
+
+describe('the demo exams', () => {
+  it('only the English one, Science and Maths, Term 2, uses the camera', () => {
+    const { exams } = sampleCentre(new Date(2026, 11, 13, 9));
+    expect(exams.filter((e) => e.camera).map((e) => [e.id, e.title])).toEqual([['e-today', 'Science and Maths, Term 2']]);
   });
 });

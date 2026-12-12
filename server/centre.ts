@@ -78,9 +78,10 @@ const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['acces
   ['Diya Joshi', '00008', false, 'hi'],
 ];
 
-/** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes]. Every candidate sits every one. */
-export const DEMO_EXAMS: [string, string, string, number][] = [
-  ['e-today', 'p-demo', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN],
+/** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes, camera]. Every candidate sits every one. */
+export const DEMO_EXAMS: [string, string, string, number, boolean?][] = [
+  // The English exam shows the camera: the student is asked first, and No thanks still lets them write.
+  ['e-today', 'p-demo', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN, true],
   ['e-hindi', 'p-hi', 'हिंदी · Science and maths test', 30],
   ['e-marathi', 'p-mr', 'मराठी · Science and maths test', 30],
   ['e-telugu', 'p-te', 'తెలుగు · Science and maths test', 30],
@@ -108,7 +109,7 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
   today.setMinutes(Math.ceil((today.getMinutes() + 15) / 15) * 15, 0, 0);
   if (today.getDate() !== now.getDate()) today = new Date(now);
 
-  const exams: CentreExam[] = DEMO_EXAMS.map(([id, paperId, title, durationMin]) => ({
+  const exams: CentreExam[] = DEMO_EXAMS.map(([id, paperId, title, durationMin, camera]) => ({
     id,
     paperId,
     title,
@@ -118,7 +119,7 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
     compensatory: true,
     fullStopsOnPauses: true,
     locked: true,
-    camera: false,
+    camera: !!camera,
     status: 'scheduled',
     createdAt: created,
   }));

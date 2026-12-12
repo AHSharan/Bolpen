@@ -20,7 +20,7 @@ The front page's **Demo exam room** lists today's six exams: Science and Maths i
 
 1. **Start the demo again** (under the list) puts every exam back to Scheduled and clears this laptop's exam.
 2. **Invigilate** on the exam you want opens the invigilator's board in a second window. Sign in with the demo invigilator.
-3. Back on the front page, **Sit** opens the candidate login. **Fill in**, then **Sign in**: the waiting room.
+3. Back on the front page, **Sit** opens the candidate login. **Fill in**, then **Sign in**: the waiting room. The English exam (Science and Maths) uses the camera, so it first asks **Turn on the camera** or **No thanks**, even if the browser already allows the camera. With the camera on, the board shows a small picture every 30 seconds; with No thanks the student still writes and the board shows "camera off". A student who signs in after the start is asked the same way before the paper. A refresh does not ask again.
 4. Switch to the board, then **Start exam** → **Start anyway**. Switch back: the exam is open. Being on the board while it started does not lock it.
 5. From now on, leaving the exam window locks it (the lock-mode moment). **Unlock** it from the board.
 6. **End** on the board submits every computer: "Your exam is over". On this laptop, **Answer sheet** opens the signed sheet and **Front page** goes back to the demo exam room. Every signed sheet is also under **Results** in the teacher's space.
