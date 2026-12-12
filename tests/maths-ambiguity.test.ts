@@ -174,6 +174,12 @@ describe('new lines in the exam', () => {
     expect(lines()).toEqual(['a=1', 'b=2', 'c=3+4']);
   });
 
+  it('Hindi maths is written as maths in the exam', async () => {
+    submitTyped('x का वर्ग प्लस 3 बराबर 12');
+    await whenIdle();
+    expect(lines()).toEqual(['x^{2}+3=12']);
+  });
+
   it('"next step" and "new line" inside a maths sentence start a new line', async () => {
     submitTyped('x squared plus 2 x next step plus 3');
     await whenIdle();
@@ -213,5 +219,18 @@ describe('plotting over a range', () => {
     const w = applyOp(emptyScene(), (wide as any).op);
     expect(w.ok && w.scene.frame.kind === 'axes' && [w.scene.frame.xmin, w.scene.frame.xmax]).toEqual([-10, 10]);
     expect(parseDiagramCommand('plot y equals x square minus 4').ok && (parseDiagramCommand('plot y equals x square minus 4') as any).op).toEqual({ op: 'plot', words: 'y equals x square minus 4' });
+  });
+});
+
+describe('Hindi maths', () => {
+  it('"x का वर्ग प्लस 3 बराबर 12" is x² + 3 = 12', async () => {
+    const { interpret } = await import('../web/src/interpreter');
+    for (const lang of ['en', 'hi'] as const) {
+      for (const said of ['x का वर्ग प्लस 3 बराबर 12', 'एक्स का वर्ग प्लस 3 बराबर 12']) {
+        const i = interpret(said, { mode: 'maths', lang, paused: false, awaiting: null, spelling: false });
+        expect(i.type, `${lang} ${said}`).toBe('content_math');
+        expect(i.type === 'content_math' && tex(i.words), `${lang} ${said}`).toBe('x^{2}+3=12');
+      }
+    }
   });
 });
