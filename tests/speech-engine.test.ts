@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AFTER_SPEECH_MS, FIRST_WORDS_LAG_MS, SpeechEngine, type FinalResult } from '../web/src/speech/engine';
+import { AFTER_SPEECH_MS, BRIEF_SESSION_MS, FIRST_WORDS_LAG_MS, SpeechEngine, type FinalResult } from '../web/src/speech/engine';
 
 // No word the student says is lost when listening stops and starts again: Chrome ending its
 // session by itself, Bolpen speaking, or a change of language. A stand-in for Chrome's
@@ -71,6 +71,7 @@ describe('speech engine keeps every word', () => {
   });
 
   it('Chrome ending its session mid-sentence: the half-heard words are written, and listening resumes at once', () => {
+    vi.advanceTimersByTime(BRIEF_SESSION_MS);
     latest().interim('plants need water');
     latest().end();
     expect(heard.map((h) => h.transcript)).toEqual(['plants need water']);
@@ -112,6 +113,14 @@ describe('speech engine keeps every word', () => {
     await flush();
     vi.advanceTimersByTime(0);
     expect(latest().lang).toBe('en-IN');
+  });
+
+  it('a session that ends as soon as it starts is retried after a wait, not in a tight loop', () => {
+    latest().end();
+    vi.advanceTimersByTime(0);
+    expect(FakeRec.all).toHaveLength(1);
+    vi.advanceTimersByTime(250);
+    expect(FakeRec.all).toHaveLength(2);
   });
 
   it('after an error it waits before trying again', () => {

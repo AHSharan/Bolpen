@@ -18,6 +18,8 @@ export const AFTER_SPEECH_MS = 120;
 export const SPEECH_START_LAG_MS = 250;
 /** The first half-heard words of a sentence come about this long after its first word. */
 export const FIRST_WORDS_LAG_MS = 700;
+/** A session shorter than this ended by itself, not after listening: restart after the backoff. */
+export const BRIEF_SESSION_MS = 1500;
 
 const ERRORS: Record<string, string> = {
   'not-allowed': 'Microphone permission was blocked. Allow the microphone for this site, then try again.',
@@ -158,6 +160,7 @@ export class SpeechEngine {
     if (this.rec) {
       // A change of language or engine stops this session mid-sentence: keep what it had heard.
       this.keepHalfHeard(this.rec);
+      this.rec.__restart = true;
       // onend will relaunch
       try {
         this.rec.abort();
@@ -259,13 +262,16 @@ export class SpeechEngine {
       if (this.wanted && !this.tts) {
         const failed = !!this.errorKind.value;
         this.state.value = failed ? 'error' : 'starting';
-        // After an error, wait (the backoff); after an ordinary end, listen again at once, as
-        // anything said in the gap is lost. The 40-starts-a-minute limit still stops a loop.
-        this.timer = setTimeout(() => this.launch(), failed ? this.backoff : 0);
+        // After a session that ran a while, listen again at once: anything said in the gap is
+        // lost. After an error, or a session that ended as soon as it began (no speech service,
+        // a blocked microphone), wait the backoff instead of spinning.
+        const brief = !rec.__restart && performance.now() - (rec.__startedAt ?? 0) < BRIEF_SESSION_MS;
+        this.timer = setTimeout(() => this.launch(), failed || brief ? this.backoff : 0);
       } else if (!this.wanted) this.state.value = 'off';
     };
 
     this.rec = rec;
+    rec.__startedAt = performance.now();
     this.state.value = 'starting';
     try {
       // Newer Chrome accepts an audio track, so one microphone stream feeds recognition,
