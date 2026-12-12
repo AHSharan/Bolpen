@@ -40,33 +40,40 @@ export function openExamCommands(open: OpenExam | null | undefined, leave: () =>
   ];
 }
 
+/** "Continue your exam", or with nobody signed in, whose it is. */
+export const continueLabel = (open: OpenExam) => (accounts.value.student || open.practice ? 'Continue your exam' : `Continue as ${open.name}`);
+
+/** Leaves the open exam, after asking. */
+export function LeaveButton({ open, leave }: { open: OpenExam; leave: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      class="btn"
+      disabled={busy}
+      onClick={async () => {
+        if (!confirm(open.ask)) return;
+        setBusy(true);
+        await leave();
+        setBusy(false);
+      }}
+      data-testid="leave-exam"
+    >
+      Leave
+    </button>
+  );
+}
+
 /** An exam is open on this computer: whose it is, why it is still here, and what can be done. */
 export function OpenExamNotice({ open, leave, continueId = 'continue-exam-link' }: { open: OpenExam; leave: () => Promise<void>; continueId?: string }) {
-  const [busy, setBusy] = useState(false);
-  const signedIn = !!accounts.value.student;
   return (
     <div class="notice warn row" role="status" style={{ flex: '1 1 100%' }} data-testid="exam-running" data-mine={open.mine}>
       <span style={{ flex: '1 1 260px' }}>
         <b>{open.heading}</b> {open.reason}
       </span>
-      {open.canLeave && (
-        <button
-          class="btn"
-          disabled={busy}
-          onClick={async () => {
-            if (!confirm(open.ask)) return;
-            setBusy(true);
-            await leave();
-            setBusy(false);
-          }}
-          data-testid="leave-exam"
-        >
-          Leave
-        </button>
-      )}
+      {open.canLeave && <LeaveButton open={open} leave={leave} />}
       {open.mine && (
-        <button class="btn primary" disabled={busy} onClick={() => navigate('/exam')} data-testid={continueId}>
-          {signedIn || open.practice ? 'Continue your exam' : `Continue as ${open.name}`}
+        <button class="btn primary" onClick={() => navigate('/exam')} data-testid={continueId}>
+          {continueLabel(open)}
         </button>
       )}
     </div>

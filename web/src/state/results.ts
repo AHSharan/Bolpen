@@ -1,3 +1,5 @@
+import type { CentreExam, LiveStatus } from '@shared/centre';
+import { examLabel, isToday, timeText } from './centre';
 import type { SheetSummary } from '../api';
 
 // The teacher's Results page: sheets grouped by the exam they were written in, with marks.
@@ -48,3 +50,39 @@ export function examActions(status: 'scheduled' | 'live' | 'ended'): ('watch' | 
 
 /** The Results page, opened at one exam's sheets. */
 export const resultsFor = (examId: string) => `/teacher/results#exam-${examId}`;
+
+export interface TodayExam {
+  exam: CentreExam;
+  /** The one next step, in a few words. */
+  step: string;
+  to: string;
+}
+
+/**
+ * The teacher home's Today strip: today's exams in time order, each with one next step; the sheets
+ * still to mark (centre exams only); and flags: computers locked or left during a live exam.
+ */
+export function todaySummary(
+  exams: CentreExam[],
+  sheets: SheetSummary[],
+  live: Record<string, LiveStatus[]>,
+  now = new Date(),
+): { exams: TodayExam[]; toMark: number; flags: number } {
+  const today = exams.filter((e) => e.status === 'live' || isToday(e.startsAt, now)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const toMarkIn = (id: string) => sheets.filter((s) => s.examId === id && statusOf(s) === 'To mark').length;
+  const steps = today.map((e): TodayExam => {
+    const board = `/teacher/exams/${e.id}`;
+    if (e.status === 'live') return { exam: e, step: 'Live now: watch', to: board };
+    if (e.status === 'ended') {
+      const n = toMarkIn(e.id);
+      return { exam: e, step: n ? `${n} ${n === 1 ? 'sheet' : 'sheets'} to mark` : 'Results', to: resultsFor(e.id) };
+    }
+    return examLabel(e, now) === 'Not started'
+      ? { exam: e, step: 'Not started: open it', to: board }
+      : { exam: e, step: `Starts ${timeText(e.startsAt)}`, to: board };
+  });
+  const flags = Object.values(live)
+    .flat()
+    .filter((s) => s.state === 'locked' || s.leftWindow > 0).length;
+  return { exams: steps, toMark: sheets.filter((s) => s.examId && statusOf(s) === 'To mark').length, flags };
+}

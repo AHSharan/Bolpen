@@ -10,6 +10,13 @@ import { FAKE, say } from './fake-speech';
 // The microphone check in the waiting room needs a microphone: Chromium's stand-in.
 test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 
+/** The paper's text box sits under "Advanced" in New paper: open it (if it is not open) before using the box. */
+async function openAdvanced(page: Page) {
+  const adv = page.getByTestId('paper-advanced');
+  if (!(await adv.evaluate((d) => (d as HTMLDetailsElement).open))) await adv.locator('summary').click();
+  await expect(page.getByTestId('paper-text')).toBeVisible();
+}
+
 async function fresh(page: Page) {
   await page.goto('/');
   await page.request.post('/api/centre/reset');
@@ -71,6 +78,7 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await expect(page).toHaveURL(/\/teacher\/papers\/new$/);
   await expect(page.getByTestId('save-paper')).toBeDisabled();
   await page.getByTestId('way-type').click();
+  await openAdvanced(page);
   await page.getByTestId('paper-text').fill('title: Light, unit test\nQ1 [2 marks]: What is refraction?\nQ2 [3 marks] [mode: maths]: Solve x + 2 = 5.');
   await expect(page.getByTestId('paper-summary')).toContainText('2 questions, 5 marks');
   await audit(page, 'new paper');
