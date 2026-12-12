@@ -55,6 +55,7 @@ import { livePreview } from '../../state/preview';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
 import { DiagramPanel } from '../exam/DiagramPanel';
+import { RoughView } from '../exam/RoughView';
 import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
@@ -134,6 +135,15 @@ function ExamRunning() {
   const mode = s.ui.mode;
   const left = remainingMs.value;
   const lastSentenceId = useLastSentenceId(a);
+  const view = {
+    interim: livePreview.value?.words,
+    mathPreview: mode === 'maths' ? livePreview.value?.math : null,
+    freshId: lastSentenceId,
+    live: true,
+    mode,
+    lang: s.ui.lang,
+    marks: mode === 'text' ? { cursor: cursor.value, selection: selection.value, choices: choice.value?.ranges ?? [], numbers: true } : undefined,
+  };
   // A student's notebook uses this same screen: pages instead of questions, no timer, nothing to submit.
   const notebook = s.header.kind === 'notebook';
   // The exam's screen is in the exam's language; a student's own notebook stays English.
@@ -305,19 +315,17 @@ function ExamRunning() {
                 {tr.roughKept}
               </div>
             )}
-            {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? (
-              <DiagramPanel question={q} answer={a} live={mode === 'diagram'} ghost={mode === 'diagram' ? livePreview.value?.ghost : null} />
-            ) : null}
-            <AnswerView
-              answer={{ ...a, blocks: a.blocks.filter((b) => b.kind !== 'diagram') }}
-              interim={livePreview.value?.words}
-              mathPreview={mode === 'maths' ? livePreview.value?.math : null}
-              freshId={lastSentenceId}
-              live
-              mode={mode}
-              lang={s.ui.lang}
-              marks={mode === 'text' ? { cursor: cursor.value, selection: selection.value, choices: choice.value?.ranges ?? [], numbers: true } : undefined}
-            />
+            {rough || isObjective(q.mode) ? (
+              // Rough work keeps every diagram where it was drawn, among the words and maths.
+              <RoughView question={q} answer={a} ghost={mode === 'diagram' ? livePreview.value?.ghost : null} view={view} />
+            ) : (
+              <>
+                {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? (
+                  <DiagramPanel question={q} answer={a} live={mode === 'diagram'} ghost={mode === 'diagram' ? livePreview.value?.ghost : null} />
+                ) : null}
+                <AnswerView answer={{ ...a, blocks: a.blocks.filter((b) => b.kind !== 'diagram') }} {...view} />
+              </>
+            )}
             {choice.value?.answer && (
               <p class="choice-list" data-testid="choice-list" role="status">
                 {choice.value.prompt}

@@ -30,6 +30,7 @@ import {
   clearAnswer,
   deleteLastSentence,
   deleteLastWord,
+  diagramBlock,
   emptyAnswer,
   lastSentenceText,
   newId,
@@ -43,6 +44,7 @@ import type { AccessProfile } from '@shared/access';
 import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } from './setup';
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
+import { handleRoughStep, takeBackEmptyDiagram } from './exam-rough';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
@@ -622,6 +624,8 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
   }
   // A pending "say a number" question takes the next utterance if it is a number ("x or one?" a word).
   if (await editHandlers.choose(u)) return true;
+  // Rough work: "add a diagram", "next diagram", "back to writing", "maths".
+  if (await handleRoughStep(u)) return true;
   // "Stop listening" pauses the microphone, not the student's hands: a tap still works.
   const action = interpret(u.transcript, { ...ctx(), ...(u.via === 'tap' ? { paused: false } : {}), alternatives: u.alternatives });
   await apply(action, u);
@@ -823,6 +827,7 @@ export async function switchArea(rough: boolean, u?: Utterance) {
   await flushPending();
   const rk = roughKey(q.id);
   if (rough && !s.answers[rk]) s.answers = { ...s.answers, [rk]: emptyAnswer(rk) };
+  if (!rough) takeBackEmptyDiagram(rk);
   const key = rough ? rk : q.id;
   const fallback = rough ? s.ui.modeByQuestion[q.id] ?? s.ui.mode : writingMode(q.mode);
   s.ui = { ...s.ui, rough, mode: s.ui.modeByQuestion[key] ?? fallback };
@@ -982,8 +987,9 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     }
     case 'describe_diagram': {
       await logCommand(id, u);
-      const d = a.blocks.find((b) => b.kind === 'diagram');
-      if (!d || d.kind !== 'diagram' || !d.scene.items.length) return showChip('There is no drawing yet. Say "point A at C3" to start one.', 'hint');
+      // The diagram being drawn (rough work can have several).
+      const d = diagramBlock(a);
+      if (!d || !d.scene.items.length) return showChip('There is no drawing yet. Say "point A at C3" to start one.', 'hint');
       showChip(explanation, 'info');
       void speak(describeScene(d.scene), 'en');
       return;
