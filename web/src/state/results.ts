@@ -40,3 +40,11 @@ export function marksText(s: SheetSummary): string {
 export function statusOf(s: SheetSummary): 'Marked' | 'To mark' {
   return s.marks && s.marks.autoOutOf && !s.marks.toMark ? 'Marked' : 'To mark';
 }
+
+/** What an exam card offers: the live board until the exam ends, the results once it has started. */
+export function examActions(status: 'scheduled' | 'live' | 'ended'): ('watch' | 'results')[] {
+  return [...(status !== 'ended' ? (['watch'] as const) : []), ...(status !== 'scheduled' ? (['results'] as const) : [])];
+}
+
+/** The Results page, opened at one exam's sheets. */
+export const resultsFor = (examId: string) => `/teacher/results#exam-${examId}`;

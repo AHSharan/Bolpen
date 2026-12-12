@@ -40,6 +40,7 @@ export const NewPaper = lazy(() => import('./teacher/NewPaper').then((m) => m.Ne
 export const Students = lazy(() => import('./teacher/Students').then((m) => m.Students));
 export const Exams = lazy(() => import('./teacher/Exams').then((m) => m.Exams));
 export const NewExam = lazy(() => import('./teacher/NewExam').then((m) => m.NewExam));
+export const ExamDetail = lazy<{ id: string }>(() => import('./teacher/ExamDetail').then((m) => m.ExamDetail));
 export const Results = lazy(() => import('./teacher/Results').then((m) => m.Results));
 export const ResultSheet = lazy<{ id: string }>(() => import('./teacher/ResultSheet').then((m) => m.ResultSheet));
 export const Today = lazy(() => import('./invigilator/Today').then((m) => m.Today));

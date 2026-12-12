@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import { api, centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { whenText } from '../../../state/centre';
@@ -17,6 +18,12 @@ export function Results() {
   const exams = useLoad(() => centreApi.exams());
   const list = sheets.data ?? [];
   const groups = groupResults(list, exams.data ?? []);
+  // Opened from an exam card (#exam-<id>): go to that exam's sheets once they are drawn.
+  const ready = !!sheets.data && !!exams.data;
+  useEffect(() => {
+    const at = location.hash.slice(1);
+    if (ready && at) document.getElementById(at)?.scrollIntoView({ block: 'start' });
+  }, [ready]);
   useVoiceNav(
     [
       { say: ['check a sheet file', 'check a sheet', 'check an answer sheet', 'verify a sheet'], hint: 'Check a sheet file', run: () => navigate('/verify') },
@@ -63,7 +70,7 @@ export function Results() {
                   {table}
                 </details>
               ) : (
-                <section key={g.examId ?? g.title} class="section result-group" aria-label={g.title} data-testid="result-group">
+                <section key={g.examId ?? g.title} id={g.examId && `exam-${g.examId}`} class="section result-group" aria-label={g.title} data-testid="result-group">
                   <h2>{head}</h2>
                   {table}
                 </section>

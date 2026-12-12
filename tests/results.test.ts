@@ -24,3 +24,13 @@ describe('results for the teacher', () => {
     expect(statusOf(sheet('a'))).toBe('To mark');
   });
 });
+
+import { examActions } from '../web/src/state/results';
+
+describe('exam cards for the teacher', () => {
+  it('offer the live board before and during the exam, and the results once sheets can come in', () => {
+    expect(examActions('scheduled')).toEqual(['watch']);
+    expect(examActions('live')).toEqual(['watch', 'results']);
+    expect(examActions('ended')).toEqual(['results']);
+  });
+});

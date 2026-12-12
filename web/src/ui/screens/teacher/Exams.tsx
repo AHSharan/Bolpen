@@ -3,6 +3,7 @@ import type { CentreExam } from '@shared/centre';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { examLabel, lengthText, whenText } from '../../../state/centre';
+import { examActions, resultsFor } from '../../../state/results';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
@@ -75,6 +76,16 @@ export function Exams() {
                     </div>
                     <div class="item-actions">
                       <span class={`status ${e.status}`}>{examLabel(e)}</span>
+                      {examActions(e.status).includes('watch') && (
+                        <button class="btn" onClick={() => navigate(`/teacher/exams/${e.id}`)} aria-label={`Watch ${e.title} live`} data-testid="exam-watch">
+                          Watch live
+                        </button>
+                      )}
+                      {examActions(e.status).includes('results') && (
+                        <button class="btn" onClick={() => navigate(resultsFor(e.id))} aria-label={`Results of ${e.title}`} data-testid="exam-results">
+                          Results
+                        </button>
+                      )}
                       {e.status !== 'live' && (
                         <button class="btn quiet" onClick={() => void remove(e)} aria-label={`Delete ${e.title}`}>
                           Delete
