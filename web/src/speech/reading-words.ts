@@ -48,6 +48,8 @@ export interface Words {
   sqrt: (x: string) => string;
   cbrt: (x: string) => string;
   part: string;
+  /** A blank to fill in ("________" in a question). */
+  blank: string;
   rupees: string;
   lakh: string;
   crore: string;
@@ -185,6 +187,7 @@ const en: Words = {
   sqrt: (x) => `square root of ${x}`,
   cbrt: (x) => `cube root of ${x}`,
   part: 'part',
+  blank: 'blank',
   rupees: 'rupees',
   lakh: 'lakh',
   crore: 'crore',
@@ -267,6 +270,7 @@ const hi: Words = {
   sqrt: (x) => `${x} का वर्गमूल`,
   cbrt: (x) => `${x} का घनमूल`,
   part: 'भाग',
+  blank: 'रिक्त स्थान',
   rupees: 'रुपये',
   lakh: 'लाख',
   crore: 'करोड़',
@@ -308,6 +312,7 @@ const hi: Words = {
 
 const mr: Words = {
   ...hi,
+  blank: 'रिकामी जागा',
   plus: 'अधिक',
   minus: 'वजा',
   plusMinus: 'अधिक-वजा',
@@ -418,6 +423,7 @@ const te: Words = {
   sqrt: (x) => `${x} వర్గమూలం`,
   cbrt: (x) => `${x} ఘనమూలం`,
   part: 'భాగం',
+  blank: 'ఖాళీ',
   rupees: 'రూపాయలు',
   lakh: 'లక్షల',
   crore: 'కోట్ల',
@@ -497,6 +503,7 @@ const gu: Words = {
   sqrt: (x) => `${x} નું વર્ગમૂળ`,
   cbrt: (x) => `${x} નું ઘનમૂળ`,
   part: 'ભાગ',
+  blank: 'ખાલી જગ્યા',
   rupees: 'રૂપિયા',
   lakh: 'લાખ',
   crore: 'કરોડ',

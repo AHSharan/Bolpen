@@ -33,5 +33,7 @@ export function questionToSpeech(q: Question, pictures: PictureDescriptions = 'o
   const number = q.mode === 'nat' ? ` ${words.number}` : '';
   const options = q.options?.length ? `${multi} ${q.options.map((o, i) => `${words.option} ${OPTION_LETTERS[i]}: ${o}.`).join(' ')}` : '';
   const picture = pictures === 'off' ? null : pictureToSpeech(q, pictures);
-  return `${words.question(q.number, q.marks)} ${q.text}${options}${number}${picture ? ` ${picture}` : ''}`;
+  // A question that runs on into its options ("The eigenvalues of … are") ends first, so the voice pauses.
+  const text = (options || number) && !/[.?!।:…]$/.test(q.text.trim()) ? `${q.text.trim()}…` : q.text;
+  return `${words.question(q.number, q.marks)} ${text}${options}${number}${picture ? ` ${picture}` : ''}`;
 }

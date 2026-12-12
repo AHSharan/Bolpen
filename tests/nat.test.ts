@@ -113,7 +113,7 @@ describe('numerical answer', () => {
 
   it('says that the answer is a number when the question is read aloud', () => {
     const q = parsePaper('Q1 [2 marks] [mode: nat]: The resistance in ohms is').paper.questions[0];
-    expect(questionToSpeech(q)).toBe('Question 1, 2 marks. The resistance in ohms is Answer with a number.');
+    expect(questionToSpeech(q)).toBe('Question 1, 2 marks. The resistance in ohms is… Answer with a number.');
   });
 
   it('a teacher can say a numerical-answer question', () => {

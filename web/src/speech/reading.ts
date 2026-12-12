@@ -243,12 +243,24 @@ function roots(t: string, w: Words): string {
   const operand = `(\\([^()]*\\)|\\d+(?:\\.\\d+)?|[${LETTER}][${SUP}]*)`;
   const inner = (x: string) => x.replace(/^\((.*)\)$/, '$1').trim();
   return t
+    // "√3/2": the root of 3, by 2.
+    .replace(new RegExp(`√\\s*${operand}\\s?/\\s?(\\d+(?:\\.\\d+)?|[${LETTER}])(?![\\p{L}\\p{N}/])`, 'gu'), (_, x: string, b: string) => spaced(`${w.sqrt(inner(x))} ${w.by} ${b}`))
     .replace(new RegExp(`∛\\s*${operand}`, 'gu'), (_, x: string) => spaced(w.cbrt(inner(x))))
     .replace(new RegExp(`√\\s*${operand}`, 'gu'), (_, x: string) => spaced(w.sqrt(inner(x))));
 }
 
 function times(t: string): string {
   return t.replace(/[✕⨯]/g, '×').replace(/(?<=\d)\s?[x*·]\s?(?=\d)/g, ' × ');
+}
+
+/** "a 3 × 3 matrix" is "a 3 by 3 matrix"; anywhere else × is "times". */
+function dimensions(t: string, w: Words): string {
+  return t.replace(/(\d+)\s?×\s?(\d+)(?=\s(?:real |square |zero |identity )?(?:matrix|matrices|grid|array)\b)/g, `$1 ${w.by} $2`);
+}
+
+/** A blank to fill in, "________" (or "_____"), is said "blank". */
+function blanks(t: string, w: Words): string {
+  return t.replace(/_{3,}|…{2,}|\.{4,}/g, ` ${w.blank} `);
 }
 
 /** "2x" -> "2 x", "2ab" -> "2 a b"; not "2nd" or "10th". */
@@ -442,6 +454,8 @@ export function sayable(text: string, lang: Lang): string {
   t = percent(t, w);
   t = roots(t, w);
   t = times(t);
+  t = dimensions(t, w);
+  t = blanks(t, w);
   t = vulgarFractions(t, w);
   t = coefficients(t, lang);
   t = functions(t, w);

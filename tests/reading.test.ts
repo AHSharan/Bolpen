@@ -232,6 +232,26 @@ describe('the words themselves', () => {
     for (const list of Object.values(FIXES)) for (const [word, say] of Object.entries(list)) expect(word.trim() && say.trim()).toBeTruthy();
   });
 
+  it('a blank to fill in is "blank", in each language', () => {
+    expect(sayable('Despite the rain, the match ________ as planned.', 'en')).toBe('Despite the rain, the match blank as planned.');
+    expect(sayable('The profit is _____ percent.', 'en')).toBe('The profit is blank percent.');
+    expect(sayable('पानी का सूत्र ______ है।', 'hi')).toBe('पानी का सूत्र रिक्त स्थान है।');
+    expect(sayable('पाण्याचे सूत्र ______ आहे.', 'mr')).toBe('पाण्याचे सूत्र रिकामी जागा आहे.');
+    expect(sayable('నీటి సూత్రం ______.', 'te')).toBe('నీటి సూత్రం ఖాళీ.');
+    expect(sayable('પાણીનું સૂત્ર ______ છે.', 'gu')).toBe('પાણીનું સૂત્ર ખાલી જગ્યા છે.');
+  });
+
+  it('a matrix size is "by"; anywhere else × is "times"', () => {
+    expect(sayable('A is a 3 × 3 real matrix.', 'en')).toBe('A is a 3 by 3 real matrix.');
+    expect(sayable('the 2 × 2 matrix', 'en')).toBe('the 2 by 2 matrix');
+    expect(sayable('3 × 10⁸ m/s', 'en')).toBe('3 times 10 to the power 8 metres per second');
+  });
+
+  it('a root over a number: √3/2 is the square root of 3, by 2', () => {
+    expect(sayable('sin 60° = √3/2', 'en')).toBe('sine 60 degrees equals square root of 3 by 2');
+    expect(sayable('√3/2', 'hi')).toBe('3 का वर्गमूल बटा 2');
+  });
+
   it('plain sentences are read as they are', () => {
     expect(sayable('State the law of reflection.', 'en')).toBe('State the law of reflection.');
     expect(sayable('प्रकाश संश्लेषण क्या है? समझाइए।', 'hi')).toBe('प्रकाश संश्लेषण क्या है? समझाइए।');
@@ -251,6 +271,13 @@ describe('a question, read aloud in its own language', () => {
       'Q5 [4 marks] [lang: mr]: न्यूटनचा पहिला नियम लिहा.',
     ].join('\n'),
   ).paper.questions;
+
+  it('a question that runs on into its options pauses before them', () => {
+    const [q] = parsePaper('Q1 [mode: mcq]: The eigenvalues of the matrix are\noptions: 1 and 3 | 2 and 2').paper.questions;
+    expect(questionToSpeech(q)).toBe('Question 1, 1 mark. The eigenvalues of the matrix are… Option A: 1 and 3. Option B: 2 and 2.');
+    // One that ends with its own question mark is read as written.
+    expect(questionToSpeech(paper[1])).toContain('क्या है? विकल्प A');
+  });
 
   it('its number and marks come first', () => {
     expect(questionToSpeech(paper[0])).toBe('Question 1, 3 marks. Solve x² + 2x − 15 = 0.');
