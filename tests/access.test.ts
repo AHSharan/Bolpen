@@ -80,7 +80,7 @@ describe('an accessibility profile', () => {
       lineSpacing: 1.5,
       theme: 'contrast',
     });
-    expect(mergeAccess(paperDefaults, undefined)).toMatchObject({ textSize: 'large', lineSpacing: 1.5, theme: 'auto' });
+    expect(mergeAccess(paperDefaults, undefined)).toMatchObject({ textSize: 'large', lineSpacing: 1.5, theme: 'light' });
     expect(mergeAccess()).toEqual(ACCESS_DEFAULTS);
   });
 
@@ -143,7 +143,7 @@ describe('applying a profile on this computer', () => {
     expect(setupFromCentre(exam, p, { ...aarav, access: { textSize: 'standard' } }).access).toMatchObject({
       textSize: 'standard',
       lineSpacing: 1.5,
-      theme: 'auto',
+      theme: 'light',
     });
   });
 });
@@ -388,7 +388,7 @@ describe('the invigilator’s settings control', () => {
       serverNow: Date.now(),
     };
     await send();
-    expect(theme.value).toBe('auto');
+    expect(theme.value).toBe('light');
     expect(textSize.value).toBe('standard');
     expect(events('settings_applied')).toHaveLength(0);
   });

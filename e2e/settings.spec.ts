@@ -116,6 +116,14 @@ test('Settings: the gear and the voice open it; high contrast and large print ap
   await expect(html(page)).toHaveAttribute('data-text', 'larger');
   await expect(page.getByTestId('question-text')).toHaveCSS('font-size', '32px');
   await expect(page.getByTestId('question-text')).toHaveCSS('font-weight', '700');
+  // With Settings open, speech is for Settings only: it says so, and nothing is written behind it.
+  await expect(panel.getByTestId('panel-voice')).toContainText('Settings is open');
+  expect(await say(page, 'the sky is blue full stop')).toBe(true);
+  await expect(page.getByTestId('answer')).not.toContainText('sky is blue.');
+  expect(await say(page, 'yellow')).toBe(true);
+  await expect(html(page)).toHaveAttribute('data-paper', 'yellow');
+  await expect(panel.getByTestId('panel-voice')).toContainText('Paper: Yellow');
+  await expect(panel.getByTestId('set-lang').getByRole('radio')).toHaveCount(6);
   expect(await say(page, 'close settings')).toBe(true);
   await expect(panel).toBeHidden();
   // The exam's menu keeps only writing; display and speech are in Settings.

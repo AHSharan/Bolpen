@@ -28,6 +28,12 @@ export const navConfirm = signal<{ text: string; yes: () => void | Promise<void>
 /** A question waiting for words, such as a new notebook's name: whatever is said next is the answer. */
 export const navAsk = signal<{ text: string; take: (said: string) => void | string | Promise<void | string> } | null>(null);
 
+/** Settings and Help by voice on these screens: filled in by settings-voice.ts (through exam.ts). */
+export const navPanel = {
+  hear: async (_said: string): Promise<boolean> => false,
+  setting: async (_said: string): Promise<{ text: string; ok: boolean } | null> => null,
+};
+
 const key = navKey;
 
 const YES = ['yes', 'yes please', 'haan', 'हाँ'];
@@ -76,6 +82,9 @@ export async function handleNav(transcript: string, alternatives: string[] = [])
     earcon(ok ? 'recognised' : 'error');
   };
 
+  // Settings or Help is open: everything said is for it.
+  if (await navPanel.hear(heard)) return;
+
   if (navPaused.value) {
     if (['start listening', 'resume', 'listen again', 'carry on'].includes(k)) {
       navPaused.value = false;
@@ -107,6 +116,9 @@ export async function handleNav(transcript: string, alternatives: string[] = [])
     return show(typeof r === 'string' ? r : 'Done.', true);
   }
 
+  // An exact setting ("dark mode") before a button's name that only sounds like it.
+  const set = await navPanel.setting(heard);
+  if (set) return show(set.text, set.ok);
   for (const t of [heard, ...alternatives.filter((a) => a && a !== heard)]) {
     const m = matchNav(cmds, t);
     if (!m) continue;

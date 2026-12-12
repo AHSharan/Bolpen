@@ -3,6 +3,7 @@ import { hasRecognition } from '../../speech/support';
 import { engine, startListening } from '../../state/exam';
 import { handleNav, navAsk, navCommands, navConfirm, navHelpOpen, navMessage, navPaused } from '../../state/voice-nav';
 import { Icon } from './Icon';
+import { PanelVoice } from './PanelVoice';
 
 /** The bar's height, its distance from the bottom of the window, and a gap above it. */
 export const roomFor = (height: number) => Math.ceil(height) + 16 + 24;
@@ -137,6 +138,7 @@ function NavHelp() {
             Close (say "close help")
           </button>
         </div>
+        <PanelVoice panel="help" />
         <p class="small muted">Say the words on any button. Where you see …, say a name: "open Physics".</p>
         <ul class="nav-help-list">
           {lines.map((l) => (

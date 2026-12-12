@@ -84,6 +84,12 @@ export function WaitingRoom() {
               <dd>{langs}</dd>
             </div>
             <div>
+              <dt>{tr.answerLanguage}</dt>
+              <dd lang={s.ui.lang} data-testid="room-answer-lang">
+                {lang === 'en' ? LANGS[s.ui.lang].name : LANGS[s.ui.lang].native}
+              </dd>
+            </div>
+            <div>
               <dt>{tr.duration}</dt>
               <dd data-testid="room-duration">
                 {tr.minutes(total)}

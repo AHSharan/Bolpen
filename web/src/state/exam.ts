@@ -56,7 +56,9 @@ import { choice, cursor, editHandlers, selection } from './exam-edit';
 import { PAUSE_FULL_STOP_MS, pauseFullStop, pauseMayEndSentence, PauseWatch } from './pause-stop';
 import { describeScene } from '../interpreter/diagram/scene-ops';
 import { measureFrom, resetSpeed } from './speed';
-import { handleNavSoon, navCommands, navMessage } from './voice-nav';
+import { panelSpeech, settingSpeech } from './settings-voice';
+import { allowedLangs } from './languages';
+import { handleNavSoon, navCommands, navHelpOpen, navMessage, navPanel, navPaused } from './voice-nav';
 import { LANGS, speechLangFor, type Lang } from '@shared/langs';
 import { scrollView, type ScrollWay } from '../ui/scroll';
 import { confirmText, examLang, stringsFor } from '../ui/i18n';
@@ -619,9 +621,47 @@ export function ctx() {
   };
 }
 
+// ---------- Settings and Help by voice (settings-voice.ts) ----------
+
+// On the screens outside the exam, Help and pausing are their own.
+navPanel.hear = async (said) => {
+  const took = await panelSpeech(said, {
+    helpShown: () => navHelpOpen.peek(),
+    showHelp: (on) => (navHelpOpen.value = on),
+    isPaused: () => navPaused.peek(),
+    pause: (on) => (navPaused.value = on),
+  });
+  return took;
+};
+navPanel.setting = settingSpeech;
+
+/**
+ * Takes what was said when it is for an open panel, or is a setting said on its own. True when it
+ * did: none of it goes near the answer.
+ */
+async function settingsHeard(u: Utterance): Promise<boolean> {
+  // "Help maths" moves the open Help to that topic.
+  if (helpOpen.peek() && !settingsOpen.peek()) {
+    const a = interpret(u.transcript, ctx());
+    if (a.type === 'command' && a.id === 'help_topic') {
+      await runCommand(a.id, a.args ?? {}, u, a.explanation);
+      return true;
+    }
+  }
+  if (await panelSpeech(u.transcript)) return true;
+  if ((paused.value && u.via !== 'tap') || confirmPrompt.value || spelling.value !== null) return false;
+  const set = await settingSpeech(u.transcript);
+  if (!set) return false;
+  earcon(set.ok ? 'recognised' : 'error');
+  showChip(`Heard "${u.transcript}" → ${set.text}`, set.ok ? 'info' : 'hint');
+  return true;
+}
+
 /** Handles one utterance; returns false when there was no exam to apply it to. */
 async function handleUtterance(u: Utterance): Promise<boolean> {
   const s = session.value;
+  // In the waiting room nothing is written, but the screen can be set up by voice.
+  if (s?.waiting && !s.submitted && !s.locked && !s.held) return settingsHeard(u);
   // Nothing is written while the exam is locked, paused by the invigilator, or not started.
   if (!s || s.submitted || s.locked || s.held || s.waiting) return false;
   const q = currentQuestion.value!;
@@ -641,6 +681,7 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
       ...(u.via ? { via: u.via } : {}),
     },
   });
+  if (await settingsHeard(u)) return true;
   // Check-words mode reads its own answers.
   if (checkWords.active.value) {
     await checkWords.handle(u);
@@ -1241,6 +1282,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     }
     case 'language': {
       const lang = String(args.lang) as Lang;
+      if (!allowedLangs(s).includes(lang)) return showChip(`${LANGS[lang].name} is not allowed in this exam.`, 'hint');
       s.ui = { ...s.ui, lang };
       session.value = { ...s };
       engine.setLang(recogniserLang(lang));

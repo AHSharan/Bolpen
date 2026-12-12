@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { commandPhrases } from '../../interpreter/commands';
 import { helpOpen, helpTopic, isNotebook, session } from '../../state/exam';
 import { examLang, scriptOf, stringsFor } from '../i18n';
+import { PanelVoice } from '../components/PanelVoice';
 import { allHints, helpSections, type HintKey } from './hints';
 
 const GROUPS: { title: string; ids: string[] }[] = [
@@ -121,6 +122,7 @@ export function HelpOverlay() {
             {tr.closeHelp}
           </button>
         </div>
+        <PanelVoice panel="help" />
         <p class="small muted">
           {tr.helpIntro}
           {!helpTopic.value && tr.helpTopics}

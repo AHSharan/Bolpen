@@ -41,7 +41,7 @@ export const DISPLAY_KEYS: AccessKey[] = ['paper', 'textSize', 'lineSpacing', 'f
 
 /** Every setting at its everyday value. */
 export const ACCESS_DEFAULTS: Required<AccessProfile> = {
-  theme: 'auto',
+  theme: 'light',
   paper: 'cream',
   textSize: 'standard',
   lineSpacing: 1,
@@ -98,7 +98,7 @@ export function accessSummary(p: AccessProfile | undefined): string[] {
   const c = cleanAccess(p);
   if (!c) return [];
   const out: string[] = [];
-  if (c.theme && c.theme !== 'auto') out.push(THEME_NAME[c.theme]);
+  if (c.theme && c.theme !== ACCESS_DEFAULTS.theme) out.push(THEME_NAME[c.theme]);
   if (c.paper && c.paper !== ACCESS_DEFAULTS.paper) out.push(`${PAPER_NAME[c.paper]} paper`);
   if (c.textSize && c.textSize !== 'standard') out.push(TEXT_SIZE_NAME[c.textSize]);
   if (c.lineSpacing && c.lineSpacing !== 1) out.push(`Line spacing ${c.lineSpacing}`);
