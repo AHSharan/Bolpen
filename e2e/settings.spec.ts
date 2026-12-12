@@ -9,6 +9,13 @@ import { FAKE, say } from './fake-speech';
 
 test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 
+/** The paper's text box sits under "Advanced" in New paper: open it (if it is not open) before using the box. */
+async function openAdvanced(page: Page) {
+  const adv = page.getByTestId('paper-advanced');
+  if (!(await adv.evaluate((d) => (d as HTMLDetailsElement).open))) await adv.locator('summary').click();
+  await expect(page.getByTestId('paper-text')).toBeVisible();
+}
+
 async function fresh(page: Page) {
   await page.goto('/');
   await page.request.post('/api/centre/reset');
@@ -222,6 +229,7 @@ test('a teacher describes a picture and sets a profile; the invigilator changes 
   await page.getByTestId('builder-apply').click();
 
   // The paper text has the descriptions; the check shows each picture with its words.
+  await openAdvanced(page);
   await expect(page.getByTestId('paper-text')).toHaveValue(/describe: A straight-line graph of distance against time\./);
   await expect(page.getByTestId('paper-text')).toHaveValue(/describe-more: Title: Distance and time\./);
   await expect(page.getByTestId('desc-item')).toHaveCount(2);
