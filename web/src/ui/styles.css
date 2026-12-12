@@ -6182,6 +6182,11 @@ button.st-shape {
   margin: 0 auto;
 }
 
+/* The guided tour's coach takes the palette's place beside the paper; the tour is said, step by step. */
+.exam.guided .exam-body.has-cbt > .cbt {
+  display: none;
+}
+
 /* From a 1280 × 720 laptop up, the palette and its buttons sit beside the paper, always in view. */
 @media (min-width: 1180px) {
   .exam:not(.guided) .exam-body.has-cbt {
