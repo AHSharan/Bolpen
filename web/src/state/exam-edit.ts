@@ -8,6 +8,7 @@ import { commandKey } from '../interpreter/normalise';
 import { formatSpoken } from '../interpreter/text';
 import type { CommandId } from '../interpreter/types';
 import { uncertainWords } from '../interpreter/uncertainty';
+import { inRoughWork } from './exam-rough';
 import { earcon } from '../speech/earcons';
 import { speak } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
@@ -217,7 +218,8 @@ export const editHandlers = {
     const lang = session.value!.ui.lang;
     const pos = cursor.value && sentenceExists(a, cursor.value.sentenceId) ? cursor.value : null;
     const punct = punctuationOnly(text, lang);
-    const uncertain = u.source === 'typed' ? [] : uncertainWords(u.transcript, u.alternatives, u.confidence, q.vocab);
+    // Rough work is the student's own jotting: no word in it is marked to check.
+    const uncertain = u.source === 'typed' || inRoughWork() ? [] : uncertainWords(u.transcript, u.alternatives, u.confidence, q.vocab);
 
     if (punct) {
       const at = pos ?? endPos(a);

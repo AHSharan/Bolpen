@@ -27,7 +27,7 @@ vi.mock('../web/src/trust/db', () => ({
 import { roughKey, type Answer, type DiagramBlock } from '@shared/answers';
 import { verifyChain } from '@shared/chain';
 import { answerToSpeech, hasAnswer, isAnswered } from '../web/src/state/editor';
-import { chip, paused, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
+import { chip, engine, paused, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
 import { ROUGH_MODES, roughStep } from '../web/src/state/exam-rough';
 import { statusCounts } from '../web/src/state/palette';
 import { defaultSetup } from '../web/src/state/setup';
@@ -318,6 +318,24 @@ describe('maths and diagrams in rough work, on every type of question', () => {
     await say('b');
     expect(s().answers.Q1.choice).toBe('B');
     expect(maths(s().answers.Q1)).toHaveLength(1);
+  });
+
+  it('no word is marked to check in rough work, though it is on an answer', async () => {
+    const speak = async (text: string) => {
+      engine.onFinal({ transcript: text, alternatives: [text, text.replace('scattering', 'shattering')], confidence: 0.2, startMs: 0, endMs: 1, lang: 'en-IN' });
+      await new Promise((r) => setTimeout(r, 20));
+      await whenIdle();
+    };
+    const marked = (a: Answer) => a.blocks.flatMap((b) => (b.kind === 'text' ? b.paragraphs.flatMap((p) => p.sentences.flatMap((x) => x.uncertain)) : []));
+    await speak('light is scattering in the air');
+    expect(written(s().answers.Q1).length).toBe(1);
+    expect(marked(s().answers.Q1)).toEqual([]);
+    await say('go to question 4', 'rough work');
+    await speak('light is scattering in the air');
+    expect(marked(rough('Q4'))).toEqual([]);
+    await say('back to answer');
+    await speak('light is scattering in the air');
+    expect(marked(s().answers.Q4).length).toBeGreaterThan(0);
   });
 
   it('a written question has the same three in its rough work', async () => {
