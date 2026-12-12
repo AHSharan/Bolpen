@@ -247,6 +247,10 @@
     padding: 10px 12px;
   }
 
+  .cbt-actions [data-testid='gate-clear'] {
+    margin-right: 0;
+  }
+
   .cbt-actions .btn {
     padding: 6px 8px;
     font-size: 0.68rem;
@@ -257,5 +261,188 @@
   .qpanel-submit,
   .qpanel-submit .btn {
     width: 100%;
+  }
+}
+
+/* ---------- the paper fills the screen ----------
+   The answer takes all the height the question and the buttons leave, with ruled lines to its
+   foot, like a booklet page. A long answer (or a long question, or large print) makes the paper
+   taller and the area scrolls, with the buttons, the palette and Submit staying in view. */
+.exam-main.exam-fill {
+  /* Holds the hidden words for screen readers too: without this they lengthen the whole page. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 24px 10px;
+  /* What gets the focus is never left under the buttons. */
+  scroll-padding: 8px 0 76px;
+}
+
+.exam-fill > .spoken-note {
+  flex: none;
+  width: 100%;
+  max-width: 1240px;
+  margin-bottom: 10px;
+}
+
+.exam-fill > .has-cbt {
+  flex: 1 0 auto;
+  width: 100%;
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+.has-cbt > .paper {
+  display: flex;
+  flex-direction: column;
+}
+
+.has-cbt .paper-head {
+  flex: none;
+  padding: 16px 30px 14px;
+}
+
+.has-cbt .area-switch {
+  flex: none;
+  align-self: flex-start;
+}
+
+.has-cbt .answer {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 30px 18px;
+}
+
+/* At least three lines to write on, however small the screen. */
+.has-cbt .answer .answer-body {
+  flex: 1 0 auto;
+  min-height: 3lh;
+}
+
+.has-cbt .cbt-actions {
+  flex: none;
+}
+
+@media (min-width: 601px) {
+  .has-cbt .cbt-actions {
+    position: sticky;
+    /* Down to the edge of the scrolling area, past its padding: no line of text shows below. */
+    bottom: -10px;
+    z-index: 5;
+  }
+}
+
+/* The number keypad beside its box, not under it: both fit on a 1280 x 720 laptop. */
+@media (min-width: 760px) {
+  .has-cbt > .paper:not(.is-diagram) .nat {
+    grid-template-columns: minmax(200px, 260px) 340px;
+    align-items: start;
+    gap: 8px 24px;
+    max-width: none;
+    margin-top: 12px;
+  }
+}
+
+/* The box never runs under the keys. */
+.has-cbt .nat-input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .exam:not(.guided) .qpanel > nav {
+    position: sticky;
+    top: 0;
+  }
+
+  .exam:not(.guided) .qpanel-submit {
+    position: sticky;
+    bottom: 4px;
+  }
+}
+
+/* A drawing: the question beside the board (styles.css), and the buttons under both. */
+@media (min-width: 1100px) {
+  .has-cbt > .paper.is-diagram {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    max-width: none;
+  }
+
+  .has-cbt > .paper.is-diagram .area-switch {
+    justify-self: start;
+  }
+
+  .has-cbt > .paper.is-diagram .cbt-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .has-cbt > .paper.is-diagram .answer {
+    padding: 12px 24px;
+  }
+
+  /* As big as the height allows, so the whole board is in view with the buttons under it. */
+  .has-cbt > .paper.is-diagram :is(.board-wrap, .board-tools) {
+    max-width: min(640px, calc(100vh - 396px - var(--less, 0px)));
+  }
+
+  /* Rough work has its own row of switches; the guided tour has the palette under the paper. */
+  .has-cbt > .paper.is-diagram .answer.is-rough {
+    --less: 42px;
+  }
+
+  .exam.guided .has-cbt > .paper.is-diagram .answer {
+    --less: 56px;
+  }
+
+  .exam.guided .has-cbt > .paper.is-diagram .answer.is-rough {
+    --less: 98px;
+  }
+}
+
+/* The board is the answer here: no empty ruled lines under it, unless words are being heard. */
+.has-cbt > .paper.is-diagram .answer-body {
+  flex: none;
+  min-height: 0;
+}
+
+.has-cbt > .paper.is-diagram .answer-body:not(:has(> :not(.answer-tail), .interim)) {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .exam-main.exam-fill {
+    padding: 10px 10px 12px;
+  }
+
+  .has-cbt .paper-head {
+    padding: 12px 16px 10px;
+  }
+
+  .has-cbt .area-switch {
+    margin: 10px 16px 0;
+  }
+
+  .has-cbt .answer {
+    padding: 14px 16px 16px;
+  }
+}
+
+/* The bar below lines up with the paper above it, and leaves the height to the answer. */
+.exam-fill ~ .dock {
+  padding: 4px 24px 12px;
+}
+
+.exam-fill ~ .dock :is(.dock-bar, .typebox) {
+  max-width: 1240px;
+}
+
+@media (max-width: 900px) {
+  .exam-fill ~ .dock {
+    padding: 4px 10px 10px;
   }
 }

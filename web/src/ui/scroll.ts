@@ -54,18 +54,9 @@ function target(): Element | null {
   if (panel) return largestScroller(panel);
   const page = document.scrollingElement;
   if (page && page.scrollHeight > innerHeight + SLACK) return page;
-  let best: Element | null = null;
-  let bestArea = 0;
-  for (const el of document.querySelectorAll('main *')) {
-    if (!scrollsY(el)) continue;
-    const r = el.getBoundingClientRect();
-    const area = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) * Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
-    if (area > bestArea) {
-      best = el;
-      bestArea = area;
-    }
-  }
-  return best;
+  // The exam's scrolling area is <main> itself, so it is looked at too, not only what is inside it.
+  const main = document.querySelector('main');
+  return main && largestScroller(main);
 }
 
 /** Scrolls one screenful (or to the end) and says what happened. */

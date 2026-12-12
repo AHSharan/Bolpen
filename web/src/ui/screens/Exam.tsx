@@ -207,6 +207,22 @@ function ExamRunning() {
     if (readAloud.value && !notebook) readQuestionAloud(q);
   }, [s.id]);
 
+  // A long answer: the words just written (or being heard) stay in view, above the buttons, as
+  // the student cannot be expected to scroll after every sentence. Nothing moves unless the
+  // writing changed, so "scroll up" to read is never undone; a new question starts at its top.
+  const shownId = useRef<string | null>(null);
+  const hearing = view.interim;
+  useEffect(() => {
+    const main = document.getElementById('main');
+    if (notebook || !main) return;
+    if (shownId.current !== q.id) {
+      shownId.current = q.id;
+      main.scrollTop = 0;
+      return;
+    }
+    main.querySelector('.caret')?.scrollIntoView({ block: 'nearest' });
+  }, [q.id, a.blocks, hearing]);
+
   const status = engineStatus(tr, notebook);
   const name = s.centre?.title ?? s.paper.title;
 
@@ -270,7 +286,7 @@ function ExamRunning() {
         )}
       </header>
 
-      <main class="exam-main" id="main">
+      <main class={`exam-main${notebook ? '' : ' exam-fill'}`} id="main">
         {lastSpoken.value && !lastSpoken.value.voiced && (
           <p class="notice warn spoken-note" role="status" lang={lastSpoken.value.lang}>
             <strong>{tr.bolpenSays}</strong> {lastSpoken.value.text}
