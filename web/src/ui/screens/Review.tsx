@@ -120,7 +120,6 @@ export function Review() {
               <button class="btn primary big" onClick={askSubmitConfirmation} data-testid="review-submit">
                 Submit exam
               </button>
-              <span class="small muted">Your answers are then fingerprinted and signed, and can no longer change.</span>
             </div>
           </div>
         </article>

@@ -11,7 +11,7 @@ import { clearSession, loadSession } from '../../trust/db';
 import { beginExam, beginFinishedDemo, beginGuidedDemo } from '../begin';
 import { preloadExam } from './lazy';
 import { AppHeader } from '../components/AppHeader';
-import { Icon, IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { ScreenVoice } from '../components/ScreenVoice';
 import { useLoad } from '../useLoad';
 import type { NavCommand } from '../../state/voice-nav';
@@ -19,10 +19,10 @@ import type { NavCommand } from '../../state/voice-nav';
 // The front page: what Bolpen is and one choice, who you are; beside it, the demo exam room
 // (in the demo) or what a student says and what Bolpen writes.
 
-const WAYS: { role: 'student' | 'teacher' | 'invigilator'; title: string; text: string; icon: IconName; testid: string }[] = [
-  { role: 'student', title: 'Student', text: 'Take exams and practise, by voice', icon: 'pencil', testid: 'role-student' },
-  { role: 'teacher', title: 'Teacher', text: 'Make papers, manage students, set exams', icon: 'book', testid: 'role-teacher' },
-  { role: 'invigilator', title: 'Invigilator', text: 'Runs the exam room', icon: 'room', testid: 'role-invigilator' },
+const WAYS: { role: 'student' | 'teacher' | 'invigilator'; title: string; text: string; testid: string }[] = [
+  { role: 'student', title: 'Student', text: 'Take exams and practise, by voice', testid: 'role-student' },
+  { role: 'teacher', title: 'Teacher', text: 'Make papers, manage students, set exams', testid: 'role-teacher' },
+  { role: 'invigilator', title: 'Invigilator', text: 'Runs the exam room', testid: 'role-invigilator' },
 ];
 
 const SAY: { kind: string; said: string; wrote: string; math?: boolean }[] = [
@@ -93,7 +93,6 @@ export function Home() {
           <h1 id="front-h">
             Writes exactly what you say. <span class="front-h-2">Nothing more.</span>
           </h1>
-          <p class="lede">For students who cannot write with a pen: answers, maths and diagrams by voice, with a signed record of every word.</p>
           {inProgress && (
             <div class="notice warn front-continue" role="status">
               <span>An exam is in progress on this laptop.</span>
@@ -106,9 +105,6 @@ export function Home() {
           <nav class="ways" aria-label="Who are you?">
             {WAYS.map((w) => (
               <button key={w.role} class={`way accent-${w.role}`} onClick={() => navigate(`/${w.role}`)} data-testid={w.testid}>
-                <span class="way-icon" aria-hidden="true">
-                  <Icon name={w.icon} />
-                </span>
                 <span class="way-text">
                   <span class="way-title">{w.title}</span>
                   <span class="way-sub">{w.text}</span>
@@ -144,21 +140,6 @@ export function Home() {
               </button>
             </p>
           )}
-
-          <ul class="trust-row" aria-label="What Bolpen promises">
-            <li>
-              <Icon name="shield" size={16} /> No generative AI writes answers
-            </li>
-            <li>
-              <Icon name="check" size={16} /> Every word signed
-            </li>
-            <li>
-              <Icon name="mic" size={16} /> English, हिंदी, मराठी, తెలుగు, ગુજરાતી
-            </li>
-            <li>
-              <Icon name="pencil" size={16} /> Free for students
-            </li>
-          </ul>
 
           {!hasRecognition && (
             <p class="notice warn" role="status" style={{ marginTop: '16px', maxWidth: '60ch' }}>

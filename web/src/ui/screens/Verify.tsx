@@ -91,9 +91,7 @@ export function Verify({ id }: { id?: string }) {
   return (
     <main class="screen narrow">
       <AppHeader />
-      <span class="eyebrow">For examiners</span>
-      <h1 style={{ marginTop: '8px' }}>Verify an answer sheet</h1>
-      <p class="muted">Bolpen recomputes every fingerprint in the answer record and checks the centre's signature. Any change, even one character, shows up.</p>
+      <h1>Verify an answer sheet</h1>
 
       {!id && (
         <label class="dropzone" style={{ marginBottom: '18px' }}>

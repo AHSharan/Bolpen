@@ -1,5 +1,6 @@
 import katex from 'katex';
 import type { Answer, MathBlock, MathLine, Sentence } from '@shared/answers';
+import type { Lang } from '@shared/langs';
 import type { TextPos, TextRange } from '../../state/textedit';
 import { DiagramView } from './DiagramView';
 
@@ -12,6 +13,14 @@ export function renderLatex(latex: string, display = true): string {
 
 // The first-run example, per mode. It disappears as soon as the answer has something in it.
 const FIRST_TIP = { text: '"the sky is blue full stop"', maths: '"x square plus 2 x minus 15 equals 0"', diagram: '"point A at C3"' } as const;
+/** A first sentence to say in each language, with its spoken full stop. */
+const FIRST_TEXT: Record<Lang, string> = {
+  en: FIRST_TIP.text,
+  hi: '"आकाश नीला है पूर्ण विराम"',
+  mr: '"आकाश निळे आहे पूर्णविराम"',
+  te: '"ఆకాశం నీలంగా ఉంది ఫుల్ స్టాప్"',
+  gu: '"આકાશ વાદળી છે પૂર્ણવિરામ"',
+};
 
 const clean = (w: string) => w.toLowerCase().replace(/[.,?!।;:“”"()]/g, '');
 
@@ -225,8 +234,11 @@ export function AnswerView({
   mode = 'text',
   marks,
   mathPreview,
+  lang = 'en',
 }: {
   answer: Answer;
+  /** The language being written: the first hint is said in it. */
+  lang?: Lang;
   interim?: string;
   freshId?: string | null;
   onPlay?: (utteranceIds: string[]) => void;
@@ -261,7 +273,7 @@ export function AnswerView({
     <div class="answer-body">
       {empty && !interim && live && mode !== 'diagram' && (
         <p class="placeholder tip" data-testid="first-tip">
-          Start speaking. Your words appear here exactly as you say them. Try: <b>{FIRST_TIP[mode]}</b>
+          Try: <b lang={mode === 'text' ? lang : 'en'}>{mode === 'text' ? FIRST_TEXT[lang] : FIRST_TIP[mode]}</b>
         </p>
       )}
       {answer.blocks.map((b) => {

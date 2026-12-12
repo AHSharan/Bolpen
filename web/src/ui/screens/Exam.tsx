@@ -317,6 +317,7 @@ function ExamRunning() {
               freshId={lastSentenceId}
               live
               mode={mode}
+              lang={s.ui.lang}
               marks={mode === 'text' ? { cursor: cursor.value, selection: selection.value, choices: choice.value?.ranges ?? [], numbers: true } : undefined}
             />
             {choice.value?.answer && (
@@ -525,8 +526,8 @@ export function Dock() {
               )}
             </div>
           ) : (
-            <div class="chip idle">
-              <span class="text">Speak your answer. Every action appears here, with Undo.</span>
+            <div class="chip idle" aria-hidden="true">
+              <span class="text" />
             </div>
           )}
           <div class={`status-line ${(engine.error.value || noSpeech) && !missing ? 'err' : ''}`} role="status" data-testid="status-line">

@@ -181,7 +181,6 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
     <section class="lb" aria-labelledby="board-title" data-testid="live-board">
       <header class="lb-head">
         <div>
-          <span class="eyebrow">{before ? 'Before the start' : 'Live'}</span>
           {inRoom ? <h2 id="board-title">Students</h2> : <h1 id="board-title">{exam?.title ?? 'Exam'}</h1>}
           <p class="small muted lb-counts" data-testid="board-counts">
             {countsText}

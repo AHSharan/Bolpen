@@ -111,8 +111,7 @@ export function CandidateLogin({ id }: { id: string }) {
           data-testid="candidate-login"
         >
           <div>
-            <span class="eyebrow">Candidate login</span>
-            <h1 style={{ marginTop: '6px' }} data-testid="login-exam">
+            <h1 style={{ marginTop: 0 }} data-testid="login-exam">
               {e?.title ?? (exam.error ? 'Exam not found' : '…')}
             </h1>
             {e && (

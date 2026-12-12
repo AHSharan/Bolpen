@@ -202,10 +202,9 @@ export function Start() {
       <AppHeader />
       <section class="card stack start-card">
         <div>
-          <span class="eyebrow">{setup.paper.title}</span>
-          <h1 style={{ marginTop: '8px' }}>Start your exam</h1>
+          <h1>Start your exam</h1>
           <p class="muted" style={{ margin: 0 }}>
-            {setup.paper.questions.length} questions · {setup.durationMin + comp} minutes
+            {setup.paper.title} · {setup.paper.questions.length} questions · {setup.durationMin + comp} minutes
             {comp ? ` (includes ${comp} compensatory)` : ''}
             {hasRecognition ? ' · everything here can be done by voice' : ''}
           </p>

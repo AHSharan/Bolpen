@@ -170,8 +170,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
     <main class="screen">
       <AppHeader />
       <div class="sheet-actions no-print">
-        <span class="eyebrow">{source === 'local' ? (sub ? 'Submitted and signed' : 'Submitted') : 'From the centre server'}</span>
-        <h1 style={{ margin: '8px 0 14px' }}>{source === 'local' ? 'Your answer sheet' : 'Answer sheet'}</h1>
+        <h1 style={{ margin: '0 0 14px' }}>{source === 'local' ? 'Your answer sheet' : 'Answer sheet'}</h1>
         {source === 'local' && !sub && (
           <div
             class={`notice ${uploadState.value.status === 'failed' ? 'error' : 'warn'}`}
@@ -221,7 +220,6 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
           )}
         </div>
         {playing && <p class="notice small">{playing}</p>}
-        <p class="small muted">Click any sentence, maths step or diagram step to hear the student say it.</p>
       </div>
 
       <article class="sheet" data-testid="sheet">

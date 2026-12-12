@@ -109,8 +109,7 @@ export function Setup() {
   return (
     <main class="screen">
       <AppHeader />
-      <span class="eyebrow">For invigilators</span>
-      <h1 style={{ marginTop: '8px' }}>Set up an exam</h1>
+      <h1>Set up an exam</h1>
       <p class="muted">
         The demo paper is already loaded. Speak your own paper, type or paste it, or{' '}
         <button class="link-btn" onClick={() => document.querySelector('[data-testid=paper-builder]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
