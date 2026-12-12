@@ -1,3 +1,6 @@
+import { INDIC } from '@shared/langs';
+import { soundsLike } from './phonetic';
+
 // Breaks and numbered points said in the middle of dictation, as Dragon and Word allow: no pause,
 // no separate command. "light bends new para it also slows down" is two paragraphs, and
 // "first point plants need light full stop second point they need water" is two numbered points.
@@ -14,9 +17,61 @@ const BREAKS = [
   'కొత్త పేరా', 'కొత్త లైన్',
   'ಹೊಸ ಪ್ಯಾರಾಗ್ರಾಫ್', 'ಹೊಸ ಪ್ಯಾರಾ', 'ಹೊಸ ಪರಿಚ್ಛೇದ', 'ಹೊಸ ಸಾಲು', 'ಹೊಸ ಲೈನ್',
 ];
-// Only at the very end: "the next line of the poem" and "the next paragraph explains" stay words.
-const END_BREAKS = ['next line', 'next paragraph', 'next para', 'अगला पैराग्राफ', 'अगला पैरा'];
-const LINE = /line|लाइन|ओळ|લીટી|લાઇન|લાઈન|లైన్|ಸಾಲು|ಲೈನ್/i;
+// Only where they cannot be part of the sentence: "the next line of the poem", "the next step is
+// to heat it" and "the next paragraph explains" stay words, but "next line plants need water" and
+// "it dissolves next step we heat it" start a line. A step is a line of a written answer, as a
+// step is a line of maths working. In an Indian script, only at the very start or the very end.
+const END_BREAKS = ['next line', 'next paragraph', 'next para', 'next step', 'अगला पैराग्राफ', 'अगला पैरा', 'अगला स्टेप'];
+const LINE = /line|step|लाइन|स्टेप|ओळ|લીટી|લાઇન|લાઈન|లైన్|ಸಾಲು|ಲೈನ್/i;
+// The word before that makes them part of the sentence ("the", "this", "of", "poem's", "की"), and the
+// word after ("is", "of", "will", "है", "में").
+const OWNED = /(?:^|\s)(?:the|a|an|this|that|these|those|my|your|our|his|her|their|its|each|every|any|no|which|what|whose|of|for|to|in|on|at|from|by|with|into|as|\S+['’]s|का|की|के|यह|वह|इस|उस|ये|वो)$/iu;
+const GOES_ON = /^(?:is|was|are|were|will|would|should|could|can|may|might|must|has|had|have|of|in|on|at|to|for|from|with|after|before|here|there|and|or|says|said|reads|shows|explains|involves|comes|follows|starts|begins|है|हैं|था|थी|में|पर|को|से|का|की|के)(?![\p{L}\p{M}])/iu;
+
+// The English break words as Chrome writes them in an Indian script ("न्यू लाइन", "નેક્સ્ટ લાઇન",
+// "ನ್ಯೂ ಲೈನ್"), found by sound so that every spelling counts. "para" is left out: it sounds like
+// the Hindi "पर" (on).
+const SAID_BREAKS = [
+  { first: 'new', second: 'line', anywhere: true },
+  { first: 'new', second: 'paragraph', anywhere: true },
+  { first: 'next', second: 'line', anywhere: false },
+  { first: 'next', second: 'paragraph', anywhere: false },
+  { first: 'next', second: 'step', anywhere: false },
+];
+
+interface Marker {
+  at: number;
+  len: number;
+  /** brk: anywhere; end: only where it cannot be part of the sentence; pt: a numbered point. */
+  kind: 'brk' | 'end' | 'pt';
+  line: boolean;
+  word?: string;
+  num?: string;
+}
+
+/** Is "next line" or "next step" here a break, not words of the sentence? */
+function standsAlone(text: string, m: Marker, from: number): boolean {
+  const before = text.slice(0, m.at).trim();
+  const after = text.slice(m.at + m.len).trim();
+  if (OWNED.test(before) || GOES_ON.test(after)) return false;
+  // In an Indian script the words around are not checked as closely: only at the start or the end.
+  return !INDIC.test(text.slice(m.at, m.at + m.len)) || !text.slice(from, m.at).trim() || !after;
+}
+
+/** English break words written in an Indian script, two words each. */
+function scriptBreaks(text: string): Marker[] {
+  const words = [...text.matchAll(/\S+/g)];
+  const out: Marker[] = [];
+  for (let i = 0; i + 1 < words.length; i++) {
+    const [a, b] = [words[i], words[i + 1]];
+    if (!INDIC.test(a[0]) || !INDIC.test(b[0])) continue;
+    const hit = SAID_BREAKS.find((s) => soundsLike(a[0], s.first) && soundsLike(b[0], s.second));
+    if (!hit) continue;
+    out.push({ at: a.index, len: b.index + b[0].length - a.index, kind: hit.anywhere ? 'brk' : 'end', line: hit.second !== 'paragraph' });
+    i++;
+  }
+  return out;
+}
 
 const ORDINAL: Record<string, number> = {
   first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
@@ -54,20 +109,27 @@ function pointNumber(word: string | undefined, num: string | undefined): number 
 /** The text cut at every break and numbered point, or null when there is neither. */
 export function splitBreaks(raw: string): BreakPiece[] | null {
   const text = raw.trim();
+  const markers: Marker[] = [...text.matchAll(MARKERS)].map((m) => {
+    const g = m.groups ?? {};
+    const kind = g.pt !== undefined ? 'pt' : g.end !== undefined ? 'end' : 'brk';
+    // Groups 1-3 are brk, end and pt; 4 and 5 are the ordinal word and the number inside pt.
+    return { at: m.index ?? 0, len: m[0].length, kind, line: LINE.test(m[0]), word: m[4], num: m[5] };
+  });
+  markers.push(...scriptBreaks(text));
+  markers.sort((a, b) => a.at - b.at);
   const out: BreakPiece[] = [];
   let from = 0;
   let found = false;
-  for (const m of text.matchAll(MARKERS)) {
-    const at = m.index ?? 0;
-    const before = text.slice(from, at);
-    const g = m.groups ?? {};
-    if (g.end !== undefined && at + m[0].length < text.length) continue;
-    if (g.pt !== undefined && !SENTENCE_END.test(before.trim())) continue;
+  for (const m of markers) {
+    // Inside words already taken as a break.
+    if (m.at < from) continue;
+    const before = text.slice(from, m.at);
+    if (m.kind === 'end' && !standsAlone(text, m, from)) continue;
+    if (m.kind === 'pt' && !SENTENCE_END.test(before.trim())) continue;
     if (before.trim()) out.push({ t: 'text', text: before.trim() });
-    // Groups 1-3 are brk, end and pt; 4 and 5 are the ordinal word and the number inside pt.
-    if (g.pt !== undefined) out.push({ t: 'point', n: pointNumber(m[4], m[5]) });
-    else out.push({ t: 'break', line: LINE.test(m[0]) });
-    from = at + m[0].length;
+    if (m.kind === 'pt') out.push({ t: 'point', n: pointNumber(m.word, m.num) });
+    else out.push({ t: 'break', line: m.line });
+    from = m.at + m.len;
     found = true;
   }
   if (!found) return null;
