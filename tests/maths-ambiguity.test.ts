@@ -136,3 +136,41 @@ describe('"root" meaning a solution', () => {
     expect(tex('x equals root 5')).toBe('x=\\sqrt{5}');
   });
 });
+
+describe('an equation of its own starts a new line', () => {
+  it('splits equations said in one breath only in the clear case', async () => {
+    const { splitEquations, startsOwnEquation } = await import('../web/src/interpreter/math');
+    expect(splitEquations('a equals 1 b equals 2')).toEqual(['a equals 1', 'b equals 2']);
+    expect(splitEquations('a equals 1 b equals 2 c equals 3')).toEqual(['a equals 1', 'b equals 2', 'c equals 3']);
+    expect(splitEquations('x equals 2 y plus 3')).toEqual(['x equals 2 y plus 3']);
+    expect(splitEquations('x square plus 2 x minus 15 equals 0')).toEqual(['x square plus 2 x minus 15 equals 0']);
+    expect(startsOwnEquation('a equals 1', 'b equals 2')).toBe(true);
+    expect(startsOwnEquation('x squared plus 5 x', 'plus 6 equals 0')).toBe(false);
+    expect(startsOwnEquation('x equals 5', 'minus 3 equals 2')).toBe(false);
+    expect(startsOwnEquation('x equals minus b plus or minus root of b squared minus 4 a c', 'over 2 a')).toBe(false);
+  });
+});
+
+describe('new lines in the exam', () => {
+  beforeEach(async () => {
+    resetExamState({ keepListening: true });
+    route.value = '/exam';
+    await startSession(defaultSetup(), null);
+    submitTyped('maths mode');
+    await whenIdle();
+  });
+  afterEach(() => resetExamState({ keepListening: true }));
+  const lines = () => mathLines(session.value!.answers[session.value!.paper.questions[0].id]).map((l) => l.latex.replace(/\\left|\\right|\s/g, ''));
+
+  it('"a equals 1 b equals 2" in one breath, or one after the other, gives two lines', async () => {
+    submitTyped('a equals 1 b equals 2');
+    await whenIdle();
+    expect(lines()).toEqual(['a=1', 'b=2']);
+    submitTyped('c equals 3');
+    await whenIdle();
+    expect(lines()).toEqual(['a=1', 'b=2', 'c=3']);
+    submitTyped('plus 4');
+    await whenIdle();
+    expect(lines()).toEqual(['a=1', 'b=2', 'c=3+4']);
+  });
+});

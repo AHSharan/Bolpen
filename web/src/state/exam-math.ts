@@ -1,6 +1,6 @@
 import type { MathLine } from '@shared/answers';
 import type { Question } from '@shared/paper';
-import { dropLastTerm, parseMathLine } from '../interpreter/math';
+import { dropLastTerm, parseMathLine, splitEquations, startsOwnEquation } from '../interpreter/math';
 import { type Ambiguity, findAmbiguity, likelyReading } from '../interpreter/math/ambiguity';
 import { rereadEnd, xOrOneAnswer } from '../interpreter/math/indic';
 import { earcon } from '../speech/earcons';
@@ -77,7 +77,7 @@ export function previewMath(q: Question, words: string): { lineId: string | null
   const a = session.value?.answers[q.id];
   if (!a || !words.trim()) return null;
   const last = lastMathLine(a);
-  const continuing = !!last && !wantsNewMathLine(a);
+  const continuing = !!last && !wantsNewMathLine(a) && !startsOwnEquation(last.words, words, corrections());
   const combined = likelyReading(continuing ? `${last!.words} ${words}` : words, corrections());
   return { lineId: continuing ? last!.id : null, line: buildLine(continuing ? last!.id : 'preview', combined, []) };
 }
@@ -90,9 +90,18 @@ export interface IndicSaid {
 
 export const mathHandlers = {
   async content(q: Question, words: string, u: Utterance, _explanation: string, said: IndicSaid = {}) {
+    // "a equals 1 b equals 2": each equation on its own line.
+    if (!said.xOrOne) {
+      const parts = splitEquations(words, corrections());
+      if (parts.length > 1) {
+        for (const p of parts) await mathHandlers.content(q, p, u, _explanation, { heard: said.heard ?? words });
+        return;
+      }
+    }
     const a = session.value!.answers[q.id];
     const last = lastMathLine(a);
-    const continuing = !!last && !wantsNewMathLine(a);
+    // A new utterance that is an equation of its own starts a new line.
+    const continuing = !!last && !wantsNewMathLine(a) && !startsOwnEquation(last.words, words, corrections());
     const full = continuing ? `${last!.words} ${words}` : words;
     const amb = said.xOrOne ? null : findAmbiguity(full, corrections());
     const combined = amb ? likelyReading(full, corrections()) : full;
