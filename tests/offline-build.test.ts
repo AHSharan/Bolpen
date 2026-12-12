@@ -220,3 +220,9 @@ describe('service worker behaviour', () => {
     expect([...w.stores.get('bolpen-v1')!.keys()].some((k) => k.startsWith('/api'))).toBe(false);
   });
 });
+
+describe('what search engines are told', () => {
+  it('robots.txt is two lines and lets them read every page', () => {
+    expect(fs.readFileSync(fileURLToPath(new URL('../web/public/robots.txt', import.meta.url)), 'utf8')).toBe('User-agent: *\nAllow: /\n');
+  });
+});
