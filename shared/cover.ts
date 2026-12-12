@@ -304,6 +304,29 @@ export function countTouches(ev: Pick<BolpenEvent, 'type' | 'data' | 'utteranceI
   return t;
 }
 
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+
+/**
+ * The cover's one line on typing: what the candidate typed themselves. Buttons pressed and lines
+ * the guided demo played are not typing.
+ */
+export function typedLine(t: Touches): string {
+  const parts = [t.typed ? `${many(t.typed, 'line', 'lines')} typed` : '', t.keyboardEdits ? many(t.keyboardEdits, 'keyboard edit', 'keyboard edits') : ''].filter(Boolean);
+  const guided = t.guided ? ` (${many(t.guided, 'line was', 'lines were')} played by the guided demo)` : '';
+  return `${parts.length ? `Yes: ${parts.join(', ')}` : 'No'}${guided}`;
+}
+
+/**
+ * The cover's line on drawing. The number is the commands listed under the diagrams on the sheet;
+ * ones that drew nothing, or were undone, are in the record but not in those lists.
+ */
+export function drawingLine(b: Pick<Bundle, 'answers' | 'events'>): string {
+  const listed = Object.values(b.answers).reduce((n, a) => n + a.blocks.reduce((m, x) => m + (x.kind === 'diagram' ? x.steps.length : 0), 0), 0);
+  const rest = b.events.filter((e) => e.type === 'diagram_op').length - listed;
+  if (!listed && rest <= 0) return 'None';
+  return `${many(listed, 'drawing command', 'drawing commands')}${listed ? ', listed under each diagram' : ''}${rest > 0 ? ` (${rest} more undone, or drew nothing)` : ''}`;
+}
+
 /** "Hands-free · 0 touches", or "Keyboard or mouse · 3 touches". */
 export function touchesLine(total: number): string {
   return total ? `Keyboard or mouse · ${total} ${total === 1 ? 'touch' : 'touches'}` : 'Hands-free · 0 touches';

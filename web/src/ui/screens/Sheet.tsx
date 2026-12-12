@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
 import { hasOptions, OPTION_LETTERS } from '@shared/paper';
 import { SessionStatsBox } from '../components/SessionStatsBox';
-import { coverSummary, fmtDuration, leftWindowLine, pauseStops, type PauseStop } from '@shared/cover';
+import { coverSummary, fmtDuration, leftWindowLine, pauseStops, type PauseStop, countTouches, drawingLine, typedLine } from '@shared/cover';
 import { shortFingerprint } from '@shared/hash';
 import { api } from '../../api';
 import { navigate } from '../../router';
@@ -281,22 +281,15 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
             </tr>
             <tr>
               <th>Diagrams/graphs completed by the candidate via Bolpen</th>
-              <td>{cover.diagramCommands} drawing commands</td>
+              <td data-testid="cover-drawing">{drawingLine(bundle)}</td>
             </tr>
             <tr>
               <th>Maths lines dictated</th>
               <td>{cover.mathLines}</td>
             </tr>
             <tr>
-              <th>Answer text edited with the keyboard?</th>
-              <td>{yesNo(cover.keyboardEdits, 'keyboard edits')}</td>
-            </tr>
-            <tr>
-              <th>Test lines typed instead of spoken?</th>
-              <td>
-                {yesNo(cover.typedInputs, 'typed lines')}
-                {cover.guidedInputs ? ` (${cover.guidedInputs} played by the guided demo)` : ''}
-              </td>
+              <th>Anything typed instead of spoken?</th>
+              <td data-testid="cover-typed">{typedLine(countTouches(bundle.events))}</td>
             </tr>
             <tr>
               <th>Paste attempts (blocked)</th>
