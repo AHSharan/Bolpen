@@ -3,18 +3,16 @@ import type { CentreExam, Student } from '@shared/centre';
 import { api, centreApi, type SheetSummary } from '../../../api';
 import { navigate } from '../../../router';
 import { accounts, signOut } from '../../../state/account';
-import { comingUp, lengthText, whenText } from '../../../state/centre';
+import { comingUp, lengthText, whenSlashes } from '../../../state/centre';
 import { resetExamState } from '../../../state/exam';
 import { findByName, useVoiceNav } from '../../../state/voice-nav';
-import { beginExam, beginGuidedDemo } from '../../begin';
+import { beginExam, beginGuidedDemo, loginToCentreExam } from '../../begin';
 import { Icon } from '../../components/Icon';
 import { OpenExamNotice, openExamCommands, useOpenExam } from '../../components/OpenExamNotice';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { useLoad } from '../../useLoad';
 
-const enterRoom = (e: CentreExam) => navigate(`/exam-room/${encodeURIComponent(e.id)}`);
-
-/** The student's home: exams set for them (each one opens the exam room's login), and a sample exam to try. */
+/** The student's home: exams set for them (each one opens its waiting room, or the exam once it has started), and a sample exam to try. */
 export function ComingUp() {
   const me = accounts.value.student!;
   const exams = useLoad(() => (me.studentId ? centreApi.exams(me.studentId) : Promise.resolve([] as CentreExam[])), [me.studentId], 5000);
@@ -39,6 +37,21 @@ export function ComingUp() {
     resetExamState();
     if (guided) await beginGuidedDemo();
     else await beginExam(undefined, { demoPaper: true });
+  }
+
+  // The student is already signed in here, so the class list's details log them in: they are not
+  // asked twice. If that fails, the exam room asks, and says what is wrong.
+  async function enterRoom(e: CentreExam) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const who = student ?? (await centreApi.students()).find((s) => s.id === me.studentId);
+      if (!who) throw new Error('not on the class list');
+      await loginToCentreExam(e.id, who.roll, who.dob ?? '');
+    } catch {
+      setBusy(false);
+      navigate(`/exam-room/${encodeURIComponent(e.id)}`);
+    }
   }
 
   const next = live[0] ?? later[0];
@@ -92,7 +105,7 @@ export function ComingUp() {
       )}
 
       {live.map((e) => (
-        <LiveExamCard key={e.id} exam={e} student={student} disabled={inProgress || busy} why={why} />
+        <LiveExamCard key={e.id} exam={e} enter={() => void enterRoom(e)} student={student} disabled={inProgress || busy} why={why} />
       ))}
 
       <section class="section" aria-labelledby="coming-h">
@@ -113,11 +126,11 @@ export function ComingUp() {
                 <li key={e.id} class="exam-row" data-testid="coming-exam">
                   <span class="exam-when">
                     <Icon name="calendar" />
-                    {whenText(e.startsAt)}
+                    {whenSlashes(e.startsAt)}
                   </span>
                   <span class="exam-title">{e.title}</span>
                   <span class="muted small">{lengthText(e, student?.compensatory)}</span>
-                  <button class="btn small-btn" disabled={inProgress || busy} aria-describedby={why ? 'coming-why' : undefined} onClick={() => enterRoom(e)} data-testid="enter-room">
+                  <button class="btn small-btn" disabled={inProgress || busy} aria-describedby={why ? 'coming-why' : undefined} onClick={() => void enterRoom(e)} data-testid="enter-room">
                     Enter the exam room
                   </button>
                 </li>
@@ -149,7 +162,7 @@ export function ComingUp() {
           <ul class="exam-list quiet">
             {done.map(({ exam: e, sheet }) => (
               <li key={e.id} class="exam-row" data-testid="finished-exam">
-                <span class="exam-when">{whenText(e.startsAt)}</span>
+                <span class="exam-when">{whenSlashes(e.startsAt)}</span>
                 <span class="exam-title">{e.title}</span>
                 {sheet ? (
                   <button class="btn small-btn" onClick={() => navigate(`/sheet/${sheet.id}`)} aria-label={`Open my sheet for ${e.title}`} data-testid="finished-sheet">
@@ -182,8 +195,8 @@ function Why({ id, text }: { id: string; text: string }) {
   );
 }
 
-/** A live exam: straight to the exam room's login. */
-function LiveExamCard({ exam, student, disabled, why }: { exam: CentreExam; student: Student | null; disabled: boolean; why: string | null }) {
+/** A live exam: straight into it. */
+function LiveExamCard({ exam, enter, student, disabled, why }: { exam: CentreExam; enter: () => void; student: Student | null; disabled: boolean; why: string | null }) {
   return (
     <section class="card live-card" aria-labelledby={`live-${exam.id}`} data-testid="live-exam">
       <div class="live-head">
@@ -195,7 +208,7 @@ function LiveExamCard({ exam, student, disabled, why }: { exam: CentreExam; stud
         <p class="muted">{lengthText(exam, student?.compensatory)}</p>
       </div>
       <div class="row">
-        <button class="btn primary big" disabled={disabled} aria-describedby={why ? `live-why-${exam.id}` : undefined} onClick={() => enterRoom(exam)} data-testid="enter-room">
+        <button class="btn primary big" disabled={disabled} aria-describedby={why ? `live-why-${exam.id}` : undefined} onClick={enter} data-testid="enter-room">
           Enter the exam room
           <Icon name="arrow" />
         </button>

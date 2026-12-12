@@ -1,7 +1,7 @@
 import { loadSession, clearSession, type StoredSession } from '../trust/db';
 import { submitExam, uploadState } from '../trust/submit';
 import { accounts, isOwn, type Account } from './account';
-import { whenText } from './centre';
+import { whenSlashes } from './centre';
 import { clockNow, resetExamState, session } from './exam';
 
 // The exam saved on this computer, and whose it is. A computer is shared: the next student must
@@ -47,8 +47,8 @@ export function describeOpen(s: StoredSession | null, me: Account | undefined, n
   const reason = s.waiting
     ? 'It has not started: it is waiting for the invigilator.'
     : over
-      ? `Its time ended (${whenText(ends, new Date(now))}) and it was not submitted.`
-      : `It was not submitted. Its time ends ${whenText(ends, new Date(now)).replace(/^T/, 't')}.`;
+      ? `Its time ended (${whenSlashes(ends, new Date(now))}) and it was not submitted.`
+      : `It was not submitted. Its time ends ${whenSlashes(ends, new Date(now)).replace(/^T/, 't')}.`;
   const handsIn = !practice && !s.waiting && written(s);
   return {
     mine,

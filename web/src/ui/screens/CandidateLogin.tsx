@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { centreApi } from '../../api';
 import { navigate } from '../../router';
 import { accounts } from '../../state/account';
-import { dobText, lengthText, whenText } from '../../state/centre';
+import { dobSlashes, lengthText, typedDob, whenSlashes } from '../../state/centre';
 import { compensatoryMinutes } from '../../state/setup';
 import { engine } from '../../state/exam';
 import { serverConfig } from '../../state/setup';
@@ -25,19 +25,21 @@ const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', a
 export function CandidateLogin({ id }: { id: string }) {
   const exam = useLoad(() => centreApi.exam(id), [id]);
   const students = useLoad(() => (serverConfig.value.demoMode ? centreApi.students() : Promise.resolve([])), [id]);
-  const [roll, setRoll] = useState('');
+  // The student signed in here needs to give only their date of birth.
+  const [roll, setRoll] = useState(accounts.value.student?.roll ?? '');
   const [dob, setDob] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { open, leave } = useOpenExam(id);
   const first = useRef<HTMLInputElement>(null);
+  const second = useRef<HTMLInputElement>(null);
   const e = exam.data;
   // Only the exam's title is known before login: a title in Hindi (or named "हिंदी · …") makes the
   // page Hindi, and so on. English titles keep the English page.
   const lang = titleLang(e?.title);
   const tr = stringsFor(lang);
 
-  useEffect(() => first.current?.focus(), [e?.id]);
+  useEffect(() => (roll ? second : first).current?.focus(), [e?.id]);
 
   // In the demo: the details of the student signed in here, or of the first student on the exam.
   const mine = accounts.value.student?.studentId;
@@ -82,9 +84,10 @@ export function CandidateLogin({ id }: { id: string }) {
         run: (rest) => {
           const d = spokenDate(rest);
           if (!d) return 'Say the date like "14 March 2010".';
-          setDob(d);
-          said.current.dob = d;
-          return `Date of birth ${dobText(d)}. Say "sign in".`;
+          const shown = dobSlashes(d);
+          setDob(shown);
+          said.current.dob = shown;
+          return `Date of birth ${shown}. Say "sign in".`;
         },
       },
       {
@@ -120,7 +123,7 @@ export function CandidateLogin({ id }: { id: string }) {
             </h1>
             {e && (
               <p class="small muted" style={{ margin: '4px 0 0' }}>
-                {lang === 'en' ? `${whenText(e.startsAt)} · ${lengthText(e)}` : `${whenIn(lang, e.startsAt)} · ${tr.examLength(e.durationMin, e.compensatory ? compensatoryMinutes(e.durationMin, true) : 0)}`}
+                {lang === 'en' ? `${whenSlashes(e.startsAt)} · ${lengthText(e)}` : `${whenIn(lang, e.startsAt)} · ${tr.examLength(e.durationMin, e.compensatory ? compensatoryMinutes(e.durationMin, true) : 0)}`}
               </p>
             )}
           </div>
@@ -155,13 +158,26 @@ export function CandidateLogin({ id }: { id: string }) {
               </label>
               <label class="field">
                 {tr.dateOfBirth}
+                {/* Not the browser's date box: that one is month first on a computer set to US English. */}
                 <input
-                  type="date"
+                  ref={second}
+                  type="text"
+                  inputMode="numeric"
+                  {...noAssist}
+                  placeholder="dd/mm/yyyy"
+                  maxLength={10}
                   value={dob}
-                  max={new Date().toISOString().slice(0, 10)}
-                  onInput={(x) => setDob(x.currentTarget.value)}
+                  onInput={(x) => {
+                    const next = typedDob(x.currentTarget.value, dob);
+                    x.currentTarget.value = next;
+                    setDob(next);
+                  }}
+                  aria-describedby="dob-form"
                   data-testid="login-dob"
                 />
+                <span class="small muted" id="dob-form">
+                  dd/mm/yyyy
+                </span>
               </label>
               {msg && (
                 <p class="notice error" role="alert" data-testid="login-msg">
@@ -178,7 +194,7 @@ export function CandidateLogin({ id }: { id: string }) {
                     {demo.dob ? (
                       <>
                         {' · '}
-                        <strong>{dobText(demo.dob)}</strong>
+                        <strong>{dobSlashes(demo.dob)}</strong>
                       </>
                     ) : null}
                   </span>
@@ -187,7 +203,7 @@ export function CandidateLogin({ id }: { id: string }) {
                     type="button"
                     onClick={() => {
                       setRoll(demo.roll);
-                      setDob(demo.dob ?? '');
+                      setDob(demo.dob ? dobSlashes(demo.dob) : '');
                     }}
                     data-testid="login-demo-fill"
                   >

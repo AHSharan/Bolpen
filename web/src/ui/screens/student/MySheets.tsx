@@ -1,7 +1,7 @@
 import { api, SheetSummary } from '../../../api';
 import { navigate } from '../../../router';
 import { accounts } from '../../../state/account';
-import { whenText } from '../../../state/centre';
+import { whenSlashes } from '../../../state/centre';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
@@ -42,7 +42,7 @@ export function MySheets() {
                 <span class="sheet-main">
                   <span class="sheet-title">{s.paperTitle}</span>
                   <span class="muted small">
-                    Submitted {whenText(s.submittedAt)} · {s.questions} questions
+                    Submitted {whenSlashes(s.submittedAt)} · {s.questions} questions
                   </span>
                 </span>
                 <span class="status ended">Signed</span>

@@ -12,8 +12,8 @@ vi.hoisted(() => {
 });
 
 import type { CentreExam } from '../shared/centre';
-import { CentreStore } from '../server/centre';
-import { comingUp } from '../web/src/state/centre';
+import { CentreStore, dateOfBirth } from '../server/centre';
+import { comingUp, dobSlashes, typedDob, whenSlashes } from '../web/src/state/centre';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bolpen-coming-'));
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -55,5 +55,32 @@ describe("the student's Coming up", () => {
     // Nothing to clear on the board: the exam is the same one.
     expect(s.keepDemoToday(evening)).toEqual([]);
     expect(comingUp(s.exams(), evening)).toHaveLength(s.exams().length);
+  });
+});
+
+describe("dates on the student's screens are dd/mm/yyyy", () => {
+  /** The box after each key, as the student types. */
+  const type = (keys: string) => [...keys].reduce((box, k) => typedDob(box + k, box), '');
+
+  it('the date of birth box puts the slashes in, and the centre reads what it shows', () => {
+    expect(type('14032010')).toBe('14/03/2010');
+    expect(type('14/03/2010')).toBe('14/03/2010');
+    expect(type('2/9/2010')).toBe('2/9/2010');
+    expect(type('12/9/2010')).toBe('12/9/2010');
+    expect(typedDob('2010-03-14')).toBe('14/03/2010');
+    for (const shown of ['14/03/2010', '2/9/2010', '12/9/2010', '2-9-2010']) expect(dateOfBirth(shown), shown).not.toBeNull();
+    expect(dateOfBirth(dobSlashes('2010-03-14'))).toBe('2010-03-14');
+  });
+
+  it('a slash can be deleted', () => {
+    expect(typedDob('14/03', '14/03/')).toBe('14/03');
+    expect(typedDob('14', '14/')).toBe('14');
+  });
+
+  it('Today and Tomorrow stay words; any other day has its date', () => {
+    const now = new Date(2026, 11, 13, 9, 0);
+    expect(whenSlashes(new Date(2026, 11, 13, 10, 0).toISOString(), now)).toMatch(/^Today, 10:00/);
+    expect(whenSlashes(new Date(2026, 11, 14, 10, 0).toISOString(), now)).toMatch(/^Tomorrow, /);
+    expect(whenSlashes(new Date(2026, 11, 18, 10, 0).toISOString(), now)).toMatch(/^Fri, 18\/12\/2026, 10:00/);
   });
 });

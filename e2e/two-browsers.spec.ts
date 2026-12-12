@@ -12,8 +12,8 @@ test.afterAll(async ({ request }) => {
   await request.post('/api/centre/reset');
 });
 
-/** A candidate's computer: a browser of its own, signed in from the class list, then logged into the exam room. */
-async function candidate(browser: Browser, name: string, roll: string, dob: string, examId: string): Promise<Page> {
+/** A candidate's computer: a browser of its own, signed in from the class list, which is enough to enter the exam room. */
+async function candidate(browser: Browser, name: string): Promise<Page> {
   const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1366, height: 768 }, locale: 'en-IN', colorScheme: 'light' });
   const page = await context.newPage();
   await page.addInitScript(FAKE);
@@ -22,10 +22,6 @@ async function candidate(browser: Browser, name: string, roll: string, dob: stri
   await page.getByTestId('role-student').click();
   await page.getByTestId('signin-pick').filter({ hasText: name }).click();
   await page.getByTestId('coming-exam').filter({ hasText: 'Two computers' }).getByTestId('enter-room').click();
-  await expect(page).toHaveURL(new RegExp(`/exam-room/${examId}$`));
-  await page.getByTestId('login-roll').fill(roll);
-  await page.getByTestId('login-dob').fill(dob);
-  await page.getByTestId('login-submit').click();
   await expect(page.getByTestId('waiting-room')).toBeVisible();
   return page;
 }
@@ -42,8 +38,8 @@ test('two candidates on two browsers: Start, Lock all, Unlock all and End reach 
   const one = await chromium.launch({ args: ARGS });
   const two = await chromium.launch({ args: ARGS });
   try {
-    const aarav = await candidate(one, 'Aarav Sharma', '00001', '2010-01-01', examId);
-    const ananya = await candidate(two, 'Ananya Iyer', '00002', '2010-01-01', examId);
+    const aarav = await candidate(one, 'Aarav Sharma');
+    const ananya = await candidate(two, 'Ananya Iyer');
     const both = [aarav, ananya];
 
     // The invigilator's exam room: both ready, then Start.

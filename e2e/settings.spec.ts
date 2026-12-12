@@ -265,9 +265,6 @@ test('a teacher describes a picture and sets a profile; the invigilator changes 
   // Ananya logs in: her profile is in use from the login on, in the waiting room.
   const ananya = await computer(browser, 'Ananya Iyer');
   await ananya.getByTestId('coming-exam').filter({ hasText: 'Motion, unit test' }).getByTestId('enter-room').click();
-  await ananya.getByTestId('login-roll').fill('00002');
-  await ananya.getByTestId('login-dob').fill('2010-01-01');
-  await ananya.getByTestId('login-submit').click();
   await expect(ananya.getByTestId('waiting-room')).toBeVisible();
   await expect(html(ananya)).toHaveAttribute('data-theme', 'contrast');
   await expect(html(ananya)).not.toHaveAttribute('data-text', /./);

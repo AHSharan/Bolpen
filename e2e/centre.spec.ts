@@ -135,11 +135,12 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   const asha = await computer(browser, 'Asha Rao');
   const coming = asha.getByTestId('coming-exam').filter({ hasText: 'Light, Friday test' });
   await expect(coming).toContainText('30 min + 10 min compensatory');
-  await coming.getByTestId('enter-room').click();
-  await expect(asha).toHaveURL(new RegExp(`/exam-room/${examId}$`));
+  // At a computer where nobody has signed in, the exam room asks who is there.
+  await expect(coming.getByTestId('enter-room')).toBeEnabled();
+  await asha.goto(`/exam-room/${examId}`);
   await expect(asha.getByTestId('login-exam')).toHaveText('Light, Friday test');
   await expect(asha.getByTestId('login-demo')).toContainText('10A-21');
-  await expect(asha.getByTestId('login-demo')).toContainText('2 Sept 2010');
+  await expect(asha.getByTestId('login-demo')).toContainText('02/09/2010');
   await audit(asha, 'candidate login');
   await asha.getByTestId('login-roll').fill('10A-21');
   await asha.getByTestId('login-dob').fill('2010-09-03');
@@ -181,17 +182,11 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await expect(asha.getByTestId('timer')).toContainText(/^(40|39):/);
   await expect(card('Asha Rao').getByTestId('board-state')).toHaveText('Writing', { timeout: 8000 });
 
-  // Ananya logs in after the start, by voice: straight into the exam, with the time left.
+  // Ananya enters after the start, by voice: already signed in, so straight into the exam, with the time left.
   const ananya = await computer(browser, 'Ananya Iyer');
   await ananya.getByTestId('voice-on').click();
   await expect(ananya.getByTestId('voice-orb')).toBeVisible();
   expect(await say(ananya, 'enter the exam room')).toBe(true);
-  await expect(ananya.getByTestId('login-exam')).toHaveText('Light, Friday test');
-  expect(await say(ananya, 'my roll number is 0 0 0 0 2')).toBe(true);
-  await expect(ananya.getByTestId('login-roll')).toHaveValue('00002');
-  expect(await say(ananya, 'my date of birth is 1st January 2010')).toBe(true);
-  await expect(ananya.getByTestId('login-dob')).toHaveValue('2010-01-01');
-  expect(await say(ananya, 'sign in')).toBe(true);
   await expect(ananya.getByTestId('question-text')).toContainText('What is refraction?');
   await expect(ananya.getByTestId('waiting-room')).toHaveCount(0);
   await expect(ananya.getByTestId('timer')).toContainText(/^(30|29):/);

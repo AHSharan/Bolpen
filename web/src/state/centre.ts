@@ -38,6 +38,16 @@ export function whenText(iso: string, now = new Date()): string {
   return `${day}, ${timeText(iso)}`;
 }
 
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** The same on the student's screens, with the date as dd/mm/yyyy: "Mon, 14/12/2026, 10:00 am". */
+export function whenSlashes(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const near = whenText(iso, now).split(', ')[0];
+  if (['Today', 'Tomorrow', 'Yesterday'].includes(near)) return `${near}, ${timeText(iso)}`;
+  return `${near}, ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}, ${timeText(iso)}`;
+}
+
 /** "60 min" or "60 min + 20 min compensatory" (only for a student whose record allows it, when one is given). */
 export function lengthText(exam: Pick<CentreExam, 'durationMin' | 'compensatory'>, studentCompensatory?: boolean): string {
   const extra = exam.compensatory && studentCompensatory !== false ? compensatoryMinutes(exam.durationMin, true) : 0;
@@ -47,6 +57,21 @@ export function lengthText(exam: Pick<CentreExam, 'durationMin' | 'compensatory'
 /** "14 Mar 2010" for a date of birth (YYYY-MM-DD). */
 export function dobText(dob: string): string {
   return new Date(`${dob}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** "14/03/2010" for a date of birth (YYYY-MM-DD): how the exam room asks for it. */
+export const dobSlashes = (dob: string) => dob.split('-').reverse().join('/');
+
+/**
+ * The date of birth box while it is typed: the slashes put themselves in ("14032010" is
+ * "14/03/2010"). A date written another way is left as it is; the centre reads those too.
+ */
+export function typedDob(raw: string, before = ''): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return dobSlashes(raw);
+  // Deleting, or a slash just typed: not put back, not moved.
+  if (raw.length < before.length || raw.endsWith('/')) return raw;
+  const m = /^(\d{2})\/?(\d{0,2})\/?(\d{0,4})$/.exec(raw);
+  return m ? m.slice(1).filter(Boolean).join('/') : raw;
 }
 
 export const STATUS_TEXT: Record<ExamStatus, string> = { scheduled: 'Scheduled', live: 'Live now', ended: 'Ended' };

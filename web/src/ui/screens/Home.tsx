@@ -255,7 +255,7 @@ function DemoRoom() {
       <header class="dr-head">
         <h2 id="demo-room-h">Demo exam room</h2>
         <span class="dr-cred">
-          Roll <b class="mono">00001</b>–<b class="mono">00008</b> · born <b class="mono">01-01-2010</b>
+          Roll <b class="mono">00001</b>–<b class="mono">00008</b> · born <b class="mono">01/01/2010</b>
         </span>
       </header>
       {exams.error && (
