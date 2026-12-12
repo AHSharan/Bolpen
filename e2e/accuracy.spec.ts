@@ -16,7 +16,8 @@ test('Bolpen\'s score, and every phrase with its result', async ({ page }) => {
   await page.getByText('See every phrase').click();
   await expect(page.getByTestId('acc-table').locator('tbody tr')).toHaveCount(150);
   await page.getByTestId('acc-filter').selectOption('Maths');
-  await expect(page.getByTestId('acc-table').locator('tbody tr')).toHaveCount(25);
+  // 23: two maths phrases made room for Kannada, keeping the total at 150.
+  await expect(page.getByTestId('acc-table').locator('tbody tr')).toHaveCount(23);
   // Maths is shown as maths.
   await expect(page.getByTestId('acc-table').locator('.katex').first()).toBeVisible();
 });
