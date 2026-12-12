@@ -69,7 +69,7 @@ export function ComingUp() {
         hint: next ? 'Enter the exam room' : undefined,
         run: () => (next ? void enterRoom(next) : 'No exam is set for you right now.'),
       },
-      ...(inProgress ? [{ say: ['continue your exam', 'continue my exam', 'continue the exam'], hint: 'Continue your exam', run: () => navigate('/exam') }] : []),
+      ...(inProgress ? [{ say: ['continue your exam', 'continue my exam', 'continue the exam'], run: () => navigate('/exam') }] : []),
       { say: ['try a sample exam', 'sample exam', 'try it now', 'guided demo', 'take the tour'], hint: 'Try a sample exam', run: () => void sample(true) },
       { say: ['sample exam on my own', 'try the sample exam on my own'], run: () => void sample(false) },
       ...spaceCommands('student'),

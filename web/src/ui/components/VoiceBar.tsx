@@ -49,7 +49,7 @@ export function VoiceBar() {
               </p>
             ) : msg ? (
               <p class={msg.ok ? '' : 'voice-miss'} data-testid="voice-result">
-                Heard "{msg.heard}" → {msg.text}
+                {msg.text.startsWith('Heard "') ? msg.text : `Heard "${msg.heard}" → ${msg.text}`}
               </p>
             ) : (
               <p class="muted">{paused ? 'Paused. Say "start listening" to carry on.' : off && hasRecognition ? 'Turn on voice to do everything here by speaking.' : 'Listening. Say any button\'s words.'}</p>
