@@ -55,12 +55,17 @@ export function watchTabs(name = CHANNEL, id = newTabId()): TabWatch | null {
     recount();
   };
   const join = () => {
-    channel = new BroadcastChannel(name);
+    try {
+      channel = new BroadcastChannel(name);
+    } catch {
+      return false; // a sandboxed page: there are no other tabs to hear
+    }
     channel.onmessage = onMessage;
     post({ kind: 'hello', from: id, busy });
+    return true;
   };
 
-  join();
+  if (!join()) return null;
   return {
     othersBusy,
     set(now) {
