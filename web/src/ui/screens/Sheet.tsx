@@ -153,6 +153,9 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
   const sub = bundle.submission;
   const cover = coverSummary(bundle);
   const stops = pauseStops(bundle.events);
+  // The on-screen calculator, when the exam allowed it: each sum and its answer is in the record.
+  const calculator = bundle.events.some((e) => e.type === 'session_start' && e.data.calculator === true);
+  const sums = bundle.events.filter((e) => e.type === 'calculator' && e.data.action === 'evaluate').length;
   // A centre exam started when the invigilator started it (the candidate logged in before).
   const start = bundle.events.find((e) => e.type === 'invigilator_control' && e.data.action === 'start') ?? bundle.events.find((e) => e.type === 'session_start');
   const end = [...bundle.events].reverse().find((e) => e.type === 'submit');
@@ -333,6 +336,14 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                 <td data-testid="cover-camera">
                   {cover.cameraSnapshots} pictures sent to the invigilator (only their fingerprints are in this record)
                   {cover.cameraOff ? ` · off ${cover.cameraOff} ${cover.cameraOff === 1 ? 'time' : 'times'}` : ''}
+                </td>
+              </tr>
+            )}
+            {calculator && (
+              <tr>
+                <th>Calculator</th>
+                <td data-testid="cover-calculator">
+                  Allowed · {sums} {sums === 1 ? 'sum' : 'sums'} worked out (each sum and its answer is in the record)
                 </td>
               </tr>
             )}

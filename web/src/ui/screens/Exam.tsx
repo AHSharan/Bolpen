@@ -63,6 +63,7 @@ import { RoughView } from '../exam/RoughView';
 import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
+import { Calculator } from '../exam/Calculator';
 import { hintsFor } from '../exam/hints';
 import { confirmText, examLang, stringsFor, type Strings } from '../i18n';
 import { statusOf } from '../../state/palette';
@@ -378,6 +379,7 @@ function ExamRunning() {
       <Dock />
       <ConfirmBar />
       <HelpOverlay />
+      <Calculator />
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {announce.value}
       </div>
