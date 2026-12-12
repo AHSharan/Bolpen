@@ -17,6 +17,7 @@ import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { AnswerView } from '../exam/AnswerView';
 import '../exam/cbt.css';
+import { Replay } from '../sheet/ReplayView';
 
 /** The answer sheet: /sheet for the student's own submission, /sheet/:id for an examiner. */
 export function Sheet({ id }: { id?: string }) {
@@ -450,6 +451,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
           </div>
         </footer>
       </article>
+      <Replay bundle={bundle} source={source} />
     </main>
   );
 }
