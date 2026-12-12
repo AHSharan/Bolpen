@@ -198,3 +198,20 @@ describe('integrals with limits, and logs with a base', () => {
     expect(r.ok && r.spoken).toBe('the integral from zero to one of x squared d x');
   });
 });
+
+describe('plotting over a range', () => {
+  it('"plot … from minus 3 to 3" plots that range', async () => {
+    const { parseDiagramCommand } = await import('../web/src/interpreter/diagram/parser');
+    const { applyOp } = await import('../web/src/interpreter/diagram/scene-ops');
+    const { emptyScene } = await import('../shared/scene');
+    const p = parseDiagramCommand('plot y equals x squared minus 4 from minus 3 to 3');
+    expect(p.ok && p.op).toEqual({ op: 'plot', words: 'y equals x squared minus 4', xmin: -3, xmax: 3 });
+    const r = applyOp(emptyScene(), (p as any).op);
+    const plot = r.ok && r.scene.items.find((i) => i.kind === 'plot');
+    expect(plot && [plot.xmin, plot.xmax]).toEqual([-3, 3]);
+    const wide = parseDiagramCommand('plot y equals x from minus 10 to 10');
+    const w = applyOp(emptyScene(), (wide as any).op);
+    expect(w.ok && w.scene.frame.kind === 'axes' && [w.scene.frame.xmin, w.scene.frame.xmax]).toEqual([-10, 10]);
+    expect(parseDiagramCommand('plot y equals x square minus 4').ok && (parseDiagramCommand('plot y equals x square minus 4') as any).op).toEqual({ op: 'plot', words: 'y equals x square minus 4' });
+  });
+});
