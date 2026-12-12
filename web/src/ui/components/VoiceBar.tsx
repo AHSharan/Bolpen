@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hasRecognition } from '../../speech/support';
 import { engine, startListening } from '../../state/exam';
-import { handleNav, navAsk, navCommands, navConfirm, navHelpOpen, navMessage, navPaused } from '../../state/voice-nav';
+import { handleNav, navAsk, navCommands, navConfirm, navHelpOpen, navMessage, navPaused, navTake } from '../../state/voice-nav';
 import { Icon } from './Icon';
 import { PanelVoice } from './PanelVoice';
 
@@ -44,7 +44,7 @@ export function VoiceBar({ docked = false }: { docked?: boolean } = {}) {
   const paused = navPaused.value;
   const msg = navMessage.value;
   // A question waiting for an answer: "yes delete", or a new notebook's name.
-  const ask = navConfirm.value ?? navAsk.value;
+  const ask = navTake.value ?? navConfirm.value ?? navAsk.value;
   const hints = cmds.filter((c) => c.hint).map((c) => c.hint!);
   return (
     <>
@@ -81,7 +81,12 @@ export function VoiceBar({ docked = false }: { docked?: boolean } = {}) {
             ) : (
               <p class="muted">{paused ? 'Paused. Say "start listening" to carry on.' : off && hasRecognition ? 'Turn on voice to do everything here by speaking.' : 'Listening. Say any button\'s words.'}</p>
             )}
-            {hints.length > 0 && (
+            {navTake.value ? (
+              // Only its own answers count now, so the page's commands are not offered.
+              <p class="hints">
+                Say <b>"stop"</b> to type instead.
+              </p>
+            ) : hints.length > 0 && (
               <p class="hints">
                 You can say:{' '}
                 {hints.map((h, i) => (

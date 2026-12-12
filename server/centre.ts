@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Request, Response, Router } from 'express';
 import { cleanAccess, DISPLAY_KEYS } from '../shared/access';
 import { plannedEnd, type CentreExam, type CentrePaper, type Control, type ControlAction, type LiveReply, type LiveState, type LiveStatus, type LoginReply, type Student } from '../shared/centre';
+import { SeatBook } from './seats';
 import { isLang } from '../shared/langs';
 import { parsePaper, withoutKey } from '../web/src/paper/parse';
 import { SAMPLE_DURATION_MIN, SAMPLE_PAPERS } from '../web/src/paper/sample';
@@ -402,16 +403,20 @@ export class LiveRoom {
   private controls = new Map<string, Control[]>();
   private delivered = new Map<string, Set<string>>();
   private wrong = new Map<string, { n: number; until: number }>();
+  /** Which computer was given to which candidate (see seats.ts). */
+  readonly seats = new SeatBook();
 
   clear() {
     this.statuses.clear();
     this.controls.clear();
     this.delivered.clear();
     this.wrong.clear();
+    this.seats.clear();
   }
 
   /** Forgets one exam's computers, controls and wrong logins (it is starting afresh). */
   clearExam(examId: string) {
+    this.seats.clear(examId);
     this.statuses.delete(examId);
     this.controls.delete(examId);
     for (const map of [this.delivered, this.wrong]) for (const key of [...map.keys()]) if (key.startsWith(`${examId}/`)) map.delete(key);
@@ -600,6 +605,30 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
       // The student's computer never gets the answer key.
       const { key: _key, ...forStudent } = paper;
       return { exam, paper: forStudent, student, serverNow: Date.now() };
+    }),
+  );
+
+  // Seats: a computer at the login page reports itself, and the board gives it a candidate, who
+  // then signs in with the date of birth alone.
+  r.post(
+    '/exams/:id/seat',
+    h(200, (req) => {
+      const exam = store.exam(id(req));
+      if (!SeatBook.valid(req.body?.computer)) throw new CentreError(400, 'This computer has no name.');
+      const given = room.seats.here(exam.id, req.body.computer);
+      const student = given ? store.students().find((s) => s.id === given) : undefined;
+      return student ? { student: { name: student.name, roll: student.roll } } : {};
+    }),
+  );
+  r.get('/exams/:id/seats', h(200, (req) => room.seats.list(store.exam(id(req)).id)));
+  r.post(
+    '/exams/:id/seats',
+    h(200, (req) => {
+      const exam = store.exam(id(req));
+      const { computer, studentId } = req.body ?? {};
+      if (studentId !== null) inExam(exam.id, studentId);
+      if (!SeatBook.valid(computer) || !room.seats.give(exam.id, computer, studentId)) throw new CentreError(404, 'That computer is not at this exam.');
+      return room.seats.list(exam.id);
     }),
   );
 
