@@ -20,6 +20,8 @@ export const SPEECH_START_LAG_MS = 250;
 export const FIRST_WORDS_LAG_MS = 700;
 /** A session shorter than this ended by itself, not after listening: restart after the backoff. */
 export const BRIEF_SESSION_MS = 1500;
+/** Bolpen "speaking" this long with no sound is stuck: listening starts again by itself. */
+export const SILENT_SPEECH_MS = 30_000;
 
 const ERRORS: Record<string, string> = {
   'not-allowed': 'Microphone permission was blocked. Allow the microphone for this site, then try again.',
@@ -45,6 +47,10 @@ export class SpeechEngine {
   onFinal: (r: FinalResult) => void = () => {};
   /** The speech service could not be reached, or listening started with no internet (see offline.ts). */
   onNetworkLost: (why: 'network-error' | 'offline') => void = () => {};
+  /** Bolpen's voice can be heard right now (see the watch in holdForSpeech). */
+  audible: () => boolean = () => false;
+  /** Reading aloud got stuck and is given up: whoever started it should stop it. */
+  onSpeechStuck: () => void = () => {};
 
   lang = 'en-IN';
   preferOnDevice = false;
@@ -55,6 +61,7 @@ export class SpeechEngine {
   private backoff = 250;
   private restarts: number[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private speechWatch: ReturnType<typeof setInterval> | null = null;
   private utterStart: number | null = null;
   /** When the last sentence passed on ended: the next one's recording never starts before it. */
   private lastEnd = 0;
@@ -133,6 +140,7 @@ export class SpeechEngine {
     // What the student was saying as Bolpen began to speak is theirs: keep it.
     if (this.rec && !this.tts) this.keepHalfHeard(this.rec);
     this.tts = true;
+    this.watchSpeech();
     this.interim.value = '';
     if (this.wanted) this.state.value = 'speaking';
     this.clearTimer();
@@ -144,12 +152,35 @@ export class SpeechEngine {
   }
 
   /**
+   * A reading that never says it has ended (a voice that hangs while loading) must not leave the
+   * student unheard for the rest of the exam: after a long silence, listening comes back.
+   */
+  private watchSpeech() {
+    this.stopSpeechWatch();
+    let lastSound = performance.now();
+    this.speechWatch = setInterval(() => {
+      const now = performance.now();
+      if (this.audible()) lastSound = now;
+      if (now - lastSound < SILENT_SPEECH_MS) return;
+      this.stopSpeechWatch();
+      this.onSpeechStuck();
+      if (this.tts) this.releaseAfterSpeech();
+    }, 1000);
+  }
+
+  private stopSpeechWatch() {
+    if (this.speechWatch) clearInterval(this.speechWatch);
+    this.speechWatch = null;
+  }
+
+  /**
    * Speech finished: listen again after a short tail. The sound card plays a little after the
    * voice reports it has ended, so listening starts once that is over, not at once; any longer
    * and the first words of an answer said straight after a question is read are lost.
    */
   releaseAfterSpeech() {
     this.tts = false;
+    this.stopSpeechWatch();
     this.ignoreUntil = performance.now() + AFTER_SPEECH_MS;
     if (this.wanted) this.restartSoon(AFTER_SPEECH_MS);
   }
@@ -252,11 +283,13 @@ export class SpeechEngine {
       if (this.rec === rec && !this.tts) this.state.value = 'listening';
     };
     rec.onresult = (e: any) => this.onResult(rec, e);
-    rec.onerror = (e: any) => this.onError(e.error as string);
+    rec.onerror = (e: any) => this.onError(rec, e.error as string);
     rec.onend = () => {
+      // A session already given up (stopped, or failed) changes nothing: the reason stays shown.
+      if (this.rec !== rec) return;
       // Chrome ended the session by itself (it does every so often): keep the unconfirmed words.
-      if (this.rec === rec && this.wanted && !this.tts && !rec.__kept) this.keepHalfHeard(rec);
-      if (this.rec === rec) this.rec = null;
+      if (this.wanted && !this.tts && !rec.__kept) this.keepHalfHeard(rec);
+      this.rec = null;
       this.interim.value = '';
       this.utterStart = null;
       if (this.wanted && !this.tts) {
@@ -325,8 +358,8 @@ export class SpeechEngine {
     this.interim.value = interim.trim();
   }
 
-  private onError(kind: string) {
-    if (kind === 'no-speech' || kind === 'aborted') return;
+  private onError(rec: any, kind: string) {
+    if (this.rec !== rec || kind === 'no-speech' || kind === 'aborted') return;
     if (kind === 'phrases-not-supported') {
       this.phrasesBroken = true;
       return;

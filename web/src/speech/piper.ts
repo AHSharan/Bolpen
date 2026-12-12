@@ -304,7 +304,10 @@ function play(c: Chunk, ac: AudioContext): Promise<void> {
   source = src;
   return new Promise<void>((resolve) => {
     // Never hang if the browser does not report the end.
-    const safety = setTimeout(resolve, buf.duration * 1000 + 1500);
+    const safety = setTimeout(() => {
+      if (source === src) source = null;
+      resolve();
+    }, buf.duration * 1000 + 1500);
     src.onended = () => {
       clearTimeout(safety);
       if (source === src) source = null;
@@ -341,6 +344,9 @@ export async function piperSpeak(v: PiperVoice, text: string, rate: number, aliv
     }
   }
 }
+
+/** A sentence is playing now (not being made or loaded). */
+export const piperPlaying = () => !!source;
 
 /** Stops reading at once: the sound playing, and the sentences not yet made. */
 export function piperStop() {

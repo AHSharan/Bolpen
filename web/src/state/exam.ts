@@ -19,7 +19,7 @@ import { countsToSpeech, STATUS_LABEL, STATUSES, statusCounts } from './palette'
 import { SpeechEngine } from '../speech/engine';
 import { watchOffline } from '../speech/offline';
 import { recognitionSharesMic } from '../speech/support';
-import { speak, speechHooks, stopSpeaking } from '../speech/speaker';
+import { speak, speechAudible, speechHooks, stopSpeaking } from '../speech/speaker';
 import type { Utterance } from '../speech/types';
 import { clearSession, loadSession, putAudio, saveSession, StoredSession } from '../trust/db';
 import type { CalibrationProfile } from './calibration-types';
@@ -435,6 +435,8 @@ export function boostPhrases(): string[] {
 
 speechHooks.before = () => engine.holdForSpeech();
 speechHooks.after = () => engine.releaseAfterSpeech();
+engine.audible = speechAudible;
+engine.onSpeechStuck = stopSpeaking;
 
 // The internet dropped: speech moves to this laptop when it can, and the record says so.
 watchOffline(engine, {

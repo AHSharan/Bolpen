@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AFTER_SPEECH_MS, BRIEF_SESSION_MS, FIRST_WORDS_LAG_MS, SpeechEngine, type FinalResult } from '../web/src/speech/engine';
+import { AFTER_SPEECH_MS, BRIEF_SESSION_MS, FIRST_WORDS_LAG_MS, SILENT_SPEECH_MS, SpeechEngine, type FinalResult } from '../web/src/speech/engine';
 
 // No word the student says is lost when listening stops and starts again: Chrome ending its
 // session by itself, Bolpen speaking, or a change of language. A stand-in for Chrome's
@@ -18,10 +18,13 @@ class FakeRec {
   onspeechstart?: () => void;
   onspeechend?: () => void;
   aborted = false;
+  /** The microphone track it was started with, if any. */
+  track: unknown = null;
   constructor() {
     FakeRec.all.push(this);
   }
-  start() {
+  start(track?: unknown) {
+    this.track = track ?? null;
     this.onstart?.();
   }
   // Chrome reports the end a moment after abort.
@@ -142,5 +145,32 @@ describe('speech engine keeps every word', () => {
     expect(heard[1].startMs).toBeGreaterThanOrEqual(firstEnd);
     expect(heard[1].startMs).toBeLessThanOrEqual(Math.max(firstEnd, performance.now() - FIRST_WORDS_LAG_MS) + 1);
     expect(t0).toBeLessThanOrEqual(heard[1].startMs);
+  });
+
+  it('Bolpen stuck "speaking" with no sound: listening comes back by itself', async () => {
+    let stuck = 0;
+    engine.onSpeechStuck = () => stuck++;
+    engine.holdForSpeech();
+    await flush();
+    vi.advanceTimersByTime(SILENT_SPEECH_MS - 1000);
+    expect(FakeRec.all).toHaveLength(1);
+    vi.advanceTimersByTime(2000 + AFTER_SPEECH_MS);
+    expect(stuck).toBe(1);
+    expect(FakeRec.all).toHaveLength(2);
+    expect(engine.state.value).toBe('listening');
+  });
+
+  it('a long reading that is heard is never cut off, and nothing listens during it', async () => {
+    engine.audible = () => true;
+    engine.holdForSpeech();
+    await flush();
+    vi.advanceTimersByTime(SILENT_SPEECH_MS * 4);
+    expect(FakeRec.all).toHaveLength(1);
+    engine.releaseAfterSpeech();
+    vi.advanceTimersByTime(AFTER_SPEECH_MS);
+    expect(FakeRec.all).toHaveLength(2);
+    // Finished normally: the watch is over.
+    vi.advanceTimersByTime(SILENT_SPEECH_MS * 2);
+    expect(FakeRec.all).toHaveLength(2);
   });
 });

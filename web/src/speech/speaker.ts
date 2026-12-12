@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { LANGS } from '@shared/langs';
 import type { Lang } from '@shared/paper';
 import { speechRate, voiceChoice } from '../state/prefs';
-import { downloadBytes, downloadVoice, noticeOnce, piperSpeak, piperStop, piperStored, piperSupported } from './piper';
+import { downloadBytes, downloadVoice, noticeOnce, piperPlaying, piperSpeak, piperStop, piperStored, piperSupported } from './piper';
 import { defaultPiperVoice, mb, piperVoiceById, piperVoicesFor, type PiperVoice } from './piper-voices';
 import { sayable } from './reading';
 import { hasSynthesis } from './support';
@@ -167,7 +167,17 @@ function silence() {
   piperStop();
 }
 
+/** Bolpen's voice is coming out of the speakers right now (not loading, not stuck). */
+export const speechAudible = () => (hasSynthesis && speechSynthesis.speaking) || piperPlaying();
+
 let generation = 0;
+
+/** Reading aloud is over: the microphone listens again. */
+function release() {
+  if (!speaking.value) return;
+  speaking.value = false;
+  speechHooks.after();
+}
 
 /** Speaks text. Resolves when finished. Returns false if it could not be voiced (the words are shown instead). */
 export async function speak(text: string, lang: Lang = 'en'): Promise<boolean> {
@@ -186,7 +196,11 @@ export async function speak(text: string, lang: Lang = 'en'): Promise<boolean> {
     void downloadVoice(download);
   }
   lastSpoken.value = { text: clean, lang, voiced: reader.kind !== 'none' };
-  if (reader.kind === 'none') return false;
+  if (reader.kind === 'none') {
+    // The reading this one interrupted leaves the microphone to the newest: let it go here.
+    release();
+    return false;
+  }
   // Every voice reads what should be said: "H 2 O", "x squared", "3 times 10 to the power 8".
   const said = sayable(clean, lang);
   speaking.value = true;
@@ -220,10 +234,7 @@ export async function speak(text: string, lang: Lang = 'en'): Promise<boolean> {
       return true;
     }
   } finally {
-    if (alive()) {
-      speaking.value = false;
-      speechHooks.after();
-    }
+    if (alive()) release();
   }
 }
 
@@ -240,7 +251,10 @@ export async function speakWith(text: string, lang: Lang, choice: string): Promi
   silence();
   const piper = piperVoiceById(choice);
   const browser = piper ? null : (voices.find((v) => v.name === choice) ?? null);
-  if (piper ? !piperStored.value.has(piper.id) : !browser) return false;
+  if (piper ? !piperStored.value.has(piper.id) : !browser) {
+    release();
+    return false;
+  }
   speaking.value = true;
   speechHooks.before();
   try {
@@ -250,18 +264,12 @@ export async function speakWith(text: string, lang: Lang, choice: string): Promi
   } catch {
     return false;
   } finally {
-    if (alive()) {
-      speaking.value = false;
-      speechHooks.after();
-    }
+    if (alive()) release();
   }
 }
 
 export function stopSpeaking() {
   generation++;
   silence();
-  if (speaking.value) {
-    speaking.value = false;
-    speechHooks.after();
-  }
+  release();
 }

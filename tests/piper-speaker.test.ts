@@ -59,6 +59,7 @@ vi.mock('../web/src/speech/piper', async () => {
     piperSupported: () => true,
     piperSpeak: (...a: unknown[]) => piper.speak(...a),
     piperStop: () => piper.stop(),
+    piperPlaying: () => false,
     downloadVoice: (...a: unknown[]) => piper.download(...a),
     downloadBytes: (v: { bytes: number }) => v.bytes + 33_561_313,
     noticeOnce: (...a: unknown[]) => piper.notice(...a),
@@ -214,6 +215,39 @@ describe('stopping', () => {
     await first;
     expect(piper.stop).toHaveBeenCalled();
     expect(piper.speak.mock.calls.map((c: unknown[]) => c[1])).toEqual(['प्रश्न एक।', 'प्रश्न दो।']);
+  });
+});
+
+describe('the microphone comes back', () => {
+  /** A reading that goes on until something stops it, with the microphone held. */
+  async function reading() {
+    piper.stored.value = new Set(['hi_IN-rohan-medium']);
+    piper.speak.mockImplementationOnce(async (_v: unknown, _t: string, _r: number, alive: () => boolean) => {
+      while (alive()) await tick();
+    });
+    const hooks = { held: false };
+    s.speechHooks.before = () => (hooks.held = true);
+    s.speechHooks.after = () => (hooks.held = false);
+    const done = s.speak('प्रश्न एक।', 'hi');
+    await tick();
+    expect(hooks.held).toBe(true);
+    return { hooks, done };
+  }
+
+  it('when a reading is interrupted by words no voice here can read', async () => {
+    const { hooks, done } = await reading();
+    expect(await s.speak('પ્રશ્ન એક.', 'gu')).toBe(false);
+    await done;
+    expect(s.speaking.value).toBe(false);
+    expect(hooks.held).toBe(false);
+  });
+
+  it('when a reading is interrupted by comparing a voice that is not on this laptop', async () => {
+    const { hooks, done } = await reading();
+    expect(await s.speakWith('ప్రశ్న', 'te', 'piper:te_IN-padmavathi-medium')).toBe(false);
+    await done;
+    expect(s.speaking.value).toBe(false);
+    expect(hooks.held).toBe(false);
   });
 });
 
