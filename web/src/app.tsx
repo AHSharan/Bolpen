@@ -30,6 +30,7 @@ import {
 } from './ui/screens/lazy';
 import { AppHeader } from './ui/components/AppHeader';
 import { AutoplayBar, Coach } from './ui/components/Coach';
+import { OneTabNotice } from './ui/components/OneTabNotice';
 import { ScreenVoice } from './ui/components/ScreenVoice';
 import { SettingsPanel } from './ui/components/Settings';
 
@@ -91,6 +92,7 @@ export function App() {
           <Coach />
           <AutoplayBar />
           <SettingsPanel />
+          <OneTabNotice />
         </>
       );
     }
@@ -100,6 +102,7 @@ export function App() {
       <NotFound />
       <ScreenVoice path={path} />
       <SettingsPanel />
+      <OneTabNotice />
     </>
   );
 }
