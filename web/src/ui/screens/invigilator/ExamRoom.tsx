@@ -5,6 +5,7 @@ import { lengthText, STATUS_TEXT, timeText, whenText } from '../../../state/cent
 import { useVoiceNav } from '../../../state/voice-nav';
 import { LiveBoard } from '../../invigilator/LiveBoard';
 import { Icon } from '../../components/Icon';
+import { paperTitleLang } from '../../i18n';
 import { SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { ExamFlags } from '../teacher/Exams';
 import { problem, useLoad } from '../../useLoad';
@@ -80,7 +81,7 @@ export function ExamRoom({ id }: { id: string }) {
                 {e.status === 'live' && <span class="pulse" aria-hidden="true" />}
                 {STATUS_TEXT[e.status]}
               </span>
-              <h1>{e.title}</h1>
+              <h1 lang={paperTitleLang({ title: e.title })}>{e.title}</h1>
               <p class="muted" data-testid="room-details">
                 {e.startedAt ? `Started ${timeText(e.startedAt)}` : whenText(e.startsAt)} · {lengthText(e)} · {e.studentIds.length} candidates
                 {paper && paper.title !== e.title ? ` · ${paper.title}` : ''}

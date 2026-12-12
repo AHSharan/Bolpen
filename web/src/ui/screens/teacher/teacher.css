@@ -38,7 +38,7 @@ button.status {
 }
 /* The student's own answer, in the ink colour the sheet uses. */
 .result-q .ink {
-  color: var(--ink-blue, var(--accent));
+  color: var(--pen, var(--accent));
 }
 
 /* After Save: the new paper or exam is outlined for a moment. */

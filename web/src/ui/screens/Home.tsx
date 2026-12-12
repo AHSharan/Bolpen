@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { paperTitleLang } from '../i18n';
 import type { QuestionMode } from '@shared/paper';
 import { centreApi } from '../../api';
 import { parsePaper } from '../../paper/parse';
@@ -386,7 +387,9 @@ function DemoRoom() {
           <li key={e.id} class="lp-room-row" data-testid="demo-exam" hidden={!all && !shown.has(e.id)}>
             <span class="lp-room-no mono">{String(i + 1).padStart(2, '0')}</span>
             <span class="lp-room-main">
-              <span class="lp-room-title">{e.title}</span>
+              <span class="lp-room-title" lang={paperTitleLang({ title: e.title })}>
+                {e.title}
+              </span>
               <span class="lp-room-meta">
                 {e.types}
                 {e.types && ' · '}

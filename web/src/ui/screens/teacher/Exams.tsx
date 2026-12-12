@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { CentreExam } from '@shared/centre';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
+import { paperTitleLang } from '../../i18n';
 import { examLabel, lengthText, whenText } from '../../../state/centre';
 import { examActions, resultsFor } from '../../../state/results';
 import { keepList, keptList, savedFlash } from '../../../state/teacher';
@@ -86,7 +87,9 @@ export function Exams() {
                         <Icon name="calendar" />
                         {whenText(e.startsAt)}
                       </span>
-                      <h3 class="item-title">{e.title}</h3>
+                      <h3 class="item-title" lang={paperTitleLang({ title: e.title })}>
+                        {e.title}
+                      </h3>
                       <p class="muted small">
                         {paperTitle(e.paperId)} · {e.studentIds.length} {e.studentIds.length === 1 ? 'student' : 'students'} · {lengthText(e)}
                       </p>

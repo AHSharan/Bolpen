@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { paperTitleLang } from '../../i18n';
 import type { LiveStatus } from '@shared/centre';
 import { api, centreApi } from '../../../api';
 import { navigate } from '../../../router';
@@ -40,7 +41,9 @@ export function TodayStrip() {
         <ul class="today-exams">
           {t.exams.map((x) => (
             <li key={x.exam.id} data-testid="today-exam">
-              <span class="today-title">{x.exam.title}</span>
+              <span class="today-title" lang={paperTitleLang({ title: x.exam.title })}>
+                {x.exam.title}
+              </span>
               <button class="link-btn" onClick={() => navigate(x.to)}>
                 {x.step}
               </button>

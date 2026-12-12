@@ -1,4 +1,5 @@
 import { centreApi } from '../../../api';
+import { paperTitleLang } from '../../i18n';
 import { navigate } from '../../../router';
 import { examLabel, lengthText, whenText } from '../../../state/centre';
 import { examActions, resultsFor } from '../../../state/results';
@@ -25,6 +26,7 @@ export function ExamDetail({ id }: { id: string }) {
   return (
     <SpaceShell role="teacher" wide>
       <PageHead
+        lang={e ? paperTitleLang({ title: e.title }) : undefined}
         title={e?.title ?? 'Exam'}
         sub={e && `${whenText(e.startsAt)} · ${lengthText(e)} · ${e.studentIds.length} ${e.studentIds.length === 1 ? 'student' : 'students'} · ${examLabel(e)}`}
       >

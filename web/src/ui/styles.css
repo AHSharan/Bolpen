@@ -36,7 +36,9 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --fast: 150ms;
   --med: 220ms;
-  --answer-size: 23px;
+  /* Before settings load. prefs.ts then sets it per text size (24, 28, 32 px) and for
+     "bigger text"; in rem, so even this first value follows large print. */
+  --answer-size: 1.2rem;
   --serif: 'Noto Serif', 'Noto Serif Devanagari', Georgia, serif;
   --sans: 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
@@ -310,7 +312,7 @@ a {
   text-underline-offset: 3px;
 }
 
-:lang(hi),
+/* Hindi and the other scripts: their fonts come first through :lang() in theme-booklet.css. */
 .deva {
   font-family: 'Noto Sans Devanagari', var(--sans);
 }

@@ -15,7 +15,9 @@
 }
 .lp {
   --lp-max: 1240px;
-  --lp-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+  /* The theme's fonts and borders when it sets them; plain fallbacks otherwise. */
+  --lp-mono: var(--mono, ui-monospace, Consolas, monospace);
+  --lp-edge: var(--edge, var(--ink));
 }
 
 .lp-label {
@@ -61,9 +63,11 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-/* A highlighter stroke under "Nothing more.", flat and straight. */
+/* "Nothing more." is written in the student's ink, as on the answer sheet. */
 .lp-mark {
-  background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 92%, transparent 92%);
+  color: var(--pen, var(--accent));
+  font-style: italic;
+  font-weight: 500;
 }
 .lp-lede {
   margin: 0;
@@ -75,7 +79,7 @@
   flex: 1 1 340px;
   min-width: 0;
   background: var(--surface);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--lp-edge);
   border-radius: var(--r-l);
   padding: 20px;
   display: flex;
@@ -212,7 +216,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--lp-edge);
   border-radius: var(--r-l);
   overflow: hidden;
   background: var(--surface);
@@ -268,7 +272,7 @@
   gap: 16px;
 }
 .lp-say-card {
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--hair-2);
   border-radius: var(--r-l);
   background: var(--surface);
   padding: 16px;
@@ -299,10 +303,11 @@
   line-height: 1.4;
 }
 
-/* The footer: ink background, paper-coloured words. */
+/* The footer: the desk under the paper, in the theme's own colours. */
 .lp-foot {
-  background: var(--ink);
-  color: var(--surface-2);
+  background: var(--bg);
+  color: var(--ink-2);
+  border-top: 1px solid var(--hair-2);
 }
 .lp-foot-cols {
   max-width: var(--lp-max);
@@ -330,11 +335,11 @@
 .lp-foot-name {
   font-size: 1.4rem;
   font-weight: 700;
-  color: var(--bg);
+  color: var(--ink);
 }
 .lp-foot-mark {
   font-family: var(--lp-mono);
-  color: var(--mark);
+  color: var(--pen, var(--accent));
 }
 .lp-foot .lp-label {
   color: var(--ink-3);
@@ -343,23 +348,19 @@
   font-weight: 600;
 }
 .lp-foot .link-btn {
-  color: var(--bg);
-}
-.lp-foot .link-btn:focus-visible {
-  outline: 3px solid var(--mark);
-  outline-offset: 3px;
+  color: var(--accent);
 }
 .lp-foot-line {
   max-width: var(--lp-max);
   margin: 0 auto;
   padding: 16px 32px 24px;
-  border-top: 1px solid var(--ink-2);
+  border-top: 1px solid var(--hair-2);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px 24px;
   font-size: 0.85rem;
-  color: var(--hair-2);
+  color: var(--ink-3);
 }
 
 @media (max-width: 600px) {

@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { paperTitleLang } from '../../i18n';
 import { api, centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { whenText } from '../../../state/centre';
@@ -54,7 +55,7 @@ export function Results() {
               const toMark = g.sheets.filter((s) => statusOf(s) === 'To mark').length;
               const head = (
                 <>
-                  {g.title}{' '}
+                  <span lang={paperTitleLang({ title: g.title })}>{g.title}</span>{' '}
                   <span class="muted small">
                     · {g.sheets.length} {g.sheets.length === 1 ? 'sheet' : 'sheets'}
                     {toMark ? `, ${toMark} to mark` : ''}
