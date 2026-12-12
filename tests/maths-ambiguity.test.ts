@@ -173,6 +173,18 @@ describe('new lines in the exam', () => {
     await whenIdle();
     expect(lines()).toEqual(['a=1', 'b=2', 'c=3+4']);
   });
+
+  it('"next step" and "new line" inside a maths sentence start a new line', async () => {
+    submitTyped('x squared plus 2 x next step plus 3');
+    await whenIdle();
+    expect(lines()).toEqual(['x^{2}+2x', '3']);
+    submitTyped('minus 1 new line x squared equals 9 next step');
+    await whenIdle();
+    expect(lines()).toEqual(['x^{2}+2x', '3-1', 'x^{2}=9']);
+    submitTyped('plus 0');
+    await whenIdle();
+    expect(lines()).toEqual(['x^{2}+2x', '3-1', 'x^{2}=9', '0']);
+  });
 });
 
 describe('integrals with limits, and logs with a base', () => {

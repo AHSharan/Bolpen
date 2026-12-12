@@ -90,6 +90,20 @@ export interface IndicSaid {
 
 export const mathHandlers = {
   async content(q: Question, words: string, u: Utterance, _explanation: string, said: IndicSaid = {}) {
+    // "next step" or "new line" said inside the maths: the words after it start a new line.
+    const steps = said.xOrOne ? [words] : words.split(/\s*\b(?:next step|new line|next line)\b\s*/i);
+    if (steps.length > 1) {
+      for (let k = 0; k < steps.length; k++) {
+        if (k) {
+          const before = session.value!.answers[q.id];
+          const marked = markNextMathLine(before);
+          if (marked !== before) setAnswer(q.id, marked);
+          await log({ type: 'command', questionId: q.id, utteranceId: u.id, data: { command: 'next_step', inside: true } });
+        }
+        if (steps[k].trim()) await mathHandlers.content(q, steps[k].trim(), u, _explanation, { heard: said.heard ?? words });
+      }
+      return;
+    }
     // "a equals 1 b equals 2": each equation on its own line.
     if (!said.xOrOne) {
       const parts = splitEquations(words, corrections());
