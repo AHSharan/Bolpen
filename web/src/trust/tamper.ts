@@ -16,9 +16,10 @@ export function tamperOneCharacter(original: Bundle): { bundle: Bundle; descript
   }
   const before = ev.data.text as string;
   const i = Math.max(0, before.search(/\p{L}/u));
-  const ch = before[i];
-  const swap = ch === 'e' ? 'a' : ch === 'a' ? 'e' : ch === 'E' ? 'A' : /[A-Z]/.test(ch) ? 'X' : /[a-z]/.test(ch) ? 'x' : 'क';
-  const after = before.slice(0, i) + swap + before.slice(i + 1);
+  // The whole character, so one outside the basic plane is not cut in half.
+  const ch = String.fromCodePoint(before.codePointAt(i)!);
+  const swap = otherCharacter(ch);
+  const after = before.slice(0, i) + swap + before.slice(i + ch.length);
   ev.data.text = after;
   // Also change the visible answer so the forgery "looks" consistent.
   for (const a of Object.values(b.answers)) {
@@ -28,4 +29,14 @@ export function tamperOneCharacter(original: Bundle): { bundle: Bundle; descript
     }
   }
   return { bundle: b, description: `changed "${ch}" to "${swap}" in event #${ev.seq}: "${before}" → "${after}"` };
+}
+
+/** A similar-looking character that is never the same one: swapping "x" for "x" would leave the sheet untouched and Verify green. */
+export function otherCharacter(ch: string): string {
+  if (ch === 'e') return 'a';
+  if (ch === 'a') return 'e';
+  if (ch === 'E') return 'A';
+  if (/^[A-Z]$/.test(ch)) return ch === 'X' ? 'Y' : 'X';
+  if (/^[a-z]$/.test(ch)) return ch === 'x' ? 'y' : 'x';
+  return ch === 'क' ? 'ख' : 'क';
 }
