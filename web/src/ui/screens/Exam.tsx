@@ -501,7 +501,10 @@ export function Dock() {
       : noSpeech
         ? noSpeech
         : offline
-          ? `${engine.error.value ?? 'Speech service unreachable.'} Type below while it keeps trying.`
+          ? // The engine's own reason is English; other exams get the plain line in their language.
+            tr === stringsFor('en')
+            ? `${engine.error.value ?? 'Speech service unreachable.'} Type below while it keeps trying.`
+            : tr.speechUnreachable
           : engine.error.value) ??
     (checkWords.current.value
       ? tr.checkingWord(checkWords.current.value.n, checkWords.current.value.total, checkWords.current.value.word)

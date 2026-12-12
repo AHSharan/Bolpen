@@ -95,6 +95,7 @@ const EN = {
   },
   noMic: (insecure: boolean) =>
     `No microphone, so voice is off${insecure ? ': browsers allow it only on https:// or localhost' : ''}. Type exactly what you would say below. It works the same way.`,
+  speechUnreachable: 'Speech service unreachable. Type below while it keeps trying.',
   pausedListening: 'Paused listening',
   listeningAgain: 'Listening again',
   orb: {
@@ -276,6 +277,7 @@ const HI: Partial<Strings> = {
   },
   noMic: (insecure) =>
     `माइक्रोफ़ोन नहीं है, इसलिए आवाज़ बंद है${insecure ? ': ब्राउज़र इसकी अनुमति केवल https:// या localhost पर देते हैं' : ''}। जो बोलते, वही नीचे टाइप कीजिए। यह बोलने जैसा ही काम करता है।`,
+  speechUnreachable: 'बोलने की सेवा से जुड़ नहीं पा रहे। जब तक यह दोबारा कोशिश कर रहा है, नीचे टाइप कीजिए।',
   pausedListening: 'सुनना रोका',
   listeningAgain: 'फिर से सुन रहा है',
   orb: {
@@ -450,6 +452,7 @@ const MR: Partial<Strings> = {
   },
   noMic: (insecure) =>
     `मायक्रोफोन नाही, त्यामुळे आवाज बंद आहे${insecure ? ': ब्राउझर फक्त https:// किंवा localhost वर परवानगी देतात' : ''}. जे बोलाल तेच खाली टाइप करा. हे बोलण्यासारखेच चालते.`,
+  speechUnreachable: 'बोलण्याची सेवा मिळत नाही. ती पुन्हा प्रयत्न करत असताना खाली टाइप करा.',
   pausedListening: 'ऐकणे थांबवले',
   listeningAgain: 'पुन्हा ऐकत आहे',
   orb: {
@@ -625,6 +628,7 @@ const TE: Partial<Strings> = {
   },
   noMic: (insecure) =>
     `మైక్రోఫోన్ లేదు, కాబట్టి వాయిస్ ఆఫ్‌లో ఉంది${insecure ? ': బ్రౌజర్లు https:// లేదా localhost లో మాత్రమే అనుమతిస్తాయి' : ''}. మీరు చెప్పేదే కింద టైప్ చేయండి. ఇది మాట్లాడినట్లే పనిచేస్తుంది.`,
+  speechUnreachable: 'మాటల సేవ అందుబాటులో లేదు. అది మళ్ళీ ప్రయత్నిస్తున్నప్పుడు కింద టైప్ చేయండి.',
   pausedListening: 'వినడం ఆపింది',
   listeningAgain: 'మళ్ళీ వింటోంది',
   orb: {
@@ -799,6 +803,7 @@ const GU: Partial<Strings> = {
   },
   noMic: (insecure) =>
     `માઇક્રોફોન નથી, તેથી અવાજ બંધ છે${insecure ? ': બ્રાઉઝર ફક્ત https:// કે localhost પર મંજૂરી આપે છે' : ''}. જે બોલો તે જ નીચે ટાઇપ કરો. તે બોલવા જેવું જ ચાલે છે.`,
+  speechUnreachable: 'બોલવાની સેવા સુધી પહોંચાતું નથી. તે ફરી પ્રયાસ કરે ત્યાં સુધી નીચે ટાઇપ કરો.',
   pausedListening: 'સાંભળવાનું થોભાવ્યું',
   listeningAgain: 'ફરી સાંભળે છે',
   orb: {
@@ -975,6 +980,7 @@ const KN: Partial<Strings> = {
   },
   noMic: (insecure) =>
     `ಮೈಕ್ರೊಫೋನ್ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಧ್ವನಿ ಆಫ್ ಆಗಿದೆ${insecure ? ': ಬ್ರೌಸರ್‌ಗಳು https:// ಅಥವಾ localhost ನಲ್ಲಿ ಮಾತ್ರ ಅನುಮತಿಸುತ್ತವೆ' : ''}. ನೀವು ಹೇಳುವುದನ್ನೇ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ. ಇದು ಮಾತನಾಡಿದಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ.`,
+  speechUnreachable: 'ಮಾತಿನ ಸೇವೆ ಸಿಗುತ್ತಿಲ್ಲ. ಅದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವಾಗ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
   pausedListening: 'ಆಲಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ',
   listeningAgain: 'ಮತ್ತೆ ಆಲಿಸುತ್ತಿದೆ',
   orb: {
