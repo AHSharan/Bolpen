@@ -32,6 +32,8 @@ const focused = (page: Page) =>
 
 test("Priya's exam by keyboard alone: login, waiting room, the question read aloud, answering, submitting", async ({ page }) => {
   await page.addInitScript(FAKE);
+  // No fades or colour transitions while the checks read the colours.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.request.post('/api/centre/reset');
   await page.goto('/exam-room/e-today');

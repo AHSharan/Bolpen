@@ -76,11 +76,12 @@ function useLeaveWatch(on: boolean) {
       const first = all[0];
       const last = all[all.length - 1];
       const at = document.activeElement;
+      // With the focus on nothing (the body), the browser starts from where the focus last was:
+      // after a closed dialog, such as the camera question drawn after the page, that is past the
+      // last control, and Tab would leave the page. Start from the first control instead.
       if (!e.shiftKey && (at === last || !at || at === document.body)) {
-        if (at === last) {
-          e.preventDefault();
-          first.focus();
-        }
+        e.preventDefault();
+        first.focus();
       } else if (e.shiftKey && (at === first || !at || at === document.body)) {
         e.preventDefault();
         last.focus();
