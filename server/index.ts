@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { compressAssets } from './compress';
 import { config } from './config';
 import { connect, restore, saveAll, watch } from './mirror';
 import { apiRouter } from './routes';
@@ -19,6 +20,8 @@ export async function createApp() {
   app.disable('x-powered-by');
   app.use('/api', await apiRouter(config));
 
+  // Scripts and styles compressed (everything else as it is, below).
+  app.use(compressAssets(webDir));
   app.use(
     express.static(webDir, {
       index: false,
