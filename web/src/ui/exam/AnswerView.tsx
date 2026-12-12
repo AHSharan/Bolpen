@@ -1,9 +1,11 @@
 import katex from 'katex';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Answer, MathBlock, MathLine, Sentence } from '@shared/answers';
 import type { Lang } from '@shared/langs';
 import type { TextPos, TextRange } from '../../state/textedit';
 import { textLang } from '../i18n';
 import { DiagramView } from './DiagramView';
+import { snapToLines } from './lines';
 
 // Renders one answer: text in ink, uncertain words with a dotted amber underline,
 // maths blocks through KaTeX, and the diagram. Shared by the exam screen and the answer sheet.
@@ -258,6 +260,19 @@ export function AnswerView({
 }) {
   const say = lang ?? 'en';
   const empty = !answer.blocks.length;
+  // Maths and diagrams are padded to whole lines after every change, and when they resize
+  // (KaTeX fonts loading, the window, a new text size), so the text after them stays on the rules.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    snapToLines(body);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => snapToLines(body));
+    for (const k of body.children) ro.observe(k);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  });
   let n = 0;
   const last = answer.blocks[answer.blocks.length - 1];
   // Where the words being heard are drawn: at the cursor if there is one; in text mode at the end
@@ -277,7 +292,7 @@ export function AnswerView({
     </>
   );
   return (
-    <div class="answer-body" lang={lang}>
+    <div class="answer-body" lang={lang} ref={bodyRef}>
       {empty && !interim && live && mode !== 'diagram' && (
         <p class="placeholder tip" data-testid="first-tip">
           Try: <b lang={mode === 'text' ? say : 'en'}>{mode === 'text' ? FIRST_TEXT[say] : FIRST_TIP[mode]}</b>
@@ -286,9 +301,9 @@ export function AnswerView({
       {answer.blocks.map((b) => {
         if (b.kind === 'text') {
           return (
-            <div key={b.id}>
+            <div key={b.id} class="ans-text">
               {b.paragraphs.map((p, pi) => (
-                <p key={p.id} style={p.line ? { marginTop: '-0.5em' } : undefined} class={p.point ? 'ans-point' : undefined}>
+                <p key={p.id} class={[p.line && 'ans-line', p.point && 'ans-point'].filter(Boolean).join(' ') || undefined}>
                   {p.point ? <span class="point-num">{p.point}.</span> : null}
                   {p.sentences.map((s) => (
                     <SentenceView

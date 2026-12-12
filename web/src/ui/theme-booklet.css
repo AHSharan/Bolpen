@@ -15,19 +15,19 @@
    Plain :root, so high contrast, colour-blind-safe colours and the easier-to-read font in
    styles.css (all more specific) still win over it. */
 :root {
-  --bg: #efebe1;          /* the desk */
-  --surface: #fbfaf6;     /* the paper */
+  --bg: #efebe1; /* the desk */
+  --surface: #fbfaf6; /* the paper */
   --surface-2: #f5f2ea;
-  --ink: #1a1a1a;         /* printed text */
+  --ink: #1a1a1a; /* printed text */
   --ink-2: #3f3e3a;
   --ink-3: #5a5953;
-  --hair: #e0dacb;        /* decorative lines */
+  --hair: #e0dacb; /* decorative lines */
   --hair-2: #c9c1ae;
-  --edge: #807a6c;        /* borders of buttons and fields: 3:1 or more on paper */
-  --pen: #1f2a5a;         /* ballpoint blue: ONLY the student's own words */
+  --edge: #807a6c; /* borders of buttons and fields: 3:1 or more on paper */
+  --pen: #1f2a5a; /* ballpoint blue: ONLY the student's own words */
   --rule: rgba(31, 42, 90, 0.14);
   --margin: rgba(180, 35, 24, 0.5);
-  --rec: #b42318;         /* the recording light, the one bright colour */
+  --rec: #b42318; /* the recording light, the one bright colour */
   --accent: #0e6e6b;
   --accent-hover: #0a5754;
   --accent-ink: #ffffff;
@@ -50,7 +50,9 @@
 /* Easier-to-read font: Atkinson for Latin, then each script's Noto (Atkinson has no Indian scripts). */
 :root[data-font='legible'] {
   --serif: 'Atkinson Hyperlegible', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Gujarati', 'Noto Serif Kannada', Georgia, serif;
-  --sans: 'Atkinson Hyperlegible', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Kannada', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sans:
+    'Atkinson Hyperlegible', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Kannada', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
 }
 
 /* Cream is the default paper. Only the paper itself changes here, so the high-contrast
@@ -63,10 +65,20 @@
   --hair-2: #c9c1ae;
 }
 /* The other paper colours keep their tints; only lines and edges follow. */
-:root[data-paper='white'] { --bg: #f3f3f1; --surface: #ffffff; --surface-2: #f8f8f6; }
-:root[data-paper='peach'] { --edge: #80705e; }
-:root[data-paper='yellow'] { --edge: #77724f; }
-:root[data-paper='blue'] { --edge: #66778a; }
+:root[data-paper='white'] {
+  --bg: #f3f3f1;
+  --surface: #ffffff;
+  --surface-2: #f8f8f6;
+}
+:root[data-paper='peach'] {
+  --edge: #80705e;
+}
+:root[data-paper='yellow'] {
+  --edge: #77724f;
+}
+:root[data-paper='blue'] {
+  --edge: #66778a;
+}
 
 /* ---------- 2. Tokens: dark (night desk, warm graphite, not green-black) ---------- */
 :root[data-theme='dark'] {
@@ -209,17 +221,43 @@ h3 {
    Only the real answer. Rough work on a choice question also shows in the answer area, but
    under its "not marked" label, so it stays plain. */
 .answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body {
+  --ruled: 1; /* tells AnswerView to pad maths and diagrams to whole lines (exam/lines.ts) */
   color: var(--pen);
   font-family: var(--serif);
   position: relative;
   padding-left: 1.6em;
+  min-height: 6lh; /* a few empty lines to write on, like a fresh page */
+  /* One rule per line box (1lh follows line spacing and large print), lifted by the half
+     leading so it sits just under the letters rather than at the bottom of the line box. */
   background-image: repeating-linear-gradient(
     to bottom,
-    transparent 0,
-    transparent calc(1lh - 1px),
-    var(--rule) calc(1lh - 1px),
-    var(--rule) 1lh
+    transparent 0 calc((1lh + 1em) / 2 - 1px),
+    var(--rule) calc((1lh + 1em) / 2 - 1px) calc((1lh + 1em) / 2),
+    transparent calc((1lh + 1em) / 2) 1lh
   );
+}
+/* Text keeps to the rules: a new paragraph skips one line, a new line skips none. Maths and
+   diagrams start on a rule and are padded down to the next one by AnswerView. */
+.answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body > .ans-text > p,
+.answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body > p {
+  margin: 0 0 1lh;
+}
+.answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body > .ans-text > p.ans-line {
+  margin-top: -1lh;
+}
+.answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body > :not(p, .ans-text) {
+  margin-top: 0;
+}
+/* Nothing inside a line may make it taller than the others: sentence numbers, choice numbers,
+   the caret, a word in another script. Their boxes no longer count; the paragraph's own line
+   height sets every line. */
+.answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body > .ans-text > p *,
+.answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body > p * {
+  line-height: 0;
+}
+/* The first hint is smaller text; 1lh here is the answer's line, so it still sits on a rule. */
+.answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body > .placeholder {
+  line-height: 1lh;
 }
 .answer[data-area='answer']:where(:not(:has(> .rough-label))) .answer-body::before {
   /* red margin rule */
@@ -232,9 +270,7 @@ h3 {
 }
 /* Rough work looks like squared paper, so nobody mistakes it for the answer. */
 .answer.is-rough {
-  background-image:
-    linear-gradient(var(--rule) 1px, transparent 1px),
-    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 /* A diagram in rough work sits on plain paper: its own 1 cm grid is the one to read. */
@@ -402,6 +438,9 @@ textarea {
   .answer.is-rough {
     background-image: none;
   }
+  .answer[data-area='answer'] .answer-body {
+    --ruled: 0;
+  }
   .answer[data-area='answer'] .answer-body::before {
     border-left-color: CanvasText;
   }
@@ -410,10 +449,17 @@ textarea {
 :root[data-theme='contrast'] .answer.is-rough {
   background-image: none;
 }
+:root[data-theme='contrast'] .answer[data-area='answer'] .answer-body {
+  --ruled: 0;
+}
 @media print {
   .answer[data-area='answer'] .answer-body,
   .answer.is-rough {
     background-image: none;
+  }
+  /* The padding was measured on screen; on paper the blocks keep their plain spacing. */
+  .answer[data-area='answer'] .answer-body > :not(p, .ans-text) {
+    margin-bottom: 0.6em !important;
   }
 }
 
