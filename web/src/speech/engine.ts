@@ -12,6 +12,13 @@ export interface FinalResult {
   lang: string;
 }
 
+/** How long after Bolpen stops speaking listening starts again (the sound card's tail). */
+export const AFTER_SPEECH_MS = 120;
+/** Chrome's "speech started" comes about this long after the speech did. */
+export const SPEECH_START_LAG_MS = 250;
+/** The first half-heard words of a sentence come about this long after its first word. */
+export const FIRST_WORDS_LAG_MS = 700;
+
 const ERRORS: Record<string, string> = {
   'not-allowed': 'Microphone permission was blocked. Allow the microphone for this site, then try again.',
   'service-not-allowed': 'Speech recognition is blocked in this browser. Use Chrome or Edge, or Type instead.',
@@ -47,6 +54,8 @@ export class SpeechEngine {
   private restarts: number[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private utterStart: number | null = null;
+  /** When the last sentence passed on ended: the next one's recording never starts before it. */
+  private lastEnd = 0;
   private track: MediaStreamTrack | null = null;
   private phrases: string[] = [];
   private phrasesBroken = false;
@@ -119,6 +128,8 @@ export class SpeechEngine {
 
   /** Bolpen is about to speak: stop listening so we never transcribe ourselves. */
   holdForSpeech() {
+    // What the student was saying as Bolpen began to speak is theirs: keep it.
+    if (this.rec && !this.tts) this.keepHalfHeard(this.rec);
     this.tts = true;
     this.interim.value = '';
     if (this.wanted) this.state.value = 'speaking';
@@ -130,17 +141,23 @@ export class SpeechEngine {
     }
   }
 
-  /** Speech finished: wait a 300 ms tail, then listen again. */
+  /**
+   * Speech finished: listen again after a short tail. The sound card plays a little after the
+   * voice reports it has ended, so listening starts once that is over, not at once; any longer
+   * and the first words of an answer said straight after a question is read are lost.
+   */
   releaseAfterSpeech() {
     this.tts = false;
-    this.ignoreUntil = performance.now() + 300;
-    if (this.wanted) this.restartSoon(300);
+    this.ignoreUntil = performance.now() + AFTER_SPEECH_MS;
+    if (this.wanted) this.restartSoon(AFTER_SPEECH_MS);
   }
 
   private restartSoon(ms: number) {
     if (!this.wanted) return;
     this.clearTimer();
     if (this.rec) {
+      // A change of language or engine stops this session mid-sentence: keep what it had heard.
+      this.keepHalfHeard(this.rec);
       // onend will relaunch
       try {
         this.rec.abort();
@@ -150,6 +167,24 @@ export class SpeechEngine {
       return;
     }
     this.timer = setTimeout(() => this.launch(), ms);
+  }
+
+  /**
+   * Words Chrome had heard but not yet confirmed when the session stopped: Chrome ending it by
+   * itself, Bolpen starting to speak, or a change of language. Stopping throws them away, so they
+   * are passed on as said, with no confidence (the answer marks them to check), and anything the
+   * stopped session still sends is ignored, so nothing is written twice.
+   */
+  private keepHalfHeard(rec: any) {
+    const transcript = this.interim.peek().trim();
+    this.interim.value = '';
+    rec.__kept = true;
+    if (!transcript) return;
+    const end = performance.now();
+    const start = this.utterStart ?? end - Math.max(800, transcript.length * 60);
+    this.utterStart = null;
+    this.lastEnd = end;
+    this.onFinal({ transcript, alternatives: [transcript], confidence: 0, startMs: start, endMs: end, lang: rec.lang || this.lang });
   }
 
   private clearTimer() {
@@ -206,7 +241,8 @@ export class SpeechEngine {
     };
     rec.onspeechstart = () => {
       if (this.rec !== rec) return;
-      this.utterStart ??= performance.now();
+      // Chrome notices speech a moment after it begins: the clip starts a little earlier.
+      this.utterStart ??= Math.max(this.lastEnd, performance.now() - SPEECH_START_LAG_MS);
       if (!this.tts) this.state.value = 'hearing';
     };
     rec.onspeechend = () => {
@@ -215,12 +251,17 @@ export class SpeechEngine {
     rec.onresult = (e: any) => this.onResult(rec, e);
     rec.onerror = (e: any) => this.onError(e.error as string);
     rec.onend = () => {
+      // Chrome ended the session by itself (it does every so often): keep the unconfirmed words.
+      if (this.rec === rec && this.wanted && !this.tts && !rec.__kept) this.keepHalfHeard(rec);
       if (this.rec === rec) this.rec = null;
       this.interim.value = '';
       this.utterStart = null;
       if (this.wanted && !this.tts) {
-        this.state.value = this.errorKind.value ? 'error' : 'starting';
-        this.timer = setTimeout(() => this.launch(), this.backoff);
+        const failed = !!this.errorKind.value;
+        this.state.value = failed ? 'error' : 'starting';
+        // After an error, wait (the backoff); after an ordinary end, listen again at once, as
+        // anything said in the gap is lost. The 40-starts-a-minute limit still stops a loop.
+        this.timer = setTimeout(() => this.launch(), failed ? this.backoff : 0);
       } else if (!this.wanted) this.state.value = 'off';
     };
 
@@ -243,7 +284,8 @@ export class SpeechEngine {
   }
 
   private onResult(rec: any, e: any) {
-    if (this.rec !== rec) return;
+    // A stopped session's words were already passed on (keepHalfHeard).
+    if (this.rec !== rec || rec.__kept) return;
     if (this.tts || performance.now() < this.ignoreUntil) {
       this.interim.value = '';
       return;
@@ -263,12 +305,17 @@ export class SpeechEngine {
         const end = performance.now();
         const start = this.utterStart ?? end - Math.max(800, transcript.length * 60);
         this.utterStart = null;
-        if (transcript) this.onFinal({ transcript, alternatives, confidence: Number(r[0].confidence) || 0, startMs: start, endMs: end, lang: this.lang });
+        if (!transcript) continue;
+        this.lastEnd = end;
+        this.onFinal({ transcript, alternatives, confidence: Number(r[0].confidence) || 0, startMs: start, endMs: end, lang: rec.lang || this.lang });
       } else {
         interim += r[0].transcript;
       }
     }
-    if (interim && this.utterStart === null) this.utterStart = performance.now();
+    // Chrome marks the start of speech once a session; later sentences are first seen as
+    // half-heard words, which arrive well after the first word was said. The recording of each
+    // sentence starts that much earlier, so its first word is not cut off.
+    if (interim && this.utterStart === null) this.utterStart = Math.max(this.lastEnd, performance.now() - FIRST_WORDS_LAG_MS);
     this.interim.value = interim.trim();
   }
 
