@@ -4596,7 +4596,7 @@ input[type='time'] {
   font-size: clamp(1.8rem, 3.2vw, 2.6rem);
   line-height: 1.02;
   letter-spacing: -0.02em;
-  margin: 0;
+  margin: 0 0 28px;
 }
 
 .front-h-2 {
@@ -6182,7 +6182,8 @@ button.st-shape {
   margin: 0 auto;
 }
 
-@media (min-width: 1300px) {
+/* From a 1280 × 720 laptop up, the palette and its buttons sit beside the paper, always in view. */
+@media (min-width: 1180px) {
   .exam:not(.guided) .exam-body.has-cbt {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 860px) minmax(240px, 1fr);
