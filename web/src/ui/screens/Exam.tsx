@@ -59,7 +59,8 @@ import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
-import { STATUS_LABEL, statusOf } from '../../state/palette';
+import { confirmText, examLang, stringsFor, type Strings } from '../i18n';
+import { statusOf } from '../../state/palette';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 import { NatKeypad } from '../exam/NatKeypad';
 import { QuestionPalette } from '../exam/QuestionPalette';
@@ -92,6 +93,7 @@ export function Exam() {
   }, [phase]);
 
   const notebook = session.value?.header.kind === 'notebook';
+  const tr = stringsFor(notebook ? 'en' : examLang(session.value?.paper));
 
   if (phase === 'loading') return <main class="screen">Loading…</main>;
   if (session.value?.waiting && !session.value.submitted) return <WaitingRoom />;
@@ -100,8 +102,8 @@ export function Exam() {
       <main class="screen narrow">
         <AppHeader space={notebook ? 'student' : undefined} />
         <div class="card stack start-card" style={{ textAlign: 'center', alignItems: 'center' }}>
-          <h1>{notebook ? session.value!.paper.title : 'Your exam is saved'}</h1>
-          <p class="muted">{notebook ? 'Your notebook is ready. Start writing to turn on the microphone.' : 'Nothing was lost. Continue to carry on from where you stopped.'}</p>
+          <h1>{notebook ? session.value!.paper.title : tr.examSaved}</h1>
+          <p class="muted">{notebook ? 'Your notebook is ready. Start writing to turn on the microphone.' : tr.nothingLost}</p>
           {!hasRecognition && <p class="notice warn">{UNSUPPORTED_MESSAGE}</p>}
           <button
             class="btn primary big"
@@ -113,7 +115,7 @@ export function Exam() {
               if (hasRecognition) await startListening();
             }}
           >
-            {notebook ? 'Start writing' : 'Continue exam'}
+            {notebook ? 'Start writing' : tr.continueExam}
             <Icon name="arrow" />
           </button>
         </div>
@@ -122,8 +124,6 @@ export function Exam() {
   }
   return <ExamRunning />;
 }
-
-const MODE_NAME = { text: 'Text', maths: 'Maths', diagram: 'Diagram' } as const;
 
 function ExamRunning() {
   const s = session.value!;
@@ -136,7 +136,8 @@ function ExamRunning() {
   const lastSentenceId = useLastSentenceId(a);
   // A student's notebook uses this same screen: pages instead of questions, no timer, nothing to submit.
   const notebook = s.header.kind === 'notebook';
-  const thing = notebook ? 'Page' : 'Question';
+  // The exam's screen is in the exam's language; a student's own notebook stays English.
+  const tr = stringsFor(notebook ? 'en' : examLang(s.paper));
 
   const menu: MenuItem[] = [
     ...(notebook
@@ -156,10 +157,10 @@ function ExamRunning() {
           { text: 'Print or save as PDF', icon: 'print', meta: 'say "export"', onSelect: () => navigate('/notebook/print'), testid: 'menu-export' },
         ] as MenuItem[])
       : []),
-    { kind: 'label', text: 'Writing' },
-    { text: typingOpen.value ? 'Hide typing' : 'Type instead', icon: 'keyboard', meta: 'same as speaking', onSelect: () => (typingOpen.value = !typingOpen.value) },
+    { kind: 'label', text: tr.menuWriting },
+    { text: typingOpen.value ? tr.hideTyping : tr.typeInstead, icon: 'keyboard', meta: tr.sameAsSpeaking, onSelect: () => (typingOpen.value = !typingOpen.value) },
     ...(mode === 'text'
-      ? [{ text: keyboardOpen.value ? 'Close keyboard edit' : 'Edit with the keyboard', icon: 'pencil' as const, meta: 'recorded', onSelect: () => (keyboardOpen.value = !keyboardOpen.value), testid: 'keyboard-edit' }]
+      ? [{ text: keyboardOpen.value ? tr.closeKeyboardEdit : tr.editWithKeyboard, icon: 'pencil' as const, meta: tr.recorded, onSelect: () => (keyboardOpen.value = !keyboardOpen.value), testid: 'keyboard-edit' }]
       : []),
   ];
 
@@ -168,10 +169,10 @@ function ExamRunning() {
     if (readAloud.value && !notebook) readQuestionAloud(q);
   }, [s.id]);
 
-  const status = engineStatus();
+  const status = engineStatus(tr);
 
   return (
-    <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`} inert={blocked}>
+    <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`} inert={blocked} lang={langAttr(s.paper, notebook)}>
       <header class="topbar">
         <Wordmark small />
         {notebook && (
@@ -179,12 +180,12 @@ function ExamRunning() {
             {s.paper.title}
           </span>
         )}
-        <nav class="navdots" aria-label={notebook ? 'Pages' : 'Questions'}>
+        <nav class="navdots" aria-label={notebook ? 'Pages' : tr.questions}>
           {s.paper.questions.map((x, i) => (
             <button
               key={x.id}
               class={`${i === s.ui.current ? 'current' : ''} ${hasAnswer(x, s.answers[x.id]) ? 'answered' : ''}`}
-              aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : `Question ${x.number}, ${STATUS_LABEL[statusOf(x, s)].toLowerCase()}`}
+              aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : tr.questionStatus(x.number, tr.status[statusOf(x, s)])}
               aria-current={i === s.ui.current ? 'step' : undefined}
               onClick={() => goToQuestion(i)}
             >
@@ -205,22 +206,22 @@ function ExamRunning() {
         <SpeedPill />
         {!notebook && <HandsFree />}
         {!notebook && (
-          <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={`Time left ${fmtTime(left)}`} data-testid="timer">
+          <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={tr.timeLeft(fmtTime(left))} data-testid="timer">
             {fmtTime(left)}
           </span>
         )}
-        <button class="icon-btn" onClick={() => (helpOpen.value = true)} aria-label="What can I say?" title="What can I say?">
+        <button class="icon-btn" onClick={() => (helpOpen.value = true)} aria-label={tr.whatCanISay} title={tr.whatCanISay}>
           <Icon name="help" />
         </button>
         <SettingsButton />
-        <Menu items={menu} label="More options" testid="exam-menu" />
+        <Menu items={menu} label={tr.moreOptions} testid="exam-menu" />
         {notebook ? (
           <button class="btn" onClick={() => void closeNotebook()} data-testid="close-notebook">
             Close notebook
           </button>
         ) : (
           <button class="btn" onClick={() => openReview(false)} data-testid="finish">
-            Finish
+            {tr.finish}
           </button>
         )}
       </header>
@@ -228,7 +229,7 @@ function ExamRunning() {
       <main class="exam-main" id="main">
         {lastSpoken.value && !lastSpoken.value.voiced && (
           <p class="notice warn spoken-note" role="status" lang={lastSpoken.value.lang}>
-            <strong>Bolpen says:</strong> {lastSpoken.value.text}
+            <strong>{tr.bolpenSays}</strong> {lastSpoken.value.text}
           </p>
         )}
         <div class={`exam-body${notebook ? '' : ' has-cbt'}`}>
@@ -237,16 +238,11 @@ function ExamRunning() {
             <div style={{ flex: 1 }}>
               <div class="meta">
                 <span>
-                  {thing} {q.number}
-                  {notebook ? ` of ${s.paper.questions.length}` : ''}
+                  {notebook ? `Page ${q.number} of ${s.paper.questions.length}` : tr.question(q.number)}
                 </span>
-                {!notebook && (
-                  <span>
-                    {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
-                  </span>
-                )}
+                {!notebook && <span>{tr.marks(q.marks)}</span>}
                 <span class="tag" data-testid="mode-pill">
-                  {q.mode === 'mcq' ? 'Multiple choice' : q.mode === 'msq' ? 'Multiple select' : q.mode === 'nat' ? 'Numerical answer' : MODE_NAME[mode]}
+                  {isObjective(q.mode) ? tr.modeName[q.mode] : tr.modeName[mode]}
                 </span>
                 <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
                   {LANGS[s.ui.lang].native}
@@ -255,11 +251,11 @@ function ExamRunning() {
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">
                 {q.text}
               </div>
-              {q.image && <img class="qimage" src={q.image} alt={q.describe ?? `Question ${q.number} as printed on the paper`} data-testid="question-image" />}
+              {q.image && <img class="qimage" src={q.image} alt={q.describe ?? tr.questionImage(q.number)} data-testid="question-image" />}
               {hasOptions(q.mode) && q.options?.length ? (
                 <ol
                   class={`mcq${q.mode === 'msq' ? ' msq' : ''}`}
-                  aria-label={q.mode === 'msq' ? 'Options. One or more can be right. Say “options A and C”, “add B” or “remove A”.' : 'Options. Say the letter, for example “option B”.'}
+                  aria-label={q.mode === 'msq' ? tr.optionsMsq : tr.optionsMcq}
                   data-testid={q.mode === 'msq' ? 'msq' : 'mcq'}
                 >
                   {q.options.map((o, i) => {
@@ -278,35 +274,35 @@ function ExamRunning() {
                 </ol>
               ) : null}
               {q.mode === 'nat' && (
-                <NatKeypad value={a.number ?? ''} onKey={(key) => natInput({ key }, 'keypad')} onTyped={(value) => natInput({ value }, 'keyboard')} />
+                <NatKeypad value={a.number ?? ''} onKey={(key) => natInput({ key }, 'keypad')} onTyped={(value) => natInput({ value }, 'keyboard')} words={tr} />
               )}
             </div>
             {!notebook && (
-              <button class="icon-btn" onClick={() => readQuestionAloud(q)} aria-label="Read the question aloud" title="Read the question aloud">
+              <button class="icon-btn" onClick={() => readQuestionAloud(q)} aria-label={tr.readQuestionAloud} title={tr.readQuestionAloud}>
                 <Icon name="speaker" />
               </button>
             )}
           </header>
           {!notebook && paperQuestion.value && !isObjective(paperQuestion.value.mode) && s.roughAllowed !== false && (
-            <div class="area-switch" role="group" aria-label="Answer or rough work">
+            <div class="area-switch" role="group" aria-label={tr.answerOrRough}>
               <button class={!rough ? 'on' : ''} aria-pressed={!rough} onClick={() => rough && submitTyped('back to answer', 'tap')} data-testid="area-answer">
-                Answer
+                {tr.answer}
               </button>
               <button class={rough ? 'on' : ''} aria-pressed={rough} onClick={() => !rough && submitTyped('rough work', 'tap')} data-testid="area-rough">
-                Rough work
+                {tr.roughWork}
               </button>
             </div>
           )}
           <section
             class={`answer${rough ? ' is-rough' : ''}`}
-            aria-label={notebook ? `${q.text}, page ${q.number}` : rough || isObjective(q.mode) ? `Rough work for question ${q.number}` : `Your answer to question ${q.number}`}
+            aria-label={notebook ? `${q.text}, page ${q.number}` : rough || isObjective(q.mode) ? tr.roughFor(q.number) : tr.answerFor(q.number)}
             data-testid="answer"
             data-area={rough ? 'rough' : 'answer'}
           >
-            {isObjective(q.mode) && <div class="rough-label">Rough work (not marked)</div>}
+            {isObjective(q.mode) && <div class="rough-label">{tr.roughNotMarked}</div>}
             {rough && (
               <div class="rough-label" data-testid="rough-label">
-                Rough work · kept, not marked · say "back to answer"
+                {tr.roughKept}
               </div>
             )}
             {mode === 'diagram' || a.blocks.some((b) => b.kind === 'diagram') ? (
@@ -328,7 +324,7 @@ function ExamRunning() {
               </p>
             )}
             {choice.value && choice.value.options.length > 0 && (
-              <ol class="choice-list" data-testid="choice-list" aria-label="Other guesses. Say a number.">
+              <ol class="choice-list" data-testid="choice-list" aria-label={tr.otherGuesses}>
                 {choice.value.options.map((o) => (
                   <li key={o}>{o}</li>
                 ))}
@@ -353,19 +349,19 @@ function ExamRunning() {
   );
 }
 
-function engineStatus(): { text: string; cls: string; title: string } {
-  const where = engine.usingOnDevice.value ? 'on-device' : 'cloud speech';
-  if (noMic()) return { text: 'Typing', cls: 'warn', title: 'No microphone. Typing works the same way as speaking.' };
-  if (offlineWarning.value) return { text: 'Offline · type instead', cls: 'warn', title: offlineWarning.value };
-  if (engine.error.value) return { text: 'Reconnecting', cls: 'warn', title: engine.error.value };
-  if (paused.value) return { text: 'Paused', cls: '', title: 'Say "start listening" to continue' };
-  if (engine.state.value === 'off') return { text: 'Not listening', cls: '', title: 'Tap the microphone to start' };
-  if (engine.usingOnDevice.value && !online.value)
-    return { text: 'Offline · speech on this laptop', cls: 'live', title: 'No internet. Speech is recognised on this laptop, so you can keep speaking.' };
+function engineStatus(tr: Strings): { text: string; cls: string; title: string } {
+  const e = tr.engine;
+  const why = tr.engineTitle;
+  if (noMic()) return { text: e.typing, cls: 'warn', title: why.typing };
+  if (offlineWarning.value) return { text: e.offlineType, cls: 'warn', title: offlineWarning.value };
+  if (engine.error.value) return { text: e.reconnecting, cls: 'warn', title: engine.error.value };
+  if (paused.value) return { text: e.paused, cls: '', title: why.paused };
+  if (engine.state.value === 'off') return { text: e.notListening, cls: '', title: why.off };
+  if (engine.usingOnDevice.value && !online.value) return { text: e.offlineLaptop, cls: 'live', title: why.offlineLaptop };
   return {
-    text: `Listening · ${where}`,
+    text: engine.usingOnDevice.value ? e.listeningDevice : e.listeningCloud,
     cls: 'live',
-    title: engine.usingOnDevice.value ? 'Speech is recognised on this computer' : "Speech is recognised by the browser's cloud service",
+    title: engine.usingOnDevice.value ? why.device : why.cloud,
   };
 }
 
@@ -394,15 +390,18 @@ function orbState(): string {
   return 'listening';
 }
 
-const ORB_LABEL: Record<string, string> = {
-  nomic: 'No microphone. Tap to try again.',
-  error: 'Microphone problem. Tap to try again.',
-  speaking: 'Bolpen is speaking',
-  paused: 'Paused. Tap or say "start listening".',
-  hearing: 'Hearing you',
-  processing: 'Starting to listen',
-  listening: 'Listening. Tap to pause.',
-};
+/** The exam screen's words, or English in a student's own notebook. */
+const examWords = (s: { header: { kind?: string }; paper: { questions: { lang: string }[] } }) => stringsFor(s.header.kind === 'notebook' ? 'en' : examLang(s.paper));
+
+/** The screen's language for screen readers and fonts, when it is not English. */
+function langAttr(paper: { questions: { lang: string }[] }, notebook: boolean): string | undefined {
+  const lang = notebook ? 'en' : examLang(paper);
+  return lang === 'en' ? undefined : lang;
+}
+
+/** The words of a text answer, which the editing hints are made from. */
+const answerText = (a: { blocks: any[] } | null) =>
+  a ? a.blocks.flatMap((b) => (b.kind === 'text' ? b.paragraphs.flatMap((p: any) => p.sentences.map((x: any) => x.text)) : [])).join(' ') : '';
 
 // Stays open across the exam and review screens once opened.
 const typingOpen = signal(!hasRecognition);
@@ -416,6 +415,7 @@ export function Dock() {
   const inputRef = useRef<HTMLInputElement>(null);
   const state = orbState();
   const s = session.value!;
+  const tr = examWords(s);
 
   useEffect(() => {
     // Hints change slowly, and never while the student is speaking.
@@ -474,8 +474,16 @@ export function Dock() {
   const pinned = !!(choice.value || selection.value);
   // A question with a picture: its description is one thing to say.
   const pictured = !!currentQuestion.value && hasPicture(currentQuestion.value);
+  // Hints in the language the student is answering in, made from their own words where they can
+  // be; "are you sure?" names the same replies as its prompt.
+  const c = confirmPrompt.value;
+  const hintOpts = {
+    lang: s.ui.lang,
+    answer: hintKey === 'text' ? answerText(currentAnswer.value) : '',
+    confirm: c ? confirmText(s.header.kind === 'notebook' ? 'en' : examLang(s.paper), c.kind) : undefined,
+  };
   const hintList = (key: typeof hintKey, at: number) =>
-    pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2)] : hintsFor(key, at, 3);
+    pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2, hintOpts)] : hintsFor(key, at, 3, hintOpts);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {
@@ -485,45 +493,46 @@ export function Dock() {
     paused.value = !paused.value;
     earcon(paused.value ? 'paused' : 'on');
     await log({ type: 'command', questionId: currentQuestion.value!.id, data: { command: paused.value ? 'pause' : 'resume', via: 'button' } });
-    showChip(paused.value ? 'Paused listening' : 'Listening again', 'info');
+    showChip(paused.value ? tr.pausedListening : tr.listeningAgain, 'info');
   }
 
-  const c = chip.value;
+  const shown = chip.value;
   const statusText =
     (missing
-      ? typeof isSecureContext === 'boolean' && !isSecureContext
-        ? 'No microphone, so voice is off: browsers allow it only on https:// or localhost. Type exactly what you would say below. It works the same way.'
-        : 'No microphone, so voice is off. Type exactly what you would say below. It works the same way.'
+      ? tr.noMic(typeof isSecureContext === 'boolean' && !isSecureContext)
       : noSpeech
         ? noSpeech
         : offline
-          ? `${engine.error.value ?? 'Speech service unreachable.'} Type below while it keeps trying.`
+          ? // The engine's own reason is English; other exams get the plain line in their language.
+            tr === stringsFor('en')
+            ? `${engine.error.value ?? 'Speech service unreachable.'} Type below while it keeps trying.`
+            : tr.speechUnreachable
           : engine.error.value) ??
     (checkWords.current.value
-      ? `Checking word ${checkWords.current.value.n} of ${checkWords.current.value.total}: "${checkWords.current.value.word}"`
+      ? tr.checkingWord(checkWords.current.value.n, checkWords.current.value.total, checkWords.current.value.word)
       : paused.value
-        ? 'Paused. Only "start listening" works now.'
+        ? tr.pausedOnly
         : spelling.value !== null
-          ? `Spelling: ${spelling.value.toUpperCase() || '…'}`
+          ? `${tr.spelling}: ${spelling.value.toUpperCase() || '…'}`
           : '');
 
   return (
     <footer class="dock">
       <div class="dock-bar">
-        <button class={`orb ${state}`} onClick={onOrb} aria-label={ORB_LABEL[state]} title={ORB_LABEL[state]} data-testid="mic-orb" data-state={state}>
+        <button class={`orb ${state}`} onClick={onOrb} aria-label={tr.orb[state]} title={tr.orb[state]} data-testid="mic-orb" data-state={state}>
           <span class="ring" style={{ transform: `scale(${1 + mic.level.value * 0.35})` }} />
           <Icon name={state === 'paused' || state === 'nomic' ? 'micOff' : 'mic'} />
         </button>
 
         <div class="dock-mid">
-          {c ? (
-            <div class={`chip ${c.kind === 'blocked' ? 'blocked' : c.kind === 'hint' ? 'hint' : ''}`} data-testid="last-action" key={c.id}>
-              <span class="text" title={c.text}>
-                {c.text}
+          {shown ? (
+            <div class={`chip ${shown.kind === 'blocked' ? 'blocked' : shown.kind === 'hint' ? 'hint' : ''}`} data-testid="last-action" key={shown.id}>
+              <span class="text" title={shown.text}>
+                {shown.text}
               </span>
-              {c.undoable && chipVisible && (
+              {shown.undoable && chipVisible && (
                 <button class="undo" onClick={undoFromChip}>
-                  Undo
+                  {tr.undo}
                 </button>
               )}
             </div>
@@ -542,8 +551,8 @@ export function Dock() {
             </div>
           )}
           {!statusText && !piperProgress.value && (
-            <div class="hints" aria-label="You can say">
-              Try: {hintList(hintKey, pinned ? 0 : tick).map((h, i) => (
+            <div class="hints" aria-label={tr.youCanSay}>
+              {tr.tryLabel} {hintList(hintKey, pinned ? 0 : tick).map((h, i) => (
                 <>
                   {i ? ' · ' : ''}
                   <b>"{h}"</b>
@@ -560,8 +569,8 @@ export function Dock() {
             if (!typing) setTimeout(() => inputRef.current?.focus(), 30);
           }}
           aria-pressed={typing}
-          aria-label={typing ? 'Hide typing' : 'Type instead (works the same as speaking)'}
-          title={typing ? 'Hide typing' : 'Type instead'}
+          aria-label={typing ? tr.hideTyping : tr.typeToggle}
+          title={typing ? tr.hideTyping : tr.typeInstead}
           data-testid="type-toggle"
         >
           <Icon name="keyboard" />
@@ -584,12 +593,12 @@ export function Dock() {
             {...noAssist}
             value={typed}
             onInput={(e) => setTyped(e.currentTarget.value)}
-            placeholder='Type exactly what you would say, e.g. "the sky is blue full stop"'
-            aria-label="Type instead. Goes through the same steps as speech."
+            placeholder={tr.typePlaceholder}
+            aria-label={tr.typeAria}
             data-testid="type-input"
           />
           <button class="btn primary" type="submit" data-testid="type-send">
-            Send
+            {tr.send}
           </button>
         </form>
       )}
@@ -599,16 +608,19 @@ export function Dock() {
 
 export function ConfirmBar() {
   const c = confirmPrompt.value;
+  const s = session.value;
   if (!c) return null;
+  // The buttons send the English words, which every language takes; their names are the exam's.
   const yes = c.kind === 'submit' ? 'yes submit' : 'yes clear';
+  const tr = s ? examWords(s) : stringsFor('en');
   return (
     <div class="confirm-bar" role="alertdialog" aria-label={c.text} data-testid="confirm-bar">
       <strong>{c.text}</strong>
       <button class="btn primary" onClick={() => submitTyped(yes)}>
-        {c.kind === 'submit' ? 'Yes, submit' : 'Yes, clear'}
+        {c.kind === 'submit' ? tr.yesSubmit : tr.yesClear}
       </button>
       <button class="btn" onClick={() => submitTyped('no')}>
-        No
+        {tr.no}
       </button>
     </div>
   );
