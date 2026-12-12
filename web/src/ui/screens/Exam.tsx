@@ -62,6 +62,7 @@ import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { LevelMeter } from '../exam/LevelMeter';
+import { Calculator } from '../exam/Calculator';
 import { hintsFor } from '../exam/hints';
 import { confirmText, examLang, stringsFor, titleLang, type Strings } from '../i18n';
 import '../exam/exam.css';
@@ -415,6 +416,7 @@ function ExamRunning() {
       <Dock menu={notebook ? undefined : menu} />
       <ConfirmBar />
       <HelpOverlay />
+      <Calculator />
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {announce.value}
       </div>

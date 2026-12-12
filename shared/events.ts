@@ -37,6 +37,9 @@ export const EVENT_TYPES = [
   // The accessibility profile put in place at the start (login or setup), changed by the
   // invigilator before the start, or changed by the student during the exam.
   'settings_applied',
+  // The on-screen calculator, when the exam allows it: opened and closed, each sum worked out
+  // (the expression and its answer, or what was wrong), the memory keys and degrees or radians.
+  'calculator',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -72,8 +75,7 @@ export interface BolpenEvent {
   hash: string;
 }
 
-export type EventInput = Pick<BolpenEvent, 'type' | 'questionId' | 'data'> &
-  Partial<Pick<BolpenEvent, 'utteranceId' | 'audioSha256' | 'ts' | 'monoMs'>>;
+export type EventInput = Pick<BolpenEvent, 'type' | 'questionId' | 'data'> & Partial<Pick<BolpenEvent, 'utteranceId' | 'audioSha256' | 'ts' | 'monoMs'>>;
 
 /** The genesis prevHash: SHA-256 of the canonical session header. */
 export function headerHash(header: SessionHeader): Promise<string> {

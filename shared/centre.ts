@@ -56,6 +56,8 @@ export interface CentreExam {
   locked: boolean;
   /** Camera proctoring: a small self-view and occasional snapshots to the invigilator. */
   camera: boolean;
+  /** The on-screen scientific calculator, as in GATE. Off unless the teacher allows it (older exams have no value). */
+  calculator?: boolean;
   status: ExamStatus;
   /** When the invigilator started it (server time, ISO). Every computer's clock counts from here. */
   startedAt?: string;

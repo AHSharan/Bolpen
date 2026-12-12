@@ -49,6 +49,7 @@ import { serverConfig, SetupConfig, compensatoryMinutes, loadSetup, saveSetup } 
 import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
 import { handleRoughStep, takeBackEmptyDiagram } from './exam-rough';
+import { calculatorHears } from './exam-calc';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
 import { checkWords } from './exam-check';
@@ -300,6 +301,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
     if (!setup.centre) s.lockCodeHash = await sha256Hex(`${s.id}:${setup.code}`);
   }
   if (setup.camera) s.camera = true;
+  if (setup.calculator) s.calculator = true;
   if (setup.centre) s.centre = { ...setup.centre };
   const me = accounts.peek().student;
   if (me) s.startedBy = accountKey(me);
@@ -323,6 +325,7 @@ export async function startSession(setup: SetupConfig, profile: CalibrationProfi
       pauseFullStops: setup.pauseFullStops !== false,
       ...(setup.lock ? { lock: true } : {}),
       ...(setup.camera ? { camera: true } : {}),
+      ...(setup.calculator ? { calculator: true } : {}),
       ...(setup.centre ? { centreExam: setup.centre.examId, studentId: setup.centre.studentId } : {}),
       ...(s.waiting ? { waiting: true } : {}),
       demoMode: serverConfig.value.demoMode,
@@ -683,6 +686,8 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
     },
   });
   if (await settingsHeard(u)) return true;
+  // The calculator, when the exam allows it: while it is open, everything said goes to it.
+  if (await calculatorHears(u)) return true;
   // Check-words mode reads its own answers.
   if (checkWords.active.value) {
     await checkWords.handle(u);
