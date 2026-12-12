@@ -465,7 +465,9 @@ export function Dock() {
   const hintKey = confirmPrompt.value
     ? 'confirm'
     : choice.value
-      ? choice.value.answer
+      ? choice.value.kind
+        ? choice.value.kind
+        : choice.value.answer
         ? 'x_or_one'
         : 'choose'
       : selection.value
