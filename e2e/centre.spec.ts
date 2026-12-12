@@ -254,6 +254,11 @@ test('a student who is not on the list continues as a guest, and practice still 
   await expect(page.getByTestId('no-sheets')).toBeVisible();
   await page.getByTestId('nav-notebooks').click();
   await expect(page.getByTestId('new-notebook')).toBeEnabled();
+  // The name opens the student's menu: no staff spaces and no demo reset in either menu.
+  await page.getByTestId('app-menu').click();
+  await expect(page.getByRole('menuitem', { name: /Teacher|Invigilator|Reset/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('signed-in-as').click();
   await page.getByTestId('sign-out').click();
   await expect(page).toHaveURL(/\/$/);
   // Signed out: the space asks who you are again.

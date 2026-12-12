@@ -1,12 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { navigate } from '../../router';
-import { accounts, initials, Role, signOut } from '../../state/account';
+import { accounts, detailsLine, initials, Role, signOut, switchStudent, type Account } from '../../state/account';
+import { settingsOpen } from '../../state/prefs';
 import { engine } from '../../state/exam';
 import { serverConfig } from '../../state/setup';
 import type { NavCommand } from '../../state/voice-nav';
 import { appMenuItems, isCurrent, SPACES } from './AppHeader';
 import { Icon } from './Icon';
-import { Menu } from './Menu';
+import { Menu, type MenuItem } from './Menu';
 import { SettingsButton } from './Settings';
 import { VoiceBar } from './VoiceBar';
 import { Wordmark } from './Wordmark';
@@ -16,6 +17,17 @@ export function spaceCommands(role: Role): NavCommand[] {
   return [
     ...SPACES[role].links.map((l) => ({ say: [l.text, ...(l.say ?? [])], hint: l.text, run: () => navigate(l.to) })),
     { say: ['sign out', 'log out', 'sign me out'], hint: 'Sign out', run: () => signOut(role) },
+    ...(role === 'student' ? [{ say: ['switch student', 'change student', 'not me', 'someone else'], run: switchStudent }] : []),
+  ];
+}
+
+/** Under the student's name: who they are, their settings, and letting someone else use the computer. */
+export function studentMenu(me: Account): MenuItem[] {
+  return [
+    { kind: 'label', text: detailsLine(me) },
+    { text: 'Settings', icon: 'gear', onSelect: () => (settingsOpen.value = true), testid: 'me-settings' },
+    { text: 'Switch student', icon: 'people', onSelect: switchStudent, testid: 'switch-student' },
+    { text: 'Sign out', icon: 'logout', onSelect: () => signOut('student'), testid: 'sign-out' },
   ];
 }
 
@@ -56,7 +68,15 @@ export function SpaceShell({ role, children, wide }: { role: Role; children: Com
           )}
           {role === 'invigilator' && nav}
           <span class="spacer" />
-          {me && (
+          {me && role === 'student' && (
+            <Menu items={studentMenu(me)} label="Your details, settings and sign out" testid="signed-in-as">
+              <span class="avatar" aria-hidden="true">
+                {initials(me.name)}
+              </span>
+              <span class="space-me-name">{me.name}</span>
+            </Menu>
+          )}
+          {me && role !== 'student' && (
             <span class="space-me" data-testid="signed-in-as">
               <span class="avatar" aria-hidden="true">
                 {initials(me.name)}
@@ -64,14 +84,14 @@ export function SpaceShell({ role, children, wide }: { role: Role; children: Com
               <span class="space-me-name">{me.name}</span>
             </span>
           )}
-          {me && (
+          {me && role !== 'student' && (
             <button class="btn quiet sign-out" onClick={() => signOut(role)} data-testid="sign-out">
               <Icon name="logout" />
               <span>Sign out</span>
             </button>
           )}
           <SettingsButton />
-          <Menu items={appMenuItems()} label="Menu" testid="app-menu" />
+          <Menu items={appMenuItems([], role === 'student')} label="Menu" testid="app-menu" />
         </div>
         {role === 'student' && <div class="space-tabs">{nav}</div>}
       </header>

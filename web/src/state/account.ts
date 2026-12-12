@@ -15,6 +15,8 @@ export interface Account {
   /** The student's record in the centre (absent for a guest). */
   studentId?: string;
   roll?: string;
+  /** The student's class, e.g. "10 A". */
+  group?: string;
 }
 
 /** The demo staff accounts, one per role. */
@@ -56,6 +58,9 @@ export function signOut(role: Role, to = '/') {
   navigate(to);
 }
 
+/** Signs the student out and asks who is here now. */
+export const switchStudent = () => signOut('student', '/student');
+
 /** Which account started an exam: kept with it on this computer, never on the answer sheet. */
 export const accountKey = (a: Account) => a.studentId ?? 'guest';
 
@@ -66,6 +71,9 @@ export function isOwn(s: StoredSession | null, me: Account | undefined = account
   if (s.startedBy) return s.startedBy === accountKey(me);
   return !!me.roll && s.header.candidate.roll === me.roll;
 }
+
+/** The student's details in one line: "Roll 00001 · Class 10 A". */
+export const detailsLine = (a: Account) => [a.roll && `Roll ${a.roll}`, a.group && `Class ${a.group}`].filter(Boolean).join(' · ') || 'Not on the class list';
 
 export const initials = (name: string) =>
   name

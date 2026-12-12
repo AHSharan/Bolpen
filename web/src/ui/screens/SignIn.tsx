@@ -61,7 +61,7 @@ function closest(students: Student[], said: string): Student | null {
 function PickStudent() {
   const { data: students, error, reload } = useLoad(() => centreApi.students());
   const [filter, setFilter] = useState('');
-  const pick = (s: Student) => signIn({ role: 'student', name: s.name, studentId: s.id, roll: s.roll });
+  const pick = (s: Student) => signIn({ role: 'student', name: s.name, studentId: s.id, roll: s.roll, group: s.group });
   const guest = () => signIn({ role: 'student', name: 'Guest' });
 
   useVoiceNav(

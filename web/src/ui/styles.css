@@ -711,6 +711,29 @@ select:focus {
   animation: pop-in var(--fast) var(--ease);
 }
 
+/* The student's name as a menu button. */
+.menu-name {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu-name:is(:hover, [aria-expanded='true']) {
+  border-color: var(--hair);
+  background: var(--surface-2);
+}
+
 .menu.up {
   top: auto;
   bottom: calc(100% + 10px);
@@ -5161,6 +5184,7 @@ input[type='time'] {
     padding-right: 16px;
   }
   .space-me,
+  .menu-name .space-me-name,
   .sign-out span,
   .space-top .badge {
     display: none;

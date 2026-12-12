@@ -63,7 +63,7 @@ export async function loginToCentreExam(examId: string, roll: string, dob: strin
   // The roll number and date of birth say who is here now: a different student signed in on this
   // computer is signed out, so the exam is never taken for theirs.
   const was = accounts.value.student;
-  if (was && was.studentId !== student.id) signIn({ role: 'student', name: student.name, studentId: student.id, roll: student.roll });
+  if (was && was.studentId !== student.id) signIn({ role: 'student', name: student.name, studentId: student.id, roll: student.roll, group: student.group });
   resetExamState();
   enterFullscreen();
   const started = exam.status === 'live' && exam.startedAt;

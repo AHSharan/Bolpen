@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { navigate, route } from '../../router';
+import { accounts } from '../../state/account';
 import { resetDemo } from '../../state/reset';
 import { serverConfig } from '../../state/setup';
 import type { IconName } from './Icon';
@@ -54,8 +55,20 @@ export function isCurrent(l: SpaceLink): boolean {
   return here === l.to || (!!l.prefix && here.startsWith(l.prefix + '/'));
 }
 
-/** The menu on every screen: the spaces and the answer sheet check. Settings have their own gear. */
-export function appMenuItems(extra: MenuItem[] = []): MenuItem[] {
+/** Only a student is signed in here, and this is not the front page, where a role is chosen. */
+const studentOnly = () => !!accounts.value.student && !accounts.value.teacher && !accounts.value.invigilator && route.value.split('#')[0] !== '/';
+
+/**
+ * The menu on every screen: the spaces and the answer sheet check. Settings have their own gear.
+ * A student's menu has only what is theirs: no staff spaces, and nothing that clears the demo.
+ */
+export function appMenuItems(extra: MenuItem[] = [], student = studentOnly()): MenuItem[] {
+  if (student)
+    return [
+      { text: 'Home', icon: 'home', onSelect: () => navigate('/') },
+      { text: 'Check an answer sheet', icon: 'shield', onSelect: () => navigate('/verify'), testid: 'menu-verify' },
+      ...extra,
+    ];
   const items: MenuItem[] = [
     { text: 'Home', icon: 'home', onSelect: () => navigate('/') },
     { text: 'Student', icon: 'pencil', onSelect: () => navigate('/student'), testid: 'menu-student' },
@@ -104,7 +117,7 @@ export function AppHeader({ children, space }: { children?: ComponentChildren; s
       <span class="spacer" />
       {children}
       <SettingsButton />
-      <Menu items={appMenuItems()} label="Menu" testid="app-menu" />
+      <Menu items={appMenuItems([], space === 'student' || studentOnly())} label="Menu" testid="app-menu" />
     </header>
   );
 }

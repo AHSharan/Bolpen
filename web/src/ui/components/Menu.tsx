@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, IconName } from './Icon';
 
@@ -9,7 +10,8 @@ export type MenuItem =
   | { kind: 'sep' }
   | { kind?: 'item'; text: string; icon?: IconName; meta?: string; onSelect: () => void; testid?: string };
 
-export function Menu({ items, label = 'More options', up = false, testid }: { items: MenuItem[]; label?: string; up?: boolean; testid?: string }) {
+/** With children, they are the button (the student's name) instead of the three dots. */
+export function Menu({ items, label = 'More options', up = false, testid, children }: { items: MenuItem[]; label?: string; up?: boolean; testid?: string; children?: ComponentChildren }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -38,8 +40,8 @@ export function Menu({ items, label = 'More options', up = false, testid }: { it
 
   return (
     <div class="menu-wrap" ref={wrap}>
-      <button class="icon-btn" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid={testid}>
-        <Icon name="more" size={20} />
+      <button class={children ? 'menu-name' : 'icon-btn'} aria-label={children ? undefined : label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid={testid}>
+        {children ?? <Icon name="more" size={20} />}
       </button>
       {open && (
         <div class={`menu${up ? ' up' : ''}`} role="menu" ref={list}>
