@@ -310,7 +310,7 @@ a {
   text-underline-offset: 3px;
 }
 
-:lang(hi),
+/* Hindi and the other scripts: their fonts come first through :lang() in theme-booklet.css. */
 .deva {
   font-family: 'Noto Sans Devanagari', var(--sans);
 }

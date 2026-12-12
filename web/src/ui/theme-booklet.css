@@ -42,9 +42,15 @@
   --r-s: 2px;
   --r-m: 3px;
   --r-l: 4px;
-  --serif: 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Gujarati', Georgia, serif;
-  --sans: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'IBM Plex Mono', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', ui-monospace, Consolas, monospace;
+  /* Every script in every stack, so a word in another script still gets a Noto face. */
+  --serif: 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Gujarati', 'Noto Serif Kannada', Georgia, serif;
+  --sans: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Kannada', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Kannada', ui-monospace, Consolas, monospace;
+}
+/* Easier-to-read font: Atkinson for Latin, then each script's Noto (Atkinson has no Indian scripts). */
+:root[data-font='legible'] {
+  --serif: 'Atkinson Hyperlegible', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Gujarati', 'Noto Serif Kannada', Georgia, serif;
+  --sans: 'Atkinson Hyperlegible', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Kannada', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 /* Cream is the default paper. Only the paper itself changes here, so the high-contrast
@@ -390,18 +396,28 @@ textarea {
 
 /* ---------- 14. Each script's own font first ----------
    Needs lang on the paper and the answer. With the Latin font first, mixed fonts make some
-   lines taller and the ruled lines drift. */
-:lang(hi) {
-  --serif: 'Noto Serif Devanagari', 'Noto Serif', serif;
-  --sans: 'Noto Sans Devanagari', 'Noto Sans', sans-serif;
+   lines taller and the ruled lines drift. The other scripts stay in each list for a stray
+   word. Not with the easier-to-read font, which puts Atkinson first on purpose. */
+:root:not([data-font='legible']) :is(:lang(hi), :lang(mr)) {
+  --serif: 'Noto Serif Devanagari', 'Noto Serif', 'Noto Serif Telugu', 'Noto Serif Gujarati', 'Noto Serif Kannada', serif;
+  --sans: 'Noto Sans Devanagari', 'Noto Sans', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Kannada', sans-serif;
 }
-:lang(te) {
-  --serif: 'Noto Serif Telugu', 'Noto Serif', serif;
-  --sans: 'Noto Sans Telugu', 'Noto Sans', sans-serif;
+:root:not([data-font='legible']) :lang(te) {
+  --serif: 'Noto Serif Telugu', 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Gujarati', 'Noto Serif Kannada', serif;
+  --sans: 'Noto Sans Telugu', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Kannada', sans-serif;
 }
-:lang(gu) {
-  --serif: 'Noto Serif Gujarati', 'Noto Serif', serif;
-  --sans: 'Noto Sans Gujarati', 'Noto Sans', sans-serif;
+:root:not([data-font='legible']) :lang(gu) {
+  --serif: 'Noto Serif Gujarati', 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Kannada', serif;
+  --sans: 'Noto Sans Gujarati', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Kannada', sans-serif;
+}
+:root:not([data-font='legible']) :lang(kn) {
+  --serif: 'Noto Serif Kannada', 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Gujarati', serif;
+  --sans: 'Noto Sans Kannada', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Gujarati', sans-serif;
+}
+/* Text that only inherits its font picks the list up where the language is set. Zero
+   specificity, so any element with its own font (the answer in serif) keeps it. */
+:where(.exam, .cbt, .answer-body)[lang] {
+  font-family: var(--sans);
 }
 
 /* ---------- 15. Finished answer sheet: no sideways scroll on phones ---------- */
