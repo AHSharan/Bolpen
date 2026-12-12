@@ -3,7 +3,7 @@ import type { CentreExam, Student } from '@shared/centre';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { accounts, signOut } from '../../../state/account';
-import { lengthText, whenText } from '../../../state/centre';
+import { comingUp, lengthText, whenText } from '../../../state/centre';
 import { resetExamState } from '../../../state/exam';
 import { examInProgress } from '../../../state/notebooks';
 import { loadSetup } from '../../../state/setup';
@@ -32,9 +32,18 @@ export function ComingUp() {
 
   const list = exams.data ?? [];
   const live = list.filter((e) => e.status === 'live');
-  const later = list.filter((e) => e.status === 'scheduled');
+  const later = comingUp(list);
   const done = list.filter((e) => e.status === 'ended');
   const student: Student | null = record.data ?? null;
+  // Why the buttons are greyed out, said beside them: only one exam can be open on a computer.
+  const why = inProgress ? (openIsPractice ? 'Close the practice exam first.' : 'Finish your open exam first.') : null;
+
+  async function closePractice() {
+    if (!confirm('Close the practice exam on this computer? Its answers are not kept.')) return;
+    resetExamState();
+    await clearSession();
+    setInProgress(false);
+  }
 
   async function sample(guided: boolean) {
     setBusy(true);
@@ -75,8 +84,13 @@ export function ComingUp() {
       {inProgress && (
         <div class="notice warn row" role="status" data-testid="exam-running">
           <span style={{ flex: 1 }}>
-            <b>An exam is in progress on this computer.</b>
+            <b>{openIsPractice ? 'A practice exam is open on this computer.' : 'An exam is in progress on this computer.'}</b>
           </span>
+          {openIsPractice && (
+            <button class="btn" onClick={() => void closePractice()} data-testid="close-practice">
+              Close it
+            </button>
+          )}
           <button class="btn primary" onClick={() => navigate('/exam')} data-testid="continue-exam-link">
             Continue your exam
           </button>
@@ -90,22 +104,7 @@ export function ComingUp() {
       )}
 
       {live.map((e) => (
-        <LiveExamCard
-          key={e.id}
-          exam={e}
-          student={student}
-          disabled={inProgress || busy}
-          onClosePractice={
-            openIsPractice
-              ? async () => {
-                  if (!confirm('Close the practice exam on this computer? Its answers are not kept.')) return;
-                  resetExamState();
-                  await clearSession();
-                  setInProgress(false);
-                }
-              : undefined
-          }
-        />
+        <LiveExamCard key={e.id} exam={e} student={student} disabled={inProgress || busy} why={why} />
       ))}
 
       <section class="section" aria-labelledby="coming-h">
@@ -119,34 +118,38 @@ export function ComingUp() {
         ) : exams.data && !later.length ? (
           <Empty text="Nothing coming up." testid="nothing-coming" />
         ) : (
-          <ul class="exam-list" data-testid="coming-up">
-            {later.map((e) => (
-              <li key={e.id} class="exam-row" data-testid="coming-exam">
-                <span class="exam-when">
-                  <Icon name="calendar" />
-                  {whenText(e.startsAt)}
-                </span>
-                <span class="exam-title">{e.title}</span>
-                <span class="muted small">{lengthText(e, student?.compensatory)}</span>
-                <button class="btn small-btn" disabled={inProgress || busy} onClick={() => enterRoom(e)} data-testid="enter-room">
-                  Enter the exam room
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            {why && later.length > 0 && <Why id="coming-why" text={why} />}
+            <ul class="exam-list" data-testid="coming-up">
+              {later.map((e) => (
+                <li key={e.id} class="exam-row" data-testid="coming-exam">
+                  <span class="exam-when">
+                    <Icon name="calendar" />
+                    {whenText(e.startsAt)}
+                  </span>
+                  <span class="exam-title">{e.title}</span>
+                  <span class="muted small">{lengthText(e, student?.compensatory)}</span>
+                  <button class="btn small-btn" disabled={inProgress || busy} aria-describedby={why ? 'coming-why' : undefined} onClick={() => enterRoom(e)} data-testid="enter-room">
+                    Enter the exam room
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
       <section class="card try-card" aria-labelledby="try-h">
         <div>
           <h2 id="try-h">Try a sample exam</h2>
+          {why && <Why id="try-why" text={why} />}
         </div>
         <div class="row">
-          <button class="btn primary" disabled={busy || inProgress} onClick={() => void sample(true)} data-testid="student-guide">
+          <button class="btn primary" disabled={busy || inProgress} aria-describedby={why ? 'try-why' : undefined} onClick={() => void sample(true)} data-testid="student-guide">
             Start with the guide
             <Icon name="arrow" />
           </button>
-          <button class="btn" disabled={busy || inProgress} onClick={() => void sample(false)} data-testid="student-sample">
+          <button class="btn" disabled={busy || inProgress} aria-describedby={why ? 'try-why' : undefined} onClick={() => void sample(false)} data-testid="student-sample">
             On my own
           </button>
         </div>
@@ -176,8 +179,17 @@ export function ComingUp() {
   );
 }
 
+/** Why the buttons beside it are greyed out. */
+function Why({ id, text }: { id: string; text: string }) {
+  return (
+    <p class="small muted why-off" id={id} data-testid="why-disabled">
+      {text}
+    </p>
+  );
+}
+
 /** A live exam: straight to the exam room's login. */
-function LiveExamCard({ exam, student, disabled, onClosePractice }: { exam: CentreExam; student: Student | null; disabled: boolean; onClosePractice?: () => Promise<void> }) {
+function LiveExamCard({ exam, student, disabled, why }: { exam: CentreExam; student: Student | null; disabled: boolean; why: string | null }) {
   return (
     <section class="card live-card" aria-labelledby={`live-${exam.id}`} data-testid="live-exam">
       <div class="live-head">
@@ -189,22 +201,12 @@ function LiveExamCard({ exam, student, disabled, onClosePractice }: { exam: Cent
         <p class="muted">{lengthText(exam, student?.compensatory)}</p>
       </div>
       <div class="row">
-        <button class="btn primary big" disabled={disabled} onClick={() => enterRoom(exam)} data-testid="enter-room">
+        <button class="btn primary big" disabled={disabled} aria-describedby={why ? `live-why-${exam.id}` : undefined} onClick={() => enterRoom(exam)} data-testid="enter-room">
           Enter the exam room
           <Icon name="arrow" />
         </button>
       </div>
-      {disabled &&
-        (onClosePractice ? (
-          <p class="small muted row">
-            A practice exam is open on this computer.{' '}
-            <button class="btn" onClick={() => void onClosePractice()} data-testid="close-practice">
-              Close it
-            </button>
-          </p>
-        ) : (
-          <p class="small muted">Another exam is open on this computer.</p>
-        ))}
+      {why && <Why id={`live-why-${exam.id}`} text={why} />}
     </section>
   );
 }

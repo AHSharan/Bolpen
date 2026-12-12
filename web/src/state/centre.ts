@@ -9,6 +9,13 @@ export function isToday(iso: string, now = new Date()): boolean {
   return sameDay(new Date(iso), now);
 }
 
+/** Exams set for today or later that have not started: one set for an earlier day that never ran is not coming up. */
+export function comingUp(exams: CentreExam[], now = new Date()): CentreExam[] {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return exams.filter((e) => e.status === 'scheduled' && new Date(e.startsAt) >= today);
+}
+
 export function timeText(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 }
