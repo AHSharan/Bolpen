@@ -44,14 +44,14 @@
   color: var(--red);
 }
 .exam-facts .stamp.scheduled {
-  color: var(--accent-ink);
+  color: var(--accent);
 }
 .exam-facts .stamp.ended {
   color: var(--ink-3);
 }
 .exam-sitting summary {
   cursor: pointer;
-  color: var(--accent-ink);
+  color: var(--accent);
   min-height: 40px;
   display: flex;
   align-items: center;
@@ -76,7 +76,7 @@
 .exam-open:hover,
 .exam-open:focus-visible {
   text-decoration: underline;
-  color: var(--accent-ink);
+  color: var(--accent);
 }
 
 @media (max-width: 720px) {

@@ -87,7 +87,7 @@
 .filter-chip[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent-tint);
-  color: var(--accent-ink);
+  color: var(--accent);
   font-weight: 600;
 }
 .filter-chip:focus-visible {
@@ -154,7 +154,7 @@
   white-space: nowrap;
 }
 .stamp.to-mark {
-  color: var(--accent-ink);
+  color: var(--accent);
 }
 .stamp.flagged {
   color: var(--red);

@@ -45,7 +45,7 @@
   border-color: currentColor;
 }
 .mark-q.to-mark .mark-q-v {
-  color: var(--accent-ink);
+  color: var(--accent);
 }
 .mark-q.blank .mark-q-v {
   color: var(--ink-3);
@@ -97,7 +97,7 @@
 }
 .mark-said summary {
   cursor: pointer;
-  color: var(--accent-ink);
+  color: var(--accent);
   min-height: 40px;
   display: flex;
   align-items: center;
@@ -167,7 +167,7 @@
 .mark-btn[aria-pressed='true'] {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--surface);
+  color: var(--accent-ink);
 }
 .mark-btn:focus-visible {
   outline: 3px solid var(--accent);
