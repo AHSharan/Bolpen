@@ -95,3 +95,19 @@ test('"scroll down" in a notebook scrolls and writes nothing', async ({ page }) 
   await expect(page.getByTestId('answer')).not.toContainText('scroll');
   await expect(page.getByTestId('answer')).not.toContainText('Scroll');
 });
+
+test('with Settings open, "scroll down" scrolls Settings, not the page behind it', async ({ page }) => {
+  await listeningOnStudent(page);
+  expect(await say(page, 'go home')).toBe(true);
+  await expect(page).toHaveURL(/\/$/);
+  expect(await say(page, 'open settings')).toBe(true);
+  await expect(page.getByTestId('settings')).toBeVisible();
+  const inside = () => page.evaluate(() => document.querySelector('.settings-in')?.scrollTop ?? -1);
+  expect(await say(page, 'scroll down')).toBe(true);
+  await expect.poll(inside).toBeGreaterThan(50);
+  expect(await page.evaluate(() => scrollY)).toBeLessThan(4);
+  expect(await say(page, 'go to the top')).toBe(true);
+  await expect.poll(inside).toBeLessThan(4);
+  expect(await say(page, 'close')).toBe(true);
+  await expect(page.getByTestId('settings')).toBeHidden();
+});

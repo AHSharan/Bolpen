@@ -35,7 +35,7 @@ export function Exams() {
 
   return (
     <SpaceShell role="teacher">
-      <PageHead title="Exams" sub="Exams you have set. The invigilator starts each one in the exam room.">
+      <PageHead title="Exams">
         <button class="btn primary" onClick={() => navigate('/teacher/exams/new')} data-testid="set-exam">
           <Icon name="plus" /> Set an exam
         </button>
