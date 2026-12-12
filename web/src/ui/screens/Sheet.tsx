@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
 import { hasOptions, OPTION_LETTERS } from '@shared/paper';
+import { SessionStatsBox } from '../components/SessionStatsBox';
 import { coverSummary, fmtDuration, leftWindowLine, pauseStops, type PauseStop } from '@shared/cover';
 import { shortFingerprint } from '@shared/hash';
 import { api } from '../../api';
@@ -286,11 +287,11 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
               <td>{cover.mathLines}</td>
             </tr>
             <tr>
-              <th>Keyboard used?</th>
+              <th>Answer text edited with the keyboard?</th>
               <td>{yesNo(cover.keyboardEdits, 'keyboard edits')}</td>
             </tr>
             <tr>
-              <th>Typed test input used?</th>
+              <th>Test lines typed instead of spoken?</th>
               <td>
                 {yesNo(cover.typedInputs, 'typed lines')}
                 {cover.guidedInputs ? ` (${cover.guidedInputs} played by the guided demo)` : ''}
@@ -363,6 +364,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
             </tr>
           </tbody>
         </table>
+        <SessionStatsBox events={bundle.events} />
 
         {bundle.paper.questions.map((q) => {
           const a = bundle.answers[q.id];
