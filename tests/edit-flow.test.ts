@@ -26,6 +26,7 @@ vi.mock('../web/src/trust/db', () => ({
 import { chip, currentQuestion, resetExamState, session, startSession, submitTyped, whenIdle } from '../web/src/state/exam';
 import { choice } from '../web/src/state/exam-edit';
 import { defaultSetup } from '../web/src/state/setup';
+import { buildReplay, replayDiffers } from '../web/src/ui/sheet/replay';
 import { allSentences } from '../web/src/state/textedit';
 
 const answer = () =>
@@ -54,6 +55,7 @@ describe('editing sentences by number in an exam', () => {
     expect(choice.value).toBeNull();
     expect(answer()).toBe('What you see is blue. Everything you hear is loud.');
     expect(chip.value?.text).toContain('in sentence 2');
+    expect(replayDiffers(buildReplay(session.value!.paper, session.value!.events), session.value!.answers)).toEqual([]);
   });
 
   it('"cancel" leaves the answer alone', async () => {
@@ -61,6 +63,28 @@ describe('editing sentences by number in an exam', () => {
     await type('cancel');
     expect(choice.value).toBeNull();
     expect(answer()).toBe('What you see is blue. What you hear is loud.');
+  });
+
+  it('"delete sentences 1 and 2" removes both, and one undo brings both back', async () => {
+    await type('delete sentences on and to');
+    expect(answer()).toBe('');
+    expect(chip.value?.text).toBe('Deleted sentences 1 and 2');
+    // The answer sheet's replay rebuilds the same answer from the signed log.
+    expect(replayDiffers(buildReplay(session.value!.paper, session.value!.events), session.value!.answers)).toEqual([]);
+    await type('undo');
+    expect(answer()).toBe('What you see is blue. What you hear is loud.');
+  });
+
+  it('"delete sentence 12" in a two-sentence answer means 1 and 2; "47" asks first', async () => {
+    await type('delete sentence 12');
+    expect(answer()).toBe('');
+    await type('undo');
+    await type('delete sentence 47');
+    expect(choice.value?.prompt).toBe('Did you mean sentences 4 and 7? Say yes or no.');
+    await type('yes');
+    expect(choice.value).toBeNull();
+    expect(answer()).toBe('What you see is blue. What you hear is loud.');
+    expect(chip.value?.text).toContain('There is no sentence 4 or 7');
   });
 
   it('an edit command it does not understand writes nothing', async () => {

@@ -102,6 +102,7 @@ export type CommandId =
   | 'insert'
   | 'delete_phrase'
   | 'delete_sentence_n'
+  | 'delete_sentences'
   | 'read_sentence'
   | 'select'
   | 'correct'

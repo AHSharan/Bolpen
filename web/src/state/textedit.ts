@@ -292,3 +292,44 @@ export function sentenceRange(a: Answer, n: number): TextRange | null {
   const s = n === -1 ? allSentences(a).at(-1) : sentenceAt(a, n);
   return s ? { sentenceId: s.id, start: 0, end: s.text.length } : null;
 }
+
+/**
+ * Sentence numbers from a spoken list, for an answer of `count` sentences. Chrome runs digits
+ * together ("4567" for "4 5 6 7"): a number of two or more digits that is larger than `count` is
+ * split into its digits; one that exists as a sentence (12 of 12 or more) stays. `sure` is false
+ * when a split gives a digit that is not a sentence: then Bolpen asks before acting.
+ * Highest first, so deleting in this order keeps the numbering of the rest.
+ */
+export function sentenceNumbers(tokens: string[], count: number): { ns: number[]; sure: boolean } {
+  const ns: number[] = [];
+  let sure = true;
+  for (const t of tokens) {
+    const n = Number(t);
+    if (/^\d{2,}$/.test(t) && n > count) {
+      const digits = [...t].map(Number);
+      if (digits.some((d) => d < 1 || d > count)) sure = false;
+      ns.push(...digits);
+    } else ns.push(n);
+  }
+  return { ns: [...new Set(ns)].sort((x, y) => y - x), sure };
+}
+
+/** "4, 5 and 6" */
+export function numberList(ns: number[]): string {
+  const up = [...ns].sort((x, y) => x - y).map(String);
+  return up.length < 2 ? up.join('') : `${up.slice(0, -1).join(', ')} and ${up.at(-1)}`;
+}
+
+/** Deletes whole sentences, highest number first; null if any of them is not in the answer. */
+export function deleteSentences(a: Answer, ns: number[]): { answer: Answer; removed: string[] } | null {
+  let cur = a;
+  const removed: string[] = [];
+  for (const n of [...ns].sort((x, y) => y - x)) {
+    const r = sentenceRange(cur, n);
+    const res = r && n > 0 ? deleteRange(cur, r) : null;
+    if (!res) return null;
+    cur = res.answer;
+    removed.push(res.removed);
+  }
+  return { answer: cur, removed };
+}

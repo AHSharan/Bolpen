@@ -18,10 +18,12 @@ import {
   allSentences,
   capitalAt,
   deleteRange,
+  deleteSentences,
   endPos,
   findPhrase,
   insertAt,
   nearestHit,
+  numberList,
   punctuateAt,
   punctuationOnly,
   rangeText,
@@ -29,6 +31,7 @@ import {
   sentenceAt,
   sentenceExists,
   sentenceRange,
+  sentenceNumbers,
   startPos,
   TextPos,
   TextRange,
@@ -52,8 +55,8 @@ export interface Choice {
   options: string[];
   /** A question answered with a word, not a number ("x or one?"): the index the words pick, or null. */
   answer?: (said: string) => number | null;
-  /** "Replace X with what?": the next thing said is the new words. */
-  kind?: 'replace_with';
+  /** "Replace X with what?": the next thing said is the new words. "Did you mean …? Say yes or no." */
+  kind?: 'replace_with' | 'yes_no';
   act: (index: number, u: Utterance) => Promise<void>;
 }
 /** A pending "Say a number" question. */
@@ -152,6 +155,24 @@ async function openCorrection(r: TextRange) {
   };
   showChip(`${choice.value.prompt} ${options.map((o, i) => `${i + 1}. ${o}`).join('  ')}`, 'info');
   void speak(`Other guesses: ${options.map((o, i) => `${i + 1}, ${o}`).join('. ')}.`, 'en');
+}
+
+/** Deletes several sentences in one change; nothing at all if one of them is not there. */
+async function removeSentences(ns: number[], u: Utterance) {
+  const q = currentQuestion.value!;
+  const a = answer();
+  const count = allSentences(a).length;
+  const missing = ns.filter((n) => n < 1 || n > count);
+  if (missing.length) {
+    earcon('error');
+    return showChip(`There is no sentence ${numberList(missing).replace(' and ', ' or ')}. This answer has ${count}. Nothing was changed.`, 'hint');
+  }
+  const res = deleteSentences(a, ns);
+  if (!res) return;
+  setAnswer(q.id, res.answer);
+  validate();
+  await log({ type: 'edit', questionId: q.id, utteranceId: u.id, data: { op: 'delete_sentences', ns, removed: res.removed } });
+  showChip(ns.length === 1 ? `Deleted sentence ${ns[0]}: "${res.removed[0]}"` : `Deleted sentences ${numberList(ns)}`, 'ok', true);
 }
 
 /** Replaces one found range with the new words, logged so the answer sheet can replay it. */
@@ -365,6 +386,28 @@ export const editHandlers = {
         validate();
         await logEdit({ op: 'delete_sentence', n, removed: s.text });
         return showChip(`Deleted sentence ${n === -1 ? 'last' : n}: "${s.text}"`, 'ok', true);
+      }
+
+      // "delete sentences 4, 5 and 6", "remove sentence 4567": all in one step, so one undo brings them back.
+      case 'delete_sentences': {
+        const count = allSentences(a).length;
+        const { ns, sure } = sentenceNumbers(String(args.list).split(' '), count);
+        if (sure) return removeSentences(ns, u);
+        const prompt = `Did you mean sentences ${numberList(ns)}? Say yes or no.`;
+        choice.value = {
+          prompt,
+          ranges: [],
+          options: [],
+          kind: 'yes_no',
+          answer: (said) => {
+            const k = commandKey(said);
+            return /^(?:yes|yeah|yes please|haan|हां|हाँ)$/.test(k) ? 0 : /^(?:no|nope|nahin|nahi|नहीं)$/.test(k) ? 1 : null;
+          },
+          act: async (i, uu) => (i === 0 ? removeSentences(ns, uu) : showChip('Nothing was changed.', 'info')),
+        };
+        showChip(prompt, 'info', true);
+        void speak(prompt, 'en');
+        return;
       }
 
       case 'select':

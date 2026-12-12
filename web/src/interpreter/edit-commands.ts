@@ -128,6 +128,38 @@ function sentenceNumber(s: string): number | null {
   return referenceNumber(k);
 }
 
+/**
+ * Several sentence numbers: "4 5 6", "4, 5 and 6", "4 to 6", "4-6", "for and five", "4567". Digits
+ * as said stay one token ("4567"); number words become digits; ranges are spelled out. Null when
+ * any word is not part of the list.
+ */
+export function sentenceList(s: string): string[] | null {
+  const words = s.toLowerCase().replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966)).split(/[\s,]+/).filter((w) => w && w !== 'and' && w !== '&');
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const dash = /^(\d+)-(\d+)$/.exec(w);
+    // "4 to 6": "to" between two numbers is a range here, not the number 2.
+    const range = dash ? [dash[1], dash[2]] : out.length && /^(?:to|through|till|until)$/.test(w) && i + 1 < words.length ? [out[out.length - 1], words[i + 1]] : null;
+    if (range) {
+      const from = Number(range[0]);
+      const to = /^\d+$/.test(range[1]) ? Number(range[1]) : referenceNumber(range[1]);
+      if (!Number.isInteger(from) || to === null || to <= from || to - from > 20) return null;
+      if (dash) out.push(String(from));
+      for (let k = from + 1; k <= to; k++) out.push(String(k));
+      if (!dash) i++;
+      continue;
+    }
+    if (/^\d+$/.test(w)) out.push(w);
+    else {
+      const n = referenceNumber(w);
+      if (n === null || n < 1) return null;
+      out.push(String(n));
+    }
+  }
+  return out.length ? out : null;
+}
+
 /** "the word before", "the previous 3 words", "the next word": a count and a side of the cursor. */
 function nearWords(t: Words): { dir: 'before' | 'after'; n: number } | null {
   const save = t.i;
@@ -213,9 +245,13 @@ export function editCommand(raw: string): Action | null {
     const near = nearWords(t);
     if (near) return cmd('delete_near', near, heard, `deleted ${near.n === 1 ? 'the word' : `${near.n} words`} ${near.dir} the cursor`);
     t.i = verbAt;
-    if (t.eat(['sentence', 'the sentence', 'sentence number'])) {
-      const n = sentenceNumber(t.rest());
+    if (t.eat(['sentence numbers', 'sentence number', 'the sentences', 'sentences', 'the sentence', 'sentence'])) {
+      const rest = t.rest();
+      // Digits Chrome ran together ("4567", "47") are kept as said: the answer decides (see sentenceNumbers).
+      const n = /^\d{2,}$/.test(rest) ? null : sentenceNumber(rest);
       if (n !== null) return cmd('delete_sentence_n', { n }, heard, `deleted sentence ${n === -1 ? 'last' : n}`);
+      const list = sentenceList(rest);
+      if (list) return cmd('delete_sentences', { list: list.join(' ') }, heard, `deleted sentences ${list.join(', ')}`);
       return null;
     }
     t.eat(WORD_PREFIX);

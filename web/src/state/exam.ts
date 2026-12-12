@@ -1066,6 +1066,7 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'insert':
     case 'delete_phrase':
     case 'delete_sentence_n':
+    case 'delete_sentences':
     case 'read_sentence':
     case 'select':
     case 'correct':
