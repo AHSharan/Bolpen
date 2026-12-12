@@ -23,7 +23,9 @@ for (const [w, h] of [
     await page.getByTestId('start-guide').click();
     await expect(page.getByTestId('coach')).toBeVisible();
     expect(await overflow()).toBeLessThanOrEqual(0);
-    await expect(page.getByTestId('finish')).toBeInViewport();
+    // The header fits: the time and the settings are never cut off.
+    await expect(page.getByTestId('timer')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('settings-open')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('coach-show')).toBeInViewport();
   });
 }

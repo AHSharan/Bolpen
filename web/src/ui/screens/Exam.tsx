@@ -19,7 +19,6 @@ import {
   log,
   mic,
   natInput,
-  openReview,
   paused,
   readQuestionAloud,
   remainingMs,
@@ -54,7 +53,6 @@ import { OpenExamNotice, openExamCommands, useOpenExam } from '../components/Ope
 import { ScreenVoice } from '../components/ScreenVoice';
 import { SettingsButton } from '../components/Settings';
 import { SpeedPill } from '../components/SpeedPill';
-import { HandsFree } from '../components/HandsFree';
 import { livePreview } from '../../state/preview';
 import { Wordmark } from '../components/Wordmark';
 import { AnswerView } from '../exam/AnswerView';
@@ -64,8 +62,8 @@ import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { hintsFor } from '../exam/hints';
-import { confirmText, examLang, stringsFor, type Strings } from '../i18n';
-import { statusOf } from '../../state/palette';
+import { confirmText, examLang, stringsFor, titleLang, type Strings } from '../i18n';
+import '../exam/exam.css';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 import { NatKeypad } from '../exam/NatKeypad';
 import { QuestionPalette } from '../exam/QuestionPalette';
@@ -209,44 +207,52 @@ function ExamRunning() {
     if (readAloud.value && !notebook) readQuestionAloud(q);
   }, [s.id]);
 
-  const status = engineStatus(tr);
+  const status = engineStatus(tr, notebook);
+  const name = s.centre?.title ?? s.paper.title;
 
   return (
     <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`} inert={blocked} lang={langAttr(s.paper, notebook)}>
-      <header class="topbar">
+      {/* In an exam: which exam, whether Bolpen is listening, the time, help and settings, and nothing
+          else. The question numbers are in the palette, and writing tools are in the bar below. */}
+      <header class={`topbar${notebook ? '' : ' exam-top'}`}>
         <Wordmark small />
-        {notebook && (
-          <span class="nb-title" title={s.paper.title} data-testid="notebook-title">
-            {s.paper.title}
-          </span>
+        {notebook ? (
+          <>
+            <span class="nb-title" title={s.paper.title} data-testid="notebook-title">
+              {s.paper.title}
+            </span>
+            <nav class="navdots" aria-label="Pages">
+              {s.paper.questions.map((x, i) => (
+                <button
+                  key={x.id}
+                  class={`${i === s.ui.current ? 'current' : ''} ${hasAnswer(x, s.answers[x.id]) ? 'answered' : ''}`}
+                  aria-label={`Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}`}
+                  aria-current={i === s.ui.current ? 'step' : undefined}
+                  onClick={() => goToQuestion(i)}
+                >
+                  {x.number}
+                </button>
+              ))}
+              <button class="nav-add" onClick={() => void addPage()} aria-label="New page" title="New page (say &quot;new page&quot;)" data-testid="new-page">
+                +
+              </button>
+            </nav>
+            <span class="spacer" />
+          </>
+        ) : (
+          <h1 class="exam-name" lang={titleLang(name)} title={name} data-testid="exam-name">
+            {name}
+          </h1>
         )}
-        <nav class="navdots" aria-label={notebook ? 'Pages' : tr.questions}>
-          {s.paper.questions.map((x, i) => (
-            <button
-              key={x.id}
-              class={`${i === s.ui.current ? 'current' : ''} ${hasAnswer(x, s.answers[x.id]) ? 'answered' : ''}`}
-              aria-label={notebook ? `Page ${x.number}${x.text !== `Page ${x.number}` ? `, ${x.text}` : ''}` : tr.questionStatus(x.number, tr.status[statusOf(x, s)])}
-              aria-current={i === s.ui.current ? 'step' : undefined}
-              onClick={() => goToQuestion(i)}
-            >
-              {x.number}
-            </button>
-          ))}
-          {notebook && (
-            <button class="nav-add" onClick={() => void addPage()} aria-label="New page" title="New page (say &quot;new page&quot;)" data-testid="new-page">
-              +
-            </button>
-          )}
-        </nav>
-        <span class="spacer" />
         <span class={`engine-status ${status.cls}`} title={status.title} data-testid="engine-pill">
           <i />
           {status.text}
         </span>
-        <SpeedPill />
-        {!notebook && <HandsFree />}
-        {!notebook && (
+        {notebook ? (
+          <SpeedPill />
+        ) : (
           <span class={`timer${left < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label={tr.timeLeft(fmtTime(left))} data-testid="timer">
+            <Icon name="clock" size={16} />
             {fmtTime(left)}
           </span>
         )}
@@ -254,15 +260,13 @@ function ExamRunning() {
           <Icon name="help" />
         </button>
         <SettingsButton />
-        <Menu items={menu} label={tr.moreOptions} testid="exam-menu" />
-        {notebook ? (
-          <button class="btn" onClick={() => void closeNotebook()} data-testid="close-notebook">
-            Close notebook
-          </button>
-        ) : (
-          <button class="btn" onClick={() => openReview(false)} data-testid="finish">
-            {tr.finish}
-          </button>
+        {notebook && (
+          <>
+            <Menu items={menu} label={tr.moreOptions} testid="exam-menu" />
+            <button class="btn" onClick={() => void closeNotebook()} data-testid="close-notebook">
+              Close notebook
+            </button>
+          </>
         )}
       </header>
 
@@ -375,7 +379,7 @@ function ExamRunning() {
         </div>
       </main>
 
-      <Dock />
+      <Dock menu={notebook ? undefined : menu} />
       <ConfirmBar />
       <HelpOverlay />
       <div class="sr-only" aria-live="polite" aria-atomic="true">
@@ -387,7 +391,8 @@ function ExamRunning() {
   );
 }
 
-function engineStatus(tr: Strings): { text: string; cls: string; title: string } {
+/** The light in the header. An exam says only "Listening"; where the speech goes is in its title and in Settings. */
+function engineStatus(tr: Strings, full: boolean): { text: string; cls: string; title: string } {
   const e = tr.engine;
   const why = tr.engineTitle;
   if (noMic()) return { text: e.typing, cls: 'warn', title: why.typing };
@@ -397,7 +402,7 @@ function engineStatus(tr: Strings): { text: string; cls: string; title: string }
   if (engine.state.value === 'off') return { text: e.notListening, cls: '', title: why.off };
   if (engine.usingOnDevice.value && !online.value) return { text: e.offlineLaptop, cls: 'live', title: why.offlineLaptop };
   return {
-    text: engine.usingOnDevice.value ? e.listeningDevice : e.listeningCloud,
+    text: !full ? e.listening : engine.usingOnDevice.value ? e.listeningDevice : e.listeningCloud,
     cls: 'live',
     title: engine.usingOnDevice.value ? why.device : why.cloud,
   };
@@ -445,7 +450,7 @@ const answerText = (a: { blocks: any[] } | null) =>
 const typingOpen = signal(!hasRecognition);
 
 /** The one place the student looks for feedback: mic, what just happened (with Undo), what to say next. */
-export function Dock() {
+export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
   const typing = typingOpen.value;
   const [typed, setTyped] = useState('');
   const [tick, setTick] = useState(0);
@@ -620,6 +625,8 @@ export function Dock() {
         >
           <Icon name="keyboard" />
         </button>
+        {/* Writing in other ways, beside the keyboard button: the exam's header has no menu. */}
+        {menu && <Menu up items={menu} label={tr.moreOptions} testid="exam-menu" />}
       </div>
 
       {typing && (

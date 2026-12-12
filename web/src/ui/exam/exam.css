@@ -1,0 +1,104 @@
+/* The exam screen (not a student's notebook, which keeps the plain top bar): the header, the
+   buttons under the answer, the question palette, and an answer that fills the screen. Loaded
+   with the exam, after styles.css and the theme. */
+
+/* ---------- the header: which exam, the listening light, the time, help and settings ---------- */
+.exam > .topbar.exam-top {
+  height: 56px;
+  gap: 14px;
+  background: var(--surface);
+  border-bottom: 1.5px solid var(--ink);
+  backdrop-filter: none;
+}
+
+.exam-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--hair-2);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Never hidden, on any screen: the student must always see whether Bolpen is listening. */
+.exam-top .engine-status {
+  flex: none;
+  gap: 8px;
+  padding: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.exam-top .engine-status i {
+  width: 11px;
+  height: 11px;
+}
+
+.exam-top .timer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.exam-top .timer svg {
+  color: var(--ink-3);
+}
+
+.exam-top .timer.low {
+  border-color: var(--red);
+  background: var(--red-tint);
+}
+
+.exam-top .timer.low svg {
+  color: var(--red);
+}
+
+.exam > .topbar.exam-top > .icon-btn {
+  display: inline-grid;
+  flex: none;
+  margin: 0 -6px;
+}
+
+@media (min-width: 601px) {
+  .exam-top .wordmark {
+    flex: none;
+    gap: 8px;
+    font-size: 0.85rem !important;
+  }
+}
+
+/* A phone: the exam's name takes the second line, so the light and the time are never cut off. */
+@media (max-width: 600px) {
+  .exam > .topbar.exam-top {
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 12px;
+    padding: 4px 12px 6px;
+  }
+  .exam-top .wordmark {
+    margin-right: auto;
+  }
+  .exam-name {
+    order: 1;
+    flex: 1 0 100%;
+    padding-left: 0;
+    border-left: 0;
+    font-size: 0.72rem;
+  }
+}

@@ -102,19 +102,26 @@ test('voice: merging, unsure words, restarts, echo guard, check words, submit wi
   expect(audio.type).toContain('audio/wav');
 });
 
-test("voice: Bolpen's own time for each line is shown in milliseconds", async ({ page }) => {
+test("voice: Bolpen's own time for each line is on the answer sheet, not in the exam's header", async ({ page }) => {
   await freshDemo(page);
-  const speed = page.getByTestId('speed');
-  // Nothing to show before the first line.
-  await expect(speed).toHaveCount(0);
   for (const line of ['the sky is blue full stop', 'light scatters in the air full stop', 'next question']) expect(await say(page, line)).toBe(true);
-  await expect(speed).toContainText(/written in \d+ ms/);
-  const ms = Number((await speed.locator('b').innerText()).replace(/\D/g, ''));
+  // The header: the exam's name, the listening light and the time, with no figures beside them.
+  await expect(page.getByTestId('exam-name')).toContainText('Sample Paper');
+  await expect(page.getByTestId('engine-pill')).toHaveText('Listening');
+  await expect(page.getByTestId('speed')).toHaveCount(0);
+  await expect(page.getByTestId('hands-free')).toHaveCount(0);
+  await say(page, 'submit exam');
+  await expect(page.getByTestId('review')).toBeVisible();
+  // Bolpen reads the summary aloud first; it listens again after that.
+  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'yes submit');
+  const speed = page.getByTestId('stats-speed');
+  await expect(speed).toContainText(/\d+ ms on average/, { timeout: 30_000 });
   // Logging, interpreting and drawing a line must stay well under the speech engine's own delay.
-  expect(ms).toBeLessThan(250);
-  await expect(speed).toHaveAttribute('title', /over 3 lines/);
+  expect(Number(/(\d+) ms on average/.exec(await speed.innerText())![1])).toBeLessThan(250);
+  await expect(speed).toContainText('spoken lines');
+  await expect(page.getByTestId('hands-free')).toContainText('touches');
 });
-
 
 test('voice: words being heard appear where they will be written, in text, maths and diagrams', async ({ page }) => {
   await freshDemo(page);

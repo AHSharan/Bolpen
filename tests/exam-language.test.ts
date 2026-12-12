@@ -59,7 +59,7 @@ describe('the words on the candidate screens', () => {
 
   it('a language without a word, or one not listed, shows the English one', () => {
     expect(stringsFor('xx')).toBe(stringsFor('en'));
-    expect(stringsFor(undefined).finish).toBe('Finish');
+    expect(stringsFor(undefined).submit).toBe('Submit');
     expect(isUiLang('kn')).toBe(true);
     expect(isUiLang('xx')).toBe(false);
     expect(isUiLang('toString')).toBe(false);

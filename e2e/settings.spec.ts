@@ -124,7 +124,7 @@ test('Settings: the gear and the voice open it; high contrast and large print ap
   // Nothing cut off or overlapping at 1366 by 768 in large print: the header fits.
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   expect(await fits()).toBe(true);
-  await expect(page.getByTestId('finish')).toBeInViewport();
+  await expect(page.getByTestId('timer')).toBeInViewport({ ratio: 1 });
 });
 
 test('Settings on a phone: large print in high contrast fits at 390 px, on the front page, the panel and the exam', async ({ browser }) => {
@@ -153,8 +153,8 @@ test('Settings on a phone: large print in high contrast fits at 390 px, on the f
   await page.getByTestId('try-demo').click();
   await expect(page.getByTestId('question-text')).toBeVisible();
   expect(await overflow()).toBeLessThanOrEqual(0);
-  await expect(page.getByTestId('finish')).toBeInViewport();
-  await expect(page.getByTestId('settings-open')).toBeInViewport();
+  await expect(page.getByTestId('timer')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('settings-open')).toBeInViewport({ ratio: 1 });
   await context.close();
 });
 

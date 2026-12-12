@@ -58,7 +58,6 @@ const EN = {
   editWithKeyboard: 'Edit with the keyboard',
   closeKeyboardEdit: 'Close keyboard edit',
   recorded: 'recorded',
-  finish: 'Finish',
   bolpenSays: 'Bolpen says:',
   marks: (n: number) => `${n} ${n === 1 ? 'mark' : 'marks'}`,
   modeName: { text: 'Text', maths: 'Maths', diagram: 'Diagram', mcq: 'Multiple choice', msq: 'Multiple select', nat: 'Numerical answer' },
@@ -83,6 +82,7 @@ const EN = {
     offlineLaptop: 'Offline · speech on this laptop',
     listeningDevice: 'Listening · on-device',
     listeningCloud: 'Listening · cloud speech',
+    listening: 'Listening',
   },
   // The same states, said in full when pointed at.
   engineTitle: {
@@ -243,7 +243,6 @@ const HI: Partial<Strings> = {
   editWithKeyboard: 'कीबोर्ड से बदलें',
   closeKeyboardEdit: 'कीबोर्ड से बदलना बंद करें',
   recorded: 'दर्ज होता है',
-  finish: 'समाप्त करें',
   bolpenSays: 'बोलपेन कहता है:',
   marks: (n) => `${n} अंक`,
   modeName: { text: 'लेखन', maths: 'गणित', diagram: 'चित्र', mcq: 'बहुविकल्पीय', msq: 'बहु-चयन', nat: 'संख्यात्मक उत्तर' },
@@ -268,6 +267,7 @@ const HI: Partial<Strings> = {
     offlineLaptop: 'ऑफ़लाइन · इसी लैपटॉप पर पहचान',
     listeningDevice: 'सुन रहा है · इसी डिवाइस पर',
     listeningCloud: 'सुन रहा है · क्लाउड',
+    listening: 'सुन रहा है',
   },
   engineTitle: {
     typing: 'माइक्रोफ़ोन नहीं है। टाइप करना बोलने जैसा ही काम करता है।',
@@ -419,7 +419,6 @@ const MR: Partial<Strings> = {
   editWithKeyboard: 'कीबोर्डने बदला',
   closeKeyboardEdit: 'कीबोर्डने बदलणे बंद करा',
   recorded: 'नोंद होते',
-  finish: 'संपवा',
   bolpenSays: 'बोलपेन म्हणते:',
   marks: (n) => `${n} गुण`,
   modeName: { text: 'लेखन', maths: 'गणित', diagram: 'आकृती', mcq: 'बहुपर्यायी', msq: 'बहु-निवड', nat: 'संख्यात्मक उत्तर' },
@@ -444,6 +443,7 @@ const MR: Partial<Strings> = {
     offlineLaptop: 'ऑफलाइन · याच लॅपटॉपवर ओळख',
     listeningDevice: 'ऐकत आहे · याच उपकरणावर',
     listeningCloud: 'ऐकत आहे · क्लाउड',
+    listening: 'ऐकत आहे',
   },
   engineTitle: {
     typing: 'मायक्रोफोन नाही. टाइप करणे बोलण्यासारखेच चालते.',
@@ -596,7 +596,6 @@ const TE: Partial<Strings> = {
   editWithKeyboard: 'కీబోర్డ్‌తో మార్చండి',
   closeKeyboardEdit: 'కీబోర్డ్ మార్పు మూసివేయి',
   recorded: 'నమోదవుతుంది',
-  finish: 'ముగించు',
   bolpenSays: 'బోల్‌పెన్ చెబుతోంది:',
   marks: (n) => (n === 1 ? '1 మార్కు' : `${n} మార్కులు`),
   modeName: { text: 'రాత', maths: 'గణితం', diagram: 'బొమ్మ', mcq: 'బహుళైచ్ఛిక', msq: 'బహుళ ఎంపిక', nat: 'సంఖ్యా సమాధానం' },
@@ -621,6 +620,7 @@ const TE: Partial<Strings> = {
     offlineLaptop: 'ఆఫ్‌లైన్ · ఈ ల్యాప్‌టాప్‌లోనే గుర్తింపు',
     listeningDevice: 'వింటోంది · ఈ పరికరంలో',
     listeningCloud: 'వింటోంది · క్లౌడ్',
+    listening: 'వింటోంది',
   },
   engineTitle: {
     typing: 'మైక్రోఫోన్ లేదు. టైప్ చేయడం మాట్లాడినట్లే పనిచేస్తుంది.',
@@ -772,7 +772,6 @@ const GU: Partial<Strings> = {
   editWithKeyboard: 'કીબોર્ડથી બદલો',
   closeKeyboardEdit: 'કીબોર્ડથી બદલવાનું બંધ કરો',
   recorded: 'નોંધાય છે',
-  finish: 'પૂરું કરો',
   bolpenSays: 'બોલપેન કહે છે:',
   marks: (n) => `${n} ગુણ`,
   modeName: { text: 'લેખન', maths: 'ગણિત', diagram: 'આકૃતિ', mcq: 'બહુવિકલ્પ', msq: 'બહુ-પસંદગી', nat: 'સંખ્યાત્મક જવાબ' },
@@ -797,6 +796,7 @@ const GU: Partial<Strings> = {
     offlineLaptop: 'ઑફલાઇન · આ જ લૅપટૉપ પર ઓળખ',
     listeningDevice: 'સાંભળે છે · આ જ ઉપકરણ પર',
     listeningCloud: 'સાંભળે છે · ક્લાઉડ',
+    listening: 'સાંભળે છે',
   },
   engineTitle: {
     typing: 'માઇક્રોફોન નથી. ટાઇપ કરવું બોલવા જેવું જ ચાલે છે.',
@@ -950,7 +950,6 @@ const KN: Partial<Strings> = {
   editWithKeyboard: 'ಕೀಬೋರ್ಡ್‌ನಿಂದ ಬದಲಿಸಿ',
   closeKeyboardEdit: 'ಕೀಬೋರ್ಡ್ ಬದಲಾವಣೆ ಮುಚ್ಚಿ',
   recorded: 'ದಾಖಲಾಗುತ್ತದೆ',
-  finish: 'ಮುಗಿಸಿ',
   bolpenSays: 'ಬೋಲ್‌ಪೆನ್ ಹೇಳುತ್ತದೆ:',
   marks: (n) => (n === 1 ? '1 ಅಂಕ' : `${n} ಅಂಕಗಳು`),
   modeName: { text: 'ಬರಹ', maths: 'ಗಣಿತ', diagram: 'ಚಿತ್ರ', mcq: 'ಬಹು ಆಯ್ಕೆ', msq: 'ಬಹು ಉತ್ತರ', nat: 'ಸಂಖ್ಯಾ ಉತ್ತರ' },
@@ -975,6 +974,7 @@ const KN: Partial<Strings> = {
     offlineLaptop: 'ಆಫ್‌ಲೈನ್ · ಇದೇ ಲ್ಯಾಪ್‌ಟಾಪ್‌ನಲ್ಲಿ ಗುರುತಿಸುವಿಕೆ',
     listeningDevice: 'ಆಲಿಸುತ್ತಿದೆ · ಇದೇ ಸಾಧನದಲ್ಲಿ',
     listeningCloud: 'ಆಲಿಸುತ್ತಿದೆ · ಕ್ಲೌಡ್',
+    listening: 'ಆಲಿಸುತ್ತಿದೆ',
   },
   engineTitle: {
     typing: 'ಮೈಕ್ರೊಫೋನ್ ಇಲ್ಲ. ಟೈಪ್ ಮಾಡುವುದು ಮಾತನಾಡಿದಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ.',
