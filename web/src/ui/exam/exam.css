@@ -103,6 +103,18 @@
   }
 }
 
+/* ---------- the question's line: "Q1 · 3 marks · Text · English" ---------- */
+.qline {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.qline b {
+  color: var(--ink);
+}
+
 /* ---------- the buttons at the foot of the paper ---------- */
 .cbt-actions {
   display: flex;
@@ -133,6 +145,9 @@
 
 .has-cbt > .paper {
   max-width: none;
+  min-width: 0;
+  /* Not centred: with auto margins a short question would shrink the paper to its text. */
+  margin: 0;
 }
 
 .qpanel {

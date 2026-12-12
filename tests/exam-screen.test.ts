@@ -20,6 +20,13 @@ import { stringsFor } from '../web/src/ui/i18n';
 
 const LANGS = ['en', 'hi', 'mr', 'te', 'gu', 'kn'] as const;
 
+describe("the question's line", () => {
+  it('starts with "Q1" in English, and with the word for question in the other languages', () => {
+    expect(stringsFor('en').questionShort(1)).toBe('Q1');
+    for (const lang of LANGS.slice(1)) expect(stringsFor(lang).questionShort(1), lang).toBe(stringsFor(lang).question(1));
+  });
+});
+
 describe('the buttons under the answer', () => {
   it('are Back, Clear response, Mark for review and next, Save and next, with only the last one filled in', () => {
     expect(BUTTONS.map((b) => stringsFor('en')[b.label])).toEqual(['Back', 'Clear response', 'Mark for review and next', 'Save and next']);

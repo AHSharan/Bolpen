@@ -66,6 +66,9 @@ test('the GATE exam screen: five statuses, the five buttons by voice and by tap,
   await expect(status(page, 2)).toHaveAttribute('aria-label', 'Question 2, not visited');
   for (const name of ['Answered', 'Not answered', 'Not visited', 'Marked for review', 'Answered and marked for review']) await expect(page.getByTestId('palette-legend')).toContainText(name);
 
+  // The question's line: plain text, in one line.
+  await expect(page.getByTestId('question-line')).toHaveText('Q1 · 1 mark · Multiple choice · English');
+
   // The buttons under the answer, in the NTA's order, then Submit at the end of the palette.
   const buttons = page.getByRole('group', { name: 'Question actions' }).getByRole('button');
   await expect(buttons).toHaveText(['Back', 'Clear response', 'Mark for review and next', 'Save and next']);

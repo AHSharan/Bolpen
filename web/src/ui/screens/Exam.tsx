@@ -280,18 +280,26 @@ function ExamRunning() {
         <article class={`paper${mode === 'diagram' ? ' is-diagram' : ''}`}>
           <header class="paper-head">
             <div style={{ flex: 1 }}>
-              <div class="meta">
-                <span>
-                  {notebook ? `Page ${q.number} of ${s.paper.questions.length}` : tr.question(q.number)}
-                </span>
-                {!notebook && <span>{tr.marks(q.marks)}</span>}
-                <span class="tag" data-testid="mode-pill">
-                  {isObjective(q.mode) ? tr.modeName[q.mode] : tr.modeName[mode]}
-                </span>
-                <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
-                  {LANGS[s.ui.lang].native}
-                </span>
-              </div>
+              {notebook ? (
+                <div class="meta">
+                  <span>{`Page ${q.number} of ${s.paper.questions.length}`}</span>
+                  <span class="tag" data-testid="mode-pill">
+                    {tr.modeName[mode]}
+                  </span>
+                  <span class="tag" data-testid="lang-pill" lang={s.ui.lang}>
+                    {LANGS[s.ui.lang].native}
+                  </span>
+                </div>
+              ) : (
+                // One plain line, as printed on a paper: "Q1 · 3 marks · Text · English".
+                <p class="qline" data-testid="question-line">
+                  <b>{tr.questionShort(q.number)}</b> · {tr.marks(q.marks)} ·{' '}
+                  <span data-testid="mode-pill">{isObjective(q.mode) ? tr.modeName[q.mode] : tr.modeName[mode]}</span> ·{' '}
+                  <span data-testid="lang-pill" lang={s.ui.lang}>
+                    {LANGS[s.ui.lang].native}
+                  </span>
+                </p>
+              )}
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">
                 {q.text}
               </div>
