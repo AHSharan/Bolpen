@@ -322,6 +322,29 @@ textarea {
   color: var(--ink-2);
 }
 
+/* The listening light: a red recording dot beside "Listening", grey beside "Paused" or
+   "Not listening", amber when typing or reconnecting. The one thing besides the caret that moves. */
+.engine-status.live i {
+  background: var(--rec);
+  box-shadow: 0 0 0 0 var(--red-tint);
+  animation: rec-glow 2s ease-in-out infinite;
+}
+/* A soft ring that grows and fades; the dot itself stays full red, so it never loses contrast. */
+@keyframes rec-glow {
+  50% {
+    box-shadow: 0 0 0 4px var(--red-tint);
+  }
+}
+@media (forced-colors: active) {
+  .engine-status i {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+  .engine-status.live i {
+    background: CanvasText;
+  }
+}
+
 /* ---------- 10. Role headers: one paper header for everyone ---------- */
 .space-invigilator .space-top,
 :root[data-theme='contrast'] .space-invigilator .space-top {
