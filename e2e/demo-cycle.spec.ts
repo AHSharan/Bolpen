@@ -24,8 +24,8 @@ test('one laptop: the demo exam room, Sit, Start from the board, and no lock for
   await page.reload();
 
   const room = page.getByTestId('demo-room');
-  await expect(room.getByTestId('demo-exam')).toHaveCount(6);
-  for (const title of ['Science and Maths', 'हिंदी', 'मराठी', 'తెలుగు', 'ગુજરાતી', 'GATE-style']) await expect(room).toContainText(title);
+  await expect(room.getByTestId('demo-exam')).toHaveCount(7);
+  for (const title of ['Science and Maths', 'हिंदी', 'मराठी', 'తెలుగు', 'ગુજરાતી', 'ಕನ್ನಡ', 'GATE-style']) await expect(room).toContainText(title);
   await expect(room.getByTestId('demo-exam').filter({ hasText: 'GATE-style' })).toContainText('MCQ · MSQ · NAT');
   await expect(room.getByTestId('demo-board').first()).toHaveAttribute('target', '_blank');
 
@@ -96,5 +96,5 @@ test('Start the demo again: every exam back to Scheduled and this laptop free fo
   page.once('dialog', (d) => d.accept());
   await page.getByTestId('demo-reset').click();
   await expect(hindi).toContainText('Scheduled', { timeout: 10_000 });
-  await expect(page.getByTestId('demo-exam')).toHaveCount(6);
+  await expect(page.getByTestId('demo-exam')).toHaveCount(7);
 });

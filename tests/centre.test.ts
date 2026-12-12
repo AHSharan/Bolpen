@@ -50,6 +50,15 @@ describe('the sample centre', () => {
     expect(today.studentIds).toHaveLength(8);
   });
 
+  it("has today's seven demo exams: one per language, Kannada included, and the GATE-style paper", () => {
+    const s = sampleCentre(new Date(2026, 11, 13, 9, 7));
+    expect(s.exams.map((e) => e.id)).toEqual(['e-today', 'e-hindi', 'e-marathi', 'e-telugu', 'e-gujarati', 'e-kannada', 'e-gate']);
+    expect(s.exams.find((e) => e.id === 'e-kannada')).toMatchObject({ paperId: 'p-kn', title: 'ಕನ್ನಡ · Science and maths test', durationMin: 30, status: 'scheduled' });
+    expect(s.papers.find((p) => p.id === 'p-kn')?.title).toContain('ಹತ್ತನೇ ತರಗತಿ');
+    // Every demo exam's paper is in the centre, and every candidate sits every exam.
+    expect(s.exams.every((e) => s.papers.some((p) => p.id === e.paperId) && e.studentIds.length === 8)).toBe(true);
+  });
+
   it('keeps a late-evening exam on the same day', () => {
     const now = new Date(2026, 11, 13, 23, 55);
     const at = new Date(sampleCentre(now).exams[0].startsAt);

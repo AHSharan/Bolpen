@@ -45,9 +45,10 @@ describe('the GATE exam screen', () => {
     expect(countsToSpeech(counts, 'mr')).toContain('न पाहिलेले: 1.');
     expect(countsToSpeech(counts, 'te')).toContain('సమీక్ష కోసం గుర్తించినవి: 1.');
     expect(countsToSpeech(counts, 'gu')).toContain('જવાબ ન આપેલા: 1.');
+    expect(countsToSpeech(counts, 'kn')).toContain('ಪರಿಶೀಲನೆಗೆ ಗುರುತಿಸಿದವು: 1.');
   });
 
-  it('every button has a voice command in all five languages', () => {
+  it('every button has a voice command in every language', () => {
     const said: [string, Lang, string][] = [
       ['save and next', 'en', 'save_next'],
       ['mark for review and next', 'en', 'mark_next'],
@@ -79,6 +80,12 @@ describe('the GATE exam screen', () => {
       ['પાછલો પ્રશ્ન', 'gu', 'prev'],
       ['સબમિટ કરો', 'gu', 'submit'],
       ['કેટલા બાકી છે', 'gu', 'status_counts'],
+      ['ಉಳಿಸಿ ಮತ್ತು ಮುಂದೆ', 'kn', 'save_next'],
+      ['ಪರಿಶೀಲನೆಗೆ ಗುರುತಿಸು', 'kn', 'mark_next'],
+      ['ಉತ್ತರ ಅಳಿಸು', 'kn', 'clear_response'],
+      ['ಹಿಂದಿನ ಪ್ರಶ್ನೆ', 'kn', 'prev'],
+      ['ಪರೀಕ್ಷೆ ಸಲ್ಲಿಸು', 'kn', 'submit'],
+      ['ಎಷ್ಟು ಉಳಿದಿವೆ', 'kn', 'status_counts'],
     ];
     for (const [words, lang, want] of said) expect(id(words, lang), `${lang}: ${words}`).toBe(want);
   });
@@ -88,6 +95,7 @@ describe('the GATE exam screen', () => {
     expect(id('how much time is left')).toBe('time_left');
     // Marathi, Telugu and Gujarati match only as listed: a near miss is written.
     expect(id('सेव्ह करा आणि पुढे लिहा', 'mr')).toBe('content_text');
+    expect(id('ಉತ್ತರ ಅಳಿಸು ಎಂದು ಬರೆ', 'kn')).toBe('content_text');
   });
 });
 

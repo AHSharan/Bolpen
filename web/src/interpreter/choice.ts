@@ -21,9 +21,10 @@ const SOUNDS: Record<string, string> = {
   '4': 'D', four: 'D', fourth: 'D',
 };
 
-// વિકલ્પ is "option" in Gujarati; "વિકલ્પ બી છે" ends with છે ("is").
-const LEAD = '(?:(?:my |the )?(?:answer|correct answer|right answer|option|choice|vikalp|विकल्प|पर्याय|ఎంపిక|વિકલ્પ)(?: is| will be| hai| है| आहे)?|tick|mark|choose|pick|i choose|i pick|i think|i think it is|it is|its)';
-const PICK = new RegExp(`^(?:${LEAD} )+(?:option |choice |letter )?(?:number |no )?([^ ]+)(?: hai| है| છે)?$`);
+// વિકલ્પ is "option" in Gujarati; "વિકલ્પ બી છે" ends with છે ("is"). ಆಯ್ಕೆ is "option" in Kannada,
+// ಉತ್ತರ "answer", and "ಆಯ್ಕೆ ಬಿ ಸರಿ" ends with ಸರಿ ("correct").
+const LEAD = '(?:(?:my |the )?(?:answer|correct answer|right answer|option|choice|vikalp|विकल्प|पर्याय|ఎంపిక|વિકલ્પ|ಆಯ್ಕೆ|ಉತ್ತರ)(?: is| will be| hai| है| आहे)?|tick|mark|choose|pick|i choose|i pick|i think|i think it is|it is|its)';
+const PICK = new RegExp(`^(?:${LEAD} )+(?:option |choice |letter )?(?:number |no )?([^ ]+)(?: hai| है| છે| ಸರಿ)?$`);
 // "C is the answer", "option C is correct", "B is the right option".
 const SAID_FIRST = /^(?:(?:the )?(?:option|choice) )?([^ ]+) (?:is|will be) (?:the )?(?:(?:correct|right) )?(?:answer|option|choice|one)$|^(?:(?:the )?(?:option|choice) )?([^ ]+) is (?:correct|right)$/;
 // "the third option", "second one".
@@ -42,7 +43,7 @@ export function matchChoice(key: string, heard: string, ctx: Ctx): Action | null
   const m = PICK.exec(key) ?? ALONE.exec(key) ?? (first ? [first[0], first[1] ?? first[2]] : null) ?? (ord ? [ord[0], ord[1]] : null);
   if (!m) return null;
   // "the answer is 4" is working ("2 + 2 is 4"), not option D: numbers count only after "option".
-  if (NUMBERED.test(m[1]) && !ord && !/(?:^|\s)(?:option|choice|vikalp|विकल्प|पर्याय|ఎంపిక|વિકલ્પ)(?:\s|$)/.test(key)) return null;
+  if (NUMBERED.test(m[1]) && !ord && !/(?:^|\s)(?:option|choice|vikalp|विकल्प|पर्याय|ఎంపిక|વિકલ્પ|ಆಯ್ಕೆ)(?:\s|$)/.test(key)) return null;
   // "4 is the answer" is working too; a letter or a sound-alike said first is an option.
   if (first && NUMBERED.test(m[1]) && !/^(?:the )?(?:option|choice) /.test(key)) return null;
   const letter = SOUNDS[m[1]] ?? (/^[a-h]$/.test(m[1]) ? m[1].toUpperCase() : null);
@@ -61,19 +62,19 @@ export function matchChoice(key: string, heard: string, ctx: Ctx): Action | null
 // English (hinglish.ts); the joining and action words are listed here as they are written.
 
 // "end": English "and" as Chrome writes it in Devanagari and Gujarati (एंड, એન્ડ), read back as "end".
-const AND = new Set(['and', 'end', 'aur', 'और', 'आणि', 'ani', 'మరియు', 'ఇంకా', 'અને', 'ane', '&', 'comma']);
+const AND = new Set(['and', 'end', 'aur', 'और', 'आणि', 'ani', 'మరియు', 'ఇంకా', 'અને', 'ane', 'ಮತ್ತು', 'ಹಾಗೂ', '&', 'comma']);
 // "option", "choice" and their plurals, in every language (numbers count only after one of these).
-const OPTION_WORD = new Set(['option', 'options', 'choice', 'choices', 'letter', 'letters', 'vikalp', 'विकल्प', 'पर्याय', 'ఎంపిక', 'ఎంపికలు', 'વિકલ્પ', 'વિકલ્પો']);
+const OPTION_WORD = new Set(['option', 'options', 'choice', 'choices', 'letter', 'letters', 'vikalp', 'विकल्प', 'पर्याय', 'ఎంపిక', 'ఎంపికలు', 'વિકલ્પ', 'વિકલ્પો', 'ಆಯ್ಕೆ', 'ಆಯ್ಕೆಗಳು']);
 // Words before the letters that only introduce them ("the answers are …").
 const LEAD_WORDS = new Set(['the', 'my', 'answer', 'answers', 'correct', 'right', 'is', 'are', 'will', 'be', 'tick', 'select', 'choose', 'pick', 'i', 'both']);
 // Words after the letters that only close the sentence ("… है", "… आहे", "… છે", "… both",
 // "… are correct", "… are the answers").
-const TAIL_WORDS = new Set(['hai', 'hain', 'है', 'हैं', 'आहे', 'आहेत', 'છે', 'both']);
+const TAIL_WORDS = new Set(['hai', 'hain', 'है', 'हैं', 'आहे', 'आहेत', 'છે', 'ಸರಿ', 'both']);
 const TAIL_PHRASES = /(?: (?:are|is) (?:the )?(?:(?:correct|right) )?(?:answers?|options?|ones?)| (?:are|is) (?:correct|right))$/;
 const ADD_FIRST = new Set(['add', 'plus']);
-const ADD_LAST = new Set(['too', 'as well', 'bhi', 'भी', 'jodo', 'जोडो', 'जोडा', 'पण', 'జోడించు', 'జోడించండి', 'కూడా', 'ઉમેરો', 'પણ'].map((p) => commandKey(p)));
+const ADD_LAST = new Set(['too', 'as well', 'bhi', 'भी', 'jodo', 'जोडो', 'जोडा', 'पण', 'జోడించు', 'జోడించండి', 'కూడా', 'ઉમેરો', 'પણ', 'ಸೇರಿಸು', 'ಸೇರಿಸಿ', 'ಕೂಡ'].map((p) => commandKey(p)));
 const REMOVE_FIRST = new Set(['remove', 'untick', 'unselect', 'deselect', 'drop']);
-const REMOVE_LAST = new Set(['hatao', 'हटाओ', 'निकालो', 'काढा', 'काढून टाका', 'తీసివేయి', 'తీసివేయండి', 'తొలగించు', 'કાઢો', 'હટાવો'].map((p) => commandKey(p)));
+const REMOVE_LAST = new Set(['hatao', 'हटाओ', 'निकालो', 'काढा', 'काढून टाका', 'తీసివేయి', 'తీసివేయండి', 'తొలగించు', 'કાઢો', 'હટાવો', 'ತೆಗೆ', 'ತೆಗೆಯಿರಿ', 'ತೆಗೆದುಹಾಕು', 'ತೆಗೆದುಹಾಕಿ'].map((p) => commandKey(p)));
 const MULTI_CLEAR = new Set(
   [
     'clear', 'clear all', 'clear choices', 'clear my choices', 'clear the choices', 'clear options', 'clear the options', 'clear selection', 'clear my selection',
@@ -82,6 +83,7 @@ const MULTI_CLEAR = new Set(
     'निवड पुसा', 'सर्व काढा', 'सगळे काढा',
     'అన్నీ తీసివేయి', 'ఎంపికలు తొలగించు', 'అన్నీ తొలగించు',
     'બધું કાઢો', 'બધા કાઢો', 'પસંદગી સાફ કરો',
+    'ಎಲ್ಲಾ ತೆಗೆ', 'ಎಲ್ಲವನ್ನೂ ತೆಗೆ', 'ಎಲ್ಲಾ ತೆಗೆದುಹಾಕು', 'ಆಯ್ಕೆ ಅಳಿಸು',
   ].map((p) => commandKey(p)),
 );
 

@@ -6,21 +6,22 @@ import type { Action } from './types';
 
 // Numerical answer: the answer is one number, said or typed.
 //   "2.5", "minus 3.75", "the answer is 12", "two point five", "point zero five", "negative 4"
-//   Hindi "दो दशमलव पांच", Marathi "दोन दशांश पाच", Telugu "రెండు పాయింట్ ఐదు", Gujarati "બે પોઇન્ટ પાંચ".
+//   Hindi "दो दशमलव पांच", Marathi "दोन दशांश पाच", Telugu "రెండు పాయింట్ ఐదు", Gujarati "બે પોઇન્ટ પાંચ",
+//   Kannada "ಎರಡು ಪಾಯಿಂಟ್ ಐದು".
 // Chrome usually writes numbers as digits in every language; number words are read too. Only a
 // whole utterance that is one number is the answer: anything else said is rough work.
 
-const MINUS = new Set(['minus', 'negative', 'माइनस', 'मायनस', 'ऋण', 'उणे', 'మైనస్', 'ఋణ', 'માઇનસ', 'માઈનસ', 'ઋણ']);
-const POINT = new Set(['point', 'dot', 'decimal', 'दशमलव', 'पॉइंट', 'पॉईंट', 'पोइंट', 'दशांश', 'పాయింట్', 'దశాంశం', 'పాయింటు', 'પોઇન્ટ', 'પોઈન્ટ', 'દશાંશ'].map((p) => commandKey(p)));
+const MINUS = new Set(['minus', 'negative', 'माइनस', 'मायनस', 'ऋण', 'उणे', 'మైనస్', 'ఋణ', 'માઇનસ', 'માઈનસ', 'ઋણ', 'ಮೈನಸ್', 'ಋಣ']);
+const POINT = new Set(['point', 'dot', 'decimal', 'दशमलव', 'पॉइंट', 'पॉईंट', 'पोइंट', 'दशांश', 'పాయింట్', 'దశాంశం', 'పాయింటు', 'પોઇન્ટ', 'પોઈન્ટ', 'દશાંશ', 'ಪಾಯಿಂಟ್', 'ದಶಮಾಂಶ', 'ಬಿಂದು'].map((p) => commandKey(p)));
 // Words before the number that only introduce it, and words after it that close the sentence.
-const LEAD = /^(?:(?:so |and )?(?:my |the |final )?(?:answer|value|result)(?: is| will be| comes to| comes out to)?|it is|its|it's|enter|type|write|उत्तर(?: है)?|जवाब(?: है)?|उत्तर आहे|సమాధానం|జవాబు|જવાબ(?: છે)?|ઉત્તર(?: છે)?)\s+/;
+const LEAD = /^(?:(?:so |and )?(?:my |the |final )?(?:answer|value|result)(?: is| will be| comes to| comes out to)?|it is|its|it's|enter|type|write|उत्तर(?: है)?|जवाब(?: है)?|उत्तर आहे|సమాధానం|జవాబు|જવાબ(?: છે)?|ઉત્તર(?: છે)?|ಉತ್ತರ(?:ವು)?)\s+/;
 // "… है", and a full stop said after the number.
-const TAIL = /\s+(?:है|आहे|છે|hai|full stop|fullstop|period|पूर्ण विराम|पूर्णविराम)$/;
-const CLEAR = /^(?:clear|clear it|clear the number|clear number|clear the answer box|delete the number|साफ करो|पुसा|తుడిచివేయి|સાફ કરો)$/;
-const BACKSPACE = /^(?:backspace|back space|delete last digit|delete the last digit|remove last digit|remove the last digit|आखिरी अंक हटाओ|शेवटचा अंक काढा|చివరి అంకె తొలగించు|છેલ્લો અંક કાઢો)$/;
+const TAIL = /\s+(?:है|आहे|છે|hai|full stop|fullstop|period|पूर्ण विराम|पूर्णविराम|ಪೂರ್ಣ ವಿರಾಮ|ಪೂರ್ಣವಿರಾಮ)$/;
+const CLEAR = /^(?:clear|clear it|clear the number|clear number|clear the answer box|delete the number|साफ करो|पुसा|తుడిచివేయి|સાફ કરો|ಅಳಿಸು|ಅಳಿಸಿ|ಸಂಖ್ಯೆ ಅಳಿಸು)$/;
+const BACKSPACE = /^(?:backspace|back space|delete last digit|delete the last digit|remove last digit|remove the last digit|आखिरी अंक हटाओ|शेवटचा अंक काढा|చివరి అంకె తొలగించు|છેલ્લો અંક કાઢો|ಕೊನೆಯ ಅಂಕೆ ಅಳಿಸು|ಕೊನೆಯ ಅಂಕಿ ಅಳಿಸು)$/;
 
-// Zero in Telugu and Gujarati (Hindi and Marathi "शून्य" is read in numbers.ts).
-const ZERO: Record<string, string> = { 'సున్నా': 'zero', 'શૂન્ય': 'zero' };
+// Zero in Telugu, Gujarati and Kannada (Hindi and Marathi "शून्य" is read in numbers.ts).
+const ZERO: Record<string, string> = { 'సున్నా': 'zero', 'શૂન્ય': 'zero', 'ಸೊನ್ನೆ': 'zero', 'ಶೂನ್ಯ': 'zero' };
 
 /** The longest a numerical answer can be, as on the GATE keypad's display. */
 export const MAX_NUMBER_LENGTH = 12;
@@ -111,7 +112,7 @@ function readWhole(toks: string[], i: number): { value: string; next: number } |
   return Number.isSafeInteger(total) ? { value: String(total), next } : null;
 }
 
-/** "डेढ़", "ढाई", "साढ़े तीन", "अडीच", "દોઢ", "రెండున్నర": a whole number and a half, as said in India. */
+/** "डेढ़", "ढाई", "साढ़े तीन", "अडीच", "દોઢ", "రెండున్నర", "ಎರಡೂವರೆ": a whole number and a half, as said in India. */
 const ONE_AND_HALF = new Set(['dedh', 'डेढ़', 'डेढ', 'दीड', 'દોઢ', 'ఒకటిన్నర']);
 const TWO_AND_HALF = new Set(['dhai', 'dhaai', 'ढाई', 'अडीच', 'અઢી', 'రెండున్నర']);
 const AND_A_HALF = new Set(['sadhe', 'saadhe', 'साढ़े', 'साढे', 'साडे', 'સાડા']);
@@ -123,6 +124,11 @@ function halves(t: string): string | null {
   // Telugu "మూడున్నర" (3.5): the number with -న్నర.
   if (toks.length === 1 && /న్నర$/.test(toks[0])) {
     const w = readWhole(romanCommandKey(toks[0].replace(/న్నర$/, '')).split(' '), 0);
+    return w ? `${w.value}.5` : null;
+  }
+  // Kannada "ಮೂರೂವರೆ" (3.5): the number's last ು becomes ೂ, then ವರೆ.
+  if (toks.length === 1 && /ೂವರೆ$/.test(toks[0])) {
+    const w = readWhole(romanCommandKey(toks[0].replace(/ೂವರೆ$/, 'ು')).split(' '), 0);
     return w ? `${w.value}.5` : null;
   }
   if (toks.length >= 2 && AND_A_HALF.has(toks[0])) {

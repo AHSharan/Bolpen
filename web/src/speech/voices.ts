@@ -30,7 +30,7 @@ export function rankVoices(list: SpeechSynthesisVoice[], lang: Lang, offline: bo
     const t = tag(v);
     if (lang === 'en') return t.startsWith('en') ? (ENGLISH_PREFERENCE[t] ?? 0) : null;
     if (t.startsWith(lang)) return 30;
-    // A Hindi voice reads Marathi (same script) far better than none. Telugu and Gujarati have no
+    // A Hindi voice reads Marathi (same script) far better than none. Telugu, Gujarati and Kannada have no
     // stand-in in the browser: their Piper voice reads them (see chooseReader), and until it is
     // on this laptop, the "Bolpen says" panel shows the words instead.
     if (lang === 'mr' && t.startsWith('hi')) return 0;
@@ -88,7 +88,7 @@ export interface ReaderInput {
 /**
  * Which voice reads aloud. The student's choice when it can read here; else a Piper voice saved
  * on this laptop (natural, and it works offline); else the browser's most natural voice; else
- * none, and the words are shown. With no voice at all (Telugu and Gujarati in Chrome), the
+ * none, and the words are shown. With no voice at all (Telugu, Gujarati and Kannada in Chrome), the
  * language's Piper voice is downloaded for next time.
  */
 export function chooseReader(i: ReaderInput): { reader: Reader; download: PiperVoice | null } {

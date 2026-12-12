@@ -1,8 +1,10 @@
 import { INDIC } from '@shared/langs';
+import { KANNADA_ORDINALS, KANNADA_WORDS } from './kannada';
 
 // While Bolpen listens in Hindi or Marathi, English commands come back written in Devanagari
 // ("नेक्स्ट क्वेश्चन" for "next question"), in Telugu script while it listens in Telugu
-// ("నెక్స్ట్ క్వశ్చన్"), and in Gujarati script while it listens in Gujarati ("નેક્સ્ટ ક્વેશ્ચન").
+// ("నెక్స్ట్ క్వశ్చన్"), in Gujarati script while it listens in Gujarati ("નેક્સ્ટ ક્વેશ્ચન"), and in
+// Kannada script while it listens in Kannada ("ನೆಕ್ಸ್ಟ್ ಕ್ವೆಶ್ಚನ್", see kannada.ts).
 // For commands only, these words are read back as English, so every
 // English command also works on any question. Dictation is untouched.
 
@@ -67,6 +69,7 @@ const WORDS: Record<string, string> = {
   ఇరవై: 'twenty', ముప్పై: 'thirty', నలభై: 'forty', యాభై: 'fifty', అరవై: 'sixty', డెబ్బై: 'seventy', ఎనభై: 'eighty', తొంభై: 'ninety', వంద: '100', వెయ్యి: '1000', లక్ష: 'lakh', కోటి: 'crore',
   અગિયાર: 'eleven', બાર: 'twelve', તેર: 'thirteen', ચૌદ: 'fourteen', પંદર: 'fifteen', સોળ: 'sixteen', સત્તર: 'seventeen', અઢાર: 'eighteen', ઓગણીસ: 'nineteen',
   વીસ: 'twenty', ત્રીસ: 'thirty', ચાલીસ: 'forty', પચાસ: 'fifty', સાઠ: 'sixty', સિત્તેર: 'seventy', એંસી: 'eighty', નેવું: 'ninety', સો: 'hundred', હજાર: 'thousand', લાખ: 'lakh', કરોડ: 'crore',
+  कन्नड: 'kannada', ...KANNADA_WORDS,
 };
 const DIGITS = '०१२३४५६७८९';
 
@@ -94,9 +97,10 @@ const ORDINALS: [RegExp, number][] = [
   [/^(?:sixth|chhatha|chhata|chatha|छठा|छठे|छठी|છઠ્ઠો|છઠ્ઠા|છઠ્ઠું)$/, 6],
   [/^(?:seventh|saatva|satva|saatwa|सातवां|सातवा|सातवें|सातवे|સાતમો|સાતમા|સાતમું)$/, 7],
   [/^(?:eighth|aathva|athva|आठवां|आठवा|आठवें|આઠમો|આઠમા|આઠમું)$/, 8],
+  ...KANNADA_ORDINALS,
 ];
-const Q_WORD = '(?:question|prashn|prashna|prashan|prasn|prasna|prasun|prashun|sawal|savaal|sawaal|savaal|प्रश्न|प्रशन|सवाल|પ્રશ્ન|સવાલ)';
-const ORDINAL_GOTO = new RegExp(`^(?:go to |goto |jump to |take me to |go back to )?(?:the )?([^ ]+) ${Q_WORD}(?: (?:par|pe|pr) (?:jao|jaao|chalo)| पर जाओ| पे जाओ| पर चलो| પર જાઓ| પર જાવ)?$`);
+const Q_WORD = '(?:question|prashn|prashna|prashan|prasn|prasna|prasun|prashun|sawal|savaal|sawaal|savaal|प्रश्न|प्रशन|सवाल|પ્રશ્ન|સવાલ|ಪ್ರಶ್ನೆ|ಪ್ರಶ್ನೆಗೆ)';
+const ORDINAL_GOTO = new RegExp(`^(?:go to |goto |jump to |take me to |go back to )?(?:the )?([^ ]+) ${Q_WORD}(?: (?:par|pe|pr) (?:jao|jaao|chalo)| पर जाओ| पे जाओ| पर चलो| પર જાઓ| પર જાવ| ಹೋಗು| ಹೋಗಿ)?$`);
 
 export function ordinalQuestion(key: string): number | null {
   const m = ORDINAL_GOTO.exec(key);

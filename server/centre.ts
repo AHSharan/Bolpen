@@ -85,6 +85,7 @@ export const DEMO_EXAMS: [string, string, string, number][] = [
   ['e-marathi', 'p-mr', 'मराठी · Science and maths test', 30],
   ['e-telugu', 'p-te', 'తెలుగు · Science and maths test', 30],
   ['e-gujarati', 'p-gu', 'ગુજરાતી · Science and maths test', 30],
+  ['e-kannada', 'p-kn', 'ಕನ್ನಡ · Science and maths test', 30],
   ['e-gate', 'p-gate', 'GATE-style practice paper', 30],
 ];
 

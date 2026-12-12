@@ -50,6 +50,8 @@ const LANG_WORDS: [RegExp, Lang][] = [
   [/^(?:in\s+)?(?:marathi|मराठी)\b/i, 'mr'],
   [/^(?:in\s+)?(?:telugu|తెలుగు)\b/i, 'te'],
   [/^(?:in\s+)?(?:gujarati|ગુજરાતી)\b/i, 'gu'],
+  // No \b after Kannada script: it is not a word character to the regex.
+  [/^(?:in\s+)?(?:kannada\b|ಕನ್ನಡ(?![ಀ-೿]))/i, 'kn'],
   [/^(?:in\s+)?english\b/i, 'en'],
 ];
 const MODE_WORDS: [RegExp, SpokenQuestion['mode']][] = [
@@ -110,6 +112,7 @@ function header(rest: string): { marks?: number; lang?: Lang; mode?: SpokenQuest
 function scriptLang(text: string): Lang | null {
   if (/[ఀ-౿]/.test(text)) return 'te';
   if (/[઀-૿]/.test(text)) return 'gu';
+  if (/[ಀ-೿]/.test(text)) return 'kn';
   if (/[ऀ-ॿ]/.test(text)) return 'hi';
   return null;
 }

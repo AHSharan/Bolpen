@@ -1,12 +1,12 @@
 import { expect, Page, test } from '@playwright/test';
 import { FAKE, say } from './fake-speech';
 
-// A whole exam in one language: the teacher loads the Telugu (Gujarati, Marathi) sample paper, the
+// A whole exam in one language: the teacher loads the Telugu (Gujarati, Kannada, Marathi) sample paper, the
 // student joins and answers by voice in that language. Chrome listens in the paper's language.
 
 test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 
-async function examIn(page: Page, paper: 'te' | 'mr' | 'gu') {
+async function examIn(page: Page, paper: 'te' | 'mr' | 'gu' | 'kn') {
   await page.addInitScript(FAKE);
   await page.goto('/');
   await page.evaluate(async () => {
@@ -90,6 +90,34 @@ test('a whole exam in Gujarati, by voice', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).__fake.spoken.join(' '))).not.toContain('સ્વચ્છ આકાશ');
   await speak(page, 'પ્રશ્ન એક');
   await expect(page.getByTestId('answer')).toContainText('ખોરાક બનાવે છે.');
+});
+
+test('a whole exam in Kannada, by voice', async ({ page }) => {
+  await examIn(page, 'kn');
+  await expect(page.getByTestId('lang-pill')).toHaveText('ಕನ್ನಡ');
+  await expect(page.getByTestId('question-text')).toContainText('ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ');
+  await expect.poll(() => recogniserLang(page)).toBe('kn-IN');
+
+  // An answer in Kannada with a spoken comma and full stop.
+  await speak(page, 'ಸಸ್ಯಗಳು ಸೂರ್ಯನ ಬೆಳಕು ಅಲ್ಪ ವಿರಾಮ ನೀರಿನ ಸಹಾಯದಿಂದ ಆಹಾರ ತಯಾರಿಸುತ್ತವೆ ಪೂರ್ಣ ವಿರಾಮ');
+  await expect(page.getByTestId('answer')).toContainText('ಸಸ್ಯಗಳು ಸೂರ್ಯನ ಬೆಳಕು, ನೀರಿನ ಸಹಾಯದಿಂದ ಆಹಾರ ತಯಾರಿಸುತ್ತವೆ.');
+
+  // Commands in Kannada, and English ones as Chrome writes them in Kannada script.
+  await speak(page, 'ಮುಂದಿನ ಪ್ರಶ್ನೆ');
+  await expect(page.getByTestId('question-text')).toContainText('ಶುಭ್ರವಾದ ಆಕಾಶ');
+  await speak(page, 'ಪ್ರಶ್ನೆ ಮೂರು');
+  await expect(page.getByTestId('question-text')).toContainText('ನೀರಿನ ರಾಸಾಯನಿಕ ಸೂತ್ರ');
+  await speak(page, 'ಆಪ್ಷನ್ ಬಿ');
+  await expect(page.getByTestId('option-B')).toHaveAttribute('aria-pressed', 'true');
+  await speak(page, 'ಪ್ರೀವಿಯಸ್ ಕ್ವೆಶ್ಚನ್');
+  await expect(page.getByTestId('question-text')).toContainText('ಶುಭ್ರವಾದ ಆಕಾಶ');
+
+  // No Kannada voice in this browser and no Piper voice saved: the question is shown, never read in an English voice.
+  await speak(page, 'ಪ್ರಶ್ನೆ ಓದು');
+  await expect(page.locator('.spoken-note')).toContainText('ಶುಭ್ರವಾದ ಆಕಾಶ');
+  expect(await page.evaluate(() => (window as any).__fake.spoken.join(' '))).not.toContain('ಶುಭ್ರವಾದ ಆಕಾಶ');
+  await speak(page, 'ಪ್ರಶ್ನೆ ಒಂದು');
+  await expect(page.getByTestId('answer')).toContainText('ಆಹಾರ ತಯಾರಿಸುತ್ತವೆ.');
 });
 
 test('a whole exam in Marathi, by voice', async ({ page }) => {

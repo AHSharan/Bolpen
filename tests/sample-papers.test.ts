@@ -16,7 +16,7 @@ describe('the sample papers', () => {
     expect(p.errors).toEqual([]);
   });
 
-  it.each(['en', 'hi', 'mr', 'te', 'gu'] as const)('the %s paper has written answers, maths working and multiple choice', (lang) => {
+  it.each(['en', 'hi', 'mr', 'te', 'gu', 'kn'] as const)('the %s paper has written answers, maths working and multiple choice', (lang) => {
     const p = papers.find((x) => x.id === (lang === 'en' ? 'demo' : lang))!;
     const modes = new Set(p.paper.questions.map((q) => q.mode));
     expect(modes.has('text')).toBe(true);
@@ -54,6 +54,8 @@ describe('the sample papers', () => {
     expect(sayable('sin 60° = √3/2', 'en')).toBe('sine 60 degrees equals square root of 3 by 2');
     expect(say('hi', 4)).toContain('एक्स');
     expect(say('hi', 5)).toContain('12 वोल्ट');
-    for (const lang of ['hi', 'mr', 'te', 'gu'] as Lang[]) expect(LANGS[lang].script!.test(say(lang, 6))).toBe(true);
+    expect(say('kn', 6)).toContain('ವರ್ಗಮೂಲ 3 ಬೈ 2');
+    expect(say('kn', 5)).toContain('12 ವೋಲ್ಟ್');
+    for (const lang of ['hi', 'mr', 'te', 'gu', 'kn'] as Lang[]) expect(LANGS[lang].script!.test(say(lang, 6))).toBe(true);
   });
 });
