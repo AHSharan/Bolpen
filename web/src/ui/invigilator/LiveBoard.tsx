@@ -6,12 +6,13 @@ import { AccessFields } from '../components/AccessFields';
 import { AppHeader } from '../components/AppHeader';
 import './board.css';
 
-// The invigilator's live board: one card per candidate, refreshed every 2 seconds. Before the
-// start it shows who has logged in and is ready; after, what each computer is doing. A candidate
-// who locks (left the exam) shows at the top until unlocked. Everything here is a request to the
-// centre's server; each computer picks it up with its next live status (about a second).
+// The invigilator's live board: one card per candidate, refreshed every second, as often as each
+// computer reports. Before the start it shows who has logged in and is ready; after, what each
+// computer is doing. A candidate who locks (left the exam) shows at the top until unlocked.
+// Everything here is a request to the centre's server; each computer picks it up with its next
+// live status (about a second).
 
-export const BOARD_EVERY_MS = 2000;
+export const BOARD_EVERY_MS = 1000;
 /** A laptop that has not been heard from for this long shows as not connected. */
 export const STALE_MS = 15_000;
 
@@ -90,8 +91,20 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
   const skew = useRef(0);
   const last = useRef<Record<string, LiveState>>({});
   const [, redraw] = useState(0);
+  // One check at a time: on a slow connection the next one waits for this one.
+  const polling = useRef(false);
 
   async function poll() {
+    if (polling.current) return;
+    polling.current = true;
+    try {
+      await pollOnce();
+    } finally {
+      polling.current = false;
+    }
+  }
+
+  async function pollOnce() {
     // The exam too: whether it has started.
     void getJson<CentreExam>(`/exams/${encodeURIComponent(examId)}`)
       .then(({ body }) => body?.id && setExam(body))
