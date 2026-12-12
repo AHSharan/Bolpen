@@ -6274,3 +6274,45 @@ button.st-shape {
   position: relative;
   z-index: 1;
 }
+
+
+/* A phone (500 px wide): the exam's top bar takes two rows. The controls and the timer stay on the
+   first, the question numbers scroll along the second, so they never sit under the timer, and
+   "What can I say?" stays in reach. */
+@media (max-width: 600px) {
+  .exam > .topbar {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    row-gap: 2px;
+  }
+  .exam > .topbar > .spacer {
+    display: block;
+    flex: 1;
+  }
+  .exam > .topbar > .navdots {
+    order: 10;
+    flex: 1 0 100%;
+    margin: 0;
+    padding-bottom: 2px;
+  }
+  .exam > .topbar > .icon-btn[aria-label='What can I say?'] {
+    display: inline-flex;
+  }
+  .exam > .topbar > .timer {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+/* The student sign-in: the voice bar is taller on a phone (its hints wrap), so leave more room
+   under "Not you? Go back" for it. */
+.signin-main.has-voicebar {
+  padding-bottom: 190px;
+}
+@media (max-width: 600px) {
+  .signin-main.has-voicebar {
+    padding-bottom: 300px;
+  }
+}

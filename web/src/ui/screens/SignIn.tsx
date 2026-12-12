@@ -4,7 +4,8 @@ import { centreApi } from '../../api';
 import { navigate } from '../../router';
 import { DEMO_STAFF, Role, signIn } from '../../state/account';
 import { engine } from '../../state/exam';
-import { findByName, useVoiceNav } from '../../state/voice-nav';
+import { editDistance } from '../../interpreter/fuzzy';
+import { findByName, navConfirm, useVoiceNav } from '../../state/voice-nav';
 import { AppHeader, SPACES } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { VoiceBar } from '../components/VoiceBar';
@@ -47,6 +48,16 @@ export function SignIn({ role }: { role: Role }) {
   );
 }
 
+/** The student whose name is within a couple of letters of what was heard, if one is clearly nearest. */
+function closest(students: Student[], said: string): Student | null {
+  const k = said.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+  if (k.length < 3) return null;
+  const scored = students.map((s) => ({ s, d: editDistance([...k], [...s.name.toLowerCase()]) })).sort((a, b) => a.d - b.d);
+  const limit = Math.max(2, Math.floor(k.length / 5));
+  if (!scored.length || scored[0].d > limit) return null;
+  return scored[1] && scored[1].d === scored[0].d ? null : scored[0].s;
+}
+
 function PickStudent() {
   const { data: students, error, reload } = useLoad(() => centreApi.students());
   const [filter, setFilter] = useState('');
@@ -55,14 +66,23 @@ function PickStudent() {
 
   useVoiceNav(
     [
-      ...(students ?? []).map((s) => ({ say: [s.name, `i am ${s.name}`, `i'm ${s.name}`], run: () => pick(s) })),
+      // "I am …" goes through the next command, so a name heard slightly off gets a "Did you mean" instead of a wrong sign-in.
+      ...(students ?? []).map((s) => ({ say: [s.name], run: () => pick(s) })),
       {
         sayWith: ['i am', "i'm", 'my name is', 'this is', 'sign in as'],
         hint: 'I am …',
         run: (rest: string) => {
           const f = findByName(students ?? [], (s) => s.name, rest);
           if (f.item) return void pick(f.item);
-          return f.many ? `Which one: ${f.many.map((s) => s.name).join(' or ')}? Say your full name.` : `"${rest}" is not on the class list. Say your name as the teacher wrote it.`;
+          if (f.many) return `Which one: ${f.many.map((s) => s.name).join(' or ')}? Say your full name.`;
+          // A name heard slightly off ("kabeer" for "Kabir"): offer the nearest one, and wait for a yes.
+          const close = closest(students ?? [], rest);
+          if (close) {
+            const text = `Did you mean ${close.name}? Say "yes" or "no".`;
+            navConfirm.value = { text, yesWords: ['yes', 'yes it is'], yes: () => pick(close) };
+            return text;
+          }
+          return `"${rest}" is not on the class list. Say your name as the teacher wrote it.`;
         },
       },
       { say: ['guest', 'continue as a guest', 'sign in as a guest'], hint: 'Continue as a guest', run: guest },
