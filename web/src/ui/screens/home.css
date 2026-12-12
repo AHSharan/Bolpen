@@ -1,0 +1,376 @@
+/* The front page. Colours come only from the theme's variables, so every theme (light, dark,
+   high contrast, the booklet) applies here unchanged. No web fonts. */
+
+.screen.lp {
+  /* The bands run edge to edge; their contents keep to --lp-max. */
+  max-width: none;
+  padding: 0;
+}
+.screen.lp > .appbar {
+  max-width: var(--lp-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 32px;
+  padding-right: 32px;
+}
+.lp {
+  --lp-max: 1240px;
+  --lp-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+}
+
+.lp-label {
+  margin: 0;
+  font-family: var(--lp-mono);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+/* The hero sits on squared paper, like an answer booklet. */
+.lp-hero-band {
+  background-color: var(--surface-2);
+  background-image: linear-gradient(var(--hair) 1px, transparent 1px), linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+  background-size: 28px 28px;
+  border-bottom: 1px solid var(--hair-2);
+}
+.lp-hero {
+  max-width: var(--lp-max);
+  margin: 0 auto;
+  padding: 56px 32px 48px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 48px;
+  align-items: flex-end;
+}
+.lp-hero-text {
+  flex: 1 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.lp-eyebrow {
+  margin: 0;
+  font-family: var(--lp-mono);
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.lp-hero h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+/* A highlighter stroke under "Nothing more.", flat and straight. */
+.lp-mark {
+  background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 92%, transparent 92%);
+}
+.lp-lede {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--ink-2);
+  max-width: 34em;
+}
+.lp-hero-card {
+  flex: 1 1 340px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-l);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lp-continue {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--hair-2);
+}
+.lp-continue .lp-label {
+  color: var(--amber);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.lp-continue-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.lp-continue .btn {
+  align-self: flex-start;
+}
+.lp-say {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-2);
+}
+.lp-say > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.lp-body {
+  max-width: var(--lp-max);
+  margin: 0 auto;
+  padding: 48px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+.lp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lp-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.lp-section-head h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+}
+
+/* Who are you: three large cards, each in its space's own accent. */
+.lp-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.lp-role {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--accent-tint);
+  color: var(--ink);
+  border: 1.5px solid transparent;
+  border-radius: var(--r-l);
+  padding: 24px;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  transition: border-color var(--fast) var(--ease);
+}
+.lp-role:hover {
+  border-color: var(--accent);
+}
+.lp-role:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.lp-role-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--accent);
+}
+.lp-chip {
+  font-family: var(--lp-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.lp-role-text {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lp-role-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.lp-role-sub {
+  color: var(--ink-2);
+}
+.lp-try {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* The demo exam room: one ruled list, a row per exam. */
+.lp-room {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--surface);
+}
+.lp-room-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--hair);
+}
+.lp-room-row:last-child {
+  border-bottom: 0;
+}
+.lp-room-row[hidden] {
+  display: none;
+}
+.lp-room-no {
+  width: 2em;
+  color: var(--accent);
+  font-weight: 600;
+}
+.lp-room-main {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lp-room-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.lp-room-meta {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.lp-room-actions {
+  display: flex;
+  gap: 8px;
+}
+.lp-room-foot {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+/* What a student says: the words in quotes, then what goes on the sheet. */
+.lp-say-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.lp-say-card {
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lp-say-kind {
+  align-self: flex-start;
+  font-family: var(--lp-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-tint);
+  border-radius: var(--r-s);
+  padding: 2px 8px;
+}
+.lp-said {
+  margin: 0;
+  color: var(--ink-2);
+}
+.lp-wrote {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--hair-2);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* The footer: ink background, paper-coloured words. */
+.lp-foot {
+  background: var(--ink);
+  color: var(--surface-2);
+}
+.lp-foot-cols {
+  max-width: var(--lp-max);
+  margin: 0 auto;
+  padding: 48px 32px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 56px;
+}
+.lp-foot-cols > nav {
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.lp-foot-about {
+  flex: 2 1 300px;
+  min-width: 0;
+}
+.lp-foot-about p {
+  margin: 0 0 10px;
+  max-width: 24em;
+}
+.lp-foot-name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--bg);
+}
+.lp-foot-mark {
+  font-family: var(--lp-mono);
+  color: var(--mark);
+}
+.lp-foot .lp-label {
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+.lp-foot .link-btn {
+  color: var(--bg);
+}
+.lp-foot .link-btn:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+}
+.lp-foot-line {
+  max-width: var(--lp-max);
+  margin: 0 auto;
+  padding: 16px 32px 24px;
+  border-top: 1px solid var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  font-size: 0.85rem;
+  color: var(--hair-2);
+}
+
+@media (max-width: 600px) {
+  .lp-hero,
+  .lp-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .lp-foot-cols,
+  .lp-foot-line {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
