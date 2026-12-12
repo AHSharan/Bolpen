@@ -1332,6 +1332,8 @@ async function runCommand(id: CommandId, args: Record<string, string | number>, 
     case 'review':
     case 'submit':
       await logCommand(id, u);
+      // On the review page, handing in is asked for: now, and only now, "are you sure?".
+      if (id === 'submit' && route.value.startsWith('/review')) return askSubmitConfirmation();
       return openReview(id === 'submit');
     case 'clear':
     case 'clear_diagram': {
@@ -1373,8 +1375,7 @@ export async function openReview(fromSubmit: boolean) {
   const q = currentQuestion.value!;
   await log({ type: 'review', questionId: q.id, data: { fromSubmit } });
   navigate('/review');
-  // "Are you sure?" only once the student has asked to submit: looking over the answers asks nothing.
-  if (fromSubmit) return askSubmitConfirmation();
+  // Nothing is asked on arrival: "are you sure?" waits for "hand in my answers".
   const s = session.value!;
   const lang = examLang(s.paper);
   void speak(`${countsToSpeech(statusCounts(s.paper.questions, s), lang)} ${stringsFor(lang).reviewNext}`, lang);
@@ -1387,15 +1388,15 @@ route.subscribe((r) => {
   if (confirmPrompt.peek()?.kind === 'submit' && !r.startsWith('/review')) confirmPrompt.value = null;
 });
 
-/** Before submitting: how many questions are in each state, said aloud, then "are you sure?". */
+/** "Are you sure?", after the student asked to hand in. */
 export function askSubmitConfirmation() {
   const s = session.value;
   // Shown and said in the exam's language, with the summary before it in the same language.
   const lang = examLang(s?.paper);
   const c = confirmText(lang, 'submit');
   confirmPrompt.value = { kind: 'submit', text: c.shown };
-  const summary = s && s.header.kind !== 'notebook' ? `${countsToSpeech(statusCounts(s.paper.questions, s), lang)} ` : '';
-  void speak(`${summary}${c.spoken}`, lang);
+  // The counts were read aloud when the page opened.
+  void speak(c.spoken, lang);
 }
 
 /**

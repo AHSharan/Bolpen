@@ -34,6 +34,7 @@ test('replay: the slider rebuilds the answer as it stood, and the keys step', as
   await expect(answer).toContainText('The sky is blue.');
 
   await type(page, 'submit exam');
+  await type(page, 'hand in my answers');
   await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
   await type(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });

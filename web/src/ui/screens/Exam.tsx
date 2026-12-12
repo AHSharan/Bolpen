@@ -563,7 +563,7 @@ export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
   // The review page has its own two things to say, until "are you sure?" is asked.
   const reviewing = route.value.startsWith('/review') && !c && !checkWords.active.value;
   const hintList = (key: typeof hintKey, at: number) =>
-    reviewing ? [tr.submitExam, tr.backToExam].map((t) => t.toLowerCase()) : pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2, hintOpts)] : hintsFor(key, at, 3, hintOpts);
+    reviewing ? [tr.handIn, tr.backToExam].map((t) => t.toLowerCase()) : pictured && ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(key) ? ['describe the picture', ...hintsFor(key, at, 2, hintOpts)] : hintsFor(key, at, 3, hintOpts);
 
   async function onOrb() {
     if (state === 'error' || state === 'nomic' || engine.state.value === 'off') {

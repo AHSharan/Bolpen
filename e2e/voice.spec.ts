@@ -81,6 +81,8 @@ test('voice: merging, unsure words, restarts, echo guard, check words, submit wi
   await say(page, 'submit exam');
   await expect(page.getByTestId('review')).toBeVisible();
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'hand in my answers');
+  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/);
   await expect(page.getByTestId('cover-summary')).not.toContainText(' 0 spoken utterances');
@@ -114,6 +116,8 @@ test("voice: Bolpen's own time for each line is on the answer sheet, not in the 
   await say(page, 'submit exam');
   await expect(page.getByTestId('review')).toBeVisible();
   // Bolpen reads the summary aloud first; it listens again after that.
+  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'hand in my answers');
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
   await say(page, 'yes submit');
   const speed = page.getByTestId('stats-speed');

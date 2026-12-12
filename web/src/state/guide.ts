@@ -121,7 +121,7 @@ export const STEPS: GuideStep[] = [
     page: 'exam',
     title: 'Submit and sign',
     body: 'Submitting needs a spoken "yes". The centre then signs the whole record.',
-    say: ['submit exam', 'yes submit'],
+    say: ['submit exam', 'hand in my answers', 'yes submit'],
     done: () => !!session.value?.submitted,
   },
   {

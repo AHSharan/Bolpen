@@ -126,6 +126,12 @@ test('the GATE exam screen: five statuses, the five buttons by voice and by tap,
   await expect(page.getByTestId('summary-not_answered')).toHaveText('2');
   await expect(page.getByTestId('summary-not_visited')).toHaveText('0');
   await expect(page.getByTestId('summary-answered_marked')).toHaveText('1');
+  // Nothing is asked on arrival; each row says what is there.
+  await expect(page.getByTestId('confirm-bar')).toHaveCount(0);
+  await expect(page.getByTestId('review-heading')).toContainText('3 of 5 answered');
+  await expect(page.getByTestId('wrote-1')).toHaveText('B');
+  await expect(page.getByTestId('review-who')).toBeVisible();
+  await say(page, 'hand in my answers');
   await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });

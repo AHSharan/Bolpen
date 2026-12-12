@@ -70,6 +70,7 @@ test('multiple select: ticked by voice and by tapping, logged, and on the signed
 
   // Every change is in the signed record: the answer sheet shows the ticks.
   await say(page, 'submit exam');
+  await say(page, 'hand in my answers');
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });
   const sheet = page.getByTestId('sheet-msq');

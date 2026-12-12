@@ -91,6 +91,7 @@ test('a locked exam: leaving locks it, the start code unlocks it, and the answer
   await expect(lock).toBeHidden();
 
   await type(page, 'submit exam');
+  await type(page, 'hand in my answers');
   await type(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/);
   await expect(page.getByTestId('cover-left-window')).toContainText(/2 times, locked for \d+ s/);

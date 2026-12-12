@@ -86,6 +86,7 @@ test('full stops after pauses: added quietly, undone, turned off and on by voice
   await say(page, 'submit exam');
   await expect(page.getByTestId('review')).toBeVisible();
   await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
+  await say(page, 'hand in my answers');
   await say(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/);
   await expect(page.getByTestId('cover-pause-stops')).toContainText('3, of which 1 removed by the candidate');

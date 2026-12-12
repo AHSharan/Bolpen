@@ -51,6 +51,7 @@ test('rough work for any question: kept, crossed through, never the answer', asy
 
   // On the signed answer sheet: the answer, and the rough work crossed through as not marked.
   await type(page, 'submit exam');
+  await type(page, 'hand in my answers');
   await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
   await type(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });
@@ -94,6 +95,7 @@ test('rough work: diagrams on a grid, another diagram, maths, then back to words
 
   // On the answer sheet both diagrams and the maths are in the rough work, not marked.
   await type(page, 'submit exam');
+  await type(page, 'hand in my answers');
   await type(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });
   const rough = page.getByTestId('sheet-rough');
@@ -150,6 +152,7 @@ test('rough work on choice and number questions: Writing, Maths and Diagram, and
 
   // On the sheet: each answer as given, and the working under it as not marked.
   await type(page, 'submit exam');
+  await type(page, 'hand in my answers');
   await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
   await type(page, 'yes submit');
   await expect(page).toHaveURL(/\/sheet$/, { timeout: 30_000 });

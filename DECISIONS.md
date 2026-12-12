@@ -133,3 +133,8 @@ Choices made while building Bolpen, with the reason for each.
 - **ElevenLabs is a choice, Chrome stays the default.** Settings offers it only when the server has a key, and any failure (no connection, no credit, a closed session) puts Chrome back at once, says so, and goes in the record. Nothing else in Bolpen changes: it is another recogniser inside the same engine, so holding while Bolpen speaks, restarting and keeping half-heard words work the same.
 - **The key never reaches the browser.** The server swaps it for a single-use token, one for each speech session of at most 10 minutes, with a limit for each computer and for everyone together, because the demo site is public. The voice goes straight from the browser to ElevenLabs.
 - **Its punctuation and capitals are taken off.** ElevenLabs writes prose and decides where sentences end. Bolpen writes only what was said, so the student still says "full stop", as with Chrome.
+
+## Before handing in
+
+- **"May be unfinished" counts, it does not judge.** The review page marks an answer that has fewer than about five words a mark (at most 30), one line of working for two marks or more, a drawing of one part, or a last sentence with no full stop. It never says whether an answer is right, and an unmarked answer is not promised to be complete.
+- **"Are you sure?" comes after "Hand in my answers", not on arrival.** Looking over the answers and handing them in are two different things: the page first shows who is handing in, the time left and what each answer holds.
