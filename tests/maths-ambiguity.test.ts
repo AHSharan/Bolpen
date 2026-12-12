@@ -112,3 +112,13 @@ describe('asking in the exam', () => {
     expect(lines()[0].latex.replace(/\\left|\\right|\s/g, '')).toBe('-2\\pm\\frac{\\sqrt{64}}{2}');
   });
 });
+
+describe('"is" between maths', () => {
+  it('means equals, and never joins two numbers', () => {
+    expect(tex('the square root of 64 is 8')).toBe('\\sqrt{64}=8');
+    expect(tex('x is 5')).toBe('x=5');
+    expect(tex('x squared is minus 3 plus y')).toBe('x^{2}=-3+y');
+    expect(tex('2 then 3')).not.toContain('23');
+    expect(tex('the value of x is 5')).not.toBe('x=5');
+  });
+});

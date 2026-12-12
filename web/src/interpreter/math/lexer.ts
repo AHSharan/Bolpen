@@ -376,6 +376,8 @@ export interface LexOptions {
   mark?: 'all' | 'notFirst';
   /** Finding maths inside a sentence: short English words are words, and no sound-alike letters. */
   strict?: boolean;
+  /** Maths inside a sentence of prose (text mode): "is" stays a word. */
+  prose?: boolean;
 }
 
 export function lexMath(input: string, corrections: Record<string, string> = {}, opts: LexOptions = {}): LexResult {
@@ -428,6 +430,24 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
       continue;
     }
     if (FILLER.has(w)) {
+      const prev = tokens[tokens.length - 1]?.tok;
+      let j = i + 1;
+      while (words[j] === 'the') j++;
+      const nextIsMaths = j < words.length && (!!readNumber(words, j) || /^(?:[a-z]|[§¤][a-z])$/.test(words[j]) || PHRASE_TABLE.some((p) => /^(?:ROOT|CBRT|MINUS|LP|INT|LIM|ANG|TRI|FRAC|F:|@|#)/.test(p.tok) && p.words.every((pw, k) => words[j + k] === pw)));
+      // "is" between maths means equals: "the square root of 64 is 8" is √64 = 8. In a sentence
+      // of prose it stays a word ("c is 3 × 10⁸ m/s").
+      if (w === 'is' && !opts.prose && endsValue(prev) && nextIsMaths) {
+        tokens.push({ tok: 'EQ', src: 'equals' });
+        i++;
+        continue;
+      }
+      // Two numbers are never joined across a dropped word ("2 then 3" is not 23): the word stays.
+      if (prev?.startsWith('#') && j < words.length && readNumber(words, j)) {
+        unknown.push(w);
+        tokens.push({ tok: `?${w}`, src: w });
+        i++;
+        continue;
+      }
       skipped++;
       i++;
       continue;
@@ -482,6 +502,9 @@ export function lexMath(input: string, corrections: Record<string, string> = {},
   }
   return { tokens: rewriteFractions(tokens), unknown, skipped };
 }
+
+// Tokens a value ends with, so a word after them can join it: "x is 5", "root 64 is 8".
+const endsValue = (t: string | undefined) => !!t && (/^[#$@]/.test(t) || /^(?:RP|RPH|ENDROOT|SQ|CUBE|DEG|PCT|FACT)$|^U:|^DX:/.test(t));
 
 const DECIMAL_WORDS: Record<string, string> = { zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9' };
 
