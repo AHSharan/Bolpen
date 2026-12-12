@@ -7,6 +7,13 @@ import { FAKE, say } from './fake-speech';
 
 test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 
+/** The paper's text box sits under "Advanced" in New paper: open it (if it is not open) before using the box. */
+async function openAdvanced(page: Page) {
+  const adv = page.getByTestId('paper-advanced');
+  if (!(await adv.evaluate((d) => (d as HTMLDetailsElement).open))) await adv.locator('summary').click();
+  await expect(page.getByTestId('paper-text')).toBeVisible();
+}
+
 const spoken = (page: Page) => page.evaluate(() => ((window as any).__fake.spoken as string[]).join(' '));
 
 test('a teacher describes a picture by speaking, in two taps, and hears it as the student will', async ({ page }) => {
@@ -72,6 +79,7 @@ test('a teacher describes a picture by speaking, in two taps, and hears it as th
 
   // Into the paper.
   await page.getByTestId('builder-apply').click();
+  await openAdvanced(page);
   await expect(page.getByTestId('paper-text')).toHaveValue(/describe: A straight line graph of distance against time\./);
   await expect(page.getByTestId('paper-text')).toHaveValue(/describe-more: Speed 5 m\/s, then 0 m\/s after 10 s\./);
 });
