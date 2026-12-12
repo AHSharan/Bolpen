@@ -22,8 +22,8 @@ interface CommandDef {
 }
 
 const DEFS: CommandDef[] = [
-  { id: 'next', phrases: ['next question', 'move on', 'skip this question', 'skip this one', 'go next', 'go to next', 'go to the next one', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'next page', 'go to the next page', 'turn the page', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल'], explain: 'moved to the next question' },
-  { id: 'prev', phrases: ['previous question', 'go back', 'go to the previous one', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'previous page', 'go to the previous page', 'go back a page', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल'], explain: 'moved to the previous question' },
+  { id: 'next', phrases: ['next question', 'move on', 'skip this question', 'skip this one', 'go next', 'go to next', 'go to the next one', 'go to the next question', 'go to next question', 'move to the next question', 'next one', 'the next question', 'take me to the next question', 'next page', 'go to the next page', 'turn the page', 'agla prashn', 'agla prashna', 'agla sawal', 'agla savaal', 'अगला प्रश्न', 'अगला सवाल', 'agla question', 'agle question pe jao', 'agle question par jao', 'agle sawal pe jao', 'agle prashn par jao', 'next question pe jao', 'next question par jao', 'अगला क्वेश्चन', 'अगले प्रश्न पर जाओ', 'अगले सवाल पर जाओ', 'अगले क्वेश्चन पर जाओ'], explain: 'moved to the next question' },
+  { id: 'prev', phrases: ['previous question', 'go back', 'go to the previous one', 'go to the previous question', 'go back to the previous question', 'go back a question', 'previous one', 'last question', 'go back to the last question', 'previous page', 'go to the previous page', 'go back a page', 'pichla prashn', 'pichla prashna', 'pichla sawal', 'पिछला प्रश्न', 'पिछला सवाल', 'pichla question', 'pichle question pe jao', 'pichle question par jao', 'pichle sawal pe jao', 'previous question pe jao', 'पिछला क्वेश्चन', 'पिछले प्रश्न पर जाओ', 'पिछले सवाल पर जाओ', 'पिछले क्वेश्चन पर जाओ'], explain: 'moved to the previous question' },
   // The buttons of a computer-based test (GATE, JEE), by voice.
   {
     id: 'save_next',
@@ -43,11 +43,11 @@ const DEFS: CommandDef[] = [
   },
   {
     id: 'status_counts',
-    phrases: ['how many are left', 'how many questions are left', 'how many left', 'how many have i answered', 'how many are answered', 'question status', 'status of questions', 'show the status', 'kitne baaki hain', 'kitne prashn baaki hain', 'कितने बाकी हैं', 'कितने प्रश्न बाकी हैं', 'कितने सवाल बाकी हैं'],
+    phrases: ['how many are left', 'how many questions are left', 'how many left', 'how many have i answered', 'how many are answered', 'question status', 'status of questions', 'show the status', 'kitne baaki hain', 'kitne prashn baaki hain', 'कितने बाकी हैं', 'कितने प्रश्न बाकी हैं', 'कितने सवाल बाकी हैं', 'kitne bache hain', 'kitne question bache hain', 'kitne question baaki hain', 'kitne sawal bache hain', 'कितने बचे हैं', 'कितने क्वेश्चन बचे हैं', 'कितने प्रश्न बचे हैं', 'कितने सवाल बचे हैं'],
     explain: 'telling you how many questions are in each state',
   },
   { id: 'read_question', phrases: ['read question', 'read the question', 'repeat the question', 'read the question again', 'say the question again', 'what is the question', "what's the question", 'what was the question', 'prashn padho', 'prashna padho', 'sawal padho', 'प्रश्न पढ़ो', 'सवाल पढ़ो'], explain: 'reading the question aloud' },
-  { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'read it', 'read it to me', 'read what i wrote', 'read back what i wrote', 'read the whole answer', 'read everything', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो'], explain: 'reading your answer aloud' },
+  { id: 'read_answer', phrases: ['read my answer', 'read back my answer', 'read it back', 'read back', 'read it', 'read it to me', 'read what i wrote', 'read back what i wrote', 'read the whole answer', 'read everything', 'what have i written', 'what did i write', 'read answer', 'read the answer', 'mera uttar padho', 'jawab padho', 'uttar padho', 'मेरा उत्तर पढ़ो', 'जवाब पढ़ो', 'उत्तर पढ़ो', 'mera answer padho', 'answer padh ke sunao', 'mera answer padh ke sunao', 'mera answer sunao', 'मेरा आंसर पढ़ो', 'आंसर पढ़ के सुनाओ', 'उत्तर पढ़कर सुनाओ'], explain: 'reading your answer aloud' },
   { id: 'read_last', phrases: ['read last sentence', 'read the last sentence', 'read what i just wrote', 'read the last line', 'what did i just say', 'aakhri vakya padho', 'akhri vakya padho', 'आखिरी वाक्य पढ़ो'], explain: 'reading your last sentence aloud', modes: ['text', 'maths'] },
   { id: 'read_equation', phrases: ['read equation', 'read the equation', 'read my equation', 'read the working', 'read my working'], explain: 'reading the equation aloud' },
   {
@@ -100,7 +100,7 @@ const DEFS: CommandDef[] = [
   { id: 'shape_numbers', args: { on: 'no' }, phrases: ['hide numbers', 'hide the numbers', 'hide shape numbers', 'numbers off'], explain: 'hid the shape numbers', modes: ['diagram'] },
   { id: 'shape_numbers', args: { on: 'yes' }, phrases: ['show numbers', 'show the numbers', 'show shape numbers', 'numbers on'], explain: 'showing the shape numbers', modes: ['diagram'] },
   { id: 'delete_sentence', phrases: ['delete last sentence', 'delete the last sentence', 'aakhri vakya hatao', 'akhri vakya hatao', 'आखिरी वाक्य हटाओ'], explain: 'deleted the last sentence', modes: ['text', 'maths'] },
-  { id: 'delete_word', phrases: ['delete last word', 'delete the last word', 'aakhri shabd hatao', 'akhri shabd hatao', 'आखिरी शब्द हटाओ'], explain: 'deleted the last word', modes: ['text', 'maths'] },
+  { id: 'delete_word', phrases: ['delete last word', 'delete the last word', 'aakhri shabd hatao', 'akhri shabd hatao', 'आखिरी शब्द हटाओ', 'last word delete karo', 'last word hatao', 'लास्ट वर्ड डिलीट करो'], explain: 'deleted the last word', modes: ['text', 'maths'] },
   { id: 'delete_term', phrases: ['delete last term', 'delete the last term'], explain: 'deleted the last term', modes: ['maths'] },
   { id: 'undo', phrases: ['undo', 'undo that', 'undo it', 'undo the last change', 'go back one step', 'take that back', 'oops', 'oh no undo', 'wapas karo', 'vapas karo', 'वापस करो'], explain: 'undid the last change' },
   { id: 'redo', phrases: ['redo', 'redo that'], explain: 'redid the change' },
@@ -186,8 +186,8 @@ const DEFS: CommandDef[] = [
   { id: 'scroll_top', phrases: ['go to the top', 'scroll to the top', 'top of the page', 'back to the top', 'sabse upar', 'सबसे ऊपर'], explain: 'went to the top', exactOnly: true },
   { id: 'scroll_bottom', phrases: ['go to the bottom', 'scroll to the bottom', 'bottom of the page', 'end of the page', 'sabse neeche', 'सबसे नीचे'], explain: 'went to the bottom', exactOnly: true },
   { id: 'review', phrases: ['review answers', 'review my answers', 'review', 'finish exam', 'i am done', "i'm done", 'i have finished', 'check my answers'], explain: 'opening the review screen' },
-  { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'exam jama karo', 'परीक्षा जमा करो'], explain: 'opening the review screen before you submit', exactOnly: true },
-  { id: 'clear', phrases: ['clear answer', 'clear my answer'], explain: 'asking before clearing this answer', exactOnly: true },
+  { id: 'submit', phrases: ['submit exam', 'submit', 'submit my exam', 'submit the exam', 'exam jama karo', 'परीक्षा जमा करो', 'exam submit karo', 'एग्जाम सबमिट करो'], explain: 'opening the review screen before you submit', exactOnly: true },
+  { id: 'clear', phrases: ['clear answer', 'clear my answer', 'clear the answer', 'pura answer delete karo', 'pura answer mita do', 'पूरा आंसर डिलीट करो', 'पूरा उत्तर मिटा दो'], explain: 'asking before clearing this answer', exactOnly: true },
   { id: 'clear_diagram', phrases: ['clear diagram', 'clear the diagram', 'clear the drawing', 'clear everything', 'erase everything', 'delete everything', 'start the drawing again'], explain: 'asking before clearing the diagram', exactOnly: true, modes: ['diagram'] },
 ];
 

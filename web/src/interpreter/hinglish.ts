@@ -57,6 +57,16 @@ const WORDS: Record<string, string> = {
   સેવ: 'save', માર્ક: 'mark', ફર: 'for', રિસ્પોન્સ: 'response', રિસ્પોન્સ્: 'response', મેની: 'many', આર: 'are', ઓપ્શન્સ: 'options', એડ: 'add', રિમૂવ: 'remove',
   એક: 'one', બે: 'two', ત્રણ: 'three', ચાર: 'four', પાંચ: 'five', છ: 'six', સાત: 'seven', આઠ: 'eight', નવ: 'nine', દસ: 'ten', દશ: 'ten',
   વન: 'one', ટૂ: 'two', થ્રી: 'three', ફોર: 'four', ફાઇવ: 'five', ફાઈવ: 'five', સિક્સ: 'six', સેવન: 'seven', એઇટ: 'eight', એટ: 'eight',
+  // Teens, tens and the big numbers, when Chrome writes a number as a word (it usually writes digits).
+  ग्यारह: 'eleven', बारह: 'twelve', तेरह: 'thirteen', चौदह: 'fourteen', पंद्रह: 'fifteen', सोलह: 'sixteen', सत्रह: 'seventeen', अठारह: 'eighteen', उन्नीस: 'nineteen',
+  बीस: 'twenty', तीस: 'thirty', चालीस: 'forty', पचास: 'fifty', साठ: 'sixty', सत्तर: 'seventy', अस्सी: 'eighty', नब्बे: 'ninety',
+  सौ: 'hundred', हज़ार: 'thousand', हजार: 'thousand', लाख: 'lakh', करोड़: 'crore', करोड: 'crore',
+  अकरा: 'eleven', बारा: 'twelve', तेरा: 'thirteen', चौदा: 'fourteen', पंधरा: 'fifteen', सोळा: 'sixteen', सतरा: 'seventeen', अठरा: 'eighteen', एकोणीस: 'nineteen',
+  वीस: 'twenty', चाळीस: 'forty', पन्नास: 'fifty', ऐंशी: 'eighty', नव्वद: 'ninety', शंभर: '100',
+  పదకొండు: 'eleven', పన్నెండు: 'twelve', పదమూడు: 'thirteen', పద్నాలుగు: 'fourteen', పదిహేను: 'fifteen', పదహారు: 'sixteen', పదిహేడు: 'seventeen', పద్దెనిమిది: 'eighteen', పందొమ్మిది: 'nineteen',
+  ఇరవై: 'twenty', ముప్పై: 'thirty', నలభై: 'forty', యాభై: 'fifty', అరవై: 'sixty', డెబ్బై: 'seventy', ఎనభై: 'eighty', తొంభై: 'ninety', వంద: '100', వెయ్యి: '1000', లక్ష: 'lakh', కోటి: 'crore',
+  અગિયાર: 'eleven', બાર: 'twelve', તેર: 'thirteen', ચૌદ: 'fourteen', પંદર: 'fifteen', સોળ: 'sixteen', સત્તર: 'seventeen', અઢાર: 'eighteen', ઓગણીસ: 'nineteen',
+  વીસ: 'twenty', ત્રીસ: 'thirty', ચાલીસ: 'forty', પચાસ: 'fifty', સાઠ: 'sixty', સિત્તેર: 'seventy', એંસી: 'eighty', નેવું: 'ninety', સો: 'hundred', હજાર: 'thousand', લાખ: 'lakh', કરોડ: 'crore',
 };
 const DIGITS = '०१२३४५६७८९';
 

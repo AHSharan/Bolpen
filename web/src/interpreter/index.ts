@@ -47,6 +47,12 @@ export function interpret(text: string, ctx: Ctx): Action {
     // A numerical-answer question: a number said on its own is the answer.
     const n = ctx.numeric ? matchNumber(key, raw) : null;
     if (n) return n;
+    // On a question answered by a tick or a number, a lone "next" or "previous" moves, as the
+    // test centre's Next and Back buttons do (on a written answer one word is never a command).
+    if ((ctx.options || ctx.numeric) && /^(?:next|previous|back)$/.test(key)) {
+      const next = key === 'next';
+      return { type: 'command', id: next ? 'next' : 'prev', explanation: explain(raw, next ? 'moved to the next question' : 'moved to the previous question') };
+    }
   }
 
   // "second point plants need water": a numbered point said first is never a near-miss command

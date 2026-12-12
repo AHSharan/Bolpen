@@ -43,6 +43,8 @@ export function spokenNumber(said: string): string | null {
     .replace(/(\d),(?=\d)/g, '$1')
     .replace(/(\d)\s*\.\s*(\d)/g, '$1.$2');
   t = t.replace(LEAD, '').replace(TAIL, '').trim();
+  const half = halves(t);
+  if (half) return tidy(half);
   // Written as digits: "2.5", "-3", ".5", "- 4.25".
   const plain = /^(-)?\s*(\d*\.?\d+|\d+\.)$/.exec(t);
   if (plain) return tidy(`${plain[1] ?? ''}${plain[2]}`);
@@ -75,23 +77,60 @@ export function spokenNumber(said: string): string | null {
   return tidy(`${sign}${int || '0'}${frac ? `.${frac}` : ''}`);
 }
 
-/** A whole number at toks[i]: digits ("12"), or words up to the thousands ("one thousand two hundred and five"). */
+/** The Indian place names: "2 lakh 50 thousand" is 250000. */
+const SCALES: Record<string, number> = { crore: 1e7, crores: 1e7, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, thousand: 1e3 };
+
+/**
+ * A whole number at toks[i]: digits ("12"), or words ("one thousand two hundred and five"), with
+ * lakh and crore as they are said in India ("two lakh fifty thousand", "1 crore").
+ */
 function readWhole(toks: string[], i: number): { value: string; next: number } | null {
-  if (/^\d+$/.test(toks[i])) return { value: toks[i], next: i + 1 };
-  const first = readInteger(toks, i);
-  if (!first) return null;
-  let value = first.value;
-  let next = first.next;
-  if (toks[next] === 'thousand') {
-    value *= 1000;
-    next++;
-    const rest = readInteger(toks, toks[next] === 'and' ? next + 1 : next);
-    if (rest && rest.value < 1000) {
-      value += rest.value;
-      next = rest.next;
+  const at = (j: number) => (/^\d+$/.test(toks[j] ?? '') ? { value: Number(toks[j]), next: j + 1 } : readInteger(toks, j));
+  if (/^\d+$/.test(toks[i]) && !(toks[i + 1] in SCALES)) return { value: toks[i], next: i + 1 };
+  let total = 0;
+  let next = i;
+  let last = Infinity;
+  let any = false;
+  for (;;) {
+    const n = at(next);
+    if (!n) break;
+    any = true;
+    const scale = SCALES[toks[n.next]];
+    if (!scale || scale >= last) {
+      total += n.value;
+      next = n.next;
+      break;
     }
+    total += n.value * scale;
+    last = scale;
+    next = n.next + 1;
+    // "two thousand and five": "and" only when a number follows it.
+    if (toks[next] === 'and' && at(next + 1)) next++;
   }
-  return { value: String(value), next };
+  if (!any) return null;
+  return Number.isSafeInteger(total) ? { value: String(total), next } : null;
+}
+
+/** "डेढ़", "ढाई", "साढ़े तीन", "अडीच", "દોઢ", "రెండున్నర": a whole number and a half, as said in India. */
+const ONE_AND_HALF = new Set(['dedh', 'डेढ़', 'डेढ', 'दीड', 'દોઢ', 'ఒకటిన్నర']);
+const TWO_AND_HALF = new Set(['dhai', 'dhaai', 'ढाई', 'अडीच', 'અઢી', 'రెండున్నర']);
+const AND_A_HALF = new Set(['sadhe', 'saadhe', 'साढ़े', 'साढे', 'साडे', 'સાડા']);
+
+function halves(t: string): string | null {
+  const toks = t.split(' ').filter(Boolean);
+  if (toks.length === 1 && ONE_AND_HALF.has(toks[0])) return '1.5';
+  if (toks.length === 1 && TWO_AND_HALF.has(toks[0])) return '2.5';
+  // Telugu "మూడున్నర" (3.5): the number with -న్నర.
+  if (toks.length === 1 && /న్నర$/.test(toks[0])) {
+    const w = readWhole(romanCommandKey(toks[0].replace(/న్నర$/, '')).split(' '), 0);
+    return w ? `${w.value}.5` : null;
+  }
+  if (toks.length >= 2 && AND_A_HALF.has(toks[0])) {
+    const rest = romanCommandKey(toks.slice(1).join(' ')).split(' ');
+    const w = readWhole(rest, 0);
+    return w && w.next === rest.length ? `${w.value}.5` : null;
+  }
+  return null;
 }
 
 /** "-0" is "0", "007" is "7", ".5" is "0.5"; trailing zeros after the point are kept ("2.50"). */
