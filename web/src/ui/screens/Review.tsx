@@ -9,7 +9,8 @@ import { Icon } from '../components/Icon';
 import { Wordmark } from '../components/Wordmark';
 import { ExamGuard } from '../exam/ExamGuard';
 import { ConfirmBar, Dock } from './Exam';
-import { STATUS_LABEL, STATUSES, statusCounts } from '../../state/palette';
+import { STATUSES, statusCounts } from '../../state/palette';
+import { examLang, stringsFor } from '../i18n';
 import { StatusShape } from '../exam/QuestionPalette';
 
 // Before submitting: what is missing, what to double-check, then one button.
@@ -28,14 +29,17 @@ export function Review() {
   const empty = qs.filter((q) => !hasAnswer(q, s.answers[q.id]));
   const unsure = qs.flatMap((q) => uncertainList(s.answers[q.id]).map((u) => ({ q, ...u })));
   const counts = statusCounts(qs, s);
+  // In the exam's language, like the exam screen; English as before.
+  const lang = s.header.kind === 'notebook' ? 'en' : examLang(s.paper);
+  const tr = stringsFor(lang);
 
   return (
-    <div class="exam" inert={blocked}>
+    <div class="exam" inert={blocked} lang={lang === 'en' ? undefined : lang}>
       <header class="topbar">
         <Wordmark small />
         <span class="spacer" />
         <button class="btn quiet" onClick={() => navigate('/exam')}>
-          Back to the exam
+          {tr.backToExam}
         </button>
       </header>
       <main class="exam-main">
@@ -43,21 +47,19 @@ export function Review() {
           <header class="paper-head">
             <div>
               <div class="meta">
-                <span>Review</span>
-                <span>
-                  {qs.length - empty.length} of {qs.length} answered
-                </span>
+                <span>{tr.review}</span>
+                <span>{tr.answeredOf(qs.length - empty.length, qs.length)}</span>
               </div>
-              <div class="qtext">{empty.length ? `${empty.length} question${empty.length > 1 ? 's have' : ' has'} no answer yet` : 'Every question has an answer'}</div>
+              <div class="qtext">{empty.length ? tr.noAnswerYet(empty.length) : tr.everyAnswered}</div>
             </div>
           </header>
           <div style={{ padding: '10px 30px 26px' }}>
             <table class="submit-summary" data-testid="submit-summary">
-              <caption>Exam summary</caption>
+              <caption>{tr.examSummary}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Status</th>
-                  <th scope="col">Questions</th>
+                  <th scope="col">{tr.statusCol}</th>
+                  <th scope="col">{tr.questionsCol}</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,7 +67,7 @@ export function Review() {
                   <tr key={st}>
                     <th scope="row">
                       <StatusShape status={st} />
-                      {STATUS_LABEL[st]}
+                      {tr.status[st]}
                     </th>
                     <td data-testid={`summary-${st}`}>{counts[st]}</td>
                   </tr>
@@ -82,10 +84,10 @@ export function Review() {
                     <span class={`qn${done ? '' : ' empty'}`}>{q.number}</span>
                     <span style={{ flex: 1, minWidth: 0 }} lang={q.lang}>
                       <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{q.text}</span>
-                      <span class="small faint">{done ? (n ? `${n} word${n > 1 ? 's' : ''} to check` : 'Answered') : 'No answer'}</span>
+                      <span class="small faint">{done ? (n ? tr.wordsToCheck(n) : tr.answered) : tr.noAnswer}</span>
                     </span>
                     {done && (
-                      <button class="icon-btn" onClick={() => speak(answerToSpeech(a), q.lang)} aria-label={`Read my answer to question ${q.number}`} title="Read my answer">
+                      <button class="icon-btn" onClick={() => speak(answerToSpeech(a), q.lang)} aria-label={tr.readMyAnswerTo(q.number)} title={tr.readMyAnswer}>
                         <Icon name="speaker" />
                       </button>
                     )}
@@ -97,7 +99,7 @@ export function Review() {
                         await goToQuestion(i);
                       }}
                     >
-                      Open
+                      {tr.open}
                     </button>
                   </li>
                 );
@@ -106,19 +108,16 @@ export function Review() {
 
             {unsure.length > 0 && (
               <div class="notice warn" style={{ marginTop: '16px' }}>
-                <strong>
-                  {unsure.length} word{unsure.length > 1 ? 's' : ''} Bolpen was unsure about.
-                </strong>{' '}
-                Say "check words" to hear each one and keep, replace or spell it.{' '}
+                <strong>{tr.unsure(unsure.length)}</strong> {tr.unsureHelp}{' '}
                 <button class="link-btn" onClick={() => checkWords.start()}>
-                  Check words
+                  {tr.checkWords}
                 </button>
               </div>
             )}
 
             <div class="row" style={{ marginTop: '22px' }}>
               <button class="btn primary big" onClick={askSubmitConfirmation} data-testid="review-submit">
-                Submit exam
+                {tr.submitExam}
               </button>
             </div>
           </div>
