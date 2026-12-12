@@ -47,6 +47,8 @@ export interface StoredSession {
   lockCodeHash?: string;
   /** The exam uses the camera (see state/camera.ts). */
   camera?: boolean;
+  /** The student's answer to the camera: true once it was on in this exam, false for "No thanks"; unset until asked. */
+  cameraConsent?: boolean;
   /** An exam set by the exam centre: the live status goes to the invigilator's board. */
   centre?: { examId: string; studentId: string; title?: string; startsAt?: string };
   /** Logged in at a centre computer, waiting for the invigilator to start the exam: the clock has not started. */

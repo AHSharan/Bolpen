@@ -45,6 +45,18 @@ test("Priya's exam by keyboard alone: login, waiting room, the question read alo
   await page.keyboard.type('01012010');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('waiting-room')).toBeVisible();
+  // The English demo exam uses the camera: she is asked first, with the focus on the answer,
+  // even though the browser already allows the camera. "No thanks" by keyboard, and she still writes.
+  const consent = page.getByTestId('camera-consent');
+  await expect(consent).toBeVisible();
+  await expect(page.getByTestId('camera-on')).toBeFocused();
+  await expect(page.getByTestId('camera-without')).toContainText('you can still write the exam');
+  await audit(page, 'camera consent, high contrast, large print');
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('camera-decline')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(consent).toHaveCount(0);
+  await expect(page.getByTestId('selfview-off')).toBeVisible();
   // Her profile is in place from the login: high contrast and large print.
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
   await audit(page, 'waiting room, high contrast, large print');
