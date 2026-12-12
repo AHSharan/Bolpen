@@ -9,6 +9,7 @@ import { markSheet } from '../shared/marks';
 import { centreRouter, CentreStore } from './centre';
 import { loadOrCreateCentreKey } from './keys';
 import { Storage } from './storage';
+import { QuestionVoices, questionVoiceRouter } from './question-voice';
 
 export async function apiRouter(config: Config): Promise<Router> {
   const key = loadOrCreateCentreKey(config.dataDir);
@@ -122,6 +123,9 @@ export async function apiRouter(config: Config): Promise<Router> {
     }
     res.json({ report, changes, storedCopy: !!original });
   });
+
+  // Question voices made with ElevenLabs before the exam, when this server has a key (see question-voice.ts).
+  r.use(questionVoiceRouter(new QuestionVoices(config.dataDir, centre)));
 
   // Students, papers, exams and the live board.
   r.use('/centre', centreRouter(config, centre));
