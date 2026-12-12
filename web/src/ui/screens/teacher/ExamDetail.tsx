@@ -24,7 +24,10 @@ export function ExamDetail({ id }: { id: string }) {
   );
   return (
     <SpaceShell role="teacher" wide>
-      <PageHead title={e?.title ?? 'Exam'} sub={e && `${whenText(e.startsAt)} · ${lengthText(e)} · ${e.studentIds.length} ${e.studentIds.length === 1 ? 'student' : 'students'} · ${examLabel(e)}`}>
+      <PageHead
+        title={e?.title ?? 'Exam'}
+        sub={e && `${whenText(e.startsAt)} · ${lengthText(e)} · ${e.studentIds.length} ${e.studentIds.length === 1 ? 'student' : 'students'} · ${examLabel(e)}`}
+      >
         <button class="btn" onClick={() => navigate('/teacher/exams')} data-testid="back-to-exams">
           Back to exams
         </button>

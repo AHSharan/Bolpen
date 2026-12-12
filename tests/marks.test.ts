@@ -87,9 +87,18 @@ describe('marks through the API', () => {
     const server = app.listen(0);
     await new Promise((r) => server.once('listening', r));
     const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api`;
-    const call = async (method: string, url: string, body?: unknown) => (await fetch(base + url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })).json();
+    const call = async (method: string, url: string, body?: unknown) =>
+      (
+        await fetch(base + url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
+      ).json();
     try {
-      const exam = await call('POST', '/centre/exams', { paperId: 'p-gate', title: 'GATE mock', studentIds: ['s01'], startsAt: new Date().toISOString(), durationMin: 30 });
+      const exam = await call('POST', '/centre/exams', {
+        paperId: 'p-gate',
+        title: 'GATE mock',
+        studentIds: ['s01'],
+        startsAt: new Date().toISOString(),
+        durationMin: 30,
+      });
       const joined = await call('POST', `/centre/exams/${exam.id}/login`, { roll: '00001', dob: '2010-01-01' });
       expect(joined.paper.id).toBe('p-gate');
       expect(joined.paper.key).toBeUndefined();

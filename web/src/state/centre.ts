@@ -33,7 +33,8 @@ export function dateText(iso: string): string {
 export function whenText(iso: string, now = new Date()): string {
   const day = istDay(new Date(iso));
   const t = now.getTime();
-  const name = day === istDay(now) ? 'Today' : day === istDay(new Date(t + DAY_MS)) ? 'Tomorrow' : day === istDay(new Date(t - DAY_MS)) ? 'Yesterday' : dateText(iso);
+  const name =
+    day === istDay(now) ? 'Today' : day === istDay(new Date(t + DAY_MS)) ? 'Tomorrow' : day === istDay(new Date(t - DAY_MS)) ? 'Yesterday' : dateText(iso);
   return `${name}, ${timeText(iso)}`;
 }
 

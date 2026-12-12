@@ -5,7 +5,20 @@ import { whenIn } from '../web/src/ui/i18n';
 
 // 12 Dec 2026, 8:00 pm in India is 14:30 UTC: the times must read the same on a computer set to any time zone.
 const now = new Date('2026-12-12T14:30:00Z');
-const exam = (over: Partial<CentreExam>): CentreExam => ({ id: 'e', paperId: 'p', title: 'T', studentIds: [], startsAt: '2026-12-12T15:00:00Z', durationMin: 30, compensatory: false, locked: false, camera: false, status: 'scheduled', ...over }) as CentreExam;
+const exam = (over: Partial<CentreExam>): CentreExam =>
+  ({
+    id: 'e',
+    paperId: 'p',
+    title: 'T',
+    studentIds: [],
+    startsAt: '2026-12-12T15:00:00Z',
+    durationMin: 30,
+    compensatory: false,
+    locked: false,
+    camera: false,
+    status: 'scheduled',
+    ...over,
+  }) as CentreExam;
 
 describe('dates and times in India time', () => {
   it('says times in IST, and dates as 14 Dec 2026', () => {

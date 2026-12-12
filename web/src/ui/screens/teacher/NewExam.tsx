@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
-import { dateTimeInputs, fromInputs, nextQuarter } from '../../../state/centre';
+import { dateTimeInputs, fromInputs, nextQuarter, whenText } from '../../../state/centre';
+import { saved } from '../../../state/teacher';
 import { compensatoryMinutes } from '../../../state/setup';
 import { findByName, useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
@@ -59,7 +60,7 @@ export function NewExam() {
     if (!ready || busy) return;
     setBusy(true);
     try {
-      await centreApi.addExam({
+      const e = await centreApi.addExam({
         paperId: paper!.id,
         title: title.trim() || paper!.title,
         studentIds: all.filter((s) => chosen.has(s.id)).map((s) => s.id),
@@ -70,16 +71,21 @@ export function NewExam() {
         locked,
         camera,
       });
+      saved('exam', e, `Set "${e.title}" for ${whenText(e.startsAt)}.`);
       navigate('/teacher/exams');
-    } catch (e) {
-      setMsg(problem(e));
+    } catch (err) {
+      setMsg(problem(err));
       setBusy(false);
     }
   }
 
   useVoiceNav(
     [
-      { say: ['set exam', 'set the exam', 'save', 'save exam'], hint: 'Set exam', run: () => (ready ? void save() : 'Choose a paper and at least one student first.') },
+      {
+        say: ['set exam', 'set the exam', 'save', 'save exam'],
+        hint: 'Set exam',
+        run: () => (ready ? void save() : 'Choose a paper and at least one student first.'),
+      },
       { say: ['select all', 'choose all', 'everyone', 'all students'], hint: 'Select all', run: () => choose(all.map((s) => s.id)) },
       { say: ['select none', 'clear', 'nobody'], run: () => choose([]) },
       {
@@ -148,7 +154,14 @@ export function NewExam() {
               </label>
               <label class="field">
                 Exam name
-                <input type="text" value={title} placeholder={paper?.title ?? ''} onInput={(e) => setTitle(e.currentTarget.value)} autocomplete="off" data-testid="exam-title" />
+                <input
+                  type="text"
+                  value={title}
+                  placeholder={paper?.title ?? ''}
+                  onInput={(e) => setTitle(e.currentTarget.value)}
+                  autocomplete="off"
+                  data-testid="exam-title"
+                />
               </label>
             </div>
           )}
@@ -202,7 +215,14 @@ export function NewExam() {
             </label>
             <label class="field">
               Duration (minutes)
-              <input type="number" min={5} max={360} value={duration} onInput={(e) => setDuration(Number(e.currentTarget.value) || 0)} data-testid="exam-duration" />
+              <input
+                type="number"
+                min={5}
+                max={360}
+                value={duration}
+                onInput={(e) => setDuration(Number(e.currentTarget.value) || 0)}
+                data-testid="exam-duration"
+              />
             </label>
           </div>
         </section>
@@ -220,15 +240,11 @@ export function NewExam() {
           </label>
           <label class="toggle">
             <input type="checkbox" checked={locked} onChange={(e) => setLocked(e.currentTarget.checked)} data-testid="exam-lock" />
-            <span>
-              Lock mode
-            </span>
+            <span>Lock mode</span>
           </label>
           <label class="toggle">
             <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.currentTarget.checked)} data-testid="exam-camera" />
-            <span>
-              Camera
-            </span>
+            <span>Camera</span>
           </label>
         </section>
 

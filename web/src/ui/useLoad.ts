@@ -6,9 +6,9 @@ export function problem(e: unknown): string {
   return err?.status ? err.message || 'Something went wrong.' : 'Cannot reach the centre server. Check the connection and try again.';
 }
 
-/** Loads something from the server for a screen, optionally again every few seconds. */
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = [], everyMs = 0) {
-  const [data, setData] = useState<T | null>(null);
+/** Loads something from the server for a screen, optionally again every few seconds. `initial` is shown until it arrives. */
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = [], everyMs = 0, initial: T | null = null) {
+  const [data, setData] = useState<T | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {

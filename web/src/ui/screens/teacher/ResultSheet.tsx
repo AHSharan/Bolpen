@@ -28,8 +28,14 @@ export function ResultSheet({ id }: { id: string }) {
       try {
         const b: Bundle = await api.submission(id);
         setBundle(b);
-        const trusted = await api.centreKey().then((k) => k.publicKeyHex, () => null);
-        verifyBundle(b, trusted).then((r) => setUnchanged(r.ok), () => setUnchanged(false));
+        const trusted = await api.centreKey().then(
+          (k) => k.publicKeyHex,
+          () => null,
+        );
+        verifyBundle(b, trusted).then(
+          (r) => setUnchanged(r.ok),
+          () => setUnchanged(false),
+        );
         // The key comes from the exam's paper on the centre, never from the sheet itself.
         const examId = b.events[0]?.data?.centreExam;
         if (typeof examId === 'string') {
@@ -43,7 +49,10 @@ export function ResultSheet({ id }: { id: string }) {
     })();
   }, [id]);
 
-  useVoiceNav([{ say: ['back to results', 'results', 'go back'], hint: 'Back to results', run: () => navigate('/teacher/results') }, ...spaceCommands('teacher')], []);
+  useVoiceNav(
+    [{ say: ['back to results', 'results', 'go back'], hint: 'Back to results', run: () => navigate('/teacher/results') }, ...spaceCommands('teacher')],
+    [],
+  );
 
   const marks = bundle ? markSheet(bundle.paper, bundle.answers, key) : null;
   const play = (ids: string[]) => bundle && void playUtterances(bundle, ids, 'server');
@@ -52,7 +61,9 @@ export function ResultSheet({ id }: { id: string }) {
     <SpaceShell role="teacher">
       <PageHead
         title={bundle ? bundle.header.candidate.name : 'Answer sheet'}
-        sub={bundle && `${bundle.paper.title} · Roll ${bundle.header.candidate.roll}${bundle.submission ? ` · ${whenText(bundle.submission.submittedAt)}` : ''}`}
+        sub={
+          bundle && `${bundle.paper.title} · Roll ${bundle.header.candidate.roll}${bundle.submission ? ` · ${whenText(bundle.submission.submittedAt)}` : ''}`
+        }
       >
         <button class="btn" onClick={() => navigate('/teacher/results')} data-testid="back-to-results">
           Back to results
@@ -71,7 +82,12 @@ export function ResultSheet({ id }: { id: string }) {
         <>
           <div class="result-summary" data-testid="result-summary">
             {unchanged !== null && (
-              <button class={`status ${unchanged ? 'live' : 'error'}`} onClick={() => navigate(`/verify/${id}#${bundle.finalHash}`)} data-testid="sheet-unchanged" title="See how this was checked">
+              <button
+                class={`status ${unchanged ? 'live' : 'error'}`}
+                onClick={() => navigate(`/verify/${id}#${bundle.finalHash}`)}
+                data-testid="sheet-unchanged"
+                title="See how this was checked"
+              >
                 <Icon name={unchanged ? 'check' : 'flag'} />
                 {unchanged ? 'Sheet not changed' : 'Sheet changed: check it'}
               </button>
@@ -104,7 +120,10 @@ function QuestionResult({ q, a, answerKey, onPlay }: { q: Question; a: Answer | 
     <section class="card result-q" data-testid="result-question">
       <h2 class="result-q-head">
         <span>
-          Q{q.number} <span class="muted small">[{q.marks} {q.marks === 1 ? 'mark' : 'marks'}]</span>
+          Q{q.number}{' '}
+          <span class="muted small">
+            [{q.marks} {q.marks === 1 ? 'mark' : 'marks'}]
+          </span>
         </span>
         {keyed ? (
           <span class={`status ${right ? 'live' : 'error'}`} data-testid="result-verdict">
@@ -124,10 +143,12 @@ function QuestionResult({ q, a, answerKey, onPlay }: { q: Question; a: Answer | 
             <span class="muted">
               {' '}
               · key: {hasOptions(q.mode) ? answerKey : answerKey.replace(/-/g, '−')}
-              {hasOptions(q.mode) && q.options && ` (${answerKey
-                .split(',')
-                .map((l) => q.options![OPTION_LETTERS.indexOf(l)])
-                .join(', ')})`}
+              {hasOptions(q.mode) &&
+                q.options &&
+                ` (${answerKey
+                  .split(',')
+                  .map((l) => q.options![OPTION_LETTERS.indexOf(l)])
+                  .join(', ')})`}
             </span>
           )}
         </p>

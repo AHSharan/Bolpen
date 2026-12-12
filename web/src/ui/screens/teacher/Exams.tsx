@@ -4,17 +4,24 @@ import { centreApi } from '../../../api';
 import { navigate } from '../../../router';
 import { examLabel, lengthText, whenText } from '../../../state/centre';
 import { examActions, resultsFor } from '../../../state/results';
+import { keepList, keptList, savedFlash } from '../../../state/teacher';
+import { useSavedFlash } from './Papers';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
+import './teacher.css';
 
 /** Every exam the teacher has set: live, coming up and finished. */
 export function Exams() {
-  const exams = useLoad(() => centreApi.exams(), [], 10_000);
+  // The last list stays on screen while the new one loads (see Papers).
+  const exams = useLoad(() => centreApi.exams(), [], 10_000, keptList('exam'));
   const papers = useLoad(() => centreApi.papers());
   const [msg, setMsg] = useState<string | null>(null);
   const list = exams.data ?? [];
+  if (exams.data) keepList('exam', exams.data);
+  const flash = savedFlash.value?.kind === 'exam' ? savedFlash.value : null;
+  useSavedFlash(flash?.id);
   const paperTitle = (id: string) => papers.data?.find((p) => p.id === id)?.title ?? '';
   const groups: { title: string; items: CentreExam[] }[] = [
     { title: 'Live now', items: list.filter((e) => e.status === 'live') },
@@ -34,7 +41,13 @@ export function Exams() {
     }
   }
 
-  useVoiceNav([{ say: ['set an exam', 'set exam', 'new exam', 'schedule an exam'], hint: 'Set an exam', run: () => navigate('/teacher/exams/new') }, ...spaceCommands('teacher')], []);
+  useVoiceNav(
+    [
+      { say: ['set an exam', 'set exam', 'new exam', 'schedule an exam'], hint: 'Set an exam', run: () => navigate('/teacher/exams/new') },
+      ...spaceCommands('teacher'),
+    ],
+    [],
+  );
 
   return (
     <SpaceShell role="teacher">
@@ -46,6 +59,11 @@ export function Exams() {
       {(exams.error || msg) && (
         <p class="notice error" role="alert">
           {msg ?? exams.error}
+        </p>
+      )}
+      {flash && (
+        <p class="notice ok saved-toast" role="status" data-testid="saved-toast">
+          <Icon name="check" /> {flash.text}
         </p>
       )}
       {exams.data && !list.length ? (
@@ -62,7 +80,7 @@ export function Exams() {
               <h2>{g.title}</h2>
               <ul class="item-list">
                 {g.items.map((e) => (
-                  <li key={e.id} class="card item" data-testid="exam-item">
+                  <li key={e.id} id={`exam-${e.id}`} class={`card item${flash?.id === e.id ? ' just-saved' : ''}`} data-testid="exam-item">
                     <div class="item-main">
                       <span class="exam-when">
                         <Icon name="calendar" />

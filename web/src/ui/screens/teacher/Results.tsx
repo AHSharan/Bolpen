@@ -70,7 +70,13 @@ export function Results() {
                   {table}
                 </details>
               ) : (
-                <section key={g.examId ?? g.title} id={g.examId && `exam-${g.examId}`} class="section result-group" aria-label={g.title} data-testid="result-group">
+                <section
+                  key={g.examId ?? g.title}
+                  id={g.examId && `exam-${g.examId}`}
+                  class="section result-group"
+                  aria-label={g.title}
+                  data-testid="result-group"
+                >
                   <h2>{head}</h2>
                   {table}
                 </section>

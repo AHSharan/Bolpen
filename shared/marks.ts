@@ -18,9 +18,13 @@ export function readKey(mode: QuestionMode, value: string, options: number): { k
     if (!m) return { error: 'the answer must be a number, or a range like "0.16 to 0.17".' };
     return { key: m[2] ? `${Math.min(+m[1], +m[2])} to ${Math.max(+m[1], +m[2])}` : m[1] };
   }
-  const letters = v.toUpperCase().split(/[\s,]+/).filter(Boolean);
+  const letters = v
+    .toUpperCase()
+    .split(/[\s,]+/)
+    .filter(Boolean);
   const known = OPTION_LETTERS.slice(0, options);
-  if (!letters.length || letters.some((l) => l.length !== 1 || !known.includes(l))) return { error: `the answer must be option letters from A to ${known.at(-1) ?? 'A'}.` };
+  if (!letters.length || letters.some((l) => l.length !== 1 || !known.includes(l)))
+    return { error: `the answer must be option letters from A to ${known.at(-1) ?? 'A'}.` };
   if (mode === 'mcq' && letters.length > 1) return { error: 'a multiple-choice question has one option as its answer.' };
   return { key: [...new Set(letters)].sort().join(',') };
 }
