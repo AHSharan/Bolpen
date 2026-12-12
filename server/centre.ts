@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Request, Response, Router } from 'express';
 import { cleanAccess, DISPLAY_KEYS } from '../shared/access';
-import type { CentreExam, CentrePaper, Control, ControlAction, LiveReply, LiveState, LiveStatus, LoginReply, Student } from '../shared/centre';
+import { plannedEnd, type CentreExam, type CentrePaper, type Control, type ControlAction, type LiveReply, type LiveState, type LiveStatus, type LoginReply, type Student } from '../shared/centre';
 import { isLang } from '../shared/langs';
 import { parsePaper } from '../web/src/paper/parse';
 import { SAMPLE_DURATION_MIN, SAMPLE_PAPERS } from '../web/src/paper/sample';
@@ -174,21 +174,28 @@ export class CentreStore {
 
   /**
    * The demo's exams are today's exams on any day: on a later day, each one that is not running is
-   * scheduled again for today, as when the demo was set up. Returns the ids that moved.
+   * scheduled again for today, as when the demo was set up. Returns the ids that moved. One set for
+   * earlier today that nobody started is set for later today, so it is still coming up.
    */
   keepDemoToday(now = new Date()): string[] {
     const dayStart = new Date(now);
     dayStart.setHours(0, 0, 0, 0);
     const fresh = new Map(sampleCentre(now).exams.map((e) => [e.id, e]));
     const moved: string[] = [];
+    let later = false;
     const list = this.exams().map((e) => {
       const f = fresh.get(e.id);
-      if (!f || e.status === 'live' || new Date(e.startsAt) >= dayStart) return e;
+      if (!f || e.status === 'live') return e;
+      if (new Date(e.startsAt) >= dayStart) {
+        if (e.status !== 'scheduled' || plannedEnd(e) > now.getTime()) return e;
+        later = true;
+        return { ...e, startsAt: f.startsAt };
+      }
       moved.push(e.id);
       const { startedAt: _started, ...rest } = e;
       return { ...rest, startsAt: f.startsAt, status: 'scheduled' as const };
     });
-    if (moved.length) this.write('exams', list);
+    if (moved.length || later) this.write('exams', list);
     return moved;
   }
 
@@ -485,13 +492,14 @@ function liveFields(b: any): Omit<LiveStatus, 'seenAt'> {
 
 export function centreRouter(config: Config, store = new CentreStore(config.dataDir), room = new LiveRoom(), today = () => new Date()): Router {
   const r = Router();
-  // In the demo, the sample exams are today's on any day: checked on the first request of each day.
+  // In the demo, the sample exams are today's, and still to come, at any hour: checked at most once a minute.
   if (config.demoMode) {
-    let checked = '';
+    let checked = -1;
     r.use((_req, _res, next) => {
       const now = today();
-      if (now.toDateString() !== checked) {
-        checked = now.toDateString();
+      const minute = Math.floor(now.getTime() / 60_000);
+      if (minute !== checked) {
+        checked = minute;
         for (const examId of store.keepDemoToday(now)) room.clearExam(examId);
       }
       next();

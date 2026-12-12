@@ -1,4 +1,4 @@
-import type { CentreExam, ExamStatus } from '@shared/centre';
+import { plannedEnd, type CentreExam, type ExamStatus } from '@shared/centre';
 import { compensatoryMinutes } from './setup';
 
 // Words for the exam centre's screens: when an exam is, how long it is, and where it stands.
@@ -9,11 +9,17 @@ export function isToday(iso: string, now = new Date()): boolean {
   return sameDay(new Date(iso), now);
 }
 
-/** Exams set for today or later that have not started: one set for an earlier day that never ran is not coming up. */
+/**
+ * Exams that have not started and whose time is not over: one that never ran is not coming up
+ * (started late, it shows as live). The same paper set twice for the same time is one row.
+ */
 export function comingUp(exams: CentreExam[], now = new Date()): CentreExam[] {
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  return exams.filter((e) => e.status === 'scheduled' && new Date(e.startsAt) >= today);
+  const rows = new Set<string>();
+  return exams.filter((e) => {
+    if (e.status !== 'scheduled' || plannedEnd(e) <= now.getTime()) return false;
+    const row = [e.paperId, e.title, Date.parse(e.startsAt)].join('|');
+    return !rows.has(row) && !!rows.add(row);
+  });
 }
 
 export function timeText(iso: string): string {

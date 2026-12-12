@@ -59,6 +59,11 @@ export interface CentreExam {
   createdAt: string;
 }
 
+/** When an exam is planned to be over: its length, with the 20 minutes per hour when it is allowed. */
+export function plannedEnd(e: Pick<CentreExam, 'startsAt' | 'durationMin' | 'compensatory'>): number {
+  return Date.parse(e.startsAt) + (e.durationMin + (e.compensatory ? Math.ceil((e.durationMin * 20) / 60) : 0)) * 60_000;
+}
+
 /** What one student's exam is doing right now, sent by the student's laptop every few seconds. */
 export type LiveState = 'waiting' | 'writing' | 'paused' | 'locked' | 'offline' | 'submitted';
 
