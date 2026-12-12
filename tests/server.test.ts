@@ -123,6 +123,32 @@ describe('server API', () => {
     expect((await post('/submissions', { hello: 1 })).status).toBe(400);
   });
 
+  it('turns away records of the wrong shape with a 400, never a crash', async () => {
+    const { bundle } = await makeBundle();
+    const broken: unknown[] = [
+      { ...bundle, events: [] },
+      { ...bundle, events: 'x' },
+      { ...bundle, events: [null] },
+      { ...bundle, header: null },
+      { ...bundle, paper: { title: 't' } },
+      { ...bundle, answers: [] },
+      { ...bundle, finalHash: 5 },
+    ];
+    for (const b of broken) {
+      expect((await post('/submissions', { bundle: b, audio: {} })).status, JSON.stringify(b).slice(0, 60)).toBe(400);
+      expect((await post('/verify', { bundle: b })).status).toBe(400);
+    }
+    // The right shape with a wrong value: not signed, and the verify page says what is wrong.
+    const odd = { ...bundle, header: { ...bundle.header, paperHash: { not: 'a hash' } } };
+    expect((await post('/submissions', { bundle: odd, audio: {} })).status).toBe(400);
+    const verdict = await post('/verify', { bundle: odd });
+    expect(verdict.status).toBe(200);
+    expect((await verdict.json()).report.ok).toBe(false);
+    expect((await post('/submissions', { bundle, audio: { notahash: 'AAAA' } })).status).toBe(400);
+    expect((await post('/submissions', { bundle, audio: { [bundle.audioIndex[0].sha256]: 42 } })).status).toBe(400);
+    expect((await post('/submissions', { bundle, audio: ['AAAA'] })).status).toBe(400);
+  });
+
   it('404s unknown submissions and bad ids safely', async () => {
     expect((await fetch(`${base}/submissions/doesnotexist`)).status).toBe(404);
     expect((await fetch(`${base}/submissions/..%2F..%2Fetc`)).status).toBe(404);

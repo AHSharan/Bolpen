@@ -32,10 +32,13 @@ export async function apiRouter(config: Config): Promise<Router> {
   r.post('/submissions', async (req, res) => {
     const bundle = req.body?.bundle as Bundle | undefined;
     const audioIn = (req.body?.audio ?? {}) as Record<string, string>;
-    if (!bundle || bundle.format !== BUNDLE_FORMAT) return res.status(400).json({ error: 'Not a Bolpen bundle.' });
+    if (!isBundle(bundle)) return res.status(400).json({ error: 'Not a Bolpen bundle.' });
+    if (!audioIn || typeof audioIn !== 'object' || Array.isArray(audioIn) || Object.entries(audioIn).some(([k, v]) => !/^[0-9a-f]{64}$/.test(k) || typeof v !== 'string'))
+      return res.status(400).json({ error: 'The voice recordings are not readable.' });
     delete bundle.submission;
 
-    const report = await verifyBundle(bundle);
+    const report = await verifyBundle(bundle).catch(() => null);
+    if (!report) return res.status(400).json({ error: 'The answer record is not readable.' });
     if (!report.chain.ok || !report.paperOk || !report.answersOk || !report.finalHashOk) {
       return res.status(400).json({ error: 'The answer record did not verify.', problems: report.problems });
     }
@@ -95,8 +98,9 @@ export async function apiRouter(config: Config): Promise<Router> {
   // Verifies an uploaded bundle against the centre key and, if we hold the original, shows what changed.
   r.post('/verify', async (req, res) => {
     const bundle = (req.body?.bundle ?? req.body) as Bundle;
-    if (!bundle || bundle.format !== BUNDLE_FORMAT) return res.status(400).json({ error: 'Not a Bolpen bundle.' });
-    const report = await verifyBundle(bundle, key.publicKeyHex);
+    if (!isBundle(bundle)) return res.status(400).json({ error: 'Not a Bolpen bundle.' });
+    const report = await verifyBundle(bundle, key.publicKeyHex).catch(() => null);
+    if (!report) return res.status(400).json({ error: 'The answer record is not readable.' });
     let changes: string[] = [];
     const id = bundle.submission?.id;
     const original = id ? safeLoad(storage, id) : null;
@@ -116,6 +120,16 @@ export async function apiRouter(config: Config): Promise<Router> {
     res.status(404).json({ error: 'not found' });
   });
   return r;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** The shape of a Bolpen record, checked before anything in it is read. */
+function isBundle(b: unknown): b is Bundle {
+  if (!isObject(b) || b.format !== BUNDLE_FORMAT) return false;
+  if (!isObject(b.header) || !isObject(b.paper) || !Array.isArray(b.paper.questions) || !isObject(b.answers)) return false;
+  if (!Array.isArray(b.events) || !b.events.length || !b.events.every(isObject)) return false;
+  return typeof b.finalHash === 'string' && (b.audioIndex === undefined || Array.isArray(b.audioIndex));
 }
 
 function safeLoad(storage: Storage, id: string): Bundle | null {
