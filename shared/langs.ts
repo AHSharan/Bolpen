@@ -21,6 +21,8 @@ export const LANGS = {
   te: { name: 'Telugu', native: 'తెలుగు', bcp47: 'te-IN', script: /[ఀ-౿]/, fullStop: '.' },
   // Gujarati block U+0A80–U+0AFF; Gujarati writes a full stop as ".".
   gu: { name: 'Gujarati', native: 'ગુજરાતી', bcp47: 'gu-IN', script: /[઀-૿]/, fullStop: '.' },
+  // Kannada block U+0C80–U+0CFF; Kannada writes a full stop as ".".
+  kn: { name: 'Kannada', native: 'ಕನ್ನಡ', bcp47: 'kn-IN', script: /[ಀ-೿]/, fullStop: '.' },
 } satisfies Record<string, LangInfo>;
 
 export type Lang = keyof typeof LANGS;

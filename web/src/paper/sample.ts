@@ -81,6 +81,22 @@ vocab: ઓહ્મનો નિયમ, અવરોધ, વિદ્યુત�
 Q6 [1 marks] [lang: gu] [mode: mcq]: sin 30° નું મૂલ્ય કેટલું છે?
 options: A) 0 | B) 1/2 | C) 1 | D) √3/2`;
 
+// Class X as in Karnataka's SSLC, in the words of its Kannada-medium textbooks. It awaits a native
+// speaker's check, like the Kannada words in the interpreter.
+const KANNADA_PAPER_TEXT = `title: ಮಾದರಿ ಪ್ರಶ್ನೆಪತ್ರಿಕೆ · ಹತ್ತನೇ ತರಗತಿ ವಿಜ್ಞಾನ ಮತ್ತು ಗಣಿತ (ಡೆಮೊ)
+Q1 [2 marks] [lang: kn] [mode: text]: ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ ಎಂದರೇನು? ಸಂಕ್ಷಿಪ್ತವಾಗಿ ವಿವರಿಸಿ.
+vocab: ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ, ಪತ್ರಹರಿತ್ತು, ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್, ಆಕ್ಸಿಜನ್, ಗ್ಲೂಕೋಸ್
+Q2 [3 marks] [lang: kn] [mode: text]: ಶುಭ್ರವಾದ ಆಕಾಶವು ನೀಲಿ ಬಣ್ಣದಲ್ಲಿ ಏಕೆ ಕಾಣುತ್ತದೆ? ಕಾರಣ ಕೊಡಿ.
+vocab: ಬೆಳಕಿನ ಚದುರುವಿಕೆ, ತರಂಗದೂರ, ವಾತಾವರಣ, ಸೂರ್ಯನ ಬೆಳಕು
+Q3 [1 marks] [lang: kn] [mode: mcq]: ನೀರಿನ ರಾಸಾಯನಿಕ ಸೂತ್ರ ಯಾವುದು?
+options: A) CO₂ | B) H₂O | C) O₂ | D) NaCl
+Q4 [3 marks] [lang: kn] [mode: maths]: x² − 5x + 6 = 0 ಎಂಬ ವರ್ಗ ಸಮೀಕರಣವನ್ನು ಅಪವರ್ತನ ವಿಧಾನದಿಂದ ಬಿಡಿಸಿ.
+vocab: ವರ್ಗ ಸಮೀಕರಣ, ಅಪವರ್ತನ
+Q5 [2 marks] [lang: kn] [mode: maths]: 12 V ಬ್ಯಾಟರಿಗೆ 4 Ω ರೋಧಕವನ್ನು ಜೋಡಿಸಲಾಗಿದೆ. ಓಮ್‌ನ ನಿಯಮದಿಂದ ಮಂಡಲದಲ್ಲಿನ ವಿದ್ಯುತ್ ಪ್ರವಾಹವನ್ನು ಕಂಡುಹಿಡಿಯಿರಿ.
+vocab: ಓಮ್‌ನ ನಿಯಮ, ರೋಧ, ವಿದ್ಯುತ್ ಪ್ರವಾಹ
+Q6 [1 marks] [lang: kn] [mode: mcq]: sin 30° ಯ ಬೆಲೆ ಎಷ್ಟು?
+options: A) 0 | B) 1/2 | C) 1 | D) √3/2`;
+
 // A GATE-style paper: General Aptitude, then Engineering Mathematics, with multiple choice,
 // multiple select and numerical answers, and GATE's marking rule in the paper's own words. A
 // sample written for this demo, not a real GATE paper. Bolpen records answers; it does not mark them.
@@ -113,6 +129,7 @@ export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
   { id: 'mr', label: 'मराठी · Marathi science paper', text: MARATHI_PAPER_TEXT },
   { id: 'te', label: 'తెలుగు · Telugu science paper', text: TELUGU_PAPER_TEXT },
   { id: 'gu', label: 'ગુજરાતી · Gujarati science paper', text: GUJARATI_PAPER_TEXT },
+  { id: 'kn', label: 'ಕನ್ನಡ · Kannada science paper', text: KANNADA_PAPER_TEXT },
   { id: 'gate', label: 'GATE-style paper: multiple choice, multiple select and numerical answer', text: GATE_PAPER_TEXT },
 ];
 

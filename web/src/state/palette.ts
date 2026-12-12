@@ -52,6 +52,13 @@ const SPOKEN: Record<Lang, Record<Status, string>> = {
     marked: 'સમીક્ષા માટે ચિહ્નિત',
     answered_marked: 'જવાબ આપેલા અને સમીક્ષા માટે ચિહ્નિત',
   },
+  kn: {
+    answered: 'ಉತ್ತರಿಸಿದವು',
+    not_answered: 'ಉತ್ತರಿಸದವು',
+    not_visited: 'ನೋಡದವು',
+    marked: 'ಪರಿಶೀಲನೆಗೆ ಗುರುತಿಸಿದವು',
+    answered_marked: 'ಉತ್ತರಿಸಿ ಪರಿಶೀಲನೆಗೆ ಗುರುತಿಸಿದವು',
+  },
 };
 
 export interface PaletteState {

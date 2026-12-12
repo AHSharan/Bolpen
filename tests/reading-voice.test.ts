@@ -93,9 +93,10 @@ describe('Piper or the browser', () => {
     expect(pick({ chosen: 'piper:en_GB-cori-medium' }).reader).toBe('browser:Google UK English Female');
   });
 
-  it('Telugu and Gujarati: no browser voice, so the words are shown and the Piper voice downloads on first use', () => {
+  it('Telugu, Gujarati and Kannada: no browser voice, so the words are shown and the Piper voice downloads on first use', () => {
     expect(pick({ lang: 'te' })).toEqual({ reader: 'none', download: 'te_IN-padmavathi-medium' });
     expect(pick({ lang: 'gu' })).toEqual({ reader: 'none', download: 'gu_IN-google-medium' });
+    expect(pick({ lang: 'kn' })).toEqual({ reader: 'none', download: 'kn_IN-google-medium' });
     expect(pick({ lang: 'te', chosen: 'piper:te_IN-venkatesh-medium' }).download).toBe('te_IN-venkatesh-medium');
     expect(pick({ lang: 'te', stored: new Set(['te_IN-padmavathi-medium']) })).toEqual({ reader: 'piper:te_IN-padmavathi-medium', download: null });
   });
