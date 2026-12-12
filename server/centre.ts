@@ -81,10 +81,10 @@ const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['acces
 /** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes]. Every candidate sits every one. */
 export const DEMO_EXAMS: [string, string, string, number][] = [
   ['e-today', 'p-demo', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN],
-  ['e-hindi', 'p-hi', 'हिंदी · Science unit test', 30],
-  ['e-marathi', 'p-mr', 'मराठी · Science unit test', 30],
-  ['e-telugu', 'p-te', 'తెలుగు · Science unit test', 30],
-  ['e-gujarati', 'p-gu', 'ગુજરાતી · Science unit test', 30],
+  ['e-hindi', 'p-hi', 'हिंदी · Science and maths test', 30],
+  ['e-marathi', 'p-mr', 'मराठी · Science and maths test', 30],
+  ['e-telugu', 'p-te', 'తెలుగు · Science and maths test', 30],
+  ['e-gujarati', 'p-gu', 'ગુજરાતી · Science and maths test', 30],
   ['e-gate', 'p-gate', 'GATE-style practice paper', 30],
 ];
 

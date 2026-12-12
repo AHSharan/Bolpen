@@ -138,7 +138,7 @@ describe('CentreStore', () => {
   it('will not delete a paper an exam still needs', () => {
     const { store: s } = store();
     expect(fails(() => s.deletePaper('p-demo'), 409)).toContain('Science and Maths');
-    expect(fails(() => s.deletePaper('p-te'), 409)).toContain('Science unit test');
+    expect(fails(() => s.deletePaper('p-te'), 409)).toContain('Science and maths test');
     s.deleteExam('e-telugu');
     s.deletePaper('p-te');
     expect(s.papers().some((p) => p.id === 'p-te')).toBe(false);
