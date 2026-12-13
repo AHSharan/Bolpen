@@ -24,7 +24,7 @@ test('one laptop: the demo exam room, Sit, Start from the board, and no lock for
   await page.reload();
 
   const room = page.getByTestId('demo-room');
-  await expect(room.getByTestId('demo-exam')).toHaveCount(8);
+  await expect(room.getByTestId('demo-exam')).toHaveCount(8); // two shown, the rest under "Show all"
   for (const title of ['Science and Maths', 'हिंदी', 'मराठी', 'తెలుగు', 'ગુજરાતી', 'ಕನ್ನಡ', 'GATE-style', 'JEE Main-style']) await expect(room).toContainText(title);
   await expect(room.getByTestId('demo-exam').filter({ hasText: 'GATE-style' })).toContainText('MCQ · MSQ · NAT');
   await expect(room.getByTestId('demo-board').first()).toHaveAttribute('target', '_blank');
@@ -51,14 +51,16 @@ test('one laptop: the demo exam room, Sit, Start from the board, and no lock for
   await page.waitForTimeout(400);
   await expect(page.getByTestId('lock-screen')).toHaveCount(0);
 
-  // Back at the exam: from now on leaving locks it.
+  // The two demo exams have no lock mode, so a demo on one laptop can switch windows freely:
+  // leaving does not lock (lock mode itself is tested on locked exams in live-board.spec.ts).
   await page.evaluate(() => {
     delete (document as any).hasFocus;
     window.dispatchEvent(new Event('focus'));
   });
   await page.waitForTimeout(1600);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect(page.getByTestId('lock-screen')).toContainText('Exam paused');
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId('lock-screen')).toHaveCount(0);
 });
 
 test('after End, the demo laptop goes on to the signed answer sheet or the front page', async ({ page }) => {
