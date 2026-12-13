@@ -17,7 +17,7 @@ test.afterAll(async ({ request }) => {
 const asked = (page: Page) => page.getByTestId('signin-voice-ask');
 /** Says the line and waits until Bolpen asks `next`. */
 async function turn(page: Page, line: string, next: RegExp) {
-  expect(await say(page, line)).toBe(true);
+  await expect.poll(() => say(page, line), { timeout: 5000 }).toBe(true);
   await expect(asked(page)).toHaveText(next);
 }
 
@@ -40,7 +40,7 @@ test('roll number and date of birth by voice, each confirmed; a wrong date is as
   await turn(page, 'zero zero zero zero one', /^Roll number/);
   await turn(page, 'yes', /^Say your date of birth/);
   await turn(page, '1 January 2010', /^1 January 2010/);
-  expect(await say(page, 'yes')).toBe(true);
+  await expect.poll(() => say(page, 'yes'), { timeout: 5000 }).toBe(true);
   await expect(page).toHaveURL(/\/exam$/);
 });
 
@@ -49,7 +49,7 @@ test('"stop" ends it, and the boxes still work', async ({ page }) => {
   await page.goto('/exam-room/e-today');
   await page.getByTestId('signin-voice').click();
   await expect(asked(page)).toBeVisible();
-  expect(await say(page, 'stop')).toBe(true);
+  await expect.poll(() => say(page, 'stop'), { timeout: 5000 }).toBe(true);
   await expect(asked(page)).toBeHidden();
   await page.getByTestId('login-roll').fill('00001');
   await page.getByTestId('login-dob').fill('01/01/2010');

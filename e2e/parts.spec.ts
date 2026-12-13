@@ -14,7 +14,8 @@ test.afterAll(async ({ request }) => {
 });
 
 async function said(page: Page, line: string) {
-  expect(await say(page, line)).toBe(true);
+  // Listening restarts for a moment after Bolpen speaks: try again until it is back.
+  await expect.poll(() => say(page, line), { timeout: 5000 }).toBe(true);
 }
 const line = (page: Page) => page.getByTestId('question-line');
 
