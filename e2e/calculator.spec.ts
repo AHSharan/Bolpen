@@ -24,7 +24,8 @@ async function examWith(page: Page, calculator: boolean, prefs: Record<string, s
   await page.evaluate((p) => Object.entries(p).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))), prefs);
   await page.goto('/setup');
   await page.getByLabel('Question paper text').fill(PAPER);
-  if (calculator) await page.getByTestId('calculator-mode').check();
+  // The front page may already have put its sample exam, which has the calculator, in this form.
+  await page.getByTestId('calculator-mode').setChecked(calculator);
   await page.getByTestId('start-session').click();
   const code = (await page.getByTestId('start-code').innerText()).trim();
   await page.getByRole('button', { name: 'Hand over to the student' }).click();

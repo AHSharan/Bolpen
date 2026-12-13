@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { FAKE, hear, say } from './fake-speech';
+import { FAKE, hear, say, sayWhenListening } from './fake-speech';
 
 // The voice path with a simulated recogniser. A fake SpeechRecognition (and a fake
 // speechSynthesis) is injected before the app loads, so these tests drive the real
@@ -111,18 +111,17 @@ test("voice: Bolpen's own time for each line is on the answer sheet, not in the 
   await freshDemo(page);
   for (const line of ['the sky is blue full stop', 'light scatters in the air full stop', 'next question']) expect(await say(page, line)).toBe(true);
   // The header: the exam's name, the listening light and the time, with no figures beside them.
-  await expect(page.getByTestId('exam-name')).toContainText('Sample Paper');
+  await expect(page.getByTestId('exam-name')).toContainText('Class X Science and Maths');
   await expect(page.getByTestId('engine-pill')).toHaveText('Listening');
   await expect(page.getByTestId('level-meter')).toBeVisible();
   await expect(page.getByTestId('speed')).toHaveCount(0);
   await expect(page.getByTestId('hands-free')).toHaveCount(0);
   await say(page, 'submit exam');
   await expect(page.getByTestId('review')).toBeVisible();
-  // Bolpen reads the summary aloud first; it listens again after that.
-  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
-  await say(page, 'hand in my answers');
-  await expect.poll(() => active(page), { timeout: 5000 }).toBe(true);
-  await say(page, 'yes submit');
+  // Bolpen reads the summary aloud first, then the question; it listens again after each.
+  await sayWhenListening(page, 'hand in my answers');
+  await expect(page.getByTestId('confirm-bar')).toBeVisible();
+  await sayWhenListening(page, 'yes submit');
   const speed = page.getByTestId('stats-speed');
   await expect(speed).toContainText(/\d+ ms on average/, { timeout: 30_000 });
   // Logging, interpreting and drawing a line must stay well under the speech engine's own delay.
@@ -154,7 +153,7 @@ test('voice: words being heard appear where they will be written, in text, maths
   expect(await say(page, 'go to the end')).toBe(true);
 
   // Maths: the line of working is drawn as it will be written, while it is still being said.
-  expect(await say(page, 'go to question 3')).toBe(true);
+  expect(await say(page, 'go to question 2')).toBe(true);
   expect(await hear(page, 'x square plus 2 x')).toBe(true);
   await expect(page.getByTestId('math-preview')).toBeVisible();
   await expect(page.getByTestId('math-preview').locator('.katex')).toHaveCount(1);
@@ -167,7 +166,7 @@ test('voice: words being heard appear where they will be written, in text, maths
   await expect(page.getByTestId('math-block')).toBeVisible();
 
   // Diagrams: the shape appears as a dashed ghost on the board, then is drawn for real.
-  expect(await say(page, 'go to question 5')).toBe(true);
+  expect(await say(page, 'go to question 3')).toBe(true);
   await expect(page.getByTestId('board')).toBeVisible();
   expect(await hear(page, 'circle centre E5 radius 3')).toBe(true);
   await expect(page.getByTestId('ghost').locator('circle')).toHaveCount(1);

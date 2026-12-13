@@ -77,7 +77,7 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await audit(page, 'teacher today');
   await page.getByTestId('nav-papers').click();
   await expect(page).toHaveURL(/\/teacher\/papers$/);
-  await expect(page.getByTestId('paper')).toHaveCount(8);
+  await expect(page.getByTestId('paper')).toHaveCount(9);
   await audit(page, 'papers');
 
   await page.getByTestId('new-paper').click();

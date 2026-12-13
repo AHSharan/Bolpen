@@ -54,7 +54,7 @@ for (const [w, h] of [
     const left = () => page.evaluate(() => document.querySelector('main')!.scrollHeight - document.querySelector('main')!.clientHeight + document.documentElement.scrollHeight - innerHeight);
     const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
     expect(await left()).toBeLessThanOrEqual(1);
-    for (const id of ['question-text', 'answer', 'gate-prev', 'gate-save-next', 'palette-7', 'gate-submit', 'mic-orb']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+    for (const id of ['question-text', 'answer', 'gate-prev', 'gate-save-next', 'palette-6', 'gate-submit', 'mic-orb']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
     // The answer reaches down to the buttons, and the paper to the bar below.
     const answer = await box('answer');
     const save = await box('gate-save-next');
@@ -62,7 +62,7 @@ for (const [w, h] of [
     expect(answer.height).toBeGreaterThan(200);
 
     // A drawing: the whole board is in view too.
-    expect(await say(page, 'go to question 5')).toBe(true);
+    expect(await say(page, 'go to question 3')).toBe(true);
     expect(await say(page, 'cell at C7')).toBe(true);
     await expect(page.getByTestId('diagram')).toBeVisible();
     await expect.poll(left).toBeLessThanOrEqual(1);
