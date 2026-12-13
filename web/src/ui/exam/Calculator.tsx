@@ -56,6 +56,8 @@ const KEYS: Key[] = [
 ];
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+/** The key's name for screen readers and speech input: what is printed on it first, then what it does ("MC, memory clear"). */
+const spoken = (x: Key) => (x.label === x.name || !/\p{L}/u.test(x.label) ? x.name : `${x.label}, ${x.name.toLowerCase()}`);
 
 /** The Calculator button and, when it is open, the panel. Shown only when the exam allows it. */
 export function Calculator() {
@@ -185,7 +187,7 @@ function Panel({ close }: { close: (via: CalcVia) => void }) {
             key={x.key}
             type="button"
             class={`calc-k ${x.kind}`}
-            aria-label={x.name}
+            aria-label={spoken(x)}
             title={x.name}
             onClick={() => calcKey(x.key, 'tap')}
             data-testid={`calc-${slug(x.name)}`}

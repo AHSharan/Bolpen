@@ -204,7 +204,8 @@ export function Marking({ id }: { id: string }) {
                     <button
                       class={`mark-q ${s}`}
                       aria-current={x.id === qid ? 'step' : undefined}
-                      aria-label={`Question ${x.number}, ${STATE_TEXT[s]}${typeof given === 'number' ? `, ${markText(given)} of ${x.marks}` : ''}`}
+                      // Its name starts with what it shows (Q2), so speech input finds it too.
+                      aria-label={`Q${x.number}, ${STATE_TEXT[s]}${typeof given === 'number' ? `, ${markText(given)} of ${x.marks}` : ''}`}
                       onClick={() => go(x.id)}
                       data-testid={`mark-q-${x.id}`}
                     >
