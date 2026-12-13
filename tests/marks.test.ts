@@ -120,7 +120,8 @@ describe('marks through the API', () => {
       );
       const [s] = await call('GET', '/submissions');
       expect(s.examId).toBe(exam.id);
-      expect(s.marks).toEqual({ auto: 1, autoOutOf: 15, toMark: 0, outOf: 15 });
+      // Q1 is right (1 mark); Q2 is wrong, which loses a third of a mark, as in GATE.
+      expect(s.marks).toEqual({ auto: 0.67, autoOutOf: 15, toMark: 0, outOf: 15 });
     } finally {
       server.close();
     }

@@ -33,9 +33,28 @@ export interface Question {
   describeMore?: string;
   /** Multiple choice or multiple select: the options, in order (A, B, C …). The student ticks one (or, for multiple select, one or more); spoken working is rough work. */
   options?: string[];
+  /** Marks lost for a wrong answer, on a choice or number question (1 for JEE Main's −1, 1/3 for GATE's). */
+  negative?: number;
+}
+
+/** A type of question within a part ("Section A, Multiple choice"). Title "" when the part is not divided. */
+export interface PaperSection {
+  title: string;
+  instructions?: string;
+  /** The ids of its questions, in order. */
+  questions: string[];
+}
+
+/** A part of the paper, usually a subject. Title "" for a paper that is only divided into sections. */
+export interface PaperPart {
+  title: string;
+  instructions?: string;
+  sections: PaperSection[];
 }
 
 export interface Paper {
   title: string;
   questions: Question[];
+  /** The paper's parts (see shared/parts.ts). Left out when the paper has none: it is then one part. */
+  parts?: PaperPart[];
 }

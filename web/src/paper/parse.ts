@@ -2,10 +2,14 @@ import { hasOptions, OPTION_LETTERS } from '@shared/paper';
 import type { Lang, Paper, Question, QuestionMode } from '@shared/paper';
 import { isLang, LANG_CODES } from '@shared/langs';
 import { readKey, type AnswerKey } from '@shared/marks';
+import { readLoss } from '@shared/parts';
+import { headingLines, isBlank, isStructureLine, negativeTag, PartReader } from './parts-parse';
 
 // Paper text format, one question per line, optional lines after it:
 //   title: My paper
-//   Q1 [3 marks] [lang: en] [mode: text|maths|diagram|mcq|msq|nat]: question text
+//   part: Physics                         (parts and sections are optional: see parts-parse.ts)
+//   section: Section A, Multiple choice [4 marks] [mode: mcq] [negative: 1]
+//   Q1 [3 marks] [lang: en] [mode: text|maths|diagram|mcq|msq|nat] [negative: 1/3]: question text
 //   vocab: word one, word two
 //   outline: heart
 //   options: A) … | B) …      (mcq: one option is right; msq: one or more are)
@@ -37,6 +41,7 @@ export function parsePaper(source: string): ParseResult {
   const questions: Question[] = [];
   // Checked at the end, when the question's options are known.
   const answers: { q: Question; value: string; line: number }[] = [];
+  const parts = new PartReader();
   const lines = source.split(/\r?\n/);
   lines.forEach((raw, i) => {
     const line = raw.trim();
@@ -46,6 +51,7 @@ export function parsePaper(source: string): ParseResult {
       title = line.slice(6).trim() || title;
       return;
     }
+    if (parts.read(line, i + 1, questions.length, errors)) return;
     if (AFTER.some((p) => lower.startsWith(p))) {
       const q = questions[questions.length - 1];
       if (!q) return void errors.push(`Line ${i + 1}: "${line.split(':')[0]}" must come after a question.`);
@@ -73,9 +79,11 @@ export function parsePaper(source: string): ParseResult {
     const m = Q_LINE.exec(line);
     if (!m) return void errors.push(`Line ${i + 1}: expected "Q1 [3 marks] [lang: en] [mode: text]: question".`);
     const tags = [...m[2].matchAll(/\[([^\]]*)\]/g)].map((t) => t[1].trim().toLowerCase());
-    let marks = 1;
+    const section = parts.defaults();
+    let marks = section.marks ?? 1;
     let lang: Lang = 'en';
-    let mode: QuestionMode = 'text';
+    let mode: QuestionMode = section.mode ?? 'text';
+    let negative: number | undefined;
     for (const tag of tags) {
       const marksM = /^(\d+)\s*marks?$/.exec(tag);
       if (marksM) marks = Number(marksM[1]);
@@ -87,13 +95,21 @@ export function parsePaper(source: string): ParseResult {
         const v = tag.slice(5).trim().replace('math', 'maths').replace('mathss', 'maths');
         if (v === 'text' || v === 'maths' || v === 'diagram' || v === 'mcq' || v === 'msq' || v === 'nat') mode = v;
         else errors.push(`Line ${i + 1}: mode must be text, maths, diagram, mcq, msq or nat.`);
+      } else if (tag.startsWith('negative:')) {
+        negative = readLoss(tag.slice(9)) ?? undefined;
+        if (negative === undefined) errors.push(`Line ${i + 1}: negative marks must be a number, like 1 or 1/3.`);
       } else errors.push(`Line ${i + 1}: unknown tag [${tag}].`);
     }
     const number = Number(m[1]);
     if (questions.some((q) => q.number === number)) errors.push(`Line ${i + 1}: Q${number} appears twice.`);
     questions.push({ id: `Q${number}`, number, marks, lang, mode, text: m[3].trim(), vocab: [] });
+    parts.add(`Q${number}`, negative);
   });
+  // Questions a pattern has left to write: one message for them all, and nothing else asked of them yet.
+  const blank = questions.filter((q) => isBlank(q.text));
+  if (blank.length) errors.push(blank.length === 1 ? `Q${blank[0].number} is still to write.` : `${blank.length} questions are still to write.`);
   for (const q of questions) {
+    if (blank.includes(q)) continue;
     if (q.mode === 'mcq' && !q.options?.length) errors.push(`Q${q.number}: a multiple-choice question needs an "options: A) … | B) …" line after it.`);
     if (q.mode === 'msq' && !q.options?.length) errors.push(`Q${q.number}: a multiple-select question needs an "options: A) … | B) …" line after it.`);
   }
@@ -105,13 +121,15 @@ export function parsePaper(source: string): ParseResult {
   }
   if (!questions.length) errors.push('The paper has no questions.');
   questions.sort((a, b) => a.number - b.number);
-  return { paper: { title, questions }, errors, key };
+  const inParts = parts.finish(questions, errors);
+  return { paper: { title, questions, ...(inParts ? { parts: inParts } : {}) }, errors, key };
 }
 
 export function paperToText(paper: Paper): string {
   const out = [`title: ${paper.title}`];
   for (const q of paper.questions) {
-    out.push(`Q${q.number} [${q.marks} marks] [lang: ${q.lang}] [mode: ${q.mode}]: ${q.text}`);
+    out.push(...headingLines(paper.parts, q.id));
+    out.push(`Q${q.number} [${q.marks} marks] [lang: ${q.lang}] [mode: ${q.mode}]${negativeTag(q)}: ${q.text}`);
     if (q.vocab.length) out.push(`vocab: ${q.vocab.join(', ')}`);
     if (q.outline) out.push(`outline: ${q.outline}`);
     if (q.options?.length) out.push(`options: ${q.options.map((o, i) => `${OPTION_LETTERS[i]}) ${o}`).join(' | ')}`);
@@ -136,7 +154,7 @@ export function setDescriptions(source: string, number: number, d: { describe?: 
   });
   if (start < 0) return source;
   let end = start + 1;
-  while (end < lines.length && !Q_LINE.test(lines[end].trim())) end++;
+  while (end < lines.length && !Q_LINE.test(lines[end].trim()) && !isStructureLine(lines[end])) end++;
   const block = lines.slice(start + 1, end);
   const isShort = (l: string) => l.trim().toLowerCase().startsWith('describe:');
   const isMore = (l: string) => l.trim().toLowerCase().startsWith('describe-more:');

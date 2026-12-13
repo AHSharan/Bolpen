@@ -97,30 +97,80 @@ vocab: ಓಮ್‌ನ ನಿಯಮ, ರೋಧ, ವಿದ್ಯುತ್ ಪ್�
 Q6 [1 marks] [lang: kn] [mode: mcq]: sin 30° ಯ ಬೆಲೆ ಎಷ್ಟು?
 options: A) 0 | B) 1/2 | C) 1 | D) √3/2`;
 
-// A GATE-style paper: General Aptitude, then Engineering Mathematics, with multiple choice,
-// multiple select and numerical answers, and GATE's marking rule in the paper's own words. A
-// sample written for this demo, not a real GATE paper. Bolpen records answers; it does not mark them.
-const GATE_PAPER_TEXT = `title: GATE-style practice paper (demo) · Marking: a wrong multiple-choice answer loses 1/3 mark (1-mark) or 2/3 mark (2-mark); multiple select and numerical answer have no negative marks
-# Section A: General Aptitude (Q1 to Q5). Section B: Engineering Mathematics (Q6 to Q10).
-# MCQ: one option is right; a wrong answer loses 1/3 of a mark for 1-mark questions and 2/3 for 2-mark questions.
-# MSQ: one or more options are right; no negative marks. NAT: type or say a number; no negative marks.
-Q1 [1 marks] [lang: en] [mode: mcq]: Section A, General Aptitude. Despite the heavy rain, the final match ________ as planned.
+// A GATE-style paper in two parts, General Aptitude and Engineering Mathematics, each with its
+// one-mark and two-mark questions, as in GATE: multiple choice, multiple select and numerical
+// answers. A wrong multiple-choice answer loses a third of its marks. A sample written for this
+// demo, not a real GATE paper.
+const GATE_PAPER_TEXT = `title: GATE-style practice paper (demo)
+part: General Aptitude
+instructions: A wrong multiple-choice answer loses one third of its marks. Multiple select and numerical answers lose nothing.
+section: One mark each [1 marks]
+Q1 [1 marks] [lang: en] [mode: mcq] [negative: 1/3]: Despite the heavy rain, the final match ________ as planned.
 options: A) went ahead | B) go ahead | C) gone ahead | D) going ahead
-Q2 [1 marks] [lang: en] [mode: mcq]: Section A, General Aptitude. Select the word that is closest in meaning to "ephemeral".
+Q2 [1 marks] [lang: en] [mode: mcq] [negative: 1/3]: Select the word that is closest in meaning to "ephemeral".
 options: A) lasting a very short time | B) happening every year | C) easy to notice | D) extremely large
-Q3 [2 marks] [lang: en] [mode: msq]: Section A, General Aptitude. Which of the following numbers are divisible by both 3 and 4?
+section: Two marks each [2 marks]
+Q3 [2 marks] [lang: en] [mode: msq]: Which of the following numbers are divisible by both 3 and 4?
 options: A) 132 | B) 144 | C) 150 | D) 216
-Q4 [2 marks] [lang: en] [mode: nat]: Section A, General Aptitude. A shopkeeper marks an article 25% above its cost price and then gives a discount of 10% on the marked price. The profit, in percent, is ________ (rounded off to one decimal place).
-Q5 [2 marks] [lang: en] [mode: mcq]: Section A, General Aptitude. P, Q, R and S sit in a row facing north. P is not at either end. Q sits immediately to the right of R. S sits at the right end. Who sits at the left end?
+Q4 [2 marks] [lang: en] [mode: nat]: A shopkeeper marks an article 25% above its cost price and then gives a discount of 10% on the marked price. The profit, in percent, is ________ (rounded off to one decimal place).
+Q5 [2 marks] [lang: en] [mode: mcq] [negative: 2/3]: P, Q, R and S sit in a row facing north. P is not at either end. Q sits immediately to the right of R. S sits at the right end. Who sits at the left end?
 options: A) P | B) Q | C) R | D) S
-Q6 [1 marks] [lang: en] [mode: mcq]: Section B, Engineering Mathematics. The eigenvalues of the 2 × 2 matrix with rows (2, 1) and (1, 2) are
+part: Engineering Mathematics
+section: One mark each [1 marks]
+Q6 [1 marks] [lang: en] [mode: mcq] [negative: 1/3]: The eigenvalues of the 2 × 2 matrix with rows (2, 1) and (1, 2) are
 options: A) 1 and 3 | B) 2 and 2 | C) 0 and 4 | D) −1 and 3
-Q7 [1 marks] [lang: en] [mode: msq]: Section B, Engineering Mathematics. A is a 3 × 3 real matrix whose determinant is 0. Which of the following statements are true?
+Q7 [1 marks] [lang: en] [mode: msq]: A is a 3 × 3 real matrix whose determinant is 0. Which of the following statements are true?
 options: A) A is not invertible | B) 0 is an eigenvalue of A | C) the rank of A is less than 3 | D) every entry of A is 0
-Q8 [1 marks] [lang: en] [mode: nat]: Section B, Engineering Mathematics. The limit of sin(3x) divided by x, as x tends to 0, is ________.
-Q9 [2 marks] [lang: en] [mode: msq]: Section B, Engineering Mathematics. For f(x) = x² − 4x + 3, which of the following statements are true?
+Q8 [1 marks] [lang: en] [mode: nat]: The limit of sin(3x) divided by x, as x tends to 0, is ________.
+section: Two marks each [2 marks]
+Q9 [2 marks] [lang: en] [mode: msq]: For f(x) = x² − 4x + 3, which of the following statements are true?
 options: A) f(1) = 0 | B) f has its minimum at x = 2 | C) f(3) = 3 | D) the roots of f add up to 4
-Q10 [2 marks] [lang: en] [mode: nat]: Section B, Engineering Mathematics. Two fair dice are thrown. The probability that the sum of the numbers is 7 is ________ (rounded off to two decimal places).`;
+Q10 [2 marks] [lang: en] [mode: nat]: Two fair dice are thrown. The probability that the sum of the numbers is 7 is ________ (rounded off to two decimal places).`;
+
+// A JEE Main-style paper: Physics, Chemistry and Mathematics, each with Section A (multiple choice)
+// and Section B (numerical value), four marks for a right answer and one lost for a wrong one. The
+// real paper has 20 and 5 questions a subject; this one is short enough for a demo. Written for
+// this demo, not taken from a real paper.
+const JEE_PAPER_TEXT = `title: JEE Main-style practice paper (demo)
+part: Physics
+section: Section A, Multiple choice [4 marks] [mode: mcq] [negative: 1]
+Q1: A ball is thrown straight up with a speed of 20 m/s. Taking g as 10 m/s², the greatest height it reaches is
+options: A) 10 m | B) 20 m | C) 40 m | D) 80 m
+Q2: Resistors of 6 Ω and 3 Ω are joined in parallel across a 12 V battery of no internal resistance. The current drawn from the battery is
+options: A) 2 A | B) 4 A | C) 6 A | D) 9 A
+Q3: The kinetic energy of a moving body becomes four times as large. Its momentum becomes
+options: A) twice as large | B) four times as large | C) half as large | D) eight times as large
+Q4: Light passes from air into glass of refractive index 1.5. Taking its speed in air as 300000 km/s, its speed in the glass is
+options: A) 100000 km/s | B) 150000 km/s | C) 200000 km/s | D) 450000 km/s
+section: Section B, Numerical value [4 marks] [mode: nat] [negative: 1]
+Q5: A force of 10 N acts on a body of mass 2 kg at rest on a smooth floor. The distance it covers in 4 seconds, in metres, is ________.
+Q6: A gas is given 500 J of heat and does 200 J of work on its surroundings. Its internal energy rises, in joules, by ________.
+part: Chemistry
+section: Section A, Multiple choice [4 marks] [mode: mcq] [negative: 1]
+Q7: The oxidation number of manganese in KMnO₄ is
+options: A) +2 | B) +4 | C) +6 | D) +7
+Q8: The number of moles in 36 g of water (molar mass 18 g) is
+options: A) 0.5 | B) 1 | C) 2 | D) 3
+Q9: Which of these elements has the highest first ionisation energy?
+options: A) lithium | B) sodium | C) potassium | D) rubidium
+Q10: The hybridisation of each carbon atom in ethyne, C₂H₂, is
+options: A) sp³ | B) sp² | C) sp | D) sp³d
+section: Section B, Numerical value [4 marks] [mode: nat] [negative: 1]
+Q11: The pH of a 0.001 M solution of hydrochloric acid at room temperature is ________.
+Q12: A first-order reaction has a half-life of 10 minutes. The percentage of the reactant left after 30 minutes is ________.
+part: Mathematics
+section: Section A, Multiple choice [4 marks] [mode: mcq] [negative: 1]
+Q13: The derivative of x³ at x = 2 is
+options: A) 4 | B) 6 | C) 8 | D) 12
+Q14: The sum of the first 20 natural numbers is
+options: A) 190 | B) 200 | C) 210 | D) 420
+Q15: The modulus of the complex number 3 + 4i is
+options: A) 5 | B) 7 | C) 12 | D) 25
+Q16: The value of sin 30° + cos 60° is
+options: A) 0 | B) 1/2 | C) 1 | D) √3
+section: Section B, Numerical value [4 marks] [mode: nat] [negative: 1]
+Q17: The distance between the points (1, 2) and (4, 6) is ________.
+Q18: The number of ways of choosing 2 students out of 6 is ________.`;
 
 /** The sample papers a teacher can load, the mixed demo paper first. */
 export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
@@ -131,6 +181,7 @@ export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
   { id: 'gu', label: 'ગુજરાતી · Gujarati science paper', text: GUJARATI_PAPER_TEXT },
   { id: 'kn', label: 'ಕನ್ನಡ · Kannada science paper', text: KANNADA_PAPER_TEXT },
   { id: 'gate', label: 'GATE-style paper: multiple choice, multiple select and numerical answer', text: GATE_PAPER_TEXT },
+  { id: 'jee', label: 'JEE Main-style paper: Physics, Chemistry and Mathematics in parts', text: JEE_PAPER_TEXT },
 ];
 
 /** The demo exam is short enough to try in one sitting: 15 minutes plus the 5 minutes of compensatory time. */
