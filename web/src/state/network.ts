@@ -20,7 +20,18 @@ export function registerServiceWorker() {
   if (!hasWindow || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const sw = navigator.serviceWorker;
   appCached.value = !!sw.controller;
-  sw.addEventListener('controllerchange', () => (appCached.value = !!sw.controller));
+  // A page opened from the saved copy (the server was slow or waking up) keeps the old version even
+  // after the new one installs. When a newer worker takes over, show the new version at once, never
+  // while a student is writing: a reload during an exam is safe but would interrupt them.
+  const hadController = !!sw.controller;
+  let reloaded = false;
+  sw.addEventListener('controllerchange', () => {
+    appCached.value = !!sw.controller;
+    if (hadController && !reloaded && !/^\/(?:exam|review|notebook)/.test(location.pathname)) {
+      reloaded = true;
+      location.reload();
+    }
+  });
   const register = () =>
     sw
       .register('/sw.js', { scope: '/' })
