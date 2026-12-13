@@ -163,6 +163,9 @@ export function ComingUp() {
           <button class="btn" disabled={busy || inProgress} aria-describedby={why ? 'try-why' : undefined} onClick={() => void sample(false)} data-testid="student-sample">
             On my own
           </button>
+          <button class="btn" onClick={() => navigate('/calibrate')} data-testid="student-tune">
+            Tune to my voice
+          </button>
         </div>
       </section>
 

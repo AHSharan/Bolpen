@@ -164,9 +164,14 @@ export function StudentHome() {
 
       <PageHead title="Practice">
         {!naming && (
-          <button class="btn primary" onClick={() => setNaming(true)} disabled={locked} data-testid="new-notebook">
-            <Icon name="plus" /> New notebook
-          </button>
+          <>
+            <button class="btn" onClick={() => navigate('/calibrate')} data-testid="practice-tune">
+              Tune to my voice
+            </button>
+            <button class="btn primary" onClick={() => setNaming(true)} disabled={locked} data-testid="new-notebook">
+              <Icon name="plus" /> New notebook
+            </button>
+          </>
         )}
       </PageHead>
 

@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { SpeechEngine } from './engine';
 import { asSpoken, knownNames } from './eleven-text';
 import { Downsampler, PCM_RATE, toBase64 } from './pcm';
-import { loudness, NO_WORDS_MS, QuietWatch } from './quiet';
+import { loudness, NO_WORDS_MS, QuietWatch, type KnownLevels } from './quiet';
 
 // ElevenLabs speech to text, for a student who chooses it in Settings. It is the same engine as
 // Chrome's (holding while Bolpen speaks, restarting, keeping half-heard words), with another
@@ -333,6 +333,8 @@ export class ElevenEngine extends SpeechEngine {
   eleven = signal(false);
   /** ElevenLabs failed and Chrome took over. */
   onFallback: (why: string) => void = () => {};
+  /** The levels measured when this student calibrated, if they did. */
+  known: KnownLevels | null = null;
   private short = { times: 0 };
   /** The room and the student's voice, kept from one session to the next. */
   private watch = new QuietWatch();
@@ -345,9 +347,9 @@ export class ElevenEngine extends SpeechEngine {
     return this.eleven.peek() || super.supported;
   }
 
-  /** Listening begins: the room and the voice are learned afresh, unless it was on already (voice on before the exam opened). */
+  /** Listening begins: the room and the voice are learned afresh (from the calibration's levels, if there are any), unless it was on already (voice on before the exam opened). */
   start(track?: MediaStreamTrack | null) {
-    if (!this.listening) this.watch = new QuietWatch();
+    if (!this.listening) this.watch = new QuietWatch(this.known);
     super.start(track);
   }
 

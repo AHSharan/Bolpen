@@ -1,385 +1,411 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { sha256Canonical } from '@shared/hash';
-import { interpret } from '../../interpreter';
-import { navigate } from '../../router';
-import { rms } from '../../speech/audio';
-import { listenOnce } from '../../speech/engine';
-import { hasHindiVoice, voicesReady } from '../../speech/speaker';
-import { getRecognitionCtor, recognitionSharesMic } from '../../speech/support';
-import { deriveCorrections, mathsWer, pauseWindow, PROMPTS, snrDb, wer, wordsOf } from '../../state/calibration';
-import { CalibrationProfile, saveCalibration } from '../../state/calibration-types';
-import { calibration, mic } from '../../state/exam';
-import { asSignedIn } from '../../state/account';
-import { loadSetup } from '../../state/setup';
-import { MicMeter } from '../components/MicMeter';
-import { AppHeader } from '../components/AppHeader';
+import { effect } from '@preact/signals';
+import { navigate, route } from '../../router';
+import { hasHindiVoice } from '../../speech/speaker';
+import { loudness, QuietWatch } from '../../speech/quiet';
+import { hasRecognition, recognitionSharesMic, UNSUPPORTED_MESSAGE } from '../../speech/support';
+import { pitchHz, SpeechTimes, VoiceMeter, wordsPerMinute } from '../../speech/voice-measure';
+import { accounts, asSignedIn } from '../../state/account';
+import { deriveCorrections, heardRight, misheard, pauseWindow, SENTENCES, snrDb, wordsOf, type Misheard } from '../../state/calibration';
+import { loadCalibration, saveCalibration, type CalibrationProfile } from '../../state/calibration-types';
+import { engine, mic, startListening } from '../../state/exam';
+import { demoSetup, loadSetup } from '../../state/setup';
+import { wantsEleven } from '../../state/speech-engine';
 import { beginExam } from '../begin';
+import { NOTHING, ProfileCard, type Measured } from '../calibrate/ProfileCard';
+import { Scope, type Live } from '../calibrate/Scope';
+import { AppHeader } from '../components/AppHeader';
+import { Icon } from '../components/Icon';
+import { useOpenExam } from '../components/OpenExamNotice';
+import '../calibrate/calibrate.css';
 
-// About 60 seconds, skippable: the student reads five prompts. Bolpen measures how well the
-// speech engine understands them, picks the best language setting, the pause window, and
-// personal corrections for maths and commands. Results are saved per roll number.
+// "Tune to my voice": the room for two seconds, then three short sentences read aloud. Bolpen
+// measures the room's noise, how loud, high and fast the student speaks, how well the speech engine
+// understands them, and its own delay. Every number is measured here, from the microphone's sound
+// and the engine's results; one that could not be measured says so. Saved per roll number.
 
-interface Take {
-  heard: string;
-  pcm: Float32Array | null;
-  speechMs: number;
-  speechRms: number;
+const QUIET_MS = 2400;
+/** Nothing heard for this long: the sentence is asked for again. */
+const WAIT_MS = 12_000;
+/** After enough of the sentence has come back, and after only a part of it. */
+const ENOUGH_MS = 250;
+const PART_MS = 2600;
+
+type Phase = 'intro' | 'quiet' | 'read' | 'done';
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function engineName(): string {
+  if (engine.eleven.value) return 'ElevenLabs';
+  if (engine.usingOnDevice.value) return 'On this laptop';
+  return /Edg\//.test(navigator.userAgent) ? 'Microsoft Edge' : 'Chrome';
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Records PCM from the shared microphone while `fn` runs. */
-async function recordWhile<T>(fn: () => Promise<T>): Promise<{ result: T; pcm: Float32Array }> {
-  const chunks: Float32Array[] = [];
-  const off = mic.onChunk((c) => chunks.push(c.slice()));
-  try {
-    const result = await fn();
-    return { result, pcm: concat(chunks) };
-  } finally {
-    off();
-  }
-}
-
-function concat(chunks: Float32Array[]): Float32Array {
-  const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-  let o = 0;
-  for (const c of chunks) {
-    out.set(c, o);
-    o += c.length;
-  }
-  return out;
-}
-
-/** Only the loud part of a recording, for speech level and duration. */
-function speechPart(pcm: Float32Array, rate: number): { ms: number; level: number } {
-  const win = Math.round(rate * 0.03);
-  const levels: number[] = [];
-  for (let i = 0; i + win <= pcm.length; i += win) levels.push(rms(pcm.subarray(i, i + win)));
-  if (!levels.length) return { ms: 0, level: 0 };
-  const peak = Math.max(...levels);
-  const loud = levels.filter((l) => l > peak * 0.18);
-  return { ms: loud.length * 30, level: loud.reduce((a, b) => a + b, 0) / Math.max(1, loud.length) };
-}
-
-/**
- * Replays a recording into a recogniser through a MediaStreamTrack (newer Chrome only).
- * Returns null if this browser cannot take an audio track.
- */
-async function recogniseRecording(pcm: Float32Array, rate: number, lang: string): Promise<string | null> {
-  const Ctor = getRecognitionCtor();
-  if (!Ctor || pcm.length < rate * 0.3) return null;
-  const ctx = new AudioContext({ sampleRate: rate });
-  try {
-    const buf = ctx.createBuffer(1, pcm.length, rate);
-    buf.copyToChannel(pcm as Float32Array<ArrayBuffer>, 0);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const dest = ctx.createMediaStreamDestination();
-    src.connect(dest);
-    const track = dest.stream.getAudioTracks()[0];
-    const rec = new Ctor();
-    rec.lang = lang;
-    rec.continuous = true;
-    rec.interimResults = false;
-    const finals: string[] = [];
-    const done = new Promise<void>((res) => {
-      rec.onresult = (e: any) => {
-        for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) finals.push(e.results[i][0].transcript);
-      };
-      rec.onend = () => res();
-      rec.onerror = () => res();
-    });
-    try {
-      rec.start(track);
-    } catch {
-      return null;
-    }
-    src.start();
-    await sleep((pcm.length / rate) * 1000 + 1200);
-    try {
-      rec.stop();
-    } catch {
-      /* fine */
-    }
-    await Promise.race([done, sleep(2500)]);
-    return finals.join(' ').trim();
-  } finally {
-    ctx.close().catch(() => {});
-  }
-}
-
-type Phase = 'intro' | 'noise' | 'prompt' | 'analysing' | 'result';
 
 export function Calibrate() {
-  // Saved under the signed-in student's own roll number, which their sample exam uses too.
-  const saved = loadSetup();
-  const setup = saved && asSignedIn(saved);
-  const vocab = (setup?.paper.questions ?? []).filter((q) => q.lang === 'en').flatMap((q) => q.vocab).slice(0, 6);
-  const prompts = PROMPTS(vocab);
+  // From the start screen the student goes on to the exam they have a code for; from anywhere else,
+  // to the sample exam.
+  const fromStart = route.value.endsWith('#exam') && !!loadSetup();
+  const roll = asSignedIn(fromStart ? loadSetup()! : demoSetup()).roll;
+  const { open } = useOpenExam();
   const [phase, setPhase] = useState<Phase>('intro');
   const [index, setIndex] = useState(0);
-  const [heard, setHeard] = useState('');
-  const [profile, setProfile] = useState<CalibrationProfile | null>(null);
-  const [notes, setNotes] = useState<string[]>([]);
-  const stop = useRef(false);
+  const [words, setWords] = useState('');
+  const [m, setM] = useState<Measured>(NOTHING);
+  const [toScreen, setToScreen] = useState<number | null>(null);
+  const [toEnd, setToEnd] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const live = useRef<Live>({ level: 0, line: 1, room: null });
+  const run = useRef<{ stop: boolean } | null>(null);
+  /** Where the engine's finished sentences go while this screen is open. */
+  const hear = useRef<(text: string) => void>(() => {});
+  const next = useRef<() => void>(() => {});
+  /** The finished part of this sentence. */
+  const soFar = useRef('');
+  const handedOver = useRef(false);
+  /** Stops the wave, which goes on after the result. */
+  const finishUp = useRef<() => void>(() => {});
+  const wasListening = useRef(engine.listening);
+  const shared = !recognitionSharesMic() && !wantsEleven();
 
-  useEffect(() => () => void (stop.current = true), []);
-  if (!setup) {
-    navigate('/start', true);
-    return null;
-  }
+  // What is said here is for the calibration only: it never reaches an answer or another screen.
+  useEffect(() => {
+    const before = engine.onFinal;
+    engine.onFinal = (r) => hear.current(r.transcript);
+    return () => {
+      engine.onFinal = before;
+      if (run.current) run.current.stop = true;
+      finishUp.current();
+      if (!handedOver.current && !wasListening.current) engine.stop();
+    };
+  }, []);
 
-  async function run() {
-    stop.current = false;
-    // A phone gives the microphone to one listener, so there only the recogniser listens:
-    // no noise floor, no speaking speed and no replay with other settings.
-    const shared = recognitionSharesMic();
-    if (shared) {
+  // Between the sentences, the buttons can be said.
+  useEffect(() => {
+    if (phase !== 'intro' && phase !== 'done') return;
+    hear.current = (text) => {
+      const t = wordsOf(text).join(' ');
+      if (phase === 'intro' && /^(?:begin|start|go|tune to my voice|calibrate voice)$/.test(t)) void calibrate();
+      else if (phase === 'done' && /^(?:start(?: the| my)?(?: sample)? exam|start|begin)$/.test(t)) void go();
+      else if (phase === 'done' && /^(?:try )?again$/.test(t)) void calibrate();
+      else if (/^(?:go )?back$/.test(t)) leave();
+    };
+  }, [phase, open]);
+
+  async function calibrate() {
+    close();
+    const me = (run.current = { stop: false });
+    setNote('');
+    setM(NOTHING);
+    setWords('');
+    setToScreen(null);
+    setToEnd(null);
+    setIndex(0);
+    live.current = { level: 0, line: 1, room: null };
+    engine.stop();
+    const meter = new VoiceMeter();
+    const times = new SpeechTimes();
+    const watch = new QuietWatch();
+    if (!shared) {
       try {
         await mic.open();
       } catch {
-        setNotes(['The microphone is not available, so calibration cannot run. You can skip it.']);
+        setNote('The microphone is not available. Allow it for this site, then try again.');
+        setPhase('intro');
         return;
       }
-    } else mic.close();
-    const rate = mic.sampleRate;
-    // 1. Two seconds of quiet for the noise floor.
-    let noise = 0;
-    if (shared) {
-      setPhase('noise');
-      const quiet = await recordWhile(() => sleep(2000));
-      noise = rms(quiet.pcm);
     }
 
-    // 2. The five prompts, each in its natural language.
-    const takes: Take[] = [];
-    setPhase('prompt');
-    for (let i = 0; i < prompts.length; i++) {
-      if (stop.current) return;
+    // The room on its own.
+    setPhase('quiet');
+    let reading = false;
+    let over = false;
+    /** The first and last moment of voice in this sentence. */
+    let from = 0;
+    let to = 0;
+    const off = shared
+      ? () => {}
+      : mic.onChunk((chunk) => {
+          const level = loudness(chunk);
+          const ms = (chunk.length / mic.sampleRate) * 1000;
+          const speaking = watch.hear(level, ms) && reading;
+          live.current.level = level;
+          live.current.line = reading || over ? watch.line : 1;
+          if (over) return;
+          if (!reading) return meter.hearRoom(level);
+          meter.hearVoice(level, ms, speaking, speaking ? pitchHz(chunk, mic.sampleRate) : null);
+          if (!speaking) return;
+          const now = performance.now();
+          from ||= now - ms;
+          to = now;
+          times.voice(now);
+        });
+    // Words from the engine, to words painted: measured for every change of them.
+    const unwatch = effect(() => {
+      const text = engine.interim.value;
+      if (!text || !reading) return;
+      const at = performance.now();
+      watch.words();
+      setWords(`${soFar.current} ${text}`.trim());
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          times.words(at, performance.now());
+          if (!me.stop) setToScreen(times.toScreen);
+        }, 0),
+      );
+    });
+    const tidy = () => {
+      off();
+      unwatch();
+    };
+    await pause(shared ? 300 : QUIET_MS);
+    if (me.stop) return tidy();
+    const room = meter.room;
+    live.current.room = room;
+    setM((x) => ({ ...x, room }));
+
+    // The three sentences, through the same engine and settings as an exam.
+    await startListening();
+    engine.setLang('en-IN');
+    if (me.stop) return tidy();
+    setPhase('read');
+    const heard: string[] = [];
+    const learned: Misheard[] = [];
+    let spokenMs = 0;
+    let spokenWords = 0;
+    for (let i = 0; i < SENTENCES.length && !me.stop; i++) {
       setIndex(i);
-      setHeard('');
-      const { result, pcm } = await recordWhile(() => listenOnce(prompts[i].lang, 9000).catch(() => ''));
-      const sp = speechPart(pcm, rate);
-      takes.push({ heard: result, pcm, speechMs: sp.ms, speechRms: sp.level });
-      setHeard(result ? `Heard: "${result}"` : 'Nothing heard.');
-      await sleep(700);
-    }
-
-    // 3. Which English recogniser understands this voice best? (needs start(audioTrack))
-    setPhase('analysing');
-    const englishIdx = [0, 2, 3, 4];
-    const score = (i: number, text: string) => (prompts[i].kind === 'maths' ? mathsWer(prompts[i].text, text) : wer(wordsOf(prompts[i].text), wordsOf(text)));
-    const totals: Record<string, number> = { 'en-IN': englishIdx.reduce((n, i) => n + score(i, takes[i].heard), 0) };
-    let replayWorks = true;
-    for (const lang of ['en-US', 'en-GB']) {
-      if (!replayWorks || stop.current) break;
-      let sum = 0;
-      for (const i of englishIdx) {
-        const t = await recogniseRecording(takes[i].pcm!, rate, lang);
-        // If replay gives nothing where live speech gave words, the browser ignored the track.
-        if (t === null || (!t && takes[i].heard)) {
-          replayWorks = false;
-          break;
-        }
-        sum += score(i, t);
+      setWords('');
+      from = to = 0;
+      reading = true;
+      const got = await sentence(SENTENCES[i].say, times, me);
+      reading = false;
+      if (me.stop) break;
+      heard.push(got);
+      // The words that were read are known: the rate does not depend on how many the engine caught,
+      // as long as it caught enough to show the sentence was read.
+      const asked = wordsOf(SENTENCES[i].say).length;
+      if (to > from && wordsOf(got).length >= asked / 2) {
+        spokenMs += to - from;
+        spokenWords += asked;
       }
-      if (replayWorks) totals[lang] = sum;
+      if (got) learned.push(...misheard(SENTENCES[i].say, got).filter((w) => !learned.some((l) => l.word === w.word)));
+      const s = meter.summary();
+      setM((x) => ({
+        ...x,
+        ...s,
+        room,
+        engine: got ? engineName() : x.engine,
+        wordsPerMinute: wordsPerMinute(spokenWords, spokenMs) ?? x.wordsPerMinute,
+      }));
+      // A moment to see the words before the next sentence; the result comes at once.
+      if (i < SENTENCES.length - 1) await pause(500);
     }
-    const langEn = Object.entries(totals).sort((a, b) => a[1] - b[1])[0][0];
+    unwatch();
+    over = true;
+    if (me.stop) return tidy();
+    // The wave goes on moving with the student's voice beside the result.
+    finishUp.current = tidy;
 
-    // 4. Settings and scores.
-    const totalWords = takes.reduce((n, t) => n + wordsOf(t.heard).length, 0);
-    const totalMs = takes.reduce((n, t) => n + t.speechMs, 0);
-    const speechLevel = takes.filter((t) => t.speechRms).reduce((n, t) => n + t.speechRms, 0) / Math.max(1, takes.filter((t) => t.speechRms).length);
-    const cmd = interpret(takes[4].heard || '', { mode: 'text', lang: 'en', paused: false, awaiting: null, spelling: false });
-    const corrections = { ...deriveCorrections(prompts[3].text, takes[3].heard), ...deriveCorrections(prompts[4].text, takes[4].heard) };
-    await voicesReady();
-    const p: CalibrationProfile = {
-      roll: setup!.roll,
+    const all = meter.summary();
+    const right = SENTENCES.map((s, i) => heardRight(s, heard[i]));
+    const accuracy = heard.some(Boolean) ? right.reduce((a, b) => a + b, 0) / right.length : null;
+    if (accuracy === null) {
+      setNote(engine.error.value ?? 'No words were heard. Check the microphone, then try again.');
+      setPhase('intro');
+      return;
+    }
+    const maths = SENTENCES.findIndex((s) => s.kind === 'maths');
+    const old = loadCalibration(roll);
+    const levels = room !== null && all.voice ? { room, voice: all.voice } : null;
+    const wpm = wordsPerMinute(spokenWords, spokenMs);
+    const profile: CalibrationProfile = {
+      roll,
       createdAt: new Date().toISOString(),
-      langEn,
+      langEn: old?.langEn ?? 'en-IN',
       langHi: 'hi-IN',
-      pauseMs: pauseWindow(totalWords, totalMs),
-      corrections,
-      scores: {
-        english: round(1 - (score(0, takes[0].heard) + score(2, takes[2].heard)) / 2),
-        hindi: round(1 - wer(wordsOf(prompts[1].text), wordsOf(takes[1].heard))),
-        maths: round(1 - mathsWer(prompts[3].text, takes[3].heard)),
-        commands: cmd.type === 'command' && cmd.id === 'next' ? 1 : round(1 - score(4, takes[4].heard)),
-      },
-      snrDb: snrDb(speechLevel, noise),
+      pauseMs: pauseWindow(spokenWords, all.speechMs),
+      corrections: deriveCorrections(SENTENCES[maths].say, heard[maths]),
+      scores: { english: round((right[0] + right[1]) / 2), maths: round(right[maths]) },
+      snrDb: levels ? snrDb(levels.voice, levels.room) : null,
+      levels,
+      pitch: all.pitch ? { hz: all.pitch, low: all.pitchLow!, high: all.pitchHigh! } : null,
+      wordsPerMinute: wpm,
       hindiVoice: hasHindiVoice(),
       onDevice: loadSetup()?.onDeviceStatus ?? 'not checked',
-      learnedWords: vocab.filter((v) => wordsOf(takes[2].heard).includes(wordsOf(v)[0])),
+      // The speech engine is told to listen for these from now on.
+      learnedWords: learned.map((w) => w.word),
     };
-    const n: string[] = [];
-    if (!shared) n.push('On a phone, Bolpen measured only how well each line was understood, not the microphone level or your speaking speed.');
-    else if (!replayWorks) n.push('This browser could not compare speech settings, so each prompt was tested once in its own language.');
-    if (p.snrDb !== null && p.snrDb < 10) n.push('The room is noisy for the microphone. Move closer to it or reduce background noise.');
-    if (!p.hindiVoice) n.push('This computer has no Hindi voice. Bolpen will show Hindi on screen and play a tone instead of speaking it.');
-    setNotes(n);
-    setProfile(p);
-    setPhase('result');
-  }
-
-  async function accept() {
-    if (!profile) return;
     saveCalibration(profile);
-    calibration.value = profile;
-    await beginExam(profile);
+    setM({ ...all, room, accuracy, learned, engine: engineName(), wordsPerMinute: wpm });
+    setToScreen(times.toScreen);
+    setToEnd(times.toEnd);
+    if (profile.snrDb !== null && profile.snrDb < 10) setNote('The room is noisy for this microphone. Moving closer to it will help.');
+    setPhase('done');
   }
 
-  function forget() {
-    if (!profile) return;
-    const p = { ...profile, corrections: {} };
-    setProfile(p);
+  /** One sentence read aloud: what was heard of it, once enough has come back or the student has stopped. */
+  function sentence(text: string, times: SpeechTimes, me: { stop: boolean }): Promise<string> {
+    return new Promise((resolve) => {
+      const want = wordsOf(text).length;
+      let got = '';
+      let asked = 0;
+      soFar.current = '';
+      let timer: ReturnType<typeof setTimeout>;
+      const finish = () => {
+        clearTimeout(timer);
+        unwatch();
+        hear.current = () => {};
+        next.current = () => {};
+        resolve(got);
+      };
+      const wait = (ms: number) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (got || me.stop || ++asked > 2) return finish();
+          setNote('I did not hear that. Read the sentence once more.');
+          wait(WAIT_MS);
+        }, ms);
+      };
+      // Still speaking: the sentence is not over.
+      const unwatch = effect(() => void (engine.interim.value && wait(WAIT_MS)));
+      hear.current = (part) => {
+        times.sentence(performance.now());
+        setToEnd(times.toEnd);
+        setNote('');
+        got = soFar.current = `${got} ${part}`.trim();
+        setWords(got);
+        wait(wordsOf(got).length >= want * 0.8 ? ENOUGH_MS : PART_MS);
+      };
+      next.current = finish;
+      wait(WAIT_MS);
+    });
   }
 
-  const skip = () => {
-    stop.current = true;
-    void beginExam();
-  };
+  function close() {
+    if (run.current) run.current.stop = true;
+    finishUp.current();
+    next.current();
+  }
+
+  async function go() {
+    close();
+    if (open) return navigate(open.mine ? '/exam' : '/student');
+    handedOver.current = true;
+    const profile = loadCalibration(roll);
+    await beginExam(profile, fromStart ? {} : { demoPaper: true });
+  }
+
+  function leave() {
+    close();
+    if (fromStart) {
+      handedOver.current = true;
+      void beginExam();
+    } else navigate(accounts.value.student ? '/student' : '/');
+  }
+
+  const s = SENTENCES[index];
+  const steps = ['Room', 'Sentence 1', 'Sentence 2', 'Sentence 3'];
+  const at = phase === 'intro' ? -1 : phase === 'quiet' ? 0 : phase === 'read' ? index + 1 : steps.length;
 
   return (
-    <main class="screen narrow">
+    <main class="screen tune" data-phase={phase}>
       <AppHeader>
-        <button class="btn quiet" onClick={skip} data-testid="calibration-skip">
-          Skip and begin
+        <button class="btn quiet" onClick={leave} data-testid="calibration-skip">
+          {fromStart ? 'Skip and begin' : 'Back'}
         </button>
       </AppHeader>
-      {phase === 'intro' && (
-        <section class="card stack">
-          <h1>Calibration</h1>
-          <p>Read five short lines aloud, in your normal voice. It takes about a minute.</p>
-          <p class="small muted">
-            Bolpen learns which speech setting understands you best and how long to wait when you pause. It also learns how you say maths words, but
-            only for maths and commands, never for your answer text.
-          </p>
-          {recognitionSharesMic() && <MicMeter />}
-          <div>
-            <button class="btn primary big" onClick={run} data-testid="calibration-begin">
-              Begin
-            </button>
-          </div>
-          {notes.map((n) => (
-            <p class="notice warn" key={n}>
-              {n}
-            </p>
-          ))}
-        </section>
-      )}
-      {phase === 'noise' && (
-        <section class="card stack" style={{ textAlign: 'center' }}>
-          <h1>Stay quiet for two seconds</h1>
-          <p class="muted">Measuring the background noise.</p>
-          {recognitionSharesMic() && <MicMeter />}
-        </section>
-      )}
-      {phase === 'prompt' && (
-        <section class="stack">
-          <div class="progress-steps" aria-label={`Prompt ${index + 1} of ${prompts.length}`}>
-            {prompts.map((_, i) => (
-              <span key={i} class={i <= index ? 'done' : ''} />
+      <div class="tune-page">
+        <section class="tune-stage" aria-labelledby="tune-h">
+          <ol class="tune-steps" aria-label="Steps">
+            {steps.map((name, i) => (
+              <li key={name} class={i < at ? 'past' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}>
+                {i < at && <Icon name="check" size={13} />}
+                {name}
+              </li>
             ))}
-          </div>
-          <p class="muted">Read this aloud ({index + 1} of {prompts.length}):</p>
-          <div class="card prompt-card" lang={prompts[index].kind === 'hindi' ? 'hi' : 'en'}>
-            {prompts[index].text}
-            {'roman' in prompts[index] && <span class="roman">{(prompts[index] as any).roman}</span>}
-          </div>
-          {recognitionSharesMic() && <MicMeter />}
-          <p class="small" aria-live="polite">
-            {heard || 'Listening…'}
-          </p>
-        </section>
-      )}
-      {phase === 'analysing' && (
-        <section class="card stack" style={{ textAlign: 'center' }}>
-          <h1>Working out your settings…</h1>
-          <p class="muted">Comparing speech settings. This takes a few seconds.</p>
-        </section>
-      )}
-      {phase === 'result' && profile && (
-        <section class="card stack" data-testid="calibration-result">
-          <h1>How well Bolpen understands you</h1>
-          <div class="bars">
-            {(
-              [
-                ['English', profile.scores.english],
-                ['Hindi', profile.scores.hindi],
-                ['Maths', profile.scores.maths],
-                ['Commands', profile.scores.commands],
-              ] as const
-            ).map(([k, v]) => (
-              <div class="bar-row" key={k}>
-                <span>{k}</span>
-                <div class="bar">
-                  <div style={{ width: `${Math.round(v * 100)}%` }} />
-                </div>
-                <span>{Math.round(v * 100)}%</span>
+          </ol>
+
+          <div class="tune-ask">
+            {phase === 'intro' && (
+              <>
+                <h1 id="tune-h">Tune to my voice</h1>
+                <p>Stay quiet for a moment, then read three short sentences. It takes about 30 seconds.</p>
+                <button class="btn primary big" onClick={() => void calibrate()} disabled={!hasRecognition && !wantsEleven()} data-testid="calibration-begin">
+                  <Icon name="mic" /> Begin
+                </button>
+                {!hasRecognition && !wantsEleven() && <p class="notice warn">{UNSUPPORTED_MESSAGE}</p>}
+              </>
+            )}
+            {phase === 'quiet' && (
+              <>
+                <h1 id="tune-h">Stay quiet…</h1>
+                <p>Listening to the room.</p>
+              </>
+            )}
+            {phase === 'read' && (
+              <>
+                <p class="tune-do">
+                  Read this aloud
+                  <button class="link-btn small" onClick={() => next.current()} data-testid="tune-next">
+                    Skip this sentence
+                  </button>
+                </p>
+                <h1 id="tune-h" data-testid="tune-sentence">
+                  {s.show}
+                </h1>
+              </>
+            )}
+            {phase === 'done' && (
+              <div data-testid="calibration-result" role="status">
+                <h1 id="tune-h">
+                  <span class="tune-stamp">Calibrated ✓</span> — ready for your exam
+                </h1>
+                <p class="tune-go">
+                  <button class="btn primary big" onClick={() => void go()} data-testid="calibration-continue">
+                    {open ? (open.mine ? 'Back to my exam' : 'Back') : fromStart ? 'Start my exam' : 'Start the sample exam'} <Icon name="arrow" />
+                  </button>
+                  <button class="btn" onClick={() => void calibrate()} data-testid="calibration-again">
+                    Try again
+                  </button>
+                </p>
               </div>
-            ))}
-          </div>
-          <table class="small" style={{ borderCollapse: 'collapse' }}>
-            <tbody>
-              <tr>
-                <td style={{ paddingRight: '16px' }}>Speech setting for English</td>
-                <td>
-                  <strong>{profile.langEn}</strong>
-                </td>
-              </tr>
-              <tr>
-                <td>Pause before a sentence is written</td>
-                <td>
-                  <strong>{(profile.pauseMs / 1000).toFixed(2)} s</strong>
-                </td>
-              </tr>
-              <tr>
-                <td>Microphone signal to noise</td>
-                <td>{profile.snrDb === null ? 'not measured' : `${profile.snrDb} dB`}</td>
-              </tr>
-              <tr>
-                <td>Speech engine</td>
-                <td>{profile.onDevice === 'available' ? 'On-device available' : 'Cloud (browser speech service)'}</td>
-              </tr>
-              <tr>
-                <td>Corrections learned (maths and commands only)</td>
-                <td>
-                  {Object.keys(profile.corrections).length
-                    ? Object.entries(profile.corrections)
-                        .map(([h, e]) => `"${h}" means "${e}"`)
-                        .join(', ')
-                    : 'none needed'}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          {notes.map((n) => (
-            <p class="notice warn small" key={n}>
-              {n}
-            </p>
-          ))}
-          <div class="row">
-            <button class="btn primary big" onClick={accept} data-testid="calibration-continue">
-              Continue
-            </button>
-            <button class="btn" onClick={() => (setPhase('intro'), setProfile(null))}>
-              Retry
-            </button>
-            {Object.keys(profile.corrections).length > 0 && (
-              <button class="btn quiet" onClick={forget}>
-                Forget corrections
-              </button>
             )}
           </div>
+
+          <Scope key={phase === 'intro' ? 'waiting' : 'live'} live={live} on={phase !== 'intro' && !shared} />
+
+          <p class={`tune-heard${words ? ' ink' : ''}`} aria-live="polite" data-testid="tune-heard">
+            {words || (phase === 'read' && !note ? 'Your words appear here as you speak.' : '')}
+            {note && (
+              <span class="tune-note" data-testid="tune-note">
+                {note}
+              </span>
+            )}
+          </p>
+
+          <dl class="tune-times">
+            <div>
+              <dt>Speech to screen</dt>
+              <dd class="big" data-testid="tune-latency">
+                {toScreen ?? '–'}
+                <small>ms</small>
+              </dd>
+              <dd>from words heard to words shown</dd>
+            </div>
+            <div>
+              <dt>Sentence ends after</dt>
+              <dd class="big" data-testid="tune-end">
+                {toEnd ?? '–'}
+                <small>ms</small>
+              </dd>
+              <dd>from your last sound to the finished sentence</dd>
+            </div>
+          </dl>
         </section>
-      )}
+        <ProfileCard key={phase === 'done' ? 'done' : 'now'} m={m} finished={phase === 'done'} shared={shared} />
+      </div>
     </main>
   );
 }
 
 const round = (v: number) => Math.max(0, Math.round(v * 100) / 100);
-
-export async function profileHash(p: CalibrationProfile) {
-  return sha256Canonical(p);
-}

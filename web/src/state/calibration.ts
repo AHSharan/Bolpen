@@ -4,15 +4,12 @@ import { commandKey } from '../interpreter/normalise';
 
 // Pure helpers for calibration: scoring, alignment and the settings they lead to.
 
-export const PROMPTS = (vocab: string[]) => [
-  { kind: 'english' as const, lang: 'en-IN', text: 'The sky looks blue because air scatters blue light more than red light.' },
-  { kind: 'hindi' as const, lang: 'hi-IN', text: 'पौधे सूर्य के प्रकाश से अपना भोजन बनाते हैं।', roman: 'Paudhe surya ke prakash se apna bhojan banate hain.' },
-  { kind: 'vocab' as const, lang: 'en-IN', text: vocab.length ? vocab.join(', ') : 'scattering, wavelength, resistor, ammeter' },
-  { kind: 'maths' as const, lang: 'en-IN', text: 'x square plus 2 x minus 15 equals 0' },
-  { kind: 'command' as const, lang: 'en-IN', text: 'next question' },
+/** Three short sentences to read aloud: two in ordinary words, one in maths. */
+export const SENTENCES = [
+  { kind: 'english' as const, show: 'We see lightning before we hear thunder.', say: 'We see lightning before we hear thunder.' },
+  { kind: 'english' as const, show: 'Light travels much faster than sound.', say: 'Light travels much faster than sound.' },
+  { kind: 'maths' as const, show: 'x square plus 2 x equals 15', say: 'x square plus 2 x equals 15' },
 ];
-
-export type PromptKind = ReturnType<typeof PROMPTS>[number]['kind'];
 
 const NUM_WORD: Record<string, string> = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', fifteen: '15' };
 
@@ -95,4 +92,31 @@ export function pauseWindow(totalWords: number, totalSpeechMs: number): number {
 export function snrDb(speechRms: number, noiseRms: number): number | null {
   if (!speechRms || !noiseRms) return null;
   return Math.round(20 * Math.log10(speechRms / noiseRms) * 10) / 10;
+}
+
+/** How much of a sentence was heard right, 0 to 1. Maths is compared as maths: "x²" is "x square". */
+export function heardRight(sentence: { kind: 'english' | 'maths'; say: string }, heard: string): number {
+  return 1 - (sentence.kind === 'maths' ? mathsWer(sentence.say, heard) : wer(wordsOf(sentence.say), wordsOf(heard)));
+}
+
+export interface Misheard {
+  /** The word that was read. */
+  word: string;
+  /** What the speech engine made of it. */
+  heard: string;
+}
+
+/**
+ * Words that came back as a different, similar word ("faster" as "fester"). Bolpen then tells the
+ * speech engine to listen for the right one. It never changes a word in an answer by itself.
+ */
+export function misheard(expectedText: string, heardText: string): Misheard[] {
+  const out: Misheard[] = [];
+  for (const [word, heard] of align(wordsOf(expectedText), wordsOf(heardText))) {
+    if (!word || !heard || word === heard || /\d/.test(word + heard) || word.length < 3) continue;
+    // A quite different word is a gap or a guess, not this word said in the student's way.
+    if (editDistance([...word], [...heard]) > Math.ceil(word.length / 2)) continue;
+    if (!out.some((m) => m.word === word)) out.push({ word, heard });
+  }
+  return out;
 }

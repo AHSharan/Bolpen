@@ -9,8 +9,14 @@ export interface CalibrationProfile {
   pauseMs: number;
   /** Personal corrections, used ONLY in maths mode and for commands. Never applied to answer text. */
   corrections: Record<string, string>;
-  scores: { english: number; hindi: number; maths: number; commands: number };
+  /** How much of each was heard right, 0 to 1. Hindi and commands are no longer read out, so a new profile has neither. */
+  scores: { english: number; maths: number; hindi?: number; commands?: number };
   snrDb: number | null;
+  /** The room's level and the student's, 0 to 1, as the microphone sends them (speech/quiet.ts starts from these). */
+  levels?: { room: number; voice: number } | null;
+  /** The student's usual pitch and the range most of it was in, in hertz. */
+  pitch?: { hz: number; low: number; high: number } | null;
+  wordsPerMinute?: number | null;
   hindiVoice: boolean;
   onDevice: string;
   learnedWords: string[];
