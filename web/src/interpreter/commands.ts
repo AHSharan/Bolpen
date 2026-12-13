@@ -131,6 +131,17 @@ const DEFS: CommandDef[] = [
   { id: 'mode', args: { mode: 'maths' }, phrases: ['maths mode', 'math mode', 'mathematics mode', 'ganit mode', 'गणित मोड'], explain: 'switched to maths mode' },
   { id: 'mode', args: { mode: 'text' }, phrases: ['text mode', 'writing mode', 'टेक्स्ट मोड'], explain: 'switched to text mode' },
   { id: 'mode', args: { mode: 'diagram' }, phrases: ['diagram mode', 'drawing mode', 'chitra mode', 'आरेख मोड', 'चित्र मोड'], explain: 'switched to diagram mode' },
+  // The words people say first ("create a diagram", "write in Hindi"). Exact only, so a sentence
+  // such as "draw a diagram of the heart" or "the diagram shows" is still written.
+  { id: 'mode', args: { mode: 'diagram' }, phrases: ['create a diagram', 'draw a diagram', 'make a diagram', 'start a diagram', 'open a diagram', 'open diagram', 'diagram banao', 'चित्र बनाओ', 'आरेख बनाओ'], explain: 'switched to diagram mode', exactOnly: true },
+  { id: 'mode', args: { mode: 'maths' }, phrases: ['start maths', 'write maths', 'open maths', 'maths please', 'do maths', 'switch to maths', 'ganit likho', 'गणित लिखो'], explain: 'switched to maths mode', exactOnly: true },
+  { id: 'mode', args: { mode: 'text' }, phrases: ['start writing', 'back to writing', 'write words', 'switch to writing', 'switch to text', 'likhna shuru karo', 'लिखना शुरू करो'], explain: 'switched to text mode', exactOnly: true },
+  { id: 'language', args: { lang: 'hi' }, phrases: ['write in hindi', 'hindi please', 'answer in hindi'], explain: 'now writing in Hindi', exactOnly: true },
+  { id: 'language', args: { lang: 'en' }, phrases: ['write in english', 'english please', 'answer in english'], explain: 'now writing in English', exactOnly: true },
+  { id: 'language', args: { lang: 'mr' }, phrases: ['write in marathi', 'marathi please', 'answer in marathi'], explain: 'now writing in Marathi', exactOnly: true },
+  { id: 'language', args: { lang: 'te' }, phrases: ['write in telugu', 'telugu please', 'answer in telugu'], explain: 'now writing in Telugu', exactOnly: true },
+  { id: 'language', args: { lang: 'gu' }, phrases: ['write in gujarati', 'gujarati please', 'answer in gujarati'], explain: 'now writing in Gujarati', exactOnly: true },
+  { id: 'language', args: { lang: 'kn' }, phrases: ['write in kannada', 'kannada please', 'answer in kannada'], explain: 'now writing in Kannada', exactOnly: true },
   { id: 'language', args: { lang: 'hi' }, phrases: ['switch to hindi', 'hindi mein likho', 'hindi me likho', 'हिंदी में लिखो'], explain: 'now writing in Hindi' },
   { id: 'language', args: { lang: 'en' }, phrases: ['switch to english', 'english mein likho', 'english me likho', 'इंग्लिश में लिखो', 'अंग्रेजी में लिखो', 'इंग्रजीत लिहा', 'इंग्रजी मध्ये लिहा', 'ఇంగ్లీష్ లో రాయి', 'ఇంగ్లీష్లో రాయి', 'ఇంగ్లీషులో రాయి', 'ఇంగ్లీష్ లో రాయండి', 'અંગ્રેજીમાં લખો', 'અંગ્રેજી માં લખો', 'ઇંગ્લિશમાં લખો', 'ઇંગ્લિશ માં લખો', 'ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆ', 'ಇಂಗ್ಲಿಷ್ ನಲ್ಲಿ ಬರೆ', 'ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ', 'ಇಂಗ್ಲೀಷ್‌ನಲ್ಲಿ ಬರೆ', 'ಆಂಗ್ಲದಲ್ಲಿ ಬರೆ'], explain: 'now writing in English' },
   { id: 'language', args: { lang: 'mr' }, phrases: ['switch to marathi', 'marathi madhe lihi', 'marathit lihi', 'मराठीत लिहा', 'मराठी मध्ये लिहा', 'मराठीमध्ये लिहा', 'मराठी में लिखो'], explain: 'now writing in Marathi' },

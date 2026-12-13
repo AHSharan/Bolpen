@@ -94,8 +94,19 @@ function words(text: string): { w: string[]; raw: string[] } {
   let raw = prepared ? prepared.split(' ') : [];
   raw = splitDoubledRefs(raw);
   raw = dropLeadIn(raw);
+  // Chrome often mishears the shape that starts a drawing command ("vowels from H3 to B7" for "oval
+  // from H3 to B7"). Only the first word, and only in a drawing, so nothing else is affected.
+  if (raw.length > 1 && MISHEARD_SHAPE[raw[0].toLowerCase()]) raw = [MISHEARD_SHAPE[raw[0].toLowerCase()], ...raw.slice(1)];
   return { w: raw.map((x) => x.toLowerCase()), raw };
 }
+
+const MISHEARD_SHAPE: Record<string, string> = {
+  vowel: 'oval', vowels: 'oval', oral: 'oval', ovel: 'oval', ovals: 'oval', overall: 'oval', 'oval.': 'oval',
+  lion: 'line', lane: 'line', lines: 'line', lime: 'line',
+  pint: 'point', paint: 'point', points: 'point',
+  circles: 'circle', cycle: 'circle', circus: 'circle',
+  arrows: 'arrow', aero: 'arrow',
+};
 
 // Chrome often hears "A two to B two" as "A22 to B22": "two to" becomes "22". The grid has at most
 // 20 rows, so A22 cannot be a square; it is read as A2 followed by "to" (nothing at the very end).
