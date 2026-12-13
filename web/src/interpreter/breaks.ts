@@ -11,7 +11,10 @@ export type BreakPiece = { t: 'text'; text: string } | { t: 'break'; line: boole
 // Said anywhere in a sentence.
 const BREAKS = [
   'new paragraph', 'new para', 'new line', 'line break',
-  'नया पैराग्राफ', 'नया पैरा', 'नया अनुच्छेद', 'नई लाइन', 'नयी लाइन', 'अगली लाइन',
+  'नया पैराग्राफ', 'नया पैरा', 'नया अनुच्छेद', 'नई लाइन', 'नयी लाइन', 'अगली लाइन', 'अगला लाइन',
+  // Hindi with the English word, as Chrome often writes it.
+  'नई line', 'नयी line', 'नया line', 'अगली line', 'अगला line', 'नया para', 'नया paragraph', 'अगला para', 'अगला paragraph',
+  'nayi line', 'nai line', 'agli line', 'agla line', 'naya para', 'naya paragraph',
   'नवीन परिच्छेद', 'नवा परिच्छेद', 'नवीन ओळ', 'नवी ओळ', 'पुढची ओळ',
   'નવો ફકરો', 'નવી લીટી', 'નવી લાઇન', 'નવી લાઈન',
   'కొత్త పేరా', 'కొత్త లైన్',
