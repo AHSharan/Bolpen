@@ -131,7 +131,14 @@ async function memoryKey(key: 'MC' | 'M+' | 'M−', via: CalcVia) {
  * "calculate" with a sum are for it. Returns false when the line is not for the calculator.
  */
 export async function calculatorHears(u: Utterance): Promise<boolean> {
-  if (!usable()) return false;
+  if (!usable()) {
+    // In an exam without a calculator, asking for one is answered, not written into the answer.
+    const s = session.value;
+    if (s && !calcAllowed.value && !s.submitted && /^(?:open (?:the |a )?)?calculator[.!?]?$/i.test(u.transcript.trim())) {
+      return said('This exam has no calculator.', 'hint');
+    }
+    return false;
+  }
   const open = calc.value.open;
   const corrections = calibration.value?.corrections;
   let heard: CalcHeard | null = hearCalculator(u.transcript, open, corrections);

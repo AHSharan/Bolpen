@@ -540,7 +540,7 @@ export function applyOp(scene: Scene, op: DiagramOp): ApplyResult {
     case 'label_all': {
       const parts = s.items.filter((i): i is Extract<SceneItem, { kind: 'symbol' }> => i.kind === 'symbol' && !s.items.some((l) => l.kind === 'label' && l.of === i.id));
       if (!parts.length)
-        return fail(s.items.some((i) => i.kind === 'symbol') ? 'Every part already has a label.' : 'There are no circuit or optics parts to label. Say "label A nucleus" or "label line 1 as mirror".');
+        return fail(s.items.some((i) => i.kind === 'symbol') ? 'Every part already has a label.' : (s.items.some((i) => i.kind === 'point') ? 'The points already carry their letters. To name a side, say "label line 1 as 6 cm".' : 'There are no circuit or optics parts to label. Say "label A nucleus" or "label line 1 as mirror".'));
       for (const p of parts) {
         const text = SYMBOL_NAME[p.symbol];
         const { at, of } = placeLabel(s, { item: p }, text);
