@@ -36,3 +36,16 @@ test('with reduced motion the example is written already and nothing moves', asy
   await page.waitForTimeout(5000);
   await expect(demo.getByTestId('ink-written')).toHaveText('Light bends when it passes from air into glass.');
 });
+
+test('the front page is for tapping: no words to say on it, and the role cards still work', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('ink-demo')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Writes exactly what you say.');
+  await expect(page.getByText('Say or tap')).toHaveCount(0);
+  await expect(page.getByText('Say your role or tap a card')).toHaveCount(0);
+  for (const role of ['student', 'teacher', 'invigilator']) await expect(page.getByTestId(`role-${role}`)).not.toContainText('say "');
+  // Nobody listening here, so no voice bar either.
+  await expect(page.getByTestId('voicebar')).toHaveCount(0);
+  await page.getByTestId('role-teacher').click();
+  await expect(page).toHaveURL(/\/teacher/);
+});

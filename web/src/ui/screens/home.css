@@ -88,21 +88,6 @@
   color: var(--ink-2);
   max-width: 40em;
 }
-/* What to say, on one line beside a small microphone. */
-.lp-say {
-  margin: 2px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-2);
-}
-.lp .lp-say > svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-}
-
 /* The open exam, only while there is one: as tall as its few lines, no taller. */
 .lp-hero-card {
   flex: 0 1 400px;
@@ -204,15 +189,6 @@
   align-items: center;
   justify-content: space-between;
   color: var(--accent);
-}
-.lp-chip {
-  font-family: var(--lp-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--surface);
-  border-radius: 999px;
-  padding: 4px 10px;
 }
 .lp-role-text {
   margin-top: auto;
