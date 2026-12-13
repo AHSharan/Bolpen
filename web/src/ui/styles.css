@@ -195,35 +195,49 @@
   --surface-2: #edf5fc;
 }
 
-/* Colour-blind-safe status colours: blue for good, vermilion for a problem (Okabe and Ito),
-   never red against green. Every state also has its own words. */
+/* Colour-blind-safe status colours. Every status has a hue family of its own, and none is
+   green, so nothing rests on red against green: good is blue, a problem vermilion (Okabe and
+   Ito), a warning dark yellow and marked for review violet, with the teal accent beside them.
+   Picked so each pair still differs (OKLab ΔE 8 or more) for protanopia, deuteranopia and
+   tritanopia, and so each keeps its contrast on every paper; tests/colour-safe.test.ts checks
+   both. Every state also has its own words and, on the exam's palette, its own shape. */
 :root[data-colours='safe'] {
-  --green: #005a9c;
+  --green: #0b3870;
   --green-tint: #e1edf8;
   --red: #b33c00;
   --red-tint: #fbe7dc;
-  --amber: #7a4a00;
+  --amber: #473401;
+  --amber-tint: #f7f0d4;
+  --mark: #6f4bcc;
 }
 :root[data-colours='safe'][data-theme='dark'] {
-  --green: #7cb9f0;
+  --green: #9dcffd;
   --green-tint: #12263a;
-  --red: #ffa477;
+  --red: #e07b50;
   --red-tint: #3a2215;
-  --amber: #f2b955;
+  --amber: #f6df61;
+  --amber-tint: #33290f;
+  --mark: #d286f5;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-colours='safe']:not([data-theme]) {
-    --green: #7cb9f0;
+    --green: #9dcffd;
     --green-tint: #12263a;
-    --red: #ffa477;
+    --red: #e07b50;
     --red-tint: #3a2215;
-    --amber: #f2b955;
+    --amber: #f6df61;
+    --amber-tint: #33290f;
+    --mark: #d286f5;
   }
 }
 :root[data-colours='safe'][data-theme='contrast'] {
-  --green: #003c73;
-  --red: #8a2e00;
-  --amber: #5c3a00;
+  --green: #050755;
+  --green-tint: #dfe6f7;
+  --red: #91140f;
+  --red-tint: #ffe3dc;
+  --amber: #261b00;
+  --amber-tint: #ffe9b0;
+  --mark: #4f2f8c;
 }
 
 /* Atkinson Hyperlegible (Braille Institute): letters that cannot be mistaken for each other. */
