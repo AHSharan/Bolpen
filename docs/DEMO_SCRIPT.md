@@ -16,7 +16,7 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 
 ## The whole exam on one laptop
 
-The front page's **Demo exam room** lists today's seven exams: Science and Maths in English (writing, maths and diagrams), a science and maths test in Hindi, Marathi, Telugu, Gujarati and Kannada (writing, maths and MCQ), and a GATE-style paper (MCQ, MSQ and NAT). Every candidate sits every exam: roll numbers **00001** to **00008**, all born **01-01-2010**. **00004** is Priya, who has low vision: high contrast, large print and every question read aloud.
+The front page's **Demo exam room** lists today's eight exams: Science and Maths in English (writing, maths and diagrams), a science and maths test in Hindi, Marathi, Telugu, Gujarati and Kannada (writing, maths and MCQ), a GATE-style paper (MCQ, MSQ and NAT) in two parts, and a JEE Main-style paper (Physics, Chemistry, Mathematics) with a tab for each part. Every candidate sits every exam: roll numbers **00001** to **00008**, all born **01-01-2010**. **00004** is Priya, who has low vision: high contrast, large print and every question read aloud.
 
 1. **Start the demo again** (under the list) puts every exam back to Scheduled and clears this laptop's exam.
 2. **Invigilate** on the exam you want opens the invigilator's board in a second window. Sign in with the demo invigilator.

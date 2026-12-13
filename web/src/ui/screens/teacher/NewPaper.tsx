@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'preact/hooks';
 import { cleanAccess, DISPLAY_KEYS, type AccessProfile } from '@shared/access';
 import { centreApi } from '../../../api';
-import { OPTION_LETTERS } from '@shared/paper';
 import { hasPicture, parsePaper, setDescriptions } from '../../../paper/parse';
 import { SAMPLE_PAPERS } from '../../../paper/sample';
 import { navigate } from '../../../router';
-import { questionLine, saved } from '../../../state/teacher';
+import { PATTERNS } from '../../../paper/patterns';
+import { addPart, addQuestion, addSection } from '../../../paper/parts-edit';
+import { saved } from '../../../state/teacher';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { AccessFields } from '../../components/AccessFields';
 import { Icon } from '../../components/Icon';
+import { PaperOutline } from '../../components/PaperOutline';
 import { PaperBuilder } from '../../components/PaperBuilder';
 import { PictureDescription } from '../../components/PictureDescription';
 import { PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
@@ -17,6 +19,7 @@ import { problem } from '../../useLoad';
 import './teacher.css';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
+const capital = (t: string) => t.trim().replace(/(^|\s)\p{Ll}/gu, (c) => c.toUpperCase());
 type Way = 'speak' | 'type' | 'photos';
 const WAYS: { id: Way; text: string; icon: 'mic' | 'keyboard' | 'upload' }[] = [
   { id: 'speak', text: 'Speak it', icon: 'mic' },
@@ -50,6 +53,13 @@ export function NewPaper() {
     setWay('type');
   }
 
+  /** Adds to the end of the paper and shows it. */
+  function grow(how: (t: string) => string, done: string): string {
+    setText(how);
+    setWay('type');
+    return done;
+  }
+
   async function save() {
     if (!ready || busy) return;
     setBusy(true);
@@ -74,6 +84,18 @@ export function NewPaper() {
       { say: ['speak it', 'speak the paper'], hint: 'Speak it', run: () => setWay('speak') },
       { say: ['type it', 'type the paper'], run: () => setWay('type') },
       { say: ['from photos', 'photos'], run: () => setWay('photos') },
+      // "Add part" or "add part chemistry": at the end of the paper, with a question to write.
+      { say: ['add part', 'add a part', 'new part'], sayWith: ['add part', 'add a part called', 'new part'], hint: 'Add part', run: (rest) => grow((t) => addPart(t, capital(rest)), 'Part added.') },
+      { say: ['add section', 'add a section', 'new section'], sayWith: ['add section', 'add a section called', 'new section'], hint: 'Add section', run: (rest) => grow((t) => addSection(t, capital(rest)), 'Section added.') },
+      { say: ['add question', 'add a question', 'new question'], hint: 'Add question', run: () => grow(addQuestion, 'Question added.') },
+      ...PATTERNS.map((p) => ({
+        say: [`${p.id} pattern`, `start from ${p.id}`],
+        run: () => {
+          if (text.trim()) return 'This paper already has text. Clear it first.';
+          use(p.text);
+          return `${p.label}. Now write its questions.`;
+        },
+      })),
       { say: ['cancel'], run: () => navigate('/teacher') },
       ...spaceCommands('teacher'),
     ],
@@ -129,7 +151,7 @@ export function NewPaper() {
                   data-testid="paper-text"
                 />
               </details>
-              <div class="row">
+              <div class="paper-starts">
                 <label class="field inline-field">
                   <span class="small muted">Start from a sample</span>
                   <select
@@ -148,12 +170,43 @@ export function NewPaper() {
                     ))}
                   </select>
                 </label>
+                <label class="field inline-field">
+                  <span class="small muted">Start from a pattern</span>
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      const pick = PATTERNS.find((p) => p.id === e.currentTarget.value);
+                      // A paper already being written is not thrown away by one wrong choice.
+                      if (pick && (!text.trim() || confirm('Replace the paper you have here with this pattern?'))) use(pick.text);
+                    }}
+                    data-testid="paper-pattern"
+                  >
+                    <option value="">Choose…</option>
+                    {PATTERNS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
+              <details class="small muted">
+                <summary>What each pattern has</summary>
+                <dl class="pattern-list">
+                  {PATTERNS.map((p) => (
+                    <div key={p.id}>
+                      <dt>{p.label}</dt>
+                      <dd>{p.about}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p>Exam bodies change their patterns. Check the notice for the year; every number here can be changed.</p>
+              </details>
               <details class="small muted">
                 <summary>How to write a paper</summary>
                 <pre class="format-example">
                   {
-                    "title: the paper's name\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nanswer: B   (the key for mcq, msq and nat; students never see it)\nModes: text, maths, diagram, mcq, msq, nat. Languages: en, hi, mr, te, gu, kn."
+                    "title: the paper's name\npart: Physics                                  (optional)\nsection: Section A [4 marks] [negative: 1]   (optional; for its questions)\ninstructions: for the part or section above  (optional)\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nanswer: B   (the key for mcq, msq and nat; students never see it)\nModes: text, maths, diagram, mcq, msq, nat. Languages: en, hi, mr, te, gu, kn."
                   }
                 </pre>
               </details>
@@ -175,27 +228,22 @@ export function NewPaper() {
                 {Object.keys(images).length ? `, ${Object.keys(images).length} with pictures` : ''}
               </p>
               {text.trim() && parsed.errors.length > 0 && (
-                <div class="notice error" role="alert">
+                // Questions left to write are the work ahead, not a mistake.
+                <div class={`notice${parsed.errors.every((e) => /still to write\.$/.test(e)) ? '' : ' error'}`} role="status" data-testid="paper-errors">
                   {parsed.errors.map((e) => (
                     <div key={e}>{e}</div>
                   ))}
                 </div>
               )}
-              <ol class="small q-preview" data-testid="paper-preview">
-                {parsed.paper.questions.map((q) => (
-                  <li key={q.id}>
-                    <span lang={q.lang}>{q.text}</span>
-                    <br />
-                    <span class="faint">{questionLine(q, parsed.key[q.id])}</span>
-                    {q.options?.length ? (
-                      <span class="faint" lang={q.lang}>
-                        <br />
-                        {q.options.map((o, i) => `${OPTION_LETTERS[i]}) ${o}`).join('   ')}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
+              <PaperOutline
+                source={text}
+                parsed={parsed}
+                images={images}
+                onChange={(source, imgs) => {
+                  setText(source);
+                  if (imgs) setImages(imgs);
+                }}
+              />
               {pictured.length > 0 && (
                 <div class="stack" data-testid="paper-pictures">
                   <h3>Pictures</h3>
