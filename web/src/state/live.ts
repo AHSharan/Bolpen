@@ -6,6 +6,7 @@ import { timesLeft } from '@shared/cover';
 import type { StoredSession } from '../trust/db';
 import { cameraOn, latestSnapshot } from './camera';
 import { clockNow, session } from './exam';
+import { helpAnswered, helpAskedAt } from './exam-help';
 import { addTime, endFromBoard, guardHooks, holdExam, lockFromBoard, releaseExam, settingsFromBoard, startFromBoard, unlockFromBoard } from './lock';
 import { currentAccess } from './prefs';
 import { wordCount } from './review-summary';
@@ -57,6 +58,8 @@ export function buildStatus(s: StoredSession, at: number, camera: { snapshot?: s
     leftWindow: timesLeft(s.events),
   };
   if (s.locked) status.lockReason = s.locked.reason;
+  // A request for the invigilator, until it is answered (exam-help.ts).
+  if (helpAskedAt.value) status.help = helpAskedAt.value;
   const access = cleanAccess(s.access);
   if (access) status.access = access;
   if (s.camera) {
@@ -74,6 +77,7 @@ export interface ControlHandlers {
   addTime: (c: Control, minutes: number) => Promise<void> | void;
   end: (c: Control) => Promise<void> | void;
   settings: (c: Control, access: AccessProfile) => Promise<void> | void;
+  helpDone?: (c: Control) => Promise<void> | void;
 }
 
 /**
@@ -106,6 +110,8 @@ export async function applyControls(
     } else if (d.action === 'settings') {
       const access = cleanAccess(d.access);
       if (access) await h.settings(c, access);
+    } else if (d.action === 'help_done') {
+      await h.helpDone?.(c);
     } else if (d.action === 'end') {
       await h.end(c);
       break;
@@ -122,6 +128,7 @@ const handlers: ControlHandlers = {
   addTime: (c, minutes) => addTime(minutes, 'board', c.id),
   end: (c) => endFromBoard(c.id),
   settings: (c, access) => settingsFromBoard(c.id, access),
+  helpDone: (c) => helpAnswered(c.id),
 };
 
 /** The state the centre last heard from this laptop. */

@@ -11,6 +11,7 @@ import { loadOrCreateCentreKey } from './keys';
 import { Storage } from './storage';
 import { hasElevenKey, speechRouter } from './speech';
 import { QuestionVoices, questionVoiceRouter } from './question-voice';
+import { RoomLog, roomLogRouter } from './room-log';
 
 export async function apiRouter(config: Config): Promise<Router> {
   const key = loadOrCreateCentreKey(config.dataDir);
@@ -130,6 +131,8 @@ export async function apiRouter(config: Config): Promise<Router> {
 
   // Question voices made with ElevenLabs before the exam, when this server has a key (see question-voice.ts).
   r.use(questionVoiceRouter(new QuestionVoices(config.dataDir, centre)));
+  // The exam room's log from the live board: absent, incidents, help given (room-log.ts).
+  r.use(roomLogRouter(new RoomLog(config.dataDir, centre)));
 
   // Students, papers, exams and the live board.
   r.use('/centre', centreRouter(config, centre));

@@ -41,6 +41,7 @@ test('the live board: a card per student, an alert when one locks, and the contr
   ];
   const exam = { id: 'X1', paperId: 'P1', title: 'Science, Term 2', studentIds: ['s1', 's2', 's3', 's4', 's5'], status: 'live', locked: true, camera: true };
   const sent: { studentId?: string; do: Control['do'] }[] = [];
+  const roomLog: { id: string; studentId: string; kind: string; note?: string; at: string }[] = [];
   let ended = false;
 
   await page.route('**/api/centre/**', async (route: Route) => {
@@ -64,8 +65,15 @@ test('the live board: a card per student, an alert when one locks, and the contr
         if (body.do.action === 'pause') st.state = 'paused';
         if (body.do.action === 'resume' && st.state === 'paused') st.state = 'writing';
         if (body.do.action === 'add_time') st.secondsLeft += body.do.minutes * 60;
+        if (body.do.action === 'help_done') delete st.help;
       }
       return route.fulfill({ json: { id: `c${sent.length}`, examId: 'X1', at: at(), by: 'invigilator', ...body } });
+    }
+    if (path === '/exams/X1/log') {
+      if (route.request().method() !== 'POST') return route.fulfill({ json: roomLog });
+      const e = { id: `l${roomLog.length}`, examId: 'X1', at: at(), ...route.request().postDataJSON() };
+      roomLog.push(e);
+      return route.fulfill({ status: 201, json: e });
     }
     if (path === '/exams/X1/end') {
       ended = true;
@@ -116,6 +124,38 @@ test('the live board: a card per student, an alert when one locks, and the contr
     { studentId: 's1', do: { action: 'pause' } },
     { studentId: 's1', do: { action: 'resume' } },
     { studentId: 's1', do: { action: 'add_time', minutes: 5 } },
+  ]);
+
+  // Needs from the student's record, even before logging in, and when each computer was last heard from.
+  await expect(card('s1').getByTestId('board-needs')).toContainText(/Compensatory time|Extra time/);
+  await expect(card('s5').getByTestId('board-needs')).toHaveCount(0);
+  await expect(card('s1').getByTestId('board-seen')).toHaveText('Seen just now');
+  await expect(card('s3').getByTestId('board-seen')).toHaveText('Last seen 1 min ago');
+
+  // Ravi asks for the invigilator: his card comes first, with a red border, until Done.
+  live.s2.help = at();
+  await expect(page.getByTestId('board-card').first()).toHaveAttribute('data-student', 's2', { timeout: 6000 });
+  await expect(card('s2')).toHaveClass(/is-help/);
+  await expect(card('s2').getByTestId('board-help')).toContainText('Asking for help');
+  await audit(page, 'live board, a student asking for help');
+  await card('s2').getByTestId('board-help-done').click();
+  await expect(card('s2').getByTestId('board-help')).toHaveCount(0);
+  expect(sent.at(-1)).toEqual({ studentId: 's2', do: { action: 'help_done' } });
+
+  // Zoya never came: one tap marks her absent. An incident for Asha, in the room log.
+  await card('s5').getByTestId('board-absent').click();
+  await expect(card('s5').getByTestId('board-state')).toHaveText('Absent');
+  await card('s1').getByTestId('board-incident').click();
+  await card('s1').getByRole('button', { name: 'Unwell' }).click();
+  await card('s1').getByTestId('board-incident-save').click();
+  await expect(card('s1').getByTestId('board-incident-form')).toHaveCount(0);
+  await page.getByTestId('board-log').locator('summary').click();
+  await expect(page.getByTestId('board-log-entry')).toContainText(['Asha Rao: Unwell', 'Zoya Ali: marked absent', 'Ravi Kumar: helped']);
+  await audit(page, 'live board, the room log');
+  expect(roomLog.map((e) => [e.studentId, e.kind, e.note])).toEqual([
+    ['s2', 'help_done', undefined],
+    ['s5', 'absent', undefined],
+    ['s1', 'incident', 'Unwell'],
   ]);
 
   // Lock all: every computer that is writing; no alerts, since the invigilator did it. Then unlock all.
