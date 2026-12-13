@@ -161,3 +161,52 @@ test('rough work on choice and number questions: Writing, Maths and Diagram, and
   await expect(page.locator('section.q').first().getByTestId('math-block')).toHaveCount(1);
   await expect(page.getByTestId('sheet-nat')).toContainText('3');
 });
+
+// These two are about the typing box itself, where a computer has no microphone.
+test('a press on the typing button just as the box opens by itself leaves it open', async ({ page }) => {
+  await page.addInitScript(() => {
+    // The unlucky press: at the very moment the box appears.
+    new MutationObserver((_, watch) => {
+      if (!document.querySelector('[data-testid="type-input"]')) return;
+      watch.disconnect();
+      document.querySelector<HTMLElement>('[data-testid="type-toggle"]')!.click();
+      (window as any).__pressed = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await freshExam(page);
+  await expect.poll(() => page.evaluate(() => (window as any).__pressed)).toBe(true);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('type-input')).toBeVisible();
+  // Later presses close it and open it, as before.
+  await page.waitForTimeout(800);
+  await page.getByTestId('type-toggle').click();
+  await expect(page.getByTestId('type-input')).toHaveCount(0);
+  await page.getByTestId('type-toggle').click();
+  await expect(page.getByTestId('type-input')).toBeVisible();
+});
+
+test('words half typed when the review page opens are still in the box', async ({ page }) => {
+  await freshExam(page);
+  const input = page.getByTestId('type-input');
+  await expect(input).toBeVisible();
+  await input.fill('hand in my answers');
+  await page.getByTestId('gate-submit').click();
+  await expect(page.getByTestId('review')).toBeVisible();
+  await expect(input).toHaveValue('hand in my answers');
+  await input.press('Enter');
+  await expect(page.getByTestId('confirm-bar')).toContainText('yes submit');
+  await expect(input).toHaveValue('');
+});
+
+test('letters typed while the review page opens all reach its box', async ({ page }) => {
+  await freshExam(page);
+  const input = page.getByTestId('type-input');
+  await expect(input).toBeVisible();
+  await input.fill('submit exam');
+  await input.press('Enter');
+  // Straight on, without looking: the page changes under these keys.
+  await page.keyboard.type('hand in my answers', { delay: 8 });
+  await expect(page.getByTestId('review')).toBeVisible();
+  await expect(input).toHaveValue('hand in my answers');
+  await expect(input).toBeFocused();
+});

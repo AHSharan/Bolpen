@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hasOptions, isObjective, OPTION_LETTERS } from '@shared/paper';
 import { LANGS } from '@shared/langs';
 import { lossText } from '@shared/parts';
@@ -492,17 +492,37 @@ const answerText = (a: { blocks: any[] } | null) =>
 
 // Stays open across the exam and review screens once opened.
 const typingOpen = signal(!hasRecognition);
+/** When the box last opened by itself. A press on its button just then was meant to open it, not to close it. */
+let openedItself = -Infinity;
+const JUST_OPENED_MS = 700;
+/** The line being typed, kept when the review page opens over it. Only for the exam it was typed in. */
+const draft = signal({ exam: '', text: '' });
+/** When a page with the cursor in this box was last left: the next page's box takes the cursor, so no letter typed meanwhile is lost. */
+let leftTyping = -Infinity;
 
 /** The one place the student looks for feedback: mic, what just happened (with Undo), what to say next. */
 export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
   const typing = typingOpen.value;
-  const [typed, setTyped] = useState('');
   const [tick, setTick] = useState(0);
   const [chipVisible, setChipVisible] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const state = orbState();
   const s = session.value!;
   const tr = examWords(s);
+  const typed = draft.value.exam === s.id ? draft.value.text : '';
+  const setTyped = (text: string) => (draft.value = { exam: s.id, text });
+
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (box && performance.now() - leftTyping < 1000) {
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(box.value.length, box.value.length);
+    }
+    leftTyping = -Infinity;
+    return () => {
+      if (inputRef.current && document.activeElement === inputRef.current) leftTyping = performance.now();
+    };
+  }, []);
 
   useEffect(() => {
     // Hints change slowly, and never while the student is speaking.
@@ -519,6 +539,7 @@ export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
   const noSpeech = offlineWarning.value;
   useEffect(() => {
     if (!missing && !offline && !noSpeech) return;
+    if (!typingOpen.peek()) openedItself = performance.now();
     typingOpen.value = true;
     setTimeout(() => inputRef.current?.focus(), 50);
   }, [missing, offline, !!noSpeech]);
@@ -660,8 +681,9 @@ export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
         <button
           class="icon-btn"
           onClick={() => {
-            typingOpen.value = !typing;
-            if (!typing) setTimeout(() => inputRef.current?.focus(), 30);
+            const open = !typing || performance.now() - openedItself < JUST_OPENED_MS;
+            typingOpen.value = open;
+            if (open) setTimeout(() => inputRef.current?.focus(), 30);
           }}
           aria-pressed={typing}
           aria-label={typing ? tr.hideTyping : tr.typeToggle}
