@@ -1,0 +1,187 @@
+/* The live board in the answer-booklet look (U7): a paper header, names never cut off, straight
+   stamps, help requests in red at the top, needs from the record, and the room log. Loaded after
+   board.css, so these rules win where both set the same thing. */
+
+.lb-head {
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.lb-head h1,
+.lb-head h2 {
+  font-family: var(--serif);
+}
+
+.lb-card {
+  box-shadow: none;
+}
+
+/* Full names, on as many lines as they need (two for most), with the roll number under them. */
+.lb-name {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.lb-roll {
+  display: block;
+  margin-top: 2px;
+}
+
+/* Stamps: straight, an inked outline, capitals. */
+.lb-state,
+.lb-state.is-writing,
+.lb-state.is-locked,
+.lb-state.is-paused,
+.lb-state.is-submitted {
+  transform: none;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: var(--r-s);
+  font-family: var(--mono);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+}
+.lb-state.is-writing {
+  color: var(--green);
+}
+.lb-state.is-locked {
+  color: var(--red);
+  border-width: 2px;
+}
+.lb-state.is-paused,
+.lb-state.is-not_connected {
+  color: var(--amber);
+}
+.lb-state.is-submitted {
+  color: var(--accent);
+}
+.lb-state.is-waiting {
+  color: var(--ink);
+}
+.lb-state.is-not_joined,
+.lb-state.is-absent {
+  color: var(--ink-3);
+}
+
+/* A student asking for help: first on the board, with a red border all round. */
+.lb-card.is-help {
+  border: 2px solid var(--red);
+  border-left: 6px solid var(--red);
+}
+.lb-help {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  background: var(--red-tint);
+  color: var(--red);
+  border-radius: var(--r-s);
+}
+.lb-help .btn {
+  min-height: 40px;
+}
+
+.lb-card.is-absent {
+  background: var(--surface-2);
+}
+
+/* What the student's record says they need, even before they log in. */
+.lb-needs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.lb-needs li {
+  padding: 1px 7px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-s);
+  font-size: 0.66rem;
+  color: var(--ink-2);
+}
+
+.lb-seen {
+  margin: 0;
+  color: var(--ink-3);
+}
+.lb-seen.is-warn {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.lb-room {
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid var(--hair);
+  padding-top: 8px;
+}
+.lb-room .btn {
+  min-height: 38px;
+  font-size: 0.7rem;
+}
+
+.lb-incident {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lb-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lb-reasons .filter-chip {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--hair-2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+.lb-reasons .filter-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.lb-incident input {
+  min-height: 40px;
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.lb-log {
+  border-top: 1px solid var(--hair-2);
+  padding-top: 6px;
+}
+.lb-log summary {
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.lb-log ol {
+  margin: 4px 0 0;
+  padding-left: 1.4em;
+  font-size: 0.75rem;
+}
+.lb-log li {
+  margin: 3px 0;
+}
+
+@media (forced-colors: active) {
+  .lb-card.is-help {
+    border-color: Highlight;
+  }
+}

@@ -558,7 +558,7 @@ export class LiveRoom {
 
 function controlAction(v: any): ControlAction {
   const action = v?.action;
-  if (action === 'lock' || action === 'unlock' || action === 'pause' || action === 'resume' || action === 'end') return { action };
+  if (action === 'lock' || action === 'unlock' || action === 'pause' || action === 'resume' || action === 'end' || action === 'help_done') return { action };
   if (action === 'add_time') {
     const minutes = Number(v.minutes);
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) throw new CentreError(400, 'Add between 1 and 120 minutes.');
@@ -591,6 +591,8 @@ function liveFields(b: any): Omit<LiveStatus, 'seenAt'> {
     s.snapshot = b.snapshot;
   }
   if (typeof b.cameraOn === 'boolean') s.cameraOn = b.cameraOn;
+  // A request for the invigilator: when it was made.
+  if (typeof b.help === 'string' && Number.isFinite(Date.parse(b.help))) s.help = new Date(b.help).toISOString();
   const access = cleanAccess(b.access);
   if (access) s.access = access;
   return s;

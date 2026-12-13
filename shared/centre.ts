@@ -107,6 +107,8 @@ export interface LiveStatus {
   access?: AccessProfile;
   /** Server time the status arrived (ISO). Older than 15 s on the board means "not connected". */
   seenAt: string;
+  /** When the student asked for the invigilator (ISO), until the invigilator presses Done. */
+  help?: string;
 }
 
 /** The lock reason when the invigilator locked a computer from the board (Lock all). */
@@ -121,7 +123,9 @@ export type ControlAction =
   | { action: 'add_time'; minutes: number }
   | { action: 'end' }
   /** A waiting candidate's settings, changed from the board before the start (refused once the exam has started). */
-  | { action: 'settings'; access: AccessProfile };
+  | { action: 'settings'; access: AccessProfile }
+  /** The invigilator has come to a student who asked for help: their request is cleared. */
+  | { action: 'help_done' };
 
 export interface Control {
   id: string;

@@ -52,6 +52,7 @@ import { mathHandlers } from './exam-math';
 import { diagramHandlers } from './exam-diagram';
 import { handleRoughStep, takeBackEmptyDiagram } from './exam-rough';
 import { calculatorHears } from './exam-calc';
+import { helpHears } from './exam-help';
 import { canPlayMadeVoice, madeVoicePlaying, playMadeVoice } from './question-voice';
 import { submitExam } from '../trust/submit';
 import { sha256Hex } from '@shared/hash';
@@ -693,6 +694,8 @@ async function handleUtterance(u: Utterance): Promise<boolean> {
   if (await settingsHeard(u)) return true;
   // The calculator, when the exam allows it: while it is open, everything said goes to it.
   if (await calculatorHears(u)) return true;
+  // "Call the invigilator" (exam-help.ts).
+  if (await helpHears(u)) return true;
   // Check-words mode reads its own answers.
   if (checkWords.active.value) {
     await checkWords.handle(u);

@@ -40,6 +40,8 @@ export const EVENT_TYPES = [
   // The on-screen calculator, when the exam allows it: opened and closed, each sum worked out
   // (the expression and its answer, or what was wrong), the memory keys and degrees or radians.
   'calculator',
+  // The student asked for the invigilator ("call the invigilator"), and the invigilator answered (Done on the board).
+  'help_request',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];

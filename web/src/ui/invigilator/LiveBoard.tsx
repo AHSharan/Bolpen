@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { accessSummary, type AccessProfile } from '@shared/access';
 import { BOARD_LOCK, CENTRE_API, type CentreExam, type ControlAction, type LiveState, type LiveStatus, type Student } from '@shared/centre';
+import { absentNow, entryText, INCIDENT_REASONS, MAX_NOTE, type RoomEntry, type RoomEntryKind } from '@shared/room-log';
 import { earcon } from '../../speech/earcons';
+import { boardOrder, recordNeeds, seenText } from '../../state/board';
 import { AccessFields } from '../components/AccessFields';
 import { AppHeader } from '../components/AppHeader';
 import './board.css';
+import './board-room.css';
 
 // The invigilator's live board: one card per candidate, refreshed every second, as often as each
 // computer reports. Before the start it shows who has logged in and is ready; after, what each
@@ -90,6 +93,11 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
   // Server time minus this computer's time, from the Date header, so "not connected" is right even if the clocks differ.
   const skew = useRef(0);
   const last = useRef<Record<string, LiveState>>({});
+  const lastHelp = useRef<Record<string, string>>({});
+  // The room log: absent, incidents and help given, kept on the centre's server.
+  const [entries, setEntries] = useState<RoomEntry[]>([]);
+  const [noting, setNoting] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState('');
   const [, redraw] = useState(0);
   // One check at a time: on a slow connection the next one waits for this one.
   const polling = useRef(false);
@@ -122,7 +130,9 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
       }
       last.current = Object.fromEntries(Object.values(next).map((st) => [st.studentId, st.state]));
       setAlerts((old) => [...old.filter((a) => next[a.studentId]?.state === 'locked' && !fresh.some((f) => f.studentId === a.studentId)), ...fresh]);
-      if (fresh.length) earcon('warning');
+      const asking = Object.values(next).some((st) => st.help && !lastHelp.current[st.studentId]);
+      lastHelp.current = Object.fromEntries(Object.values(next).map((st) => [st.studentId, st.help ?? '']));
+      if (fresh.length || asking) earcon('warning');
       setStatuses(next);
       setUnreachable(false);
     } catch {
@@ -137,12 +147,43 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
       .then(({ body }) => alive && setStudents(Object.fromEntries((Array.isArray(body) ? body : []).map((s) => [s.id, s]))))
       .catch(() => {});
     void poll();
+    void loadLog();
     const t = setInterval(() => void poll(), BOARD_EVERY_MS);
+    const l = setInterval(() => void loadLog(), 15_000);
     return () => {
       alive = false;
       clearInterval(t);
+      clearInterval(l);
     };
   }, [examId]);
+
+  async function loadLog() {
+    await getJson<RoomEntry[]>(`/exams/${encodeURIComponent(examId)}/log`)
+      .then(({ body }) => Array.isArray(body) && setEntries(body))
+      .catch(() => {});
+  }
+
+  /** One line in the room log; the board shows it at once. */
+  async function addEntry(studentId: string, kind: RoomEntryKind, done: string, note?: string) {
+    setBusy(true);
+    try {
+      const res = await fetch(`${CENTRE_API}/exams/${encodeURIComponent(examId)}/log`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId, kind, ...(note ? { note } : {}) }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const entry = (await res.json()) as RoomEntry;
+      setEntries((old) => [...old, entry]);
+      setNote(done);
+      return true;
+    } catch {
+      setNote('That did not reach the centre’s server. Try again.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function send(action: ControlAction, studentId: string | undefined, done: string) {
     setBusy(true);
@@ -166,9 +207,8 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
   const serverNow = Date.now() + skew.current;
   const ids = [...new Set([...(exam?.studentIds ?? []), ...Object.keys(statuses)])];
   const nameOf = (id: string) => students[id]?.name ?? id;
-  const rows = ids
-    .map((id) => ({ id, student: students[id], status: statuses[id], shown: shownState(statuses[id], serverNow) }))
-    .sort((a, b) => (a.student?.roll ?? a.id).localeCompare(b.student?.roll ?? b.id, undefined, { numeric: true }));
+  const rows = boardOrder(ids.map((id) => ({ id, student: students[id], status: statuses[id], shown: shownState(statuses[id], serverNow) })));
+  const absent = absentNow(entries);
   const counts = rows.reduce<Partial<Record<Shown, number>>>((c, r) => ({ ...c, [r.shown]: (c[r.shown] ?? 0) + 1 }), {});
   const live = rows.filter((r) => r.status && r.shown !== 'submitted');
   const anyPaused = live.some((r) => r.shown === 'paused');
@@ -314,7 +354,13 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
           const name = nameOf(id);
           const usable = !!st && shown !== 'submitted' && shown !== 'not_joined' && !(before && st.state !== 'locked');
           return (
-            <li key={id} class={`lb-card is-${shown}`} data-testid="board-card" data-student={id} data-state={shown}>
+            <li
+              key={id}
+              class={`lb-card is-${shown}${st?.help ? ' is-help' : ''}${absent.has(id) && shown === 'not_joined' ? ' is-absent' : ''}`}
+              data-testid="board-card"
+              data-student={id}
+              data-state={shown}
+            >
               <div class="lb-card-top">
                 {st?.snapshot ? (
                   <img class="lb-shot" src={st.snapshot} alt={`Camera picture of ${name}`} data-testid="board-snapshot" />
@@ -325,12 +371,45 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                 ) : null}
                 <div class="lb-who">
                   <h2 class="lb-name">{name}</h2>
-                  {student?.roll && <span class="small muted">Roll {student.roll}</span>}
+                  {student?.roll && <span class="small muted lb-roll">Roll {student.roll}</span>}
                 </div>
-                <span class={`lb-state is-${shown}`} data-testid="board-state">
-                  {LABEL[shown]}
+                <span class={`lb-state is-${absent.has(id) && shown === 'not_joined' ? 'absent' : shown}`} data-testid="board-state">
+                  {absent.has(id) && shown === 'not_joined' ? 'Absent' : LABEL[shown]}
                 </span>
               </div>
+              {st?.help && shown !== 'submitted' && (
+                <div class="lb-help" data-testid="board-help">
+                  <strong>Asking for help</strong>
+                  <span class="small">
+                    since {new Date(st.help).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}
+                  </span>
+                  <span class="spacer" />
+                  <button
+                    class="btn primary"
+                    disabled={busy}
+                    onClick={() => {
+                      void send({ action: 'help_done' }, id, `${name} helped.`);
+                      void addEntry(id, 'help_done', `${name} helped.`);
+                    }}
+                    aria-label={`Done: helped ${name}`}
+                    data-testid="board-help-done"
+                  >
+                    Done
+                  </button>
+                </div>
+              )}
+              {recordNeeds(student, !st).length > 0 && (
+                <ul class="lb-needs" aria-label={`What ${name} needs`} data-testid="board-needs">
+                  {recordNeeds(student, !st).map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              )}
+              {st && shown !== 'submitted' && (
+                <p class={`lb-seen small${shown === 'not_connected' ? ' is-warn' : ''}`} data-testid="board-seen">
+                  {seenText(st.seenAt, serverNow)}
+                </p>
+              )}
               {st && shown === 'waiting' && (st.leftWindow > 0 || accessSummary(st.access).length > 0) && (
                 <ul class="lb-facts">
                   {accessSummary(st.access).map((t) => (
@@ -404,10 +483,100 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                   )}
                 </div>
               )}
+              <div class="row lb-room" role="group" aria-label={`Room log for ${name}`}>
+                {shown === 'not_joined' &&
+                  (absent.has(id) ? (
+                    <button
+                      class="btn quiet"
+                      disabled={busy}
+                      onClick={() => void addEntry(id, 'present', `${name} marked present.`)}
+                      aria-label={`Mark ${name} present`}
+                      data-testid="board-present"
+                    >
+                      Mark present
+                    </button>
+                  ) : (
+                    <button
+                      class="btn quiet"
+                      disabled={busy}
+                      onClick={() => void addEntry(id, 'absent', `${name} marked absent.`)}
+                      aria-label={`Mark ${name} absent`}
+                      data-testid="board-absent"
+                    >
+                      Mark absent
+                    </button>
+                  ))}
+                <button
+                  class="btn quiet"
+                  aria-expanded={noting === id}
+                  onClick={() => {
+                    setNoting(noting === id ? null : id);
+                    setNoteText('');
+                  }}
+                  aria-label={`Note an incident for ${name}`}
+                  data-testid="board-incident"
+                >
+                  Note incident
+                </button>
+              </div>
+              {noting === id && (
+                <form
+                  class="lb-incident"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void addEntry(id, 'incident', `Incident noted for ${name}.`, noteText.trim()).then((ok) => ok && setNoting(null));
+                  }}
+                  data-testid="board-incident-form"
+                >
+                  <div class="lb-reasons" role="group" aria-label="What happened">
+                    {INCIDENT_REASONS.map((r) => (
+                      <button type="button" key={r} class="filter-chip" aria-pressed={noteText === r} onClick={() => setNoteText(r)}>
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                  <label class="sr-only" for={`incident-${id}`}>
+                    What happened, for {name}
+                  </label>
+                  <input
+                    id={`incident-${id}`}
+                    type="text"
+                    maxLength={MAX_NOTE}
+                    placeholder="What happened"
+                    value={noteText}
+                    onInput={(e) => setNoteText((e.target as HTMLInputElement).value)}
+                    data-testid="board-incident-text"
+                  />
+                  <div class="row">
+                    <button class="btn primary" type="submit" disabled={busy || !noteText.trim()} data-testid="board-incident-save">
+                      Save
+                    </button>
+                    <button class="btn quiet" type="button" onClick={() => setNoting(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
             </li>
           );
         })}
       </ul>
+
+      {entries.length > 0 && (
+        <details class="lb-log" data-testid="board-log">
+          <summary>Room log ({entries.length})</summary>
+          <ol reversed>
+            {[...entries].reverse().map((e) => (
+              <li key={e.id} data-testid="board-log-entry">
+                <span class="mono small muted">
+                  {new Date(e.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}
+                </span>{' '}
+                {entryText(e, nameOf(e.studentId))}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </section>
   );
 }
