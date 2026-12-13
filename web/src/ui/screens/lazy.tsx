@@ -1,24 +1,67 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
+import { loadAgain } from './load-again';
 
 // Screens other than home load when first needed. The exam screen is fetched in the
 // background while the home page is showing, so starting is instant.
 function lazy<P extends object = Record<string, never>>(load: () => Promise<unknown>) {
   let Loaded: ((p: P) => JSX.Element) | null = null;
   let pending: Promise<void> | null = null;
-  const fetch = () => (pending ??= load().then((c) => void (Loaded = c as (p: P) => JSX.Element)));
+  // A load that failed is forgotten, so the next one asks again: remembered, it left a blank page.
+  const fetch = () =>
+    (pending ??= loadAgain(load).then(
+      (c) => void (Loaded = c as (p: P) => JSX.Element),
+      (e) => {
+        pending = null;
+        throw e;
+      },
+    ));
   function LazyScreen(p: P) {
     const [, rerender] = useState(0);
+    const [failed, setFailed] = useState(false);
+    const tryIt = useRef(() => {});
     useEffect(() => {
       let alive = true;
-      if (!Loaded) void fetch().then(() => alive && rerender((n) => n + 1));
+      let timer: ReturnType<typeof setTimeout>;
+      tryIt.current = () => {
+        clearTimeout(timer);
+        if (!alive || Loaded) return;
+        fetch().then(
+          () => alive && rerender((n) => n + 1),
+          () => {
+            if (!alive) return;
+            setFailed(true);
+            timer = setTimeout(() => tryIt.current(), 5000);
+          },
+        );
+      };
+      tryIt.current();
+      const online = () => tryIt.current();
+      addEventListener('online', online);
       return () => {
         alive = false;
+        clearTimeout(timer);
+        removeEventListener('online', online);
       };
     }, []);
-    return Loaded ? <Loaded {...p} /> : <main class="screen" aria-busy="true" />;
+    if (Loaded) return <Loaded {...p} />;
+    if (!failed) return <main class="screen" aria-busy="true" />;
+    return (
+      <main class="screen narrow">
+        <div class="stack" role="alert" data-testid="screen-failed">
+          <h1>This page has not loaded yet</h1>
+          <p>Check the connection. Bolpen keeps trying by itself.</p>
+          <p>
+            <button class="btn primary" onClick={() => tryIt.current()} data-testid="screen-again">
+              Try now
+            </button>
+          </p>
+        </div>
+      </main>
+    );
   }
-  LazyScreen.preload = fetch;
+  // In the background: if it does not arrive, opening the screen asks again.
+  LazyScreen.preload = () => void fetch().catch(() => {});
   return LazyScreen;
 }
 
@@ -54,7 +97,7 @@ export const LiveBoardScreen = lazy<{ id: string }>(() => import('../invigilator
 export function preloadExam() {
   const idle = (cb: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(cb) : setTimeout(cb, 300));
   idle(() => {
-    void Exam.preload();
-    void Review.preload();
+    Exam.preload();
+    Review.preload();
   });
 }
