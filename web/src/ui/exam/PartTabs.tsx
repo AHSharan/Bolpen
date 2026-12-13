@@ -31,11 +31,12 @@ export function PartTabs() {
               <button
                 class={on ? 'on' : ''}
                 aria-current={on ? 'true' : undefined}
-                aria-label={`${t.title}, ${tr.answeredOf(done, t.questions.length)}`}
+                // Its name is what it shows, "Physics 2/6"; what the numbers mean is said after it.
+                title={tr.answeredOf(done, t.questions.length)}
                 onClick={() => void goToQuestion(s.paper.questions.findIndex((x) => x.id === t.questions[0]))}
                 data-testid={`part-tab-${i + 1}`}
               >
-                <span class="part-tab-name">{t.title}</span>
+                <span class="part-tab-name">{t.title}</span>{' '}
                 <span class="part-tab-count">
                   {done}/{t.questions.length}
                 </span>

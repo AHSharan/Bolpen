@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 // A simulated speech recogniser (and speech synthesis), injected before the app loads, so tests
 // drive the real engine: results, interim words, restarts, errors. Used by the voice tests.
@@ -103,6 +103,14 @@ export const FAKE = () => {
 
 /** A final result, as if the student said it. */
 export const say = (page: Page, text: string, alts: string[] = [], confidence = 0.9) => page.evaluate(([t, a, c]) => (window as any).__say(t, a, c), [text, alts, confidence] as const);
+
+/**
+ * The same, once Bolpen is listening: while it speaks the microphone is off, and a student waits
+ * for the question to end. It fails if Bolpen does not listen again.
+ */
+export async function sayWhenListening(page: Page, text: string) {
+  await expect.poll(() => say(page, text), { message: `Bolpen is listening for "${text}"`, timeout: 10_000 }).toBe(true);
+}
 
 /** Words still being heard: an interim result only. */
 export const hear = (page: Page, text: string) => page.evaluate((t) => (window as any).__hear(t), text);

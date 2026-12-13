@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { FAKE, say } from './fake-speech';
+import { FAKE, sayWhenListening } from './fake-speech';
 
 // Signing in at the exam room by voice: the roll number and the date of birth, each read back and
 // confirmed; a wrong date is refused and asked for again. Then the same at a computer the board
@@ -17,7 +17,7 @@ test.afterAll(async ({ request }) => {
 const asked = (page: Page) => page.getByTestId('signin-voice-ask');
 /** Says the line and waits until Bolpen asks `next`. */
 async function turn(page: Page, line: string, next: RegExp) {
-  expect(await say(page, line)).toBe(true);
+  await sayWhenListening(page, line);
   await expect(asked(page)).toHaveText(next);
 }
 
@@ -40,7 +40,7 @@ test('roll number and date of birth by voice, each confirmed; a wrong date is as
   await turn(page, 'zero zero zero zero one', /^Roll number/);
   await turn(page, 'yes', /^Say your date of birth/);
   await turn(page, '1 January 2010', /^1 January 2010/);
-  expect(await say(page, 'yes')).toBe(true);
+  await sayWhenListening(page, 'yes');
   await expect(page).toHaveURL(/\/exam$/);
 });
 
@@ -49,7 +49,7 @@ test('"stop" ends it, and the boxes still work', async ({ page }) => {
   await page.goto('/exam-room/e-today');
   await page.getByTestId('signin-voice').click();
   await expect(asked(page)).toBeVisible();
-  expect(await say(page, 'stop')).toBe(true);
+  await sayWhenListening(page, 'stop');
   await expect(asked(page)).toBeHidden();
   await page.getByTestId('login-roll').fill('00001');
   await page.getByTestId('login-dob').fill('01/01/2010');
@@ -83,7 +83,7 @@ test('the board gives a computer its student, who says only the date of birth', 
   // It changes its question by itself: the roll number is known now.
   await expect(asked(computer)).toHaveText(/^Kabir Singh, say your date of birth/);
   await turn(computer, '1 January 2010', /^1 January 2010/);
-  expect(await say(computer, 'yes')).toBe(true);
+  await sayWhenListening(computer, 'yes');
   await expect(computer).toHaveURL(/\/exam$/);
   // At their exam now, so the computer is no longer at the login page.
   await expect(seat).toBeHidden({ timeout: 25_000 });

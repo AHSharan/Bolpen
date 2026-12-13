@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { FAKE, say } from './fake-speech';
+import { FAKE, sayWhenListening } from './fake-speech';
 
 // A paper in parts: the tabs, the palette grouped by part and moving by voice in the JEE
 // Main-style demo exam; and a teacher making such a paper from a pattern.
@@ -13,9 +13,7 @@ test.afterAll(async ({ request }) => {
   await request.post('/api/centre/reset');
 });
 
-async function said(page: Page, line: string) {
-  expect(await say(page, line)).toBe(true);
-}
+const said = sayWhenListening;
 const line = (page: Page) => page.getByTestId('question-line');
 
 test('the JEE Main-style exam: tabs, the palette by part, and "go to part B", "next section", "chemistry"', async ({ page }) => {
@@ -33,6 +31,9 @@ test('the JEE Main-style exam: tabs, the palette by part, and "go to part B", "n
   await expect(tab(3)).toContainText('Mathematics');
   await expect(tab(1)).toHaveAttribute('aria-current', 'true');
   await expect(line(page)).toContainText('4 marks (−1 if wrong)');
+  // For a screen reader: its name has the words it shows, then what the numbers mean.
+  await expect(tab(1)).toHaveAccessibleName('Physics 0/6');
+  await expect(tab(1)).toHaveAccessibleDescription('0 of 6 answered');
   await expect(page.getByTestId('section-name')).toHaveText('Section A, Multiple choice');
   for (const n of [1, 2, 3]) await expect(page.getByTestId(`palette-part-${n}`).locator('.cbt-palette > li')).toHaveCount(6);
 
