@@ -37,6 +37,18 @@ const VOICE_FALLS_MS = 20_000;
  */
 const FADED = 0.6;
 const FADE_MS = 8000;
+/**
+ * The student's level from their calibration is only a guess until their first words here: another
+ * microphone may hear them ten times softer. Until then the line falls this far, and sooner.
+ */
+const GUESS_FADED = 0.12;
+const GUESS_FADE_MS = 2500;
+
+/** The room's and the student's own levels, measured when the student calibrated (0 to 1). */
+export interface KnownLevels {
+  room: number;
+  voice: number;
+}
 
 /** How loud a piece of sound is, 0 to 1. */
 export function loudness(chunk: Float32Array): number {
@@ -68,10 +80,20 @@ export class QuietWatch {
   private noise = 0;
   private fade = 1;
   private run = 0;
+  /** The student's level is the calibration's: no words have been heard here yet. */
+  private guessed = false;
 
-  /** The first second is over. */
+  /** With the levels from the student's calibration, the room is told from the student from the first moment. */
+  constructor(known?: KnownLevels | null) {
+    if (!known || !(known.voice > 0) || !(known.room >= 0)) return;
+    this.room = known.room;
+    this.voice = known.voice;
+    this.guessed = true;
+  }
+
+  /** It can tell the student from the room: the first second is over, or the student has calibrated. */
   get ready() {
-    return this.learned >= LEARN_MS;
+    return this.learned >= LEARN_MS || this.guessed;
   }
 
   /** Sound above this is the student. */
@@ -91,7 +113,9 @@ export class QuietWatch {
     const lately = this.loud.filter((l) => this.now - l.at < VOICE_MS);
     if (lately.length) {
       const level = nth(lately.map((l) => l.level), VOICE_PART);
-      this.voice = level > this.voice ? level : towards(this.voice, level, ms, VOICE_FALLS_MS);
+      // Their first words here replace the calibration's level at once, louder or softer.
+      this.voice = level > this.voice || this.guessed ? level : towards(this.voice, level, ms, VOICE_FALLS_MS);
+      this.guessed = false;
     }
     this.fade = 1;
   }
@@ -105,21 +129,21 @@ export class QuietWatch {
   hear(level: number, ms: number): boolean {
     this.sinceWords += ms;
     this.now += ms;
-    const learning = !this.ready;
+    const learning = this.learned < LEARN_MS;
     if (learning) {
       this.learned += ms;
       this.first.push(level);
       // The quieter part of it: right too for a student who speaks at once, as the room is heard between words.
       this.room = nth(this.first, 0.2);
     }
-    const loud = level > (learning ? SILENCE : this.line);
+    const loud = level > (learning && !this.voice ? SILENCE : this.line);
     if (loud) {
       this.loud.push({ level, at: this.now });
       while (this.now - this.loud[0].at >= VOICE_MS) this.loud.shift();
       if (this.sinceWords < WORDS_LAG_MS) this.learnVoice(ms);
       this.noise += ms;
     } else {
-      this.fade = towards(this.fade, FADED, ms, FADE_MS);
+      this.fade = this.guessed ? towards(this.fade, GUESS_FADED, ms, GUESS_FADE_MS) : towards(this.fade, FADED, ms, FADE_MS);
       if (this.sinceLoud > TRAIL_MS) this.noise = 0;
     }
     if (!learning) {

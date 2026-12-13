@@ -428,6 +428,7 @@ export async function startListening() {
     }
   } else mic.close(); // a phone: recognition needs the microphone to itself
   engine.eleven.value = eleven && mic.ready.value;
+  engine.known = calibration.value?.levels ?? null;
   engine.start(recognitionSharesMic() ? mic.track : null);
   earcon('on');
 }

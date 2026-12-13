@@ -123,7 +123,7 @@ export function Start() {
             say: ['tune to my voice', 'tune to my voice first', 'calibrate', 'tune my voice'],
             run: () => {
               if (!live.current.codeOk) return 'First say the start code from your invigilator.';
-              navigate('/calibrate');
+              navigate('/calibrate#exam');
             },
           },
           {
@@ -342,7 +342,7 @@ export function Start() {
 
         <div class="row">
           <span class="spacer" />
-          <button class="link-btn" onClick={() => navigate('/calibrate')} disabled={!codeOk || !hasRecognition} data-testid="calibrate">
+          <button class="link-btn" onClick={() => navigate('/calibrate#exam')} disabled={!codeOk || !hasRecognition} data-testid="calibrate">
             Tune to my voice first (1 minute)
           </button>
         </div>

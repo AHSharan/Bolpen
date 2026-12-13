@@ -13,12 +13,20 @@ import { VoiceBar } from './VoiceBar';
 import { Wordmark } from './Wordmark';
 import './student-shell.css';
 
+/** Opening the voice calibration, from any of the student's pages. */
+const TUNE_WORDS = ['tune to my voice', 'tune my voice', 'calibrate voice', 'calibrate my voice', 'calibrate', 'voice calibration'];
+
 /** Going to each of the space's places, and signing out, by voice. */
 export function spaceCommands(role: Role): NavCommand[] {
   return [
     ...SPACES[role].links.map((l) => ({ say: [l.text, ...(l.say ?? [])], hint: l.text, run: () => navigate(l.to) })),
     { say: ['sign out', 'log out', 'sign me out'], hint: 'Sign out', run: () => signOut(role) },
-    ...(role === 'student' ? [{ say: ['switch student', 'change student', 'not me', 'someone else'], run: switchStudent }] : []),
+    ...(role === 'student'
+      ? [
+          { say: ['switch student', 'change student', 'not me', 'someone else'], run: switchStudent },
+          { say: TUNE_WORDS, hint: 'Tune to my voice', run: () => navigate('/calibrate') },
+        ]
+      : []),
   ];
 }
 

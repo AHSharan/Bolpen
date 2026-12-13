@@ -469,6 +469,19 @@ export function SettingsPanel() {
                 </button>
               )}
             </div>
+            {/* Not while writing in an exam or a notebook: it takes the microphone and the whole page. */}
+            {!writing && !fixed && (
+              <button
+                class="btn"
+                onClick={() => {
+                  settingsOpen.value = false;
+                  navigate('/calibrate');
+                }}
+                data-testid="set-tune"
+              >
+                <Icon name="mic" /> Tune to my voice
+              </button>
+            )}
             <SpeechEngineChoice disabled={fixed} />
             {writing &&
               !engine.eleven.value &&

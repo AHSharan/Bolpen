@@ -1,0 +1,468 @@
+/* "Tune to my voice" (screens/Calibrate.tsx): a page of the booklet with the student's voice drawn
+   on it as it is heard, and beside it the voice profile, ticked row by row. The colours are the
+   theme's, so it follows dark, high contrast and the paper colours. */
+
+.screen.tune {
+  max-width: 1280px;
+  padding-bottom: 24px;
+}
+
+.tune-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 20px;
+  align-items: stretch;
+  /* The whole page in one laptop screen, taller when large print needs it. */
+  min-height: max(600px, calc(100vh - 104px));
+}
+
+.tune-stage,
+.tune-card {
+  background: var(--surface);
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow-2);
+}
+
+.tune-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 28px 20px;
+}
+
+/* ---------- the steps ---------- */
+.tune-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: 0.68rem;
+}
+
+.tune-steps li {
+  flex: 1 1 110px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 7px;
+  border-top: 4px solid var(--hair-2);
+  color: var(--ink-2);
+  transition: border-color 300ms ease;
+}
+
+.tune-steps li.past {
+  border-top-color: var(--accent);
+}
+
+.tune-steps li.now {
+  border-top-color: var(--rec);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- what to do ---------- */
+.tune-ask {
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tune-ask h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.tune-ask p {
+  margin: 0;
+}
+
+.tune-do {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+.tune-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px !important;
+}
+
+/* ---------- the voice, drawn ---------- */
+.tune-scope {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 190px;
+}
+
+/* A ruled page with its red margin: the voice is the ink. */
+.tune-wave {
+  position: relative;
+  flex: 1 1 130px;
+  border: 1px solid var(--hair-2);
+  background:
+    linear-gradient(var(--margin), var(--margin)) 26px 0 / 1.5px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 25px, var(--rule) 25px 26px),
+    var(--surface);
+}
+
+.tune-wave canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tune-strips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.tune-label {
+  margin: 0 0 5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tune-label span {
+  font-weight: 400;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tune-tone {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-bottom: 1.5px solid var(--edge);
+}
+
+.tune-meter {
+  position: relative;
+  height: 20px;
+  margin-bottom: 24px;
+  border: 1.5px solid var(--edge);
+  background: var(--surface-2);
+}
+
+.tune-meter-fill {
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Where the room's own noise is: sound has to be past this line to count as the student. */
+.tune-meter-room {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 0;
+  border-left: 3px solid var(--rec);
+}
+
+.tune-meter-room span {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 0.64rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* ---------- the words, in the student's ink ---------- */
+.tune-heard {
+  margin: 0;
+  min-height: 1.6em;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.tune-heard:not(.ink) {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  line-height: 2.4;
+}
+
+.tune-heard.ink {
+  color: var(--pen);
+}
+
+/* ---------- the two times ---------- */
+.tune-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 0;
+}
+
+.tune-times > div {
+  padding: 8px 0 0;
+  border-top: 1.5px solid var(--ink);
+}
+
+.tune-times dt {
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.tune-times dd {
+  margin: 0;
+  font-size: 0.68rem;
+  color: var(--ink-2);
+}
+
+.tune-times dd.big {
+  font-family: var(--mono);
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.tune-times dd.big small {
+  margin-left: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.tune-note {
+  display: inline-block;
+  padding: 2px 10px;
+  border-left: 4px solid var(--amber);
+  background: var(--amber-tint);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+/* ---------- the voice profile ---------- */
+.tune-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 22px 8px;
+}
+
+.tune-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.tune-card ul {
+  flex: 1;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+}
+
+.tune-card li {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 54px;
+  padding: 6px 0;
+  border-top: 1px solid var(--hair-2);
+}
+
+.tune-tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--edge);
+  border-radius: 50%;
+}
+
+.known .tune-tick {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface);
+  animation: tune-tick 320ms ease-out;
+}
+
+@keyframes tune-tick {
+  from {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+
+.tune-name {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.tune-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tune-card li:not(.known) .tune-value {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.tune-more {
+  grid-column: 2 / -1;
+}
+
+/* Low to high, with the part this voice used and its usual pitch. */
+.tune-range {
+  position: relative;
+  display: block;
+  height: 10px;
+  margin: 3px 6px 4px 0;
+  border: 1px solid var(--edge);
+  background: var(--surface-2);
+}
+
+.tune-range > span {
+  position: absolute;
+  inset-block: 0;
+  background: var(--accent);
+  transition:
+    left 400ms ease,
+    right 400ms ease;
+}
+
+.tune-range > i {
+  position: absolute;
+  inset-block: -5px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--ink);
+  outline: 1.5px solid var(--surface);
+  transition: left 400ms ease;
+}
+
+.tune-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+.tune-words b {
+  color: var(--ink);
+}
+
+/* The result: the stamp lands, then the rows light up one after another. */
+.tune-stamp {
+  display: inline-block;
+  padding: 2px 12px;
+  border: 3px solid var(--green);
+  border-radius: 4px;
+  color: var(--green);
+  transform: rotate(-2deg);
+  animation: tune-stamp 340ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes tune-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(1.9);
+  }
+}
+
+.tune-card.finished {
+  border-color: var(--green);
+}
+
+.tune-card.finished li {
+  animation: tune-lit 520ms ease-out calc(var(--i) * 70ms) backwards;
+}
+
+.tune-card.finished .tune-tick {
+  animation-delay: calc(var(--i) * 70ms);
+  animation-fill-mode: backwards;
+}
+
+@keyframes tune-lit {
+  from {
+    background: var(--green-tint);
+    transform: translateX(14px);
+    opacity: 0;
+  }
+  55% {
+    background: var(--green-tint);
+    opacity: 1;
+  }
+}
+
+:root[data-motion='reduce'] .tune * {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tune * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 1000px) {
+  .tune-page {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .tune-wave {
+    flex: none;
+    height: 150px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tune-stage,
+  .tune-card {
+    padding-inline: 14px;
+  }
+  .tune-ask h1 {
+    font-size: 1.4rem;
+  }
+  .tune-strips {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .tune-times dd.big {
+    font-size: 1.9rem;
+  }
+}
