@@ -1,0 +1,135 @@
+/* The front page's live example: the words heard in grey, then written in blue ink on a ruled line. */
+
+.ink-demo {
+  flex: 0 1 420px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 18px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--lp-edge, var(--hair-2));
+  border-radius: var(--r-l);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ink-cap {
+  font-family: var(--lp-mono, var(--mono));
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ink-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* What was heard: grey, small, like the words on the voice bar. */
+.ink-said {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  min-height: 2.8em;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--ink-3);
+  animation: ink-heard 300ms ease-out both;
+}
+.ink-said svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.2em;
+}
+.ink-said.is-done {
+  opacity: 0.55;
+  transition: opacity 600ms ease-out;
+}
+
+/* The answer: one ruled line in ballpoint blue. */
+.ink-line {
+  margin: 0;
+  min-height: 2.2em;
+  padding: 0 2px 2px;
+  border-bottom: 1px solid var(--rule, var(--hair-2));
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  line-height: 1.75;
+  color: var(--pen);
+}
+.ink-text {
+  display: inline-block;
+  animation: ink-in 600ms ease-out both;
+}
+.ink-text.is-math {
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+@keyframes ink-heard {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The ink runs left to right and darkens from grey to blue. */
+@keyframes ink-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    color: var(--ink-3);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    color: var(--pen);
+  }
+}
+
+.ink-pause {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--hair-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.ink-pause svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+.ink-pause:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.ink-demo.is-paused .ink-said,
+.ink-demo.is-paused .ink-text {
+  animation-play-state: paused;
+}
+
+/* Still under reduced motion: one example, already written. */
+.ink-demo.is-still .ink-said,
+.ink-demo.is-still .ink-text {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-said,
+  .ink-text {
+    animation: none;
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .ink-line {
+    color: CanvasText;
+  }
+}

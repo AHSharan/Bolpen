@@ -17,6 +17,7 @@ import { continueLabel, LeaveButton, OpenExamNotice, openExamCommands, useOpenEx
 import { ScreenVoice } from '../components/ScreenVoice';
 import { useLoad } from '../useLoad';
 import './home.css';
+import { InkDemo } from '../home/InkDemo';
 import type { NavCommand } from '../../state/voice-nav';
 
 // The front page: what Bolpen is, who you are, the demo exam room (in the demo), and what a
@@ -131,6 +132,8 @@ export function Home() {
               </span>
             </p>
           </div>
+          {/* With no exam open here: one live example of a spoken phrase being written. */}
+          {!open && <InkDemo />}
           {/* Only while an exam is open on this laptop: the card holds just that, nothing else. */}
           {open?.mine && (
             <div class="lp-hero-card lp-continue" role="status">
