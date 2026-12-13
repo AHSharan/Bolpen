@@ -3,25 +3,26 @@
    a clear 1.5 px edge in the theme's --edge (3:1 or more on paper, in light, dark and high
    contrast), a teal line under the field that has focus, and errors in red, in words.
    Loaded after styles.css and theme-booklet.css with the same weight as their field rules, so
-   it wins over them; a component's own rules, loaded later, still win. The answer boxes of the
-   exam itself (typebox, voice bar) keep their own look.
+   it wins over them; a component's own rules, loaded later, still win. The exam's own boxes
+   (the type box, the voice bar, the access code, the number and calculator lines, the keyboard
+   editor) keep their own look, and so does the student notebooks form (not changed by this).
    ========================================================================== */
 
 :is(
-    input[type='text'],
-    input[type='email'],
-    input[type='search'],
-    input[type='number'],
-    input[type='date'],
-    input[type='time'],
-    input[type='datetime-local'],
-    input[type='password'],
-    input[type='tel'],
-    input[type='url'],
-    input:not([type]),
-    select,
-    textarea
-  ):where(:not(.typebox *, .voicebar *, .voicebar-type *)) {
+  input[type='text'],
+  input[type='email'],
+  input[type='search'],
+  input[type='number'],
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'],
+  input[type='password'],
+  input[type='tel'],
+  input[type='url'],
+  input:not([type]),
+  select,
+  textarea
+):where(:not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)) {
   box-sizing: border-box;
   max-width: 100%;
   min-height: 48px;
@@ -39,50 +40,63 @@
     box-shadow 120ms ease;
 }
 
-textarea:where(:not(.typebox *, .voicebar *, .voicebar-type *)) {
+textarea:where(:not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)) {
   min-height: 6.5em;
   resize: vertical;
 }
 
-select:where(:not(.typebox *, .voicebar *)) {
+select:where(:not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)) {
   padding-right: 36px;
   cursor: pointer;
 }
 
 /* Placeholders are examples, in the quieter ink (still 4.5:1 on paper in every theme). */
-:is(input, textarea)::placeholder {
+:is(input, textarea):where(
+    :not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)
+  )::placeholder {
   color: var(--ink-3);
   opacity: 1;
 }
 
 /* Focus: the edge turns teal and a teal writing line runs under the field. */
-:is(input, select, textarea):where(:not(.typebox *, .voicebar *, .voicebar-type *)):focus,
-:is(input, select, textarea):where(:not(.typebox *, .voicebar *, .voicebar-type *)):focus-visible {
+:is(input, select, textarea):where(
+    :not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)
+  ):focus,
+:is(input, select, textarea):where(
+    :not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)
+  ):focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 /* Errors: a red edge and line; the words go beside it (.field-error), never colour alone. */
-:is(input, select, textarea)[aria-invalid='true'] {
+:is(input, select, textarea):where(
+    :not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard)
+  )[aria-invalid='true'] {
   border-color: var(--red);
   box-shadow: inset 0 -3px 0 var(--red);
 }
-:is(input, select, textarea)[aria-invalid='true']:focus {
+:is(input, select, textarea):where(
+    :not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard)
+  )[aria-invalid='true']:focus {
   border-color: var(--red);
   box-shadow:
     inset 0 -3px 0 var(--red),
     0 0 0 2px var(--accent);
 }
 
-:is(input, select, textarea):disabled {
+:is(input, select, textarea):where(
+    :not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)
+  ):disabled {
   border-style: dashed;
   color: var(--ink-3);
   background: var(--surface-2);
   cursor: not-allowed;
 }
-input[readonly],
-textarea[readonly] {
+:is(input, textarea):where(
+    :not(.typebox *, .voicebar *, .voicebar-type *, .code-input, .nat-input, .calc-line, .textarea-keyboard, .new-notebook *)
+  )[readonly] {
   background: var(--surface-2);
 }
 
@@ -131,9 +145,8 @@ label.field,
   line-height: 1;
 }
 
-/* Checkboxes and radios: big enough to hit, in teal. */
-input[type='checkbox'],
-input[type='radio'] {
+/* Checkboxes and radios: big enough to hit, in teal (a component's own size still wins). */
+:where(input[type='checkbox'], input[type='radio']) {
   width: 22px;
   height: 22px;
   accent-color: var(--accent);
@@ -144,6 +157,20 @@ textarea.paper-text {
   font-family: var(--mono, ui-monospace, Consolas, monospace);
   font-size: 0.72rem;
   line-height: 1.6;
+}
+
+/* A few fields keep the smaller size their place was made for. */
+.builder textarea {
+  font-size: 0.8rem;
+}
+textarea.desc-text {
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.desc-template select {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.7rem;
 }
 
 /* Dates and times use the theme's colours for their pickers. */

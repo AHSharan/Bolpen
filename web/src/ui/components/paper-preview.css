@@ -1,0 +1,166 @@
+/* New paper's live preview: the question as the student meets it, on the exam's own paper. */
+
+.pv {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  min-width: 0;
+  border: 1.5px solid var(--edge, var(--hair-2));
+  border-radius: var(--r-l);
+  background: var(--bg);
+  overflow: hidden;
+}
+.pv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--hair-2);
+  background: var(--surface);
+}
+.pv-cap {
+  margin: 0;
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.pv-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.pv-nav .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.pv-nav .icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pv-count {
+  min-width: 4.5em;
+  text-align: center;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.pv-desk {
+  flex: 1;
+  overflow: auto;
+  padding: 14px 14px 18px;
+}
+.pv-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+.pv-title b {
+  font-family: var(--serif);
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.pv-none {
+  margin: 0;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--hair-2);
+  border-radius: var(--r-m);
+  text-align: center;
+  color: var(--ink-2);
+}
+.pv-head {
+  margin: 0 0 8px;
+}
+.pv-head h3,
+.pv-head h4 {
+  margin: 0 0 4px;
+  font-family: var(--serif);
+}
+.pv-head.is-part h3 {
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 1rem;
+}
+.pv-head.is-section h4 {
+  font-size: 0.85rem;
+}
+
+/* The exam's paper, a little smaller so a whole question fits beside the cards. */
+.pv .pv-paper {
+  max-width: none;
+  margin: 0;
+  animation: none;
+}
+.pv .paper-head {
+  padding: 16px 18px 14px;
+}
+.pv .qline {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.pv .qline b {
+  color: var(--ink);
+}
+.pv .qtext {
+  overflow-wrap: anywhere;
+}
+.pv .qtext.pv-blank,
+.pv-option .pv-blank {
+  font-style: italic;
+  color: var(--ink-3);
+}
+.pv .mcq {
+  grid-template-columns: 1fr;
+}
+.pv .pv-option {
+  cursor: default;
+}
+.pv .pv-option:hover {
+  border-color: var(--hair-2);
+}
+.pv-speaker {
+  flex: none;
+  cursor: default;
+}
+.pv .pv-answer {
+  min-height: 0;
+  padding: 14px 18px 18px;
+}
+.pv .pv-answer .answer-body {
+  min-height: 5lh;
+}
+.pv-nat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.pv-nat-box {
+  display: inline-block;
+  width: 9em;
+  height: 44px;
+  border: 1.5px solid var(--edge, var(--hair-2));
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+
+@media (max-width: 1000px) {
+  .pv {
+    position: static;
+    max-height: none;
+  }
+}

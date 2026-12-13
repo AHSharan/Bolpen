@@ -1,0 +1,30 @@
+/* New paper: the cards on the left, the student's view beside them. */
+
+.pm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.8fr);
+  align-items: start;
+  gap: 24px;
+}
+.pm-build {
+  min-width: 0;
+}
+.pm-starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 16px;
+}
+.pm-top input[type='text'],
+.pm-starts select,
+.pm-advanced .paper-text {
+  width: 100%;
+}
+.pm-advanced .paper-text {
+  min-height: 320px;
+}
+
+@media (max-width: 1000px) {
+  .pm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
