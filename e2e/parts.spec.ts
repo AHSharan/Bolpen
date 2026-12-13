@@ -70,12 +70,26 @@ test('a teacher starts from the JEE Main pattern, writes a question, changes a s
   await expect(page.getByTestId('paper-errors')).toHaveText('75 questions are still to write.');
   await expect(page.getByTestId('save-paper')).toBeDisabled();
 
+  // A long paper opens with its cards folded: Write opens one.
   await page.getByTestId('edit-q-1').click();
-  await page.getByTestId('question-words').fill('The SI unit of charge is');
-  await page.getByTestId('question-options').fill('ampere\ncoulomb\nvolt\nohm');
-  await page.getByTestId('question-answer').fill('B');
-  await page.getByTestId('question-save').click();
+  const card = page.getByTestId('outline-q-1');
+  await card.getByTestId('question-words').fill('The SI unit of charge is');
+  // A multiple-choice question in a multiple-choice section opens with four options to fill in.
+  for (const [letter, words] of [
+    ['A', 'ampere'],
+    ['B', 'coulomb'],
+    ['C', 'volt'],
+    ['D', 'ohm'],
+  ])
+    await card.getByTestId(`question-option-${letter}`).fill(words);
+  await card.getByTestId('question-right-B').check();
+  await expect(card.getByTestId('question-answer')).toContainText('Right answer: B');
+  // The preview shows it as the student will.
+  await expect(page.getByTestId('preview-text')).toHaveText('The SI unit of charge is');
+  await expect(page.getByTestId('preview-options')).toContainText('coulomb');
+  await card.getByTestId('question-save').click();
   // Straight on to the next one.
+  await expect(page.getByTestId('question-form')).toHaveCount(1);
   await expect(page.getByTestId('question-form')).toContainText('Question 2');
   await expect(page.getByTestId('outline-q-1')).toContainText('answer B');
   await expect(page.getByTestId('paper-errors')).toHaveText('74 questions are still to write.');
@@ -100,6 +114,8 @@ test('a paper made with the buttons alone saves, and its parts are kept', async 
   await page.getByTestId('way-type').click();
   for (const words of ['State Ohm’s law.', 'What is a catalyst?']) {
     await page.getByTestId('add-part').click();
+    // Done folds the card it is on, so only the new one is open.
+    await expect(page.getByTestId('question-form')).toHaveCount(1);
     await page.getByTestId('question-words').fill(words);
     await page.getByTestId('question-save').click();
   }
