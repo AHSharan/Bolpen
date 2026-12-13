@@ -96,8 +96,8 @@ export function newStartCode(): string {
 }
 
 export function compensatoryMinutes(durationMin: number, on: boolean): number {
-  // DEPwD OM 10 Aug 2022: not less than 20 minutes per hour of examination.
-  return on ? Math.ceil((durationMin * 20) / 60) : 0;
+  // DEPwD OM 10 Aug 2022: not less than 20 minutes per hour of examination; never less than 5 minutes.
+  return on ? Math.max(5, Math.ceil((durationMin * 20) / 60)) : 0;
 }
 
 /** The stand-in candidate of a sample exam when nobody is signed in. */

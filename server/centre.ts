@@ -15,6 +15,7 @@ import {
   type LoginReply,
   type Student,
 } from '../shared/centre';
+import { SeatBook } from './seats';
 import { isLang } from '../shared/langs';
 import { parsePaper, withoutKey } from '../web/src/paper/parse';
 import { SAMPLE_DURATION_MIN, SAMPLE_PAPERS } from '../web/src/paper/sample';
@@ -77,13 +78,30 @@ function count(v: unknown, what: string, max = 1_000_000): number {
 /** Every demo candidate's date of birth, so any of them can log in during a demo. */
 export const DEMO_DOB = '2010-01-01';
 
-const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['access']?][] = [
-  ['Aarav Sharma', '00001', true, 'en'],
+type SampleSupport = Pick<Student, 'scribe' | 'readingHelp' | 'answerLangs' | 'certificate'>;
+const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['access']?, SampleSupport?][] = [
+  // Extra time, and Bolpen as the scribe.
+  ['Aarav Sharma', '00001', true, 'en', undefined, { scribe: 'bolpen', certificate: { kind: 'udid', note: 'UDID on file' } }],
   ['Ananya Iyer', '00002', false, 'en'],
   ['Rohan Patil', '00003', false, 'mr'],
-  // Low vision: large print in high contrast, each question and its picture read aloud.
-  ['Priya Nair', '00004', false, 'en', { theme: 'contrast', textSize: 'large', readAloud: true, pictureDescriptions: 'detailed' }],
-  ['Kabir Singh', '00005', true, 'hi'],
+  // Low vision: large print in high contrast, each question and its picture read aloud, and the paper read aloud.
+  [
+    'Priya Nair',
+    '00004',
+    false,
+    'en',
+    { theme: 'contrast', textSize: 'large', readAloud: true, pictureDescriptions: 'detailed' },
+    { readingHelp: true, certificate: { kind: 'udid', note: 'UDID on file' } },
+  ],
+  // Extra time and a scribe in the room; answers in Hindi or English.
+  [
+    'Kabir Singh',
+    '00005',
+    true,
+    'hi',
+    undefined,
+    { scribe: 'person', answerLangs: ['hi', 'en'], certificate: { kind: 'medical', note: 'Letter from the school doctor' } },
+  ],
   ['Meera Reddy', '00006', false, 'te'],
   ['Ishaan Mehta', '00007', false, 'gu'],
   ['Diya Joshi', '00008', false, 'hi'],
@@ -91,6 +109,19 @@ const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['acces
 
 // The demo papers' answer keys, here on the server so they never ship to a student's computer.
 const CLASS_X_KEY = { Q3: 'B', Q6: 'B' };
+// The marking guides of the demo paper's written questions, shown to the teacher while marking.
+const SAMPLE_GUIDES: Record<string, Record<string, string>> = {
+  demo: {
+    Q1: '1 mark: scattering goes as 1 over wavelength to the fourth power. 1 mark: blue has a shorter wavelength than red. 1 mark: so blue is scattered most and reaches the eye from all over the sky.',
+    Q2: '1 mark: green plants make food (glucose) from carbon dioxide and water. 1 mark: using sunlight and chlorophyll, giving out oxygen. Accept the answer in Hindi or English.',
+    Q3: '1 mark: Pythagoras theorem named. 1 mark: AC² = 6² + 8². 1 mark: AC = 10 cm, with the unit.',
+    Q4: '1 mark: a = 1, b = 2, c = −15 in the formula. 1 mark: discriminant 64. 1 mark: x = 3 or x = −5.',
+    Q5: '1 mark each: cell, resistor, bulb and ammeter in series; voltmeter across the resistor; every part labelled. Take 1 mark off a voltmeter in series.',
+    Q6: '1 mark: points plotted from x = −3 to 3. 1 mark: a smooth curve. 1 mark: cuts the x-axis at (−2, 0) and (2, 0), marked.',
+    Q7: '1 mark: AB = 5 cm and BC = 6 cm. 1 mark: the 60° angle at B. Accept ±1 mm and ±1°.',
+  },
+};
+
 const SAMPLE_KEYS: Record<string, Record<string, string>> = {
   hi: CLASS_X_KEY,
   mr: CLASS_X_KEY,
@@ -116,7 +147,7 @@ export const DEMO_EXAMS: [string, string, string, number, boolean?, boolean?][] 
 /** The demo centre: one class, the sample papers, and today's exams in every language. */
 export function sampleCentre(now = new Date()): { students: Student[]; papers: CentrePaper[]; exams: CentreExam[] } {
   const created = now.toISOString();
-  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang, access], i) => ({
+  const students: Student[] = SAMPLE_STUDENTS.map(([name, roll, compensatory, lang, access, support], i) => ({
     id: `s${String(i + 1).padStart(2, '0')}`,
     name,
     roll,
@@ -125,12 +156,14 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
     lang,
     dob: DEMO_DOB,
     ...(access ? { access } : {}),
+    ...support,
   }));
   const papers: CentrePaper[] = SAMPLE_PAPERS.map((p) => ({
     id: `p-${p.id}`,
     title: parsePaper(p.text).paper.title,
     source: p.text,
     ...(SAMPLE_KEYS[p.id] ? { key: SAMPLE_KEYS[p.id] } : {}),
+    ...(SAMPLE_GUIDES[p.id] ? { guide: SAMPLE_GUIDES[p.id] } : {}),
     createdAt: created,
   }));
 
@@ -256,6 +289,29 @@ export class CentreStore {
     // Optional; null or an empty profile clears it.
     const access = b.access === undefined ? base?.access : cleanAccess(b.access);
     if (access) s.access = access;
+    // Exam support (shared/centre.ts): missing keeps what is stored, null clears it, anything unknown is refused.
+    const kept = (k: 'scribe' | 'readingHelp' | 'answerLangs' | 'certificate') => (b[k] === undefined ? base?.[k] : b[k]);
+    const scribe = kept('scribe');
+    if (scribe != null && scribe !== 'person' && scribe !== 'bolpen') throw new CentreError(400, 'The scribe is either a person in the room or Bolpen.');
+    if (scribe) s.scribe = scribe;
+    const reading = kept('readingHelp');
+    if (reading != null && typeof reading !== 'boolean') throw new CentreError(400, 'Reading help is either on or off.');
+    if (reading) s.readingHelp = true;
+    const langs = kept('answerLangs');
+    if (langs != null && (!Array.isArray(langs) || !langs.every((l) => typeof l === 'string' && isLang(l))))
+      throw new CentreError(400, 'Choose the answer languages from the list.');
+    const answerLangs = [...new Set([lang, ...(langs ?? [])])];
+    if (answerLangs.length > 1) s.answerLangs = answerLangs;
+    const cert = kept('certificate');
+    if (cert != null) {
+      if (typeof cert !== 'object' || !['udid', 'medical', 'other'].includes(cert.kind))
+        throw new CentreError(400, 'Choose the kind of certificate: UDID, medical or other.');
+      if (cert.note != null && typeof cert.note !== 'string')
+        throw new CentreError(400, 'The certificate reference must be a few words, such as "UDID on file".');
+      const note = (cert.note ?? '').trim().replace(/\s+/g, ' ');
+      if (note.length > 60) throw new CentreError(400, 'The certificate reference is too long (at most 60 characters).');
+      s.certificate = note ? { kind: cert.kind, note } : { kind: cert.kind };
+    }
     const clash = this.students().find((o) => o.id !== base?.id && o.roll.toLowerCase() === s.roll.toLowerCase());
     if (clash) throw new CentreError(409, `${clash.name} already has roll number ${s.roll}.`);
     return s;
@@ -325,6 +381,7 @@ export class CentreStore {
       // The answer lines become the key, kept beside the paper rather than in it.
       source: withoutKey(source),
       ...(Object.keys(parsed.key).length ? { key: parsed.key } : {}),
+      ...(Object.keys(parsed.guide).length ? { guide: parsed.guide } : {}),
       ...(images ? { images } : {}),
       ...(display ? { display } : {}),
       createdAt: new Date().toISOString(),
@@ -432,16 +489,20 @@ export class LiveRoom {
   private controls = new Map<string, Control[]>();
   private delivered = new Map<string, Set<string>>();
   private wrong = new Map<string, { n: number; until: number }>();
+  /** Which computer was given to which candidate (see seats.ts). */
+  readonly seats = new SeatBook();
 
   clear() {
     this.statuses.clear();
     this.controls.clear();
     this.delivered.clear();
     this.wrong.clear();
+    this.seats.clear();
   }
 
   /** Forgets one exam's computers, controls and wrong logins (it is starting afresh). */
   clearExam(examId: string) {
+    this.seats.clear(examId);
     this.statuses.delete(examId);
     this.controls.delete(examId);
     for (const map of [this.delivered, this.wrong]) for (const key of [...map.keys()]) if (key.startsWith(`${examId}/`)) map.delete(key);
@@ -671,9 +732,34 @@ export function centreRouter(config: Config, store = new CentreStore(config.data
           seenAt: new Date().toISOString(),
         });
       }
-      // The student's computer never gets the answer key.
-      const { key: _key, ...forStudent } = paper;
-      return { exam, paper: forStudent, student, serverNow: Date.now() };
+      // The student's computer never gets the answer key or the marking guide, nor the certificate note.
+      const { key: _key, guide: _guide, ...forStudent } = paper;
+      const { certificate: _cert, ...who } = student;
+      return { exam, paper: forStudent, student: who, serverNow: Date.now() };
+    }),
+  );
+
+  // Seats: a computer at the login page reports itself, and the board gives it a candidate, who
+  // then signs in with the date of birth alone.
+  r.post(
+    '/exams/:id/seat',
+    h(200, (req) => {
+      const exam = store.exam(id(req));
+      if (!SeatBook.valid(req.body?.computer)) throw new CentreError(400, 'This computer has no name.');
+      const given = room.seats.here(exam.id, req.body.computer);
+      const student = given ? store.students().find((s) => s.id === given) : undefined;
+      return student ? { student: { name: student.name, roll: student.roll } } : {};
+    }),
+  );
+  r.get('/exams/:id/seats', h(200, (req) => room.seats.list(store.exam(id(req)).id)));
+  r.post(
+    '/exams/:id/seats',
+    h(200, (req) => {
+      const exam = store.exam(id(req));
+      const { computer, studentId } = req.body ?? {};
+      if (studentId !== null) inExam(exam.id, studentId);
+      if (!SeatBook.valid(computer) || !room.seats.give(exam.id, computer, studentId)) throw new CentreError(404, 'That computer is not at this exam.');
+      return room.seats.list(exam.id);
     }),
   );
 

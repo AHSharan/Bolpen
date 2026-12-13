@@ -3,6 +3,7 @@ import { accessSummary } from '@shared/access';
 import type { CentreExam, CentrePaper, Student } from '@shared/centre';
 import { LANGS } from '@shared/langs';
 import type { Question } from '@shared/paper';
+import { answerLangs } from './students-filter';
 
 // The teacher's lists stay on screen after Save: the last list is kept, the saved item added
 // to it straight away, and a short message says it was saved.
@@ -40,7 +41,21 @@ export function questionLine(q: Question, key?: string): string {
   ].join(' · ');
 }
 
-/** Everything a student's record gives them at an exam, in plain words, for the student cards. */
-export function supportNeeds(s: Student): string[] {
-  return [...(s.compensatory ? ['Compensatory time'] : []), ...accessSummary(s.access), ...(s.lang !== 'en' ? [`Answers in ${LANGS[s.lang].native}`] : [])];
+const SCRIBE_WORDS = { person: 'Scribe', bolpen: 'Bolpen as scribe' } as const;
+const CERTIFICATE_NAME = { udid: 'UDID', medical: 'Medical', other: 'Other' } as const;
+
+/**
+ * Everything a student's record gives them at an exam, a few plain words each: for the class
+ * list and the student cards in Set an exam. The certificate only when asked (the class list).
+ */
+export function supportNeeds(s: Student, { certificate = false } = {}): string[] {
+  const langs = answerLangs(s);
+  return [
+    ...(s.compensatory ? ['Extra time 20 min per hour'] : []),
+    ...(s.scribe ? [SCRIBE_WORDS[s.scribe]] : []),
+    ...(s.readingHelp ? ['Paper read aloud'] : []),
+    ...accessSummary(s.access),
+    ...(langs.some((l) => l !== 'en') ? [`Answers in ${langs.map((l) => LANGS[l].native).join(', ')}`] : []),
+    ...(certificate && s.certificate ? [`Certificate: ${s.certificate.note || CERTIFICATE_NAME[s.certificate.kind]}`] : []),
+  ];
 }

@@ -30,7 +30,7 @@ test('a teacher speaks a paper, saves it, and sets an exam with it', async ({ pa
   await page.getByTestId('speak-paper-use').click();
   await expect(page.getByTestId('save-paper')).toBeEnabled();
   await page.getByTestId('save-paper').click();
-  await expect(page).toHaveURL(/\/teacher$/);
+  await expect(page).toHaveURL(/\/teacher\/papers$/);
   const saved = page.getByTestId('paper').filter({ hasText: 'Optics quiz' });
   await expect(saved).toContainText('2 questions');
   await expect(saved).toContainText('3 marks');

@@ -34,6 +34,12 @@ export const navPanel = {
   setting: async (_said: string): Promise<{ text: string; ok: boolean } | null> => null,
 };
 
+/**
+ * A conversation that takes everything said while it lasts, yes and no included (signing in by
+ * voice). What it answers is shown as the result.
+ */
+export const navTake = signal<{ text: string; take: (said: string[]) => Promise<{ text: string; ok: boolean }> } | null>(null);
+
 const key = navKey;
 
 const YES = ['yes', 'yes please', 'haan', 'हाँ'];
@@ -91,6 +97,11 @@ export async function handleNav(transcript: string, alternatives: string[] = [])
       show('Listening again.', true);
     }
     return;
+  }
+
+  if (navTake.value) {
+    const r = await navTake.value.take([heard, ...alternatives.filter((a) => a && a !== heard)]);
+    return show(r.text, r.ok);
   }
 
   const pending = navConfirm.value;
@@ -166,6 +177,7 @@ export function useVoiceNav(commands: NavCommand[], deps: unknown[] = []) {
       navHelpOpen.value = false;
       navConfirm.value = null;
       navAsk.value = null;
+      navTake.value = null;
     },
     [],
   );

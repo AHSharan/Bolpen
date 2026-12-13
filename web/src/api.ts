@@ -80,6 +80,10 @@ export const centreApi = {
   login: (id: string, roll: string, dob: string) => request(`${at(id)}/login`, send('POST', { roll, dob }), 1).then((r) => json<LoginReply>(r)),
   live: (id: string) => request(`${at(id)}/live`, undefined, 1).then((r) => json<LiveStatus[]>(r)),
   control: (id: string, d: ControlAction, studentId?: string) => request(`${at(id)}/control`, send('POST', { studentId, do: d })).then((r) => json<unknown>(r)),
+  /** This computer is at the exam's login page; the answer names who the board put here, if anyone. */
+  seatHere: (id: string, computer: string) => request(`${at(id)}/seat`, send('POST', { computer }), 1).then((r) => json<{ student?: { name: string; roll: string } }>(r)),
+  seats: (id: string) => request(`${at(id)}/seats`, undefined, 1).then((r) => json<{ computer: string; studentId?: string }[]>(r)),
+  giveSeat: (id: string, computer: string, studentId: string | null) => request(`${at(id)}/seats`, send('POST', { computer, studentId })).then((r) => json<{ computer: string; studentId?: string }[]>(r)),
   reset: () => request(`${C}/reset`, send('POST')).then((r) => json<unknown>(r)),
 };
 

@@ -13,6 +13,7 @@ import { OpenExamNotice, openExamCommands, useOpenExam } from '../components/Ope
 import { VoiceBar } from '../components/VoiceBar';
 import { problem, useLoad } from '../useLoad';
 import { stringsFor, titleLang, whenIn } from '../i18n';
+import { SpokenSignIn, useSeat } from '../../signin/SpokenSignIn';
 import '../exam/cbt.css';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
@@ -41,11 +42,25 @@ export function CandidateLogin({ id }: { id: string }) {
 
   useEffect(() => (roll ? second : first).current?.focus(), [e?.id]);
 
-  // In the demo: the details of the student signed in here, or of the first student on the exam.
+  // The invigilator's board can give this computer its candidate: then only the date of birth is asked.
+  const asking = !!e && e.status !== 'ended' && open === null;
+  const seat = useSeat(id, asking);
+  const seated = useRef('');
+  useEffect(() => {
+    if (seat.student) {
+      setRoll(seat.student.roll);
+      second.current?.focus();
+    } else if (seated.current) setRoll('');
+    seated.current = seat.student?.roll ?? '';
+    setDob('');
+  }, [seat.student?.roll]);
+
+  // In the demo: the details of whoever the board put here, of the student signed in here, or of the
+  // first student on the exam.
   const mine = accounts.value.student?.studentId;
   const demo =
     e && students.data
-      ? (students.data.find((s) => s.id === mine && e.studentIds.includes(s.id)) ?? students.data.find((s) => e.studentIds.includes(s.id)))
+      ? (students.data.find((s) => s.roll === seat.student?.roll) ?? students.data.find((s) => s.id === mine && e.studentIds.includes(s.id)) ?? students.data.find((s) => e.studentIds.includes(s.id)))
       : null;
 
   async function login(r = roll, d = dob): Promise<string | void> {
@@ -107,6 +122,11 @@ export function CandidateLogin({ id }: { id: string }) {
       <header class="cbt-bar">
         <span class="cbt-centre">{serverConfig.value.centreName}</span>
         <span class="cbt-title">{e?.title ?? ''}</span>
+        {asking && (
+          <span class="seat-name">
+            {tr.thisComputer}: <b class="mono" data-testid="seat-name">{seat.computer}</b>
+          </span>
+        )}
       </header>
       <main class="cbt-login" id="main">
         <form
@@ -152,7 +172,24 @@ export function CandidateLogin({ id }: { id: string }) {
             </>
           ) : (
             <>
-              <label class="field">
+              {seat.student && (
+                <p class="seat-for" data-testid="seat-for">
+                  <b>{seat.student.name}</b> <span class="mono">{seat.student.roll}</span>
+                </p>
+              )}
+              <SpokenSignIn
+                lang={lang}
+                roll={roll}
+                seat={seat.student}
+                fill={(f) => {
+                  if (f.roll !== undefined) setRoll(f.roll);
+                  if (f.dob !== undefined) setDob(f.dob);
+                }}
+                submit={login}
+              />
+              <p class="signin-or">{tr.orType}</p>
+              {/* The board gave this computer its candidate: their roll number is known. */}
+              <label class="field" hidden={!!seat.student}>
                 {tr.rollNumber}
                 <input ref={first} type="text" {...noAssist} value={roll} onInput={(x) => setRoll(x.currentTarget.value)} data-testid="login-roll" />
               </label>

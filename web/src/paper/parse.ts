@@ -12,15 +12,19 @@ import { readKey, type AnswerKey } from '@shared/marks';
 //   describe: the question's picture in a sentence, for students who cannot see it
 //   describe-more: the picture in detail
 //   answer: B | A, C | 12.5 | 0.16 to 0.17   (the key, for choice and number questions; kept apart from the paper)
+//   guide: what earns the marks, for the teacher marking it   (kept apart from the paper, like the key)
 const Q_LINE = /^Q(\d+)\s*((?:\[[^\]]*\]\s*)*):\s*(.+)$/i;
-const AFTER = ['vocab:', 'outline:', 'options:', 'describe:', 'describe-more:', 'answer:'];
-const ANSWER_LINE = /^\s*answer:/i;
+const AFTER = ['vocab:', 'outline:', 'options:', 'describe:', 'describe-more:', 'answer:', 'guide:'];
+// Lines only the teacher's screens see: the key and the marking guide (two guide lines make one).
+const ANSWER_LINE = /^\s*(?:answer|guide):/i;
 
 export interface ParseResult {
   paper: Paper;
   errors: string[];
   /** The answer lines, checked against their questions. Never part of the paper. */
   key: AnswerKey;
+  /** The marking guide of each question that has guide: lines. Never part of the paper. */
+  guide: Record<string, string>;
 }
 
 /** The paper's text without its answer lines: what a student's computer may be given. */
@@ -37,6 +41,7 @@ export function parsePaper(source: string): ParseResult {
   const questions: Question[] = [];
   // Checked at the end, when the question's options are known.
   const answers: { q: Question; value: string; line: number }[] = [];
+  const guide: Record<string, string> = {};
   const lines = source.split(/\r?\n/);
   lines.forEach((raw, i) => {
     const line = raw.trim();
@@ -51,6 +56,7 @@ export function parsePaper(source: string): ParseResult {
       if (!q) return void errors.push(`Line ${i + 1}: "${line.split(':')[0]}" must come after a question.`);
       const value = line.slice(line.indexOf(':') + 1).trim();
       if (lower.startsWith('answer:')) answers.push({ q, value, line: i + 1 });
+      else if (lower.startsWith('guide:')) guide[q.id] = [guide[q.id], value].filter(Boolean).join(' ');
       else if (lower.startsWith('describe:') || lower.startsWith('describe-more:')) {
         const key = lower.startsWith('describe:') ? 'describe' : 'describeMore';
         // Two lines of the same kind make one description.
@@ -105,7 +111,7 @@ export function parsePaper(source: string): ParseResult {
   }
   if (!questions.length) errors.push('The paper has no questions.');
   questions.sort((a, b) => a.number - b.number);
-  return { paper: { title, questions }, errors, key };
+  return { paper: { title, questions }, errors, key, guide };
 }
 
 export function paperToText(paper: Paper): string {

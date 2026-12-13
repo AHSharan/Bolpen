@@ -247,7 +247,7 @@ test('a teacher describes a picture and sets a profile; the invigilator changes 
   await page.getByTestId('paper-title').fill('Motion graphs');
   await audit(page, 'new paper with pictures');
   await page.getByTestId('save-paper').click();
-  await expect(page).toHaveURL(/\/teacher$/);
+  await expect(page).toHaveURL(/\/teacher\/papers$/);
   const saved = page.getByTestId('paper').filter({ hasText: 'Motion graphs' });
   await expect(saved.getByTestId('paper-undescribed')).toHaveText('No picture description: Q2');
 

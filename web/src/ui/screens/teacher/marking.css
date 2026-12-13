@@ -1,0 +1,248 @@
+/* The marking view: a strip of questions, the answer in ink on the left, the marks on the right. */
+
+.mark-strip {
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--hair-2);
+  padding-bottom: 10px;
+}
+.mark-strip ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mark-q {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mark-q-n {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+}
+.mark-q-v {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+.mark-q.auto {
+  color: var(--ink-3);
+  border-style: dashed;
+}
+.mark-q.marked {
+  color: var(--green);
+  border-color: currentColor;
+}
+.mark-q.to-mark .mark-q-v {
+  color: var(--accent);
+}
+.mark-q.blank .mark-q-v {
+  color: var(--ink-3);
+}
+.mark-q[aria-current] {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 1px;
+  background: var(--accent-tint);
+}
+.mark-q:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.mark-legend {
+  margin: 8px 0 0;
+}
+.mark-key {
+  font-family: var(--mono);
+}
+.mark-key.auto {
+  border: 1px dashed var(--hair-2);
+  padding: 0 4px;
+}
+
+.mark-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 22rem);
+  gap: 28px;
+  align-items: start;
+}
+.mark-answer .q-text {
+  margin: 4px 0 14px;
+}
+/* The answer stays ink on ruled paper (theme-booklet.css rules .answer[data-area='answer']). */
+.mark-ink {
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+}
+.mark-blank {
+  font-style: italic;
+}
+.mark-choice .ink {
+  color: var(--pen);
+}
+
+.mark-said {
+  margin-top: 14px;
+}
+.mark-said summary {
+  cursor: pointer;
+  color: var(--accent);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.mark-said ol {
+  margin: 6px 0;
+  padding-left: 1.4em;
+}
+.mark-said li {
+  margin: 4px 0;
+}
+.mark-said .link-btn {
+  margin-left: 8px;
+}
+.unsure {
+  text-decoration: underline dotted var(--amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.mark-panel {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--hair-2);
+  border-top: 3px solid var(--accent);
+}
+.mark-panel .sheet-check {
+  margin: 0;
+}
+.mark-buttons {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mark-buttons legend {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.mark-buttons > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mark-btn {
+  width: 56px;
+  height: 56px;
+  border: 1.5px solid var(--hair-2);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.mark-btn:hover {
+  border-color: var(--accent);
+}
+.mark-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.mark-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.mark-buttons p {
+  margin: 6px 0 0;
+}
+.mark-guide h3 {
+  margin: 0 0 4px;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.mark-guide p {
+  margin: 0;
+}
+.mark-comments label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+.mark-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mark-quick .filter-chip {
+  min-height: 34px;
+  font-size: 0.65rem;
+  padding: 0 10px;
+}
+.mark-comments textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 0.75rem;
+  box-sizing: border-box;
+}
+.mark-auto {
+  margin: 0;
+}
+.mark-total {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+.mark-total b {
+  font-family: var(--serif);
+  font-size: 1.4rem;
+}
+.mark-total b small {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  color: var(--ink-3);
+}
+.mark-total .small {
+  grid-column: 1 / -1;
+}
+.mark-next {
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .mark-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mark-panel {
+    position: static;
+  }
+}

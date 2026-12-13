@@ -1,0 +1,85 @@
+/* Signing in by voice at the exam room, and the seats on the invigilator's board. */
+.spoken-signin {
+  display: grid;
+  gap: 10px;
+}
+
+.spoken-signin-ask {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.signin-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+.signin-or::before,
+.signin-or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--hair-2);
+}
+
+.seat-for {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.seat-name {
+  flex: none;
+}
+
+.seats {
+  margin: 0 0 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--hair-2);
+  border-bottom: 1px solid var(--hair-2);
+}
+
+.seats h2 {
+  margin: 0 0 4px;
+}
+
+.seats ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px 24px;
+}
+
+.seats li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.seats li .mono {
+  flex: none;
+  min-width: 3em;
+  font-weight: 600;
+}
+
+.seats select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The roll number box is not asked for when the board gave the seat. */
+.cbt-login-card .field[hidden] {
+  display: none;
+}
+
+/* The whole card on a 768 px screen, the voice button included. */
+.cbt .cbt-login {
+  padding-block: 20px;
+}

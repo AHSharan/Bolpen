@@ -4,6 +4,7 @@ import { navigate } from '../../../router';
 import { lengthText, STATUS_TEXT, timeText, whenText } from '../../../state/centre';
 import { useVoiceNav } from '../../../state/voice-nav';
 import { LiveBoard } from '../../invigilator/LiveBoard';
+import { Seats } from '../../invigilator/Seats';
 import { Icon } from '../../components/Icon';
 import { paperTitleLang } from '../../i18n';
 import { SpaceShell, spaceCommands } from '../../components/SpaceShell';
@@ -120,6 +121,7 @@ export function ExamRoom({ id }: { id: string }) {
               {msg}
             </p>
           )}
+          <Seats exam={e} />
           <LiveBoard examId={e.id} inRoom onReady={(r, total) => setReady({ ready: r, total })} />
         </>
       )}
