@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import { SpeechEngine } from './engine';
 import { asSpoken, knownNames } from './eleven-text';
 import { Downsampler, PCM_RATE, toBase64 } from './pcm';
+import { loudness, NO_WORDS_MS, QuietWatch } from './quiet';
 
 // ElevenLabs speech to text, for a student who chooses it in Settings. It is the same engine as
 // Chrome's (holding while Bolpen speaks, restarting, keeping half-heard words), with another
@@ -16,8 +17,21 @@ const SEND_SAMPLES = PCM_RATE / 10;
 const KEEP_SAMPLES = PCM_RATE * 20;
 const OPEN_MS = 8000;
 const NO_SOUND_MS = 4000;
-/** A pause this long ends a sentence, about as Chrome does. */
-const SILENCE_SECS = '0.8';
+/**
+ * A pause this long ends a sentence, about as Chrome does. Bolpen measures it (quiet.ts) and tells
+ * ElevenLabs, which left to itself takes talk in the background for speech and never ends one.
+ */
+export const END_MS = 800;
+/** Shorter sound than this with no words from it is a knock or a cough: there is no sentence to end. */
+const A_WORD_MS = 150;
+/**
+ * The room between the student's words is sent as silence, so nobody else's words are written. The
+ * sound just after and just before their voice is sent as it is, so no word loses its ends.
+ */
+const TAIL_MS = 300;
+const BEFORE_SAMPLES = PCM_RATE * 0.3;
+/** An ended sentence comes back in under half a second. After this long its words are taken as they stand. */
+const REPLY_MS = 3000;
 /** Sessions that close this soon, this many times in a row, are a fault and not a pause. */
 const SHORT_MS = 3000;
 const SHORT_TIMES = 3;
@@ -46,8 +60,7 @@ export function socketUrl(o: { token: string; model: string; lang: string }): st
     model_id: o.model,
     audio_format: 'pcm_16000',
     language_code: o.lang.split('-')[0].toLowerCase(),
-    commit_strategy: 'vad',
-    vad_silence_threshold_secs: SILENCE_SECS,
+    commit_strategy: 'manual',
     token: o.token,
   });
   return `${SOCKET}?${q}`;
@@ -77,6 +90,18 @@ export class ElevenRecognition {
   private waitingSamples = 0;
   private heardSound = false;
   private timers: ReturnType<typeof setTimeout>[] = [];
+  /** Sound kept back while only the room is heard: the start of the next word, if one comes. */
+  private held: Int16Array[] = [];
+  private heldSamples = 0;
+  /** How long since the student was last heard, and how much of them since the last sentence ended. */
+  private quietMs = TAIL_MS;
+  private spokenMs = 0;
+  /** The sentence so far, and the most words it has had. */
+  private partial = '';
+  private most = 0;
+  private last = '';
+  /** Waiting for the sentence just ended to come back. */
+  private ending: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private deps: ElevenDeps,
@@ -84,6 +109,7 @@ export class ElevenRecognition {
     private terms: string[],
     private gaveUp: (why: string) => void,
     private short: { times: number },
+    private watch = new QuietWatch(),
   ) {
     this.names = knownNames(terms);
   }
@@ -151,6 +177,23 @@ export class ElevenRecognition {
 
   private words(text: string, final: boolean) {
     const said = asSpoken(text, this.names);
+    if (final) {
+      // The same sentence sent twice, with nothing heard since it was written the first time.
+      if (!this.ending && !this.partial && this.spokenMs < A_WORD_MS && said === this.last) return;
+      this.last = said;
+      const shown = this.partial;
+      this.sentenceOver();
+      // Half-heard words that turned out to be nothing are taken off the screen.
+      if (!said && shown) this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: '', confidence: 0 }], { isFinal: false })] });
+    } else {
+      this.partial = said;
+      // Only more words are new words: noise makes it change its mind about the old ones for ever.
+      const n = said ? said.split(' ').length : 0;
+      if (n > this.most) {
+        this.most = n;
+        this.watch.words();
+      }
+    }
     if (said && !this.speaking) {
       this.speaking = true;
       this.onspeechstart?.();
@@ -170,11 +213,64 @@ export class ElevenRecognition {
   private sound(chunk: Float32Array) {
     if (!this.running || !this.down) return;
     this.heardSound = true;
+    const ms = (chunk.length / this.deps.sampleRate()) * 1000;
+    const student = this.watch.hear(loudness(chunk), ms);
+    this.quietMs = student ? 0 : this.quietMs + ms;
+    // In the first second any sound counts as the student: their words will tell.
+    if (student && this.watch.ready) this.spokenMs += ms;
     const s = this.down.push(chunk);
-    this.waiting.push(s);
-    this.waitingSamples += s.length;
+    if (student || this.quietMs <= TAIL_MS || !this.watch.ready) {
+      for (const h of this.held) this.queue(h);
+      this.held = [];
+      this.heldSamples = 0;
+      this.queue(s);
+    } else {
+      this.held.push(s);
+      this.heldSamples += s.length;
+      while (this.heldSamples - this.held[0].length >= BEFORE_SAMPLES) {
+        const room = this.held.shift()!;
+        this.heldSamples -= room.length;
+        this.queue(new Int16Array(room.length));
+      }
+    }
     while (!this.ready && this.waitingSamples > KEEP_SAMPLES) this.waitingSamples -= this.waiting.shift()!.length;
     if (this.ready && this.waitingSamples >= SEND_SAMPLES) this.flush();
+    this.endIfQuiet();
+  }
+
+  private queue(s: Int16Array) {
+    this.waiting.push(s);
+    this.waitingSamples += s.length;
+  }
+
+  /** Ends the sentence once the student has been quiet long enough, or when only noise goes on. */
+  private endIfQuiet() {
+    if (!this.ready || this.ending || !(this.partial || this.spokenMs >= A_WORD_MS)) return;
+    const quiet = this.quietMs >= END_MS && !this.watch.starting;
+    // As loud as the student, but no new words: something else is making the noise.
+    const onlyNoise = !!this.partial && this.watch.sinceWords >= NO_WORDS_MS;
+    if ((!quiet && !onlyNoise) || this.ws?.readyState !== 1) return;
+    this.flush();
+    this.ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: '', commit: true, sample_rate: PCM_RATE }));
+    // Anything said from here on is the next sentence.
+    this.spokenMs = 0;
+    this.ending = setTimeout(() => this.noReply(), REPLY_MS);
+  }
+
+  private sentenceOver() {
+    if (this.ending) clearTimeout(this.ending);
+    this.ending = null;
+    this.partial = '';
+    this.most = 0;
+  }
+
+  /** The ended sentence never came back. */
+  private noReply() {
+    this.ending = null;
+    if (!this.running || !this.partial) return;
+    // A new session: the engine writes the words as they stand, once, and the old session can send nothing more.
+    (this as { __restart?: boolean }).__restart = true;
+    this.finish();
   }
 
   private flush() {
@@ -212,6 +308,8 @@ export class ElevenRecognition {
     if (!this.running) return;
     this.running = false;
     this.timers.forEach(clearTimeout);
+    if (this.ending) clearTimeout(this.ending);
+    this.ending = null;
     this.off?.();
     this.waiting = [];
     this.waitingSamples = 0;
@@ -236,6 +334,8 @@ export class ElevenEngine extends SpeechEngine {
   /** ElevenLabs failed and Chrome took over. */
   onFallback: (why: string) => void = () => {};
   private short = { times: 0 };
+  /** The room and the student's voice, kept from one session to the next. */
+  private watch = new QuietWatch();
 
   constructor(private deps: ElevenDeps) {
     super();
@@ -243,6 +343,12 @@ export class ElevenEngine extends SpeechEngine {
 
   get supported() {
     return this.eleven.peek() || super.supported;
+  }
+
+  /** Listening begins: the room and the voice are learned afresh, unless it was on already (voice on before the exam opened). */
+  start(track?: MediaStreamTrack | null) {
+    if (!this.listening) this.watch = new QuietWatch();
+    super.start(track);
   }
 
   /** Changes recogniser. Words half heard are kept, and listening goes on. */
@@ -255,7 +361,7 @@ export class ElevenEngine extends SpeechEngine {
 
   protected newRecogniser(): any {
     if (!this.eleven.peek()) return super.newRecogniser();
-    return new ElevenRecognition(this.deps, this.phrases, (why) => this.fallBack(why), this.short);
+    return new ElevenRecognition(this.deps, this.phrases, (why) => this.fallBack(why), this.short, this.watch);
   }
 
   private fallBack(why: string) {

@@ -224,7 +224,7 @@ describe('speech through ElevenLabs', () => {
 
   it('the token is in the address and the key is nowhere', () => {
     const u = new URL(socketUrl({ token: 'sutkn', model: 'scribe_v2_realtime', lang: 'kn-IN' }));
-    expect(Object.fromEntries(u.searchParams)).toEqual({ model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', language_code: 'kn', commit_strategy: 'vad', vad_silence_threshold_secs: '0.8', token: 'sutkn' });
+    expect(Object.fromEntries(u.searchParams)).toEqual({ model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', language_code: 'kn', commit_strategy: 'manual', token: 'sutkn' });
   });
 });
 
