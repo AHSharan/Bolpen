@@ -5,6 +5,8 @@ import { makeEvent } from '@shared/events';
 import { sha256Canonical } from '@shared/hash';
 import { isObjective, OPTION_LETTERS, type Question, type QuestionMode } from '@shared/paper';
 import { EDIT_INSTRUCTION_HINT, interpret } from '../interpreter';
+import { partsCtx } from '../interpreter/parts';
+import { arrival } from './exam-parts';
 import { incompleteEdit, joinEditParts } from '../interpreter/edit-commands';
 import { rareWords } from '../interpreter/text';
 import { listLetters } from '../interpreter/choice';
@@ -625,6 +627,7 @@ export function ctx() {
     options: currentQuestion.value?.mode === 'mcq' || currentQuestion.value?.mode === 'msq' ? (currentQuestion.value.options?.length ?? 0) : 0,
     multi: currentQuestion.value?.mode === 'msq',
     numeric: currentQuestion.value?.mode === 'nat',
+    parts: currentQuestion.value ? partsCtx(s.paper, currentQuestion.value.id, isObjective(currentQuestion.value.mode) && !s.ui.rough) : undefined,
   };
 }
 
@@ -877,6 +880,7 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   }
   await flushPending();
   const q = s.paper.questions[index];
+  const came = notebook ? null : arrival(s.paper, s.paper.questions[s.ui.current]?.id ?? null, q.id, stringsFor(examLang(s.paper)));
   // A multiple-choice question is answered by ticking; anything else said is rough work, as text.
   // Moving to a question always lands on its answer, not its rough work: on a choice or number
   // question that is also its plain writing, where "B" and "15" answer it.
@@ -887,14 +891,18 @@ export async function goToQuestion(index: number, u?: Utterance, explanation?: s
   editHandlers.reset();
   await log({ type: 'command', questionId: q.id, utteranceId: u?.id, data: { command: 'goto', question: q.id, via: u ? 'voice' : 'click' } });
   earcon('recognised');
-  showChip(explanation ?? (notebook ? q.text : `Question ${q.number}`), 'info');
-  if (readAloud.value && !notebook) readQuestionAloud(q);
+  showChip(explanation ?? (notebook ? q.text : `${came ? `${came.title} · ` : ''}Question ${q.number}`), 'info');
+  if (readAloud.value && !notebook) readQuestionAloud(q, came?.spoken);
 }
 
-/** Reads a question aloud, with its picture's description for a student who has them on. */
-export function readQuestionAloud(q: Question) {
+/**
+ * Reads a question aloud, with its picture's description for a student who has them on. `first`
+ * is said before it in the same breath: the part and section the student has just come to.
+ */
+export function readQuestionAloud(q: Question, first?: string) {
   const text = questionToSpeech(q, pictureDescriptions.value);
   const lang = speechLangFor(q.text, q.lang);
+  if (first) return void speak(`${first} ${text}`, lang);
   if (!canPlayMadeVoice()) return void speak(text, lang);
   // The voice made for this paper before the exam when there is one (question-voice.ts), Piper otherwise.
   void playMadeVoice(q, session.value?.paper.questions ?? [q], pictureDescriptions.value).then((done) => done || speak(text, lang));

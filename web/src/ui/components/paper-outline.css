@@ -1,0 +1,154 @@
+/* The paper in outline on the teacher's New paper page: parts, sections, questions, and the forms
+   that change them. */
+.paper-outline ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.po-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--hair-2);
+}
+
+.po-head > .small {
+  grid-row: 2;
+}
+
+.po-head h3,
+.po-head h4 {
+  margin: 0;
+}
+
+.po-head.is-part {
+  margin-top: 18px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.po-head.is-section {
+  margin-top: 12px;
+}
+
+.po-head h4 {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+}
+
+.po-head .btn {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+.paper-outline summary {
+  padding: 8px 0;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.po-q {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.78rem;
+}
+
+.po-n {
+  flex: none;
+  min-width: 1.8em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.po-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.po-blank {
+  color: var(--ink-2);
+  font-style: italic;
+}
+
+.po-q.is-open {
+  display: block;
+}
+
+.po-form {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 14px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+}
+
+.po-form textarea,
+.po-form input,
+.po-form select {
+  width: 100%;
+}
+
+.po-form textarea {
+  min-height: 0;
+  height: auto;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.po-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.po-add {
+  margin-top: 16px;
+}
+
+/* Starting from a sample or a pattern: two lines of the same shape. */
+.paper-starts {
+  display: grid;
+  gap: 12px;
+}
+
+.paper-starts label.field.inline-field > span {
+  flex: 0 0 10.5em;
+}
+
+.paper-starts label.field.inline-field select {
+  flex: 1 1 0;
+}
+
+@media (max-width: 600px) {
+  .paper-starts label.field.inline-field {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .paper-starts label.field.inline-field > span {
+    flex: none;
+  }
+}
+
+.pattern-list {
+  margin: 8px 0;
+}
+
+.pattern-list dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pattern-list dd {
+  margin: 0 0 8px;
+}

@@ -25,7 +25,9 @@ export function Seats({ exam }: { exam: CentreExam }) {
       clearInterval(t);
     };
   }, [exam.id]);
-  if (!seats.length || exam.status === 'ended') return null;
+  // A computer whose student is at their exam has left the login page, though its last report is still fresh.
+  const open = seats.filter((s) => !s.studentId || !joined.has(s.studentId));
+  if (!open.length || exam.status === 'ended') return null;
   // Someone already at their exam does not need a seat.
   const free = students.filter((s) => exam.studentIds.includes(s.id) && !joined.has(s.id));
   return (
@@ -33,7 +35,7 @@ export function Seats({ exam }: { exam: CentreExam }) {
       <h2 id="seats-h">Computers at the login page</h2>
       <p class="small muted">Give a computer its candidate, and they sign in there with their date of birth alone. Each screen shows its name.</p>
       <ul>
-        {seats.map((seat) => (
+        {open.map((seat) => (
           <li key={seat.computer} data-testid="seat" data-computer={seat.computer}>
             <span class="mono">{seat.computer}</span>
             <select

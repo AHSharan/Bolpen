@@ -1,8 +1,10 @@
 import { roughKey } from '@shared/answers';
 import QRCode from 'qrcode';
+import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Bundle } from '@shared/bundle';
 import { hasOptions, OPTION_LETTERS } from '@shared/paper';
+import { lossText } from '@shared/parts';
 import { SessionStatsBox } from '../components/SessionStatsBox';
 import { coverSummary, fmtDuration, leftWindowLine, pauseStops, type PauseStop, countTouches, drawingLine, typedLine } from '@shared/cover';
 import { shortFingerprint } from '@shared/hash';
@@ -21,6 +23,7 @@ import '../exam/cbt.css';
 import { coverFlags, coverLine } from '../sheet/flags';
 import { Replay } from '../sheet/ReplayView';
 import { SheetCover } from '../sheet/SheetCover';
+import { SheetHeadings } from '../sheet/SheetHeadings';
 
 /** The answer sheet: /sheet for the student's own submission, /sheet/:id for an examiner. */
 export function Sheet({ id }: { id?: string }) {
@@ -359,9 +362,15 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
         {bundle.paper.questions.map((q) => {
           const a = bundle.answers[q.id];
           return (
-            <section class="q" key={q.id}>
+            <Fragment key={q.id}>
+            <SheetHeadings paper={bundle.paper} questionId={q.id} />
+            <section class="q">
               <h2>
-                Q{q.number} <span style={{ fontWeight: 400, fontSize: '13px' }}>[{q.marks} {q.marks === 1 ? 'mark' : 'marks'}]</span>
+                Q{q.number}{' '}
+                <span style={{ fontWeight: 400, fontSize: '13px' }}>
+                  [{q.marks} {q.marks === 1 ? 'mark' : 'marks'}
+                  {q.negative ? `, −${lossText(q.negative)} if wrong` : ''}]
+                </span>
               </h2>
               <div class="q-text" lang={q.lang}>
                 {q.text}
@@ -420,6 +429,7 @@ export function SheetView({ bundle, source }: { bundle: Bundle; source: 'local' 
                 </div>
               )}
             </section>
+            </Fragment>
           );
         })}
 

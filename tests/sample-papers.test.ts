@@ -26,12 +26,16 @@ describe('the sample papers', () => {
     if (lang === 'en') expect(p.paper.questions.filter((q) => q.mode === 'diagram')).toHaveLength(3);
   });
 
-  it('the GATE-style paper has multiple choice, multiple select and numerical answers, 15 marks in two sections', () => {
+  it('the GATE-style paper has multiple choice, multiple select and numerical answers, 15 marks in two parts', () => {
     const p = papers.find((x) => x.id === 'gate')!.paper;
     expect(p.questions.map((q) => q.mode)).toEqual(['mcq', 'mcq', 'msq', 'nat', 'mcq', 'mcq', 'msq', 'nat', 'msq', 'nat']);
     expect(p.questions.reduce((n, q) => n + q.marks, 0)).toBe(15);
-    expect(p.questions.slice(0, 5).every((q) => q.text.startsWith('Section A, General Aptitude.'))).toBe(true);
-    expect(p.questions.slice(5).every((q) => q.text.startsWith('Section B, Engineering Mathematics.'))).toBe(true);
+    expect(p.parts?.map((x) => [x.title, x.sections.flatMap((s) => s.questions)])).toEqual([
+      ['General Aptitude', ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']],
+      ['Engineering Mathematics', ['Q6', 'Q7', 'Q8', 'Q9', 'Q10']],
+    ]);
+    // The part is printed once, as a heading, and not again in each question.
+    expect(p.questions.some((q) => /Section|General Aptitude|Engineering Mathematics/.test(q.text))).toBe(false);
   });
 
   describe('every question reads aloud with no symbol left for the voice to guess', () => {

@@ -1,6 +1,11 @@
+import { useEffect, useRef } from 'preact/hooks';
+import type { Question } from '@shared/paper';
+import { partName, partsOf } from '@shared/parts';
 import { goToQuestion, session, submitTyped } from '../../state/exam';
+import { inParts } from '../../state/exam-parts';
 import { STATUSES, statusCounts, statusOf, type Status } from '../../state/palette';
 import { examLang, stringsFor, type Strings } from '../i18n';
+import './parts.css';
 
 // The computer-based-test controls, as in GATE and JEE: four buttons under the answer, and the
 // question palette beside the paper, with Submit at its end. Each button goes through the same
@@ -38,34 +43,73 @@ export function ExamActions({ words: tr }: { words: Strings }) {
   );
 }
 
+/** The numbered shapes of some of the questions, each opening its question. */
+function Shapes({ questions }: { questions: Question[] }) {
+  const s = session.value!;
+  const tr = stringsFor(examLang(s.paper));
+  return (
+    <ol class="cbt-palette">
+      {questions.map((q) => {
+        const i = s.paper.questions.indexOf(q);
+        const st = statusOf(q, s);
+        const current = i === s.ui.current;
+        return (
+          <li key={q.id}>
+            <button
+              class={`st-shape st-${st}${current ? ' current' : ''}`}
+              aria-label={tr.questionStatus(q.number, tr.status[st])}
+              aria-current={current ? 'step' : undefined}
+              onClick={() => goToQuestion(i)}
+              data-testid={`palette-${q.number}`}
+              data-status={st}
+            >
+              {q.number}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function QuestionPalette() {
   const s = session.value;
+  const nav = useRef<HTMLElement>(null);
+  const currentId = s?.paper.questions[s.ui.current]?.id;
+  // A long paper's groups scroll on their own: the question on screen stays in view there.
+  useEffect(() => {
+    const box = nav.current;
+    const at = box?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!box || !at || box.scrollHeight <= box.clientHeight) return;
+    const b = box.getBoundingClientRect();
+    const r = at.getBoundingClientRect();
+    if (r.top >= b.top + 30 && r.bottom <= b.bottom - 8) return;
+    // Its part's name goes to the top; a part longer than the panel shows the question in the middle.
+    const part = at.closest('.palette-part')?.getBoundingClientRect() ?? r;
+    const toTop = r.bottom - part.top <= b.height - 8;
+    box.scrollTop += toTop ? part.top - b.top - 6 : r.top - b.top - b.height / 2;
+  }, [currentId]);
   if (!s) return null;
   const qs = s.paper.questions;
   const tr = stringsFor(examLang(s.paper));
   return (
     <section class="qpanel" aria-label={tr.paletteLabel} data-testid="palette">
-      <nav aria-label={tr.questions}>
-        <ol class="cbt-palette">
-          {qs.map((q, i) => {
-            const st = statusOf(q, s);
-            const current = i === s.ui.current;
-            return (
-              <li key={q.id}>
-                <button
-                  class={`st-shape st-${st}${current ? ' current' : ''}`}
-                  aria-label={tr.questionStatus(q.number, tr.status[st])}
-                  aria-current={current ? 'step' : undefined}
-                  onClick={() => goToQuestion(i)}
-                  data-testid={`palette-${q.number}`}
-                  data-status={st}
-                >
-                  {q.number}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+      <nav aria-label={tr.questions} class={inParts(s.paper) ? 'in-parts' : undefined} ref={nav}>
+        {inParts(s.paper) ? (
+          partsOf(s.paper).map((p, i, all) => (
+            <section class="palette-part" key={i} data-testid={`palette-part-${i + 1}`}>
+              {all.length > 1 && <h3>{partName(p, i)}</h3>}
+              {p.sections.map((x, k) => (
+                <div key={k}>
+                  {x.title && <h4>{x.title}</h4>}
+                  <Shapes questions={qs.filter((q) => x.questions.includes(q.id))} />
+                </div>
+              ))}
+            </section>
+          ))
+        ) : (
+          <Shapes questions={qs} />
+        )}
       </nav>
       {/* The one way to hand the exam in: it opens the summary, which asks "are you sure?". */}
       <div class="qpanel-submit" data-testid="finish">

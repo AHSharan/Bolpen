@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { commandPhrases } from '../../interpreter/commands';
 import { helpOpen, helpTopic, isNotebook, session } from '../../state/exam';
+import { inParts } from '../../state/exam-parts';
 import { examLang, scriptOf, stringsFor } from '../i18n';
 import { PanelVoice } from '../components/PanelVoice';
 import { allHints, helpSections, type HintKey } from './hints';
@@ -20,6 +21,9 @@ const GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Diagrams', ids: ['describe_diagram', 'shape_numbers', 'clear_diagram'] },
   { title: 'Notebooks', ids: ['new_page', 'close_notebook', 'export_notebook'] },
 ];
+
+/** Only on a paper in parts. */
+const PARTS_LINE = 'go to part B · go to chemistry · next section · section B · भाग ब पर जाओ';
 
 const EXTRA: Record<string, string[]> = {
   'Multiple choice': ['option B · the answer is C · clear my choice'],
@@ -149,7 +153,7 @@ export function HelpOverlay() {
                       </li>
                     )),
                 )}
-                {[...local(g.title), ...(EXTRA[g.title] ?? [])].map((t) => (
+                {[...local(g.title), ...(EXTRA[g.title] ?? []), ...(g.title === 'Moving around' && session.value && inParts(session.value.paper) ? [PARTS_LINE] : [])].map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>

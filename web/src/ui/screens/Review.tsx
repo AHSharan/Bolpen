@@ -1,9 +1,11 @@
+import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { headingsBefore } from '@shared/parts';
 import { navigate } from '../../router';
 import { speak } from '../../speech/speaker';
 import { answerToSpeech, hasAnswer, uncertainList } from '../../state/editor';
 import type { Answer } from '@shared/answers';
-import { isObjective, type Question } from '@shared/paper';
+import { isObjective, type Paper, type Question } from '@shared/paper';
 import { askSubmitConfirmation, confirmPrompt, goToQuestion, remainingMs, session } from '../../state/exam';
 import { mayBeUnfinished, wrote } from '../../state/review-summary';
 import { blocked, resumeExam } from '../../state/lock';
@@ -18,6 +20,7 @@ import { STATUSES, statusCounts } from '../../state/palette';
 import { examLang, stringsFor, type Strings } from '../i18n';
 import { StatusShape } from '../exam/QuestionPalette';
 import './review.css';
+import '../exam/parts.css';
 
 const two = (n: number) => String(n).padStart(2, '0');
 /** "19:57", or "1:05:00" for an hour or more. */
@@ -41,6 +44,17 @@ function Wrote({ q, a, words: tr }: { q: Question; a: Answer; words: Strings }) 
         </span>
       )}
     </>
+  );
+}
+
+/** The part and section a question begins, as headings in the list. Nothing on a paper without parts. */
+function PartHeading({ paper, questionId }: { paper: Paper; questionId: string }) {
+  const heads = headingsBefore(paper, questionId).filter((h) => h.title);
+  if (!heads.length) return null;
+  return (
+    <li class="review-part" data-testid="review-part">
+      {heads.map((h) => (h.kind === 'part' ? <b key="p">{h.title}</b> : <span key="s">{h.title}</span>))}
+    </li>
   );
 }
 
@@ -126,7 +140,9 @@ export function Review() {
                 const n = uncertainList(a).length;
                 const done = hasAnswer(q, a);
                 return (
-                  <li key={q.id}>
+                  <Fragment key={q.id}>
+                  <PartHeading paper={s.paper} questionId={q.id} />
+                  <li>
                     <span class={`qn${done ? '' : ' empty'}`}>{q.number}</span>
                     <span style={{ flex: 1, minWidth: 0 }} lang={q.lang}>
                       <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{q.text}</span>
@@ -156,6 +172,7 @@ export function Review() {
                       {tr.open}
                     </button>
                   </li>
+                  </Fragment>
                 );
               })}
             </ul>

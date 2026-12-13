@@ -109,13 +109,15 @@ describe('the GATE-style sample paper', () => {
     for (const m of ['mcq', 'msq', 'nat'] as const) expect(modes).toContain(m);
     expect(paper.questions.filter((q) => q.mode === 'mcq').every((q) => q.marks === 1 || q.marks === 2)).toBe(true);
     expect(paper.questions.filter((q) => q.mode === 'mcq').map((q) => q.marks)).toEqual(expect.arrayContaining([1, 2]));
-    expect(paper.questions.every((q) => /^Section [AB], /.test(q.text))).toBe(true);
+    expect(paper.parts?.map((p) => p.sections.map((s) => s.title))).toEqual([['One mark each', 'Two marks each'], ['One mark each', 'Two marks each']]);
+    for (const p of paper.parts!) p.sections.forEach((s, k) => expect(paper.questions.filter((q) => s.questions.includes(q.id)).every((q) => q.marks === k + 1)).toBe(true));
     expect(paper.questions.filter((q) => q.mode === 'nat').every((q) => !q.options)).toBe(true);
   });
 
-  it('states the GATE marking rule in its own words', () => {
-    expect(paper.title).toContain('a wrong multiple-choice answer loses 1/3 mark (1-mark) or 2/3 mark (2-mark)');
-    expect(paper.title).toContain('multiple select and numerical answer have no negative marks');
+  it('states the GATE marking rule in its own words, and marks by it', () => {
+    expect(paper.title).toBe('GATE-style practice paper (demo)');
+    expect(paper.parts?.[0].instructions).toBe('A wrong multiple-choice answer loses one third of its marks. Multiple select and numerical answers lose nothing.');
+    for (const q of paper.questions) expect(q.negative, q.id).toBe(q.mode === 'mcq' ? q.marks / 3 : undefined);
   });
 });
 

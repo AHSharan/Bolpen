@@ -43,8 +43,13 @@ export function keyMatches(mode: QuestionMode, key: string, a: Answer | undefine
   return false;
 }
 
+/** Whether the student gave an answer at all, right or wrong. */
+export function isAnswered(mode: QuestionMode, a: Answer | undefined): boolean {
+  return mode === 'mcq' ? !!a?.choice : mode === 'msq' ? !!a?.choices?.length : mode === 'nat' ? !!a?.number?.trim() : false;
+}
+
 export interface SheetMarks {
-  /** Marks given by the key. */
+  /** Marks given by the key, less those lost for wrong answers: it can be below zero. */
   auto: number;
   /** The marks of the questions the key covers. */
   autoOutOf: number;
@@ -66,6 +71,9 @@ export function markSheet(paper: Paper, answers: Answers, key: AnswerKey): Sheet
     }
     m.autoOutOf += q.marks;
     if (keyMatches(q.mode, k, answers[q.id])) m.auto += q.marks;
+    // A wrong answer can lose marks (JEE Main, GATE); a question left alone never does.
+    else if (q.negative && isAnswered(q.mode, answers[q.id])) m.auto -= q.negative;
   }
+  m.auto = Math.round(m.auto * 100) / 100 || 0;
   return m;
 }

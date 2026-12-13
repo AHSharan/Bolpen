@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { hasOptions, isObjective, OPTION_LETTERS } from '@shared/paper';
 import { LANGS } from '@shared/langs';
+import { lossText } from '@shared/parts';
 import { hasAnswer } from '../../state/editor';
 import { hasPicture } from '../../paper/parse';
 import {
@@ -36,6 +37,7 @@ import { openExam } from '../../state/open-exam';
 import { blocked, resumeExam } from '../../state/lock';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
+import { arrival, partHints } from '../../state/exam-parts';
 import { focusMode, readAloud } from '../../state/prefs';
 import { navigate, route } from '../../router';
 import { earcon } from '../../speech/earcons';
@@ -68,6 +70,7 @@ import { confirmText, examLang, stringsFor, titleLang, type Strings } from '../i
 import '../exam/exam.css';
 import { KeyboardEdit, keyboardOpen } from '../exam/KeyboardEdit';
 import { NatKeypad } from '../exam/NatKeypad';
+import { PartTabs, SectionNote } from '../exam/PartTabs';
 import { ExamActions, PaletteLegend, QuestionPalette } from '../exam/QuestionPalette';
 
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
@@ -206,7 +209,7 @@ function ExamRunning() {
 
   // Read aloud automatically: the question on screen when the exam opens (moving reads each new one).
   useEffect(() => {
-    if (readAloud.value && !notebook) readQuestionAloud(q);
+    if (readAloud.value && !notebook) readQuestionAloud(q, arrival(s.paper, null, q.id, tr)?.spoken);
   }, [s.id]);
 
   // A long answer: the words just written (or being heard), or the board being drawn on, stay in view, above the buttons, as
@@ -289,6 +292,8 @@ function ExamRunning() {
         )}
       </header>
 
+      {!notebook && <PartTabs />}
+
       <main class={`exam-main${notebook ? '' : ' exam-fill'}`} id="main">
         {lastSpoken.value && !lastSpoken.value.voiced && (
           <p class="notice warn spoken-note" role="status" lang={lastSpoken.value.lang}>
@@ -310,14 +315,18 @@ function ExamRunning() {
                   </span>
                 </div>
               ) : (
-                // One plain line, as printed on a paper: "Q1 · 3 marks · Text · English".
+                <>
+                <SectionNote paper={s.paper} questionId={q.id} />
+                {/* One plain line, as printed on a paper: "Q1 · 3 marks · Text · English". */}
                 <p class="qline" data-testid="question-line">
-                  <b>{tr.questionShort(q.number)}</b> · {tr.marks(q.marks)} ·{' '}
+                  <b>{tr.questionShort(q.number)}</b> · {tr.marks(q.marks)}
+                  {q.negative ? ` (${tr.ifWrong(lossText(q.negative))})` : ''} ·{' '}
                   <span data-testid="mode-pill">{isObjective(q.mode) ? tr.modeName[q.mode] : tr.modeName[mode]}</span> ·{' '}
                   <span data-testid="lang-pill" lang={s.ui.lang}>
                     {LANGS[s.ui.lang].native}
                   </span>
                 </p>
+                </>
               )}
               <div class="qtext" id="qtext" lang={q.lang} data-testid="question-text">
                 {q.text}
@@ -561,6 +570,7 @@ export function Dock({ menu }: { menu?: MenuItem[] } = {}) {
     lang: s.ui.lang,
     answer: hintKey === 'text' ? answerText(currentAnswer.value) : '',
     confirm: c ? confirmText(s.header.kind === 'notebook' ? 'en' : examLang(s.paper), c.kind) : undefined,
+    parts: ['text', 'maths', 'diagram', 'mcq', 'msq', 'nat'].includes(hintKey) && currentQuestion.value ? partHints(s.paper, currentQuestion.value.id, s.ui.lang) : undefined,
   };
   // The review page has its own two things to say, until "are you sure?" is asked.
   const reviewing = route.value.startsWith('/review') && !c && !checkWords.active.value;

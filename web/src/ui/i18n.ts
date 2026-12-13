@@ -65,6 +65,10 @@ const EN = {
   recorded: 'recorded',
   bolpenSays: 'Bolpen says:',
   marks: (n: number) => `${n} ${n === 1 ? 'mark' : 'marks'}`,
+  // A paper in parts, and marks lost for a wrong answer.
+  partsLabel: 'Parts of the paper',
+  ifWrong: (n: string) => `−${n} if wrong`,
+  wrongLoses: (n: string) => `A wrong answer loses ${n} ${n === '1' ? 'mark' : 'marks'}.`,
   modeName: { text: 'Text', maths: 'Maths', diagram: 'Diagram', mcq: 'Multiple choice', msq: 'Multiple select', nat: 'Numerical answer' },
   /** The rough work switch for words (the question's line calls it "Text"). */
   writingSwitch: 'Writing',
@@ -261,6 +265,10 @@ const HI: Partial<Strings> = {
   recorded: 'दर्ज होता है',
   bolpenSays: 'बोलपेन कहता है:',
   marks: (n) => `${n} अंक`,
+  // A paper in parts, and marks lost for a wrong answer.
+  partsLabel: 'प्रश्न पत्र के भाग',
+  ifWrong: (n) => `गलत होने पर −${n}`,
+  wrongLoses: (n) => `गलत उत्तर पर ${n} अंक कटेंगे।`,
   modeName: { text: 'लेखन', maths: 'गणित', diagram: 'चित्र', mcq: 'बहुविकल्पीय', msq: 'बहु-चयन', nat: 'संख्यात्मक उत्तर' },
   writingSwitch: 'लेखन',
   questionImage: (n) => `प्रश्नपत्र में छपा प्रश्न ${n}`,
@@ -447,6 +455,10 @@ const MR: Partial<Strings> = {
   recorded: 'नोंद होते',
   bolpenSays: 'बोलपेन म्हणते:',
   marks: (n) => `${n} गुण`,
+  // A paper in parts, and marks lost for a wrong answer.
+  partsLabel: 'प्रश्नपत्रिकेचे भाग',
+  ifWrong: (n) => `चुकल्यास −${n}`,
+  wrongLoses: (n) => `चुकीच्या उत्तरासाठी ${n} गुण कमी होतील.`,
   modeName: { text: 'लेखन', maths: 'गणित', diagram: 'आकृती', mcq: 'बहुपर्यायी', msq: 'बहु-निवड', nat: 'संख्यात्मक उत्तर' },
   writingSwitch: 'लेखन',
   questionImage: (n) => `प्रश्नपत्रिकेत छापलेला प्रश्न ${n}`,
@@ -634,6 +646,10 @@ const TE: Partial<Strings> = {
   recorded: 'నమోదవుతుంది',
   bolpenSays: 'బోల్‌పెన్ చెబుతోంది:',
   marks: (n) => (n === 1 ? '1 మార్కు' : `${n} మార్కులు`),
+  // A paper in parts, and marks lost for a wrong answer.
+  partsLabel: 'ప్రశ్నాపత్రం భాగాలు',
+  ifWrong: (n) => `తప్పైతే −${n}`,
+  wrongLoses: (n) => `తప్పు సమాధానానికి ${n} మార్కులు తగ్గుతాయి.`,
   modeName: { text: 'రాత', maths: 'గణితం', diagram: 'బొమ్మ', mcq: 'బహుళైచ్ఛిక', msq: 'బహుళ ఎంపిక', nat: 'సంఖ్యా సమాధానం' },
   writingSwitch: 'రాత',
   questionImage: (n) => `ప్రశ్నపత్రంలో ముద్రించిన ప్రశ్న ${n}`,
@@ -820,6 +836,10 @@ const GU: Partial<Strings> = {
   recorded: 'નોંધાય છે',
   bolpenSays: 'બોલપેન કહે છે:',
   marks: (n) => `${n} ગુણ`,
+  // A paper in parts, and marks lost for a wrong answer.
+  partsLabel: 'પ્રશ્નપત્રના ભાગ',
+  ifWrong: (n) => `ખોટું હોય તો −${n}`,
+  wrongLoses: (n) => `ખોટા જવાબ માટે ${n} ગુણ કપાશે.`,
   modeName: { text: 'લેખન', maths: 'ગણિત', diagram: 'આકૃતિ', mcq: 'બહુવિકલ્પ', msq: 'બહુ-પસંદગી', nat: 'સંખ્યાત્મક જવાબ' },
   writingSwitch: 'લેખન',
   questionImage: (n) => `પ્રશ્નપત્રમાં છપાયેલો પ્રશ્ન ${n}`,
@@ -1008,6 +1028,10 @@ const KN: Partial<Strings> = {
   recorded: 'ದಾಖಲಾಗುತ್ತದೆ',
   bolpenSays: 'ಬೋಲ್‌ಪೆನ್ ಹೇಳುತ್ತದೆ:',
   marks: (n) => (n === 1 ? '1 ಅಂಕ' : `${n} ಅಂಕಗಳು`),
+  // A paper in parts, and marks lost for a wrong answer.
+  partsLabel: 'ಪ್ರಶ್ನೆಪತ್ರಿಕೆಯ ಭಾಗಗಳು',
+  ifWrong: (n) => `ತಪ್ಪಾದರೆ −${n}`,
+  wrongLoses: (n) => `ತಪ್ಪು ಉತ್ತರಕ್ಕೆ ${n} ಅಂಕ ಕಳೆಯಲಾಗುತ್ತದೆ.`,
   modeName: { text: 'ಬರಹ', maths: 'ಗಣಿತ', diagram: 'ಚಿತ್ರ', mcq: 'ಬಹು ಆಯ್ಕೆ', msq: 'ಬಹು ಉತ್ತರ', nat: 'ಸಂಖ್ಯಾ ಉತ್ತರ' },
   writingSwitch: 'ಬರಹ',
   questionImage: (n) => `ಪ್ರಶ್ನೆಪತ್ರಿಕೆಯಲ್ಲಿ ಮುದ್ರಿಸಿದ ಪ್ರಶ್ನೆ ${n}`,

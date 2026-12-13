@@ -129,9 +129,10 @@ const SAMPLE_KEYS: Record<string, Record<string, string>> = {
   gu: CLASS_X_KEY,
   kn: CLASS_X_KEY,
   gate: { Q1: 'A', Q2: 'A', Q3: 'A,B,D', Q4: '12.5', Q5: 'C', Q6: 'A', Q7: 'A,B,C', Q8: '3', Q9: 'A,B,D', Q10: '0.16 to 0.17' },
+  jee: { Q1: 'B', Q2: 'C', Q3: 'A', Q4: 'C', Q5: '40', Q6: '300', Q7: 'D', Q8: 'C', Q9: 'A', Q10: 'C', Q11: '3', Q12: '12.5', Q13: 'D', Q14: 'C', Q15: 'A', Q16: 'C', Q17: '5', Q18: '15' },
 };
 
-/** Today's demo exams, one per language and one GATE-style: [id, paper, title, minutes, camera, calculator]. Every candidate sits every one. */
+/** Today's demo exams, one per language, one GATE-style and one JEE Main-style: [id, paper, title, minutes, camera, calculator]. Every candidate sits every one. */
 export const DEMO_EXAMS: [string, string, string, number, boolean?, boolean?][] = [
   // The English exam shows the camera: the student is asked first, and No thanks still lets them write.
   ['e-today', 'p-demo', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN, true],
@@ -142,6 +143,8 @@ export const DEMO_EXAMS: [string, string, string, number, boolean?, boolean?][] 
   ['e-kannada', 'p-kn', 'ಕನ್ನಡ · Science and maths test', 30],
   // GATE allows its on-screen calculator.
   ['e-gate', 'p-gate', 'GATE-style practice paper', 30, false, true],
+  // JEE Main allows no calculator.
+  ['e-jee', 'p-jee', 'JEE Main-style practice paper', 30],
 ];
 
 /** The demo centre: one class, the sample papers, and today's exams in every language. */

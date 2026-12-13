@@ -95,6 +95,8 @@ export interface HintOptions {
   answer?: string;
   /** While "are you sure?" waits: the words that answer it. */
   confirm?: { yes: string; no: string };
+  /** On a paper in parts: how to move between them. */
+  parts?: string[];
 }
 
 /** Every hint for this moment, before any rotation. */
@@ -102,7 +104,9 @@ export function allHints(key: HintKey, opts: HintOptions = {}): string[] {
   const lang = opts.lang ?? 'en';
   if (key === 'confirm' && opts.confirm) return [opts.confirm.yes, opts.confirm.no];
   // A language not in LOCAL (Kannada, for now) gets the English hints, never another language's.
-  const base = LOCAL[lang]?.[key] ?? HINTS[key];
+  const words = LOCAL[lang]?.[key] ?? HINTS[key];
+  // Third and fourth: in the first hints shown, after the ways to answer.
+  const base = opts.parts?.length ? [...words.slice(0, 2), ...opts.parts, ...words.slice(2)] : words;
   if (key !== 'text') return base;
   const own = ownWordHints(LOCAL[lang] ? lang : 'en', opts.answer ?? '');
   return own.length ? [...own, ...base] : base;

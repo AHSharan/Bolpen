@@ -29,7 +29,7 @@ export function saved<K extends Kind>(kind: K, item: Item<K>, text: string) {
   savedFlash.value = { kind, id: item.id, text };
 }
 
-const MODE_NAME = { text: 'Written', maths: 'Maths', diagram: 'Diagram', mcq: 'Multiple choice', msq: 'Multiple select', nat: 'Numerical answer' } as const;
+export const MODE_NAME = { text: 'Written', maths: 'Maths', diagram: 'Diagram', mcq: 'Multiple choice', msq: 'Multiple select', nat: 'Numerical answer' } as const;
 
 /** "2 marks · Multiple choice · हिन्दी · answer B": a question as the teacher reads it. */
 export function questionLine(q: Question, key?: string): string {
