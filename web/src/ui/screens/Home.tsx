@@ -328,19 +328,23 @@ function paperTypes(source: string | undefined): string {
 }
 
 /**
- * Which exams the room shows before "Show all": every live one, and the first exam of each kind
- * of paper (in the demo: the main paper, one language paper and the GATE-style one).
+ * Which exams the room shows before "Show all": in the demo, the main exam and the GATE-style
+ * one; elsewhere, the first exam of each kind of paper.
  */
 export function featured(exams: { id: string; status: string; types: string }[]): Set<string> {
+  // The demo shows two exams: the main one and the GATE-style one with its calculator.
+  const out = new Set<string>(exams.filter((e) => FEATURED.includes(e.id)).map((e) => e.id));
+  if (out.size) return out;
+  // A centre without those exams: the first exam of each kind of paper.
   const seen = new Set<string>();
-  const out = new Set<string>();
   for (const e of exams) {
-    if (e.status === 'live') out.add(e.id);
-    else if (!seen.has(e.types)) out.add(e.id);
+    if (!seen.has(e.types)) out.add(e.id);
     seen.add(e.types);
   }
   return out;
 }
+
+const FEATURED = ['e-today', 'e-gate'];
 
 /**
  * In the demo: today's exams, each one an exam computer here and an invigilator's board in a

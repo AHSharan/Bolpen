@@ -133,9 +133,12 @@ const SAMPLE_KEYS: Record<string, Record<string, string>> = {
 };
 
 /** Today's demo exams, one per language, one GATE-style and one JEE Main-style: [id, paper, title, minutes, camera, calculator]. Every candidate sits every one. */
+/** The two exams the demo room shows first; lock mode is off for them. */
+export const DEMO_UNLOCKED = new Set(['e-today', 'e-gate']);
+
 export const DEMO_EXAMS: [string, string, string, number, boolean?, boolean?][] = [
   // The English exam shows the camera: the student is asked first, and No thanks still lets them write.
-  ['e-today', 'p-demo', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN, true],
+  ['e-today', 'p-class10', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN, true],
   ['e-hindi', 'p-hi', 'हिंदी · Science and maths test', 30],
   ['e-marathi', 'p-mr', 'मराठी · Science and maths test', 30],
   ['e-telugu', 'p-te', 'తెలుగు · Science and maths test', 30],
@@ -184,7 +187,9 @@ export function sampleCentre(now = new Date()): { students: Student[]; papers: C
     durationMin,
     compensatory: true,
     fullStopsOnPauses: true,
-    locked: true,
+    // The two exams shown in the demo room are not locked, so a demo on one laptop can switch
+    // windows freely; the others keep lock mode.
+    locked: !DEMO_UNLOCKED.has(id),
     camera: !!camera,
     calculator: !!calculator,
     status: 'scheduled',
