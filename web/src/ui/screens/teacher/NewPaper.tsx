@@ -45,6 +45,8 @@ export function NewPaper() {
   const [showText, setShowText] = useState(false);
   // The question the preview shows: the card being worked on.
   const [viewing, setViewing] = useState<number | null>(null);
+  // A new paper put in whole (a sample, a pattern, spoken, from photos) starts its cards afresh.
+  const [made, setMade] = useState(0);
 
   const parsed = useMemo(() => parsePaper(text), [text]);
   const ready = text.trim() !== '' && parsed.errors.length === 0 && parsed.paper.questions.length > 0;
@@ -56,6 +58,8 @@ export function NewPaper() {
     setTitle('');
     setShowText(false);
     setWay('type');
+    setViewing(null);
+    setMade((n) => n + 1);
   }
 
   /** Adds to the end of the paper and shows it. */
@@ -227,6 +231,7 @@ export function NewPaper() {
 
               <section class="pm-cards" aria-label="The questions">
                 <PaperOutline
+                  key={made}
                   source={text}
                   parsed={parsed}
                   images={images}
@@ -281,26 +286,26 @@ export function NewPaper() {
                       The same paper as the cards: a change here shows on the cards at once, and the other way round.
                     </span>
                   </label>
-                  <details class="small muted">
-                    <summary>What each pattern has</summary>
-                    <dl class="pattern-list">
-                      {PATTERNS.map((p) => (
-                        <div key={p.id}>
-                          <dt>{p.label}</dt>
-                          <dd>{p.about}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <p>Exam bodies change their patterns. Check the notice for the year; every number here can be changed.</p>
-                  </details>
-                  <details class="small muted">
-                    <summary>How to write a paper</summary>
-                    <pre class="format-example">
-                      {
-                        "title: the paper's name\npart: Physics                                  (optional)\nsection: Section A [4 marks] [negative: 1]   (optional; for its questions)\ninstructions: for the part or section above  (optional)\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nanswer: B   (the key for mcq, msq and nat; students never see it)\nModes: text, maths, diagram, mcq, msq, nat. Languages: en, hi, mr, te, gu, kn."
-                      }
-                    </pre>
-                  </details>
+                </details>
+                <details class="small muted">
+                  <summary>What each pattern has</summary>
+                  <dl class="pattern-list">
+                    {PATTERNS.map((p) => (
+                      <div key={p.id}>
+                        <dt>{p.label}</dt>
+                        <dd>{p.about}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p>Exam bodies change their patterns. Check the notice for the year; every number here can be changed.</p>
+                </details>
+                <details class="small muted">
+                  <summary>How to write a paper</summary>
+                  <pre class="format-example">
+                    {
+                      "title: the paper's name\npart: Physics                                  (optional)\nsection: Section A [4 marks] [negative: 1]   (optional; for its questions)\ninstructions: for the part or section above  (optional)\nQ1 [3 marks] [lang: en] [mode: text]: question\nvocab: word, word           (optional)\nQ2 [1 marks] [mode: mcq]: question\noptions: A) … | B) … | C) …\ndescribe: the picture, short   (optional)\ndescribe-more: the picture in detail\nanswer: B   (the key for mcq, msq and nat; students never see it)\nModes: text, maths, diagram, mcq, msq, nat. Languages: en, hi, mr, te, gu, kn."
+                    }
+                  </pre>
                 </details>
               </section>
             </div>
