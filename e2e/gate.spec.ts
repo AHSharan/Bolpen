@@ -145,7 +145,7 @@ test('the palette is reachable by keyboard', async ({ page }) => {
   await expect(page.getByTestId('mode-pill')).toHaveText('Numerical answer');
 });
 
-test('the GATE-style sample paper: loaded from Setup, sections of MCQ, MSQ and NAT, taken by voice', async ({ page }) => {
+test('the GATE-style sample paper: loaded from Setup, two parts of MCQ, MSQ and NAT, taken by voice', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(async () => {
     localStorage.clear();
@@ -157,7 +157,7 @@ test('the GATE-style sample paper: loaded from Setup, sections of MCQ, MSQ and N
   });
   await page.goto('/setup');
   await page.getByTestId('sample-paper').selectOption('gate');
-  await expect(page.getByLabel('Question paper text')).toHaveValue(/no negative marks/);
+  await expect(page.getByLabel('Question paper text')).toHaveValue(/Multiple select and numerical answers lose nothing/);
   await expect(page.getByTestId('paper-summary')).toContainText('10 questions, 15 marks');
   await page.getByTestId('start-session').click();
   const code = (await page.getByTestId('start-code').innerText()).trim();
@@ -166,7 +166,13 @@ test('the GATE-style sample paper: loaded from Setup, sections of MCQ, MSQ and N
   await page.getByTestId('begin-exam').click();
 
   await expect(page.getByTestId('palette').locator('.cbt-palette > li')).toHaveCount(10);
-  await expect(page.getByTestId('question-text')).toContainText('Section A, General Aptitude');
+  // Its two parts are tabs, with the marking rule printed before the first question.
+  await expect(page.getByTestId('part-tab-1')).toContainText('General Aptitude');
+  await expect(page.getByTestId('part-tab-1')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('part-tab-2')).toContainText('Engineering Mathematics');
+  await expect(page.getByTestId('section-note')).toContainText('loses one third of its marks');
+  await expect(page.getByTestId('question-line')).toContainText('−1/3 if wrong');
+  await expect(page.getByTestId('question-text')).toContainText('Despite the heavy rain');
   await say(page, 'option A');
   await say(page, 'save and next');
   await say(page, 'question 3');

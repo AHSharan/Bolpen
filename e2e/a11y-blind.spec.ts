@@ -125,7 +125,7 @@ test('the front page, the GATE exam screen and the board pass WCAG 2.2 A/AA in l
   for (const theme of ['light', 'dark', 'contrast'] as const) {
     await page.evaluate((t) => localStorage.setItem('bolpen.theme', JSON.stringify(t)), theme);
     await page.goto('/');
-    await expect(page.getByTestId('demo-exam')).toHaveCount(7);
+    await expect(page.getByTestId('demo-exam')).toHaveCount(8);
     await audit(page, `front page, ${theme}`);
   }
   await page.evaluate(() => localStorage.setItem('bolpen.theme', JSON.stringify('light')));

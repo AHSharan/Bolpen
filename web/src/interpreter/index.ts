@@ -10,6 +10,7 @@ import { indicMaths } from './math/indic';
 import { editAttempt } from './edit-commands';
 import { commandKey, normaliseContent, removeFillers } from './normalise';
 import { lettersFromSpeech } from './text';
+import { partCommand } from './parts';
 import type { Action, Ctx } from './types';
 
 export type { Action, Ctx } from './types';
@@ -42,6 +43,10 @@ export function interpret(text: string, ctx: Ctx): Action {
     const letters = lettersFromSpeech(raw);
     return { type: 'spell_letters', letters, explanation: explain(raw, `letters "${letters.toUpperCase()}"`) };
   }
+
+  // A paper in parts: "go to part B", "chemistry", "next section", "भाग ब".
+  const part = ctx.parts && !ctx.paused && !ctx.awaiting ? partCommand(raw, ctx.parts, ctx.lang) : null;
+  if (part) return part;
 
   // A multiple-choice or multiple-select question: "option B" ticks B before anything else can read it.
   if (!ctx.paused && !ctx.awaiting) {

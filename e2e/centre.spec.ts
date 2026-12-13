@@ -71,7 +71,7 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await audit(page, 'teacher sign-in');
   await page.getByTestId('signin-submit').click();
   await expect(page.getByTestId('signed-in-as')).toContainText('Kavita Deshpande');
-  await expect(page.getByTestId('paper')).toHaveCount(7);
+  await expect(page.getByTestId('paper')).toHaveCount(8);
   await audit(page, 'papers');
 
   await page.getByTestId('new-paper').click();

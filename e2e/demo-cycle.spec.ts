@@ -24,8 +24,8 @@ test('one laptop: the demo exam room, Sit, Start from the board, and no lock for
   await page.reload();
 
   const room = page.getByTestId('demo-room');
-  await expect(room.getByTestId('demo-exam')).toHaveCount(7);
-  for (const title of ['Science and Maths', 'हिंदी', 'मराठी', 'తెలుగు', 'ગુજરાતી', 'ಕನ್ನಡ', 'GATE-style']) await expect(room).toContainText(title);
+  await expect(room.getByTestId('demo-exam')).toHaveCount(8);
+  for (const title of ['Science and Maths', 'हिंदी', 'मराठी', 'తెలుగు', 'ગુજરાતી', 'ಕನ್ನಡ', 'GATE-style', 'JEE Main-style']) await expect(room).toContainText(title);
   await expect(room.getByTestId('demo-exam').filter({ hasText: 'GATE-style' })).toContainText('MCQ · MSQ · NAT');
   await expect(room.getByTestId('demo-board').first()).toHaveAttribute('target', '_blank');
 
@@ -45,7 +45,7 @@ test('one laptop: the demo exam room, Sit, Start from the board, and no lock for
   // Still away when the invigilator presses Start, and the window only now reported as hidden.
   await page.evaluate(() => (document.hasFocus = () => false));
   expect((await page.request.post('/api/centre/exams/e-gate/start')).ok()).toBe(true);
-  await expect(page.getByTestId('question-text')).toContainText('Section A', { timeout: 10_000 });
+  await expect(page.getByTestId('question-text')).toContainText('Despite the heavy rain', { timeout: 10_000 });
   await page.waitForTimeout(1600);
   await hide(page);
   await page.waitForTimeout(400);
@@ -71,7 +71,7 @@ test('after End, the demo laptop goes on to the signed answer sheet or the front
   await page.getByTestId('login-submit').click();
   await expect(page.getByTestId('waiting-room')).toBeVisible();
   expect((await page.request.post('/api/centre/exams/e-gate/start')).ok()).toBe(true);
-  await expect(page.getByTestId('question-text')).toContainText('Section A', { timeout: 10_000 });
+  await expect(page.getByTestId('question-text')).toContainText('Despite the heavy rain', { timeout: 10_000 });
   await page.getByTestId('option-A').click();
   await expect(page.getByTestId('option-A')).toHaveAttribute('aria-pressed', 'true');
   expect((await page.request.post('/api/centre/exams/e-gate/end')).ok()).toBe(true);
@@ -102,5 +102,5 @@ test('Start the demo again: every exam back to Scheduled and this laptop free fo
   page.once('dialog', (d) => d.accept());
   await page.getByTestId('demo-reset').click();
   await expect(hindi).toContainText('Scheduled', { timeout: 10_000 });
-  await expect(page.getByTestId('demo-exam')).toHaveCount(7);
+  await expect(page.getByTestId('demo-exam')).toHaveCount(8);
 });

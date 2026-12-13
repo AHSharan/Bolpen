@@ -50,7 +50,7 @@ test('two candidates on two browsers: Start, Lock all, Unlock all and End reach 
     await expect(page.getByTestId('room-ready')).toHaveText('2 of 2 ready', { timeout: 10_000 });
     await page.getByTestId('start-exam').click();
     if (await page.getByTestId('start-yes').isVisible()) await page.getByTestId('start-yes').click();
-    for (const p of both) await expect(p.getByTestId('question-text')).toContainText('Section A', { timeout: 10_000 });
+    for (const p of both) await expect(p.getByTestId('question-text')).toContainText('Despite the heavy rain', { timeout: 10_000 });
     await expect(card('Aarav Sharma').getByTestId('board-state')).toHaveText('Writing', { timeout: 10_000 });
     await expect(card('Ananya Iyer').getByTestId('board-state')).toHaveText('Writing', { timeout: 10_000 });
 

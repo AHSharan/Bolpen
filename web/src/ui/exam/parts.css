@@ -1,0 +1,176 @@
+/* A paper in parts: the tabs under the exam's header, the palette grouped by part, and the part
+   and section headings on the review page and the answer sheet. */
+
+/* The tabs are a row of their own between the header and the paper. */
+.exam:has(> .part-tabs) {
+  grid-template-rows: auto auto 1fr auto;
+}
+
+.part-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  min-width: 0;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hair-2);
+}
+
+.part-tabs ul {
+  list-style: none;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.part-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.part-tabs button:hover {
+  color: var(--ink);
+}
+
+/* The current part is marked by the line and the weight, not only by colour. */
+.part-tabs button.on {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.part-tabs button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.part-tab-count {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.part-here {
+  margin: 0 0 0 auto;
+  align-self: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  color: var(--ink-2);
+}
+
+.section-note {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+@media (max-width: 700px) {
+  .part-tabs {
+    padding: 0 8px;
+  }
+  .part-here {
+    display: none;
+  }
+}
+
+/* ---------- the palette, grouped ---------- */
+.palette-part + .palette-part {
+  margin-top: 14px;
+}
+
+.palette-part h3 {
+  margin: 0 0 6px;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.palette-part h4 {
+  margin: 8px 0 6px;
+  font-family: var(--sans);
+  font-size: 0.64rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* A full paper has 75 questions: the groups scroll inside the panel, so Submit stays in view. */
+@media (min-width: 1000px) {
+  .exam:not(.guided) .qpanel > nav.in-parts {
+    max-height: calc(100dvh - 330px);
+    min-height: 160px;
+    overflow-y: auto;
+    /* Room for the ring round the question on screen. */
+    margin: -6px;
+    padding: 6px;
+  }
+}
+
+/* ---------- the review page and the answer sheet ---------- */
+.review-list > li.review-part {
+  display: block;
+  padding: 16px 0 6px;
+  font-size: 0.76rem;
+}
+
+.review-part b {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.sheet .sheet-part {
+  margin: 26px 0 4px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #1a1a1a;
+  font-size: 20px;
+  break-after: avoid;
+}
+
+.sheet .sheet-section {
+  margin: 18px 0 4px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 700;
+  break-after: avoid;
+}
+
+.sheet .sheet-instructions {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #444;
+}
+
+/* A 720 px high laptop: the tabs take their height from the margins, so the exam still fits. */
+@media (min-width: 1000px) and (max-height: 740px) {
+  .part-tabs button {
+    height: 38px;
+  }
+  .part-tabs + .exam-main.exam-fill {
+    padding-top: 8px;
+  }
+  .part-tabs + .exam-main .has-cbt .answer {
+    padding-block: 10px 11px;
+  }
+}

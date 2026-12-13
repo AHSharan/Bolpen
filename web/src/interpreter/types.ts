@@ -1,5 +1,6 @@
 import type { Lang } from '@shared/paper';
 import type { DiagramOp } from './diagram/ops';
+import type { PartsCtx } from './parts';
 
 export type Mode = 'text' | 'maths' | 'diagram';
 export type Awaiting = null | 'submit' | 'clear' | 'clear_diagram';
@@ -18,6 +19,8 @@ export interface Ctx {
   multi?: boolean;
   /** Numerical answer: the answer is one number. */
   numeric?: boolean;
+  /** The paper's parts and sections, when it has any to move between (see parts.ts). */
+  parts?: PartsCtx;
   /** The speech engine's other transcripts of this utterance (maths in Hindi asks "x or one?" from them). */
   alternatives?: string[];
 }
