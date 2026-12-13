@@ -483,14 +483,14 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                   )}
                 </div>
               )}
-              <div class="row lb-room" role="group" aria-label={`Room log for ${name}`}>
+              <div class="row lb-room">
                 {shown === 'not_joined' &&
                   (absent.has(id) ? (
                     <button
                       class="btn quiet"
                       disabled={busy}
                       onClick={() => void addEntry(id, 'present', `${name} marked present.`)}
-                      aria-label={`Mark ${name} present`}
+                      aria-label={`Mark present: ${name}`}
                       data-testid="board-present"
                     >
                       Mark present
@@ -500,7 +500,7 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                       class="btn quiet"
                       disabled={busy}
                       onClick={() => void addEntry(id, 'absent', `${name} marked absent.`)}
-                      aria-label={`Mark ${name} absent`}
+                      aria-label={`Mark absent: ${name}`}
                       data-testid="board-absent"
                     >
                       Mark absent
@@ -513,7 +513,7 @@ export function LiveBoard({ examId, inRoom = false, onReady }: { examId: string;
                     setNoting(noting === id ? null : id);
                     setNoteText('');
                   }}
-                  aria-label={`Note an incident for ${name}`}
+                  aria-label={`Note incident: ${name}`}
                   data-testid="board-incident"
                 >
                   Note incident

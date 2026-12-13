@@ -44,8 +44,8 @@
   margin-top: 0.2em;
 }
 .ink-said.is-done {
-  opacity: 0.55;
-  transition: opacity 600ms ease-out;
+  /* Faded by style, not by opacity: the words must stay readable (WCAG contrast). */
+  font-style: italic;
 }
 
 /* The answer: one ruled line in ballpoint blue. */
