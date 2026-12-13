@@ -1,24 +1,21 @@
-/* The on-screen calculator (exam/Calculator.tsx): a button at the side of the exam and a small
-   panel above it. Colours come from the theme, so it follows light, dark and high contrast. */
+/* The on-screen calculator (exam/Calculator.tsx): a button in the exam's header, and a panel in a
+   column of its own between the paper and the question palette. Nothing is ever under it. Colours
+   come from the theme, so it follows light, dark and high contrast. */
 
 .calc-launch {
-  position: fixed;
-  right: 20px;
-  bottom: 112px;
-  z-index: 25;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  padding: 8px 14px;
+  padding: 4px 12px;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--edge, var(--hair-2));
+  border: 1.5px solid var(--edge, var(--hair-2));
   border-radius: var(--r-m, 8px);
-  box-shadow: var(--shadow-3);
   cursor: pointer;
 }
 
@@ -37,14 +34,8 @@
 }
 
 .calc {
-  position: fixed;
-  right: 20px;
-  bottom: 160px;
-  z-index: 25;
-  width: 300px;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 230px);
-  overflow: auto;
+  align-self: start;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -53,9 +44,70 @@
   background: var(--surface);
   border: 1px solid var(--edge, var(--hair-2));
   border-radius: var(--r-l, 12px);
-  box-shadow:
-    var(--shadow-3),
-    0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+/* ---------- beside the paper ----------
+   The paper keeps its place and gives up the width; the panel stays in view while a long answer
+   scrolls. The palette and Submit stay at the right edge, three questions to a row. */
+@media (min-width: 900px) {
+  .exam .has-cbt.exam-body.calc-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    max-width: 1400px;
+  }
+
+  /* The typing bar lines up with the wider paper and palette above it. */
+  .exam-fill:has(.calc-open) ~ .dock :is(.dock-bar, .typebox) {
+    max-width: 1400px;
+  }
+
+  .calc {
+    position: sticky;
+    top: 0;
+    /* The room between the header and the typing bar: on a low screen the panel scrolls inside. */
+    max-height: calc(100dvh - 244px);
+    overflow: auto;
+  }
+
+  /* A paper in parts has its row of tabs above. */
+  .exam:has(> .part-tabs) .calc {
+    max-height: calc(100dvh - 280px);
+  }
+
+  /* Not wide enough for three columns, or the guided tour has the side: the palette is the strip under both. */
+  .exam .has-cbt.exam-body.calc-open > .qpanel {
+    grid-column: 1 / -1;
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  .exam .has-cbt.exam-body.calc-open > .qpanel > nav {
+    flex: 1 1 260px;
+  }
+
+  .exam .has-cbt.exam-body.calc-open > .qpanel > .qpanel-submit {
+    margin: 0;
+  }
+}
+
+@media (min-width: 1240px) {
+  .exam:not(.guided) .has-cbt.exam-body.calc-open {
+    grid-template-columns: minmax(0, 1fr) 300px 178px;
+  }
+
+  .exam:not(.guided) .has-cbt.exam-body.calc-open > .qpanel {
+    grid-column: auto;
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+
+  .exam:not(.guided) .has-cbt.exam-body.calc-open > .qpanel > nav {
+    flex: none;
+  }
+
+  .exam:not(.guided) .has-cbt.exam-body.calc-open > .qpanel > .qpanel-submit {
+    margin-top: auto;
+  }
 }
 
 .calc-head {
@@ -137,9 +189,11 @@
   justify-content: flex-end;
   align-items: baseline;
   gap: 8px;
-  min-height: 1.6em;
+  min-height: 1.4em;
   font-family: var(--mono, monospace);
-  font-size: 1.45rem;
+  /* Twelve digits stay on one line, in large print too. */
+  font-size: min(1.45rem, 30px);
+  line-height: 1.4;
   font-weight: 600;
   text-align: right;
   overflow-wrap: anywhere;
@@ -165,10 +219,11 @@
 }
 
 .calc-k {
-  min-height: 34px;
+  min-height: 36px;
   padding: 0;
   font: inherit;
   font-size: 0.95rem;
+  line-height: 1;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--hair-2);
@@ -219,28 +274,54 @@
   color: var(--ink-2);
 }
 
-/* A narrow screen: a round button above the exam's buttons, and the panel across the screen. */
-@media (max-width: 600px) {
+/* A smaller screen: the button is its picture (its name is still read out), and the open panel is
+   under the answer, as wide as the paper. */
+@media (max-width: 1000px) {
   .calc-launch {
-    right: 14px;
-    bottom: 156px;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    min-height: 44px;
     justify-content: center;
     padding: 0;
-    border-radius: 50%;
   }
 
   .calc-launch-text {
     display: none;
   }
+}
 
-  .calc {
-    right: 12px;
-    left: 12px;
-    width: auto;
-    bottom: 212px;
-    max-height: calc(100vh - 290px);
+/* A small phone: the button sits on the line of the exam's name, so the header stays two lines high. */
+@media (max-width: 380px) {
+  .exam-top:has(.calc-launch) .exam-name {
+    flex: 1 1 60%;
+  }
+  .exam-top .calc-launch {
+    order: 2;
+  }
+}
+@media (max-width: 480px) {
+  html[data-text='larger'] .exam-top:has(.calc-launch) .exam-name {
+    flex: 1 1 60%;
+  }
+  html[data-text='larger'] .exam-top .calc-launch {
+    order: 2;
+  }
+}
+
+@media (max-width: 899px) {
+  .calc-k {
+    min-height: 44px;
+  }
+}
+
+/* A low laptop screen: the keys need the height more than the reminder does. */
+@media (min-width: 900px) and (max-height: 740px) {
+  .calc-say {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .exam:has(> .part-tabs) .calc-say {
+    display: none;
   }
 }
 

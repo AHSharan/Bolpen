@@ -35,6 +35,7 @@ import { accounts, isOwn } from '../../state/account';
 import { closeNotebook } from '../../state/notebooks';
 import { openExam } from '../../state/open-exam';
 import { blocked, resumeExam } from '../../state/lock';
+import { calc } from '../../state/exam-calc';
 import { checkWords } from '../../state/exam-check';
 import { choice, cursor, selection } from '../../state/exam-edit';
 import { arrival, partHints } from '../../state/exam-parts';
@@ -64,7 +65,7 @@ import { ExamGuard } from '../exam/ExamGuard';
 import { WaitingRoom } from '../exam/WaitingRoom';
 import { HelpOverlay } from '../exam/HelpOverlay';
 import { LevelMeter } from '../exam/LevelMeter';
-import { Calculator } from '../exam/Calculator';
+import { CalculatorButton, CalculatorPanel } from '../exam/Calculator';
 import { hintsFor } from '../exam/hints';
 import { confirmText, examLang, stringsFor, titleLang, type Strings } from '../i18n';
 import '../exam/exam.css';
@@ -225,6 +226,8 @@ function ExamRunning() {
       main.scrollTop = 0;
       return;
     }
+    // With the calculator open, what is said goes to it and the answer does not change.
+    if (calc.value.open) return;
     main.querySelector(mode === 'diagram' ? '.board-panel' : '.caret')?.scrollIntoView({ block: 'nearest' });
   }, [q.id, a.blocks, hearing, mode]);
 
@@ -233,8 +236,9 @@ function ExamRunning() {
 
   return (
     <div class={`exam${focusMode.value ? ' focus-mode' : ''}${guideStep.value !== null ? ' guided' : ''}`} inert={blocked} lang={langAttr(s.paper, notebook)}>
-      {/* In an exam: which exam, whether Bolpen is listening, the time, help and settings, and nothing
-          else. The question numbers are in the palette, and writing tools are in the bar below. */}
+      {/* In an exam: which exam, whether Bolpen is listening, the time, the calculator when allowed,
+          help and settings, and nothing else. The question numbers are in the palette, and writing
+          tools are in the bar below. */}
       <header class={`topbar${notebook ? '' : ' exam-top'}`}>
         <Wordmark small />
         {notebook ? (
@@ -278,6 +282,7 @@ function ExamRunning() {
             {fmtTime(left)}
           </span>
         )}
+        <CalculatorButton />
         <button class="icon-btn" onClick={() => (helpOpen.value = true)} aria-label={tr.whatCanISay} title={tr.whatCanISay}>
           <Icon name="help" />
         </button>
@@ -300,7 +305,7 @@ function ExamRunning() {
             <strong>{tr.bolpenSays}</strong> {lastSpoken.value.text}
           </p>
         )}
-        <div class={`exam-body${notebook ? '' : ' has-cbt'}`}>
+        <div class={`exam-body${notebook ? '' : ' has-cbt'}${calc.value.open ? ' calc-open' : ''}`}>
         <article class={`paper${mode === 'diagram' ? ' is-diagram' : ''}`}>
           <header class="paper-head">
             <div class="paper-q" style={{ flex: 1 }}>
@@ -415,6 +420,7 @@ function ExamRunning() {
         </article>
         {!notebook && (
           <>
+            <CalculatorPanel />
             <QuestionPalette />
             <PaletteLegend />
           </>
@@ -425,7 +431,6 @@ function ExamRunning() {
       <Dock menu={notebook ? undefined : menu} />
       <ConfirmBar />
       <HelpOverlay />
-      <Calculator />
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {announce.value}
       </div>

@@ -10,7 +10,7 @@ const PAPER = [
   'Q2 [2 marks] [mode: nat]: 6 V across 3 ohm drives a current, in amperes, of',
 ].join('\n');
 
-async function examWith(page: Page, calculator: boolean) {
+async function examWith(page: Page, calculator: boolean, prefs: Record<string, string> = {}) {
   await page.goto('/');
   await page.evaluate(async () => {
     localStorage.clear();
@@ -20,6 +20,8 @@ async function examWith(page: Page, calculator: boolean) {
       q.onsuccess = q.onerror = q.onblocked = r;
     });
   });
+  // Display settings saved on this computer.
+  await page.evaluate((p) => Object.entries(p).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))), prefs);
   await page.goto('/setup');
   await page.getByLabel('Question paper text').fill(PAPER);
   if (calculator) await page.getByTestId('calculator-mode').check();
@@ -83,4 +85,64 @@ test('an exam that does not allow the calculator has no Calculator button', asyn
   await expect(page.getByTestId('calc-toggle')).toHaveCount(0);
   await say(page, 'calculator');
   await expect(page.getByTestId('calc-panel')).toHaveCount(0);
+});
+
+const box = async (page: Page, testid: string) => (await page.getByTestId(testid).boundingBox())!;
+type Box = { x: number; y: number; width: number; height: number };
+const apart = (a: Box, b: Box) => a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
+
+for (const [name, prefs] of [
+  ['as it opens', {}],
+  ['in large print, 24 point bold, and high contrast', { 'bolpen.textSize': 'larger', 'bolpen.theme': 'contrast' }],
+] as const) {
+  test(`the calculator is beside the answer and the palette, never over them, ${name}`, async ({ page }) => {
+    await examWith(page, true, prefs);
+    if ('bolpen.textSize' in prefs) {
+      await expect(page.locator('html')).toHaveAttribute('data-text', 'larger');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
+    }
+    await say(page, 'go to question 2');
+    const before = await box(page, 'palette');
+    await say(page, 'calculate 6 divided by 3');
+    await expect(page.getByTestId('calc-result')).toHaveText('2');
+    const panel = await box(page, 'calc-panel');
+    const right = (b: Box) => Math.round(b.x + b.width);
+    // To the right of the question and the answer, and the palette still at the right edge.
+    for (const t of ['question-text', 'nat-input', 'answer']) expect(right(await box(page, t)), t).toBeLessThanOrEqual(panel.x);
+    const palette = await box(page, 'palette');
+    expect(right(panel)).toBeLessThanOrEqual(palette.x);
+    expect(right(palette)).toBeGreaterThanOrEqual(right(before));
+    // All of it is on the screen, clear of the header's button and the typing box, with every key in it.
+    for (const t of ['calc-toggle', 'timer', 'type-input', 'gate-submit', 'gate-save-next']) expect(apart(panel, await box(page, t)), t).toBe(true);
+    for (const t of ['calc-close', 'calc-memory-clear', 'calc-equals', 'calc-plus']) await expect(page.getByTestId(t)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByTestId('calc-close').click();
+    await expect(page.getByTestId('calc-panel')).toHaveCount(0);
+    await expect(page.getByTestId('calc-toggle')).toBeFocused();
+  });
+}
+
+test('on a phone the calculator is under the answer, in view, and no wider than the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await examWith(page, true);
+  await page.getByTestId('calc-toggle').click();
+  await expect(page.getByTestId('calc-line')).toBeInViewport();
+  await expect(page.getByTestId('calc-equals')).toBeInViewport();
+  expect(apart(await box(page, 'calc-panel'), await box(page, 'answer'))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('in the guided tour the calculator and its button are clear of the guide', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.goto('/');
+  await page.getByTestId('start-guide').click();
+  await expect(page.getByTestId('coach')).toBeVisible();
+  await page.getByTestId('calc-toggle').click();
+  const panel = await box(page, 'calc-panel');
+  expect(apart(panel, await box(page, 'coach'))).toBe(true);
+  expect(apart(panel, await box(page, 'answer'))).toBe(true);
 });

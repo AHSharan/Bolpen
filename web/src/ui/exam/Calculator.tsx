@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'preact/hooks';
 import { calc, calcAllowed, calcKey, closeCalculator, openCalculator, setAngle, typeSum, type CalcVia } from '../../state/exam-calc';
 import './calculator.css';
 
-// The on-screen scientific calculator, as in GATE: a button that opens a small panel beside the
-// answer. Only exams that allow it show the button. It never writes into the answer.
+// The on-screen scientific calculator, as in GATE: a button in the header opens it in a column of
+// its own, so the question, the answer and the calculator are all in view. Only exams that allow it
+// show the button. It never writes into the answer.
 
 type Kind = 'num' | 'op' | 'fn' | 'mem' | 'del' | 'eq';
 interface Key {
@@ -59,53 +60,63 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 /** The key's name for screen readers and speech input: what is printed on it first, then what it does ("MC, memory clear"). */
 const spoken = (x: Key) => (x.label === x.name || !/\p{L}/u.test(x.label) ? x.name : `${x.label}, ${x.name.toLowerCase()}`);
 
-/** The Calculator button and, when it is open, the panel. Shown only when the exam allows it. */
-export function Calculator() {
-  const launch = useRef<HTMLButtonElement>(null);
+const BUTTON_ID = 'calc-button';
+
+/** Closed by tapping or with the keyboard: the focus goes back to the button that opened it. */
+function close(via: CalcVia) {
+  void closeCalculator(via);
+  document.getElementById(BUTTON_ID)?.focus();
+}
+
+/** The Calculator button, in the exam's header where it covers nothing. Shown only when the exam allows it. */
+export function CalculatorButton() {
   // Leaving the exam screen (to the review page, say) closes it, so it does not listen unseen.
   useEffect(() => () => void closeCalculator('left'), []);
   if (!calcAllowed.value) return null;
   const open = calc.value.open;
-  const close = (via: CalcVia) => {
-    void closeCalculator(via);
-    launch.current?.focus();
-  };
   return (
-    <>
-      <button
-        ref={launch}
-        type="button"
-        class={`calc-launch${open ? ' on' : ''}`}
-        aria-expanded={open}
-        aria-controls="calc-panel"
-        aria-label="Calculator"
-        title='Or say "calculator"'
-        onClick={() => (open ? close('tap') : void openCalculator('tap'))}
-        data-testid="calc-toggle"
+    <button
+      id={BUTTON_ID}
+      type="button"
+      class={`calc-launch${open ? ' on' : ''}`}
+      aria-expanded={open}
+      aria-controls="calc-panel"
+      aria-label="Calculator"
+      title='Or say "calculator"'
+      onClick={() => (open ? close('tap') : void openCalculator('tap'))}
+      data-testid="calc-toggle"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
-        </svg>
-        <span class="calc-launch-text">Calculator</span>
-      </button>
-      {open && <Panel close={close} />}
-    </>
+        <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+      </svg>
+      <span class="calc-launch-text">Calculator</span>
+    </button>
   );
 }
 
-function Panel({ close }: { close: (via: CalcVia) => void }) {
+/** The open calculator: a column of its own between the paper and the question palette. */
+export function CalculatorPanel() {
+  return calc.value.open ? <Panel /> : null;
+}
+
+function Panel() {
+  const panel = useRef<HTMLElement>(null);
   const box = useRef<HTMLInputElement>(null);
-  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true });
+    // On a narrow screen it is under the answer: bring it into view.
+    panel.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   const c = calc.value;
   const r = c.shown?.result;
 
@@ -123,9 +134,9 @@ function Panel({ close }: { close: (via: CalcVia) => void }) {
 
   return (
     <section
+      ref={panel}
       id="calc-panel"
       class="calc"
-      role="dialog"
       aria-label="Calculator"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
