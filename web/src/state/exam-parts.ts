@@ -1,11 +1,18 @@
 import type { Paper, Question } from '@shared/paper';
 import { lossText, partName, partsOf, placeOf, tabsOf } from '@shared/parts';
+import { commandKey, normaliseContent, removeFillers } from '../interpreter/normalise';
 import type { Strings } from '../ui/i18n';
 
 // What the student sees and hears on arriving in another part or section of the paper.
 
 /** Whether the paper has tabs: more than one part, or one part in sections. */
 export const inParts = (paper: Pick<Paper, 'parts' | 'questions'>) => tabsOf(paper).length > 1;
+
+/** Whether what was said is exactly the name printed on one of the paper's tabs ("mathematics"). */
+export function isTabName(said: string, paper: Pick<Paper, 'parts' | 'questions'>): boolean {
+  const key = commandKey(removeFillers(normaliseContent(said)));
+  return inParts(paper) && tabsOf(paper).some((t) => commandKey(t.title) === key);
+}
 
 export interface Arrival {
   /** "Chemistry · Section A, Multiple choice", for the notice on screen. */

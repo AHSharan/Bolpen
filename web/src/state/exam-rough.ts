@@ -6,7 +6,9 @@ import { commandKey, normaliseContent, removeFillers } from '../interpreter/norm
 import type { Mode } from '../interpreter/types';
 import { earcon } from '../speech/earcons';
 import type { Utterance } from '../speech/types';
+import { examLang, stringsFor } from '../ui/i18n';
 import { emptyAnswer, newId } from './editor';
+import { isTabName } from './exam-parts';
 import { confirmPrompt, currentQuestion, log, paperQuestion, paused, session, setAnswer, showChip, spelling } from './exam';
 
 // Rough work is a rough sheet: words, lines of maths and as many diagrams as the student needs, in
@@ -141,6 +143,10 @@ export async function handleRoughStep(u: Utterance): Promise<boolean> {
   if ((paused.value && u.via !== 'tap') || confirmPrompt.value || spelling.value !== null) return false;
   const step = roughStep(u.transcript, s.ui.mode);
   if (!step) return false;
+  // On a choice or number question of a paper with a Mathematics part, the part and this switch
+  // share a word. Each has the name printed on it: "maths" is the switch, "mathematics" the tab.
+  const onSwitch = commandKey(stringsFor(examLang(s.paper)).modeName.maths) === commandKey(removeFillers(normaliseContent(u.transcript)));
+  if (step === 'maths' && !onSwitch && !s.ui.rough && isObjective(q.mode) && isTabName(u.transcript, s.paper)) return false;
   if (step === 'diagram' || step === 'next_diagram') await newDiagram(q, u, step);
   else await leaveFor(step === 'maths' ? 'maths' : 'text', q, u);
   return true;
