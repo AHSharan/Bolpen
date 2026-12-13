@@ -79,21 +79,20 @@ export function Home() {
     await beginFinishedDemo();
   }
 
-  // The same words as the buttons, so the front page works by voice too (after "go home" or Back).
+  // The same words as the buttons, so the front page still answers someone already using voice
+  // (after "go home" or Back). People tap here, so the page and its voice bar offer no words to say.
   const voice: NavCommand[] = [
-    { say: ['student', "i'm a student", 'i am a student', 'student space'], hint: 'Student', run: () => navigate('/student') },
-    { say: ['teacher', "i'm a teacher", 'i am a teacher', 'teacher space'], hint: 'Teacher', run: () => navigate('/teacher') },
+    { say: ['student', "i'm a student", 'i am a student', 'student space'], run: () => navigate('/student') },
+    { say: ['teacher', "i'm a teacher", 'i am a teacher', 'teacher space'], run: () => navigate('/teacher') },
     {
       say: ['invigilator', "i'm the invigilator", 'i am the invigilator', 'administrator', 'exam room'],
-      hint: 'Invigilator',
       run: () => navigate('/invigilator'),
     },
-    ...openExamCommands(open, leave),
+    ...openExamCommands(open, leave).map(({ hint: _hint, ...c }) => c),
     ...(demo
       ? [
           {
             say: ['try it now', 'try it', 'guided demo', 'guided tour', 'start the guided demo', 'show me how it works', 'take the tour'],
-            hint: 'Guided tour',
             run: guided,
           },
           { say: ['try the sample exam', 'try the sample exam on my own', 'sample exam', 'try the sample exam on your own'], run: own },
@@ -102,11 +101,10 @@ export function Home() {
       : [
           {
             say: ['start your exam', 'start my exam', 'start the exam', 'join an exam', 'i have a start code'],
-            hint: 'I have a start code',
             run: own,
           },
         ]),
-    { say: ['check a sheet', 'check an answer sheet', 'check a answer sheet', 'verify a sheet'], hint: 'Check a sheet', run: () => navigate('/verify') },
+    { say: ['check a sheet', 'check an answer sheet', 'check a answer sheet', 'verify a sheet'], run: () => navigate('/verify') },
     { say: ['accuracy', 'show accuracy', 'accuracy check', 'how accurate is it'], run: () => navigate('/accuracy') },
   ];
 
@@ -122,14 +120,6 @@ export function Home() {
             </h1>
             <p class="lp-lede">
               For students who cannot hold a pen. Words, maths and diagrams go on the sheet exactly as said, signed, and playable in the student's own voice.
-            </p>
-            <p class="lp-say">
-              <Icon name="mic" />
-              <span>
-                Say or tap. Try {mine && <strong>"continue my exam"</strong>}
-                {mine && ', '}
-                <strong>"student"</strong> or <strong>{demo ? '"guided tour"' : '"teacher"'}</strong>.
-              </span>
             </p>
           </div>
           {/* With no exam open here: one live example of a spoken phrase being written. */}
@@ -161,19 +151,12 @@ export function Home() {
         <section class="lp-section" aria-labelledby="who">
           <div class="lp-section-head">
             <h2 id="who">Who are you?</h2>
-            <p class="lp-label">Say your role or tap a card</p>
           </div>
           <nav class="lp-roles" aria-label="Who are you?">
             {WAYS.map((w) => (
-              <button
-                key={w.role}
-                class={`lp-role accent-${w.role}`}
-                onClick={() => navigate(`/${w.role}`)}
-                data-testid={w.testid}
-              >
+              <button key={w.role} class={`lp-role accent-${w.role}`} onClick={() => navigate(`/${w.role}`)} data-testid={w.testid}>
                 <span class="lp-role-top">
                   <Icon name={ROLE_ICON[w.role]} size={28} />
-                  <span class="lp-chip">say "{w.role}"</span>
                 </span>
                 <span class="lp-role-text">
                   <span class="lp-role-title">
@@ -187,7 +170,13 @@ export function Home() {
           {demo ? (
             <p class="lp-try">
               <span class="muted">New here?</span>{' '}
-              <button class="link-btn strong" onClick={guided} disabled={busy || blocked} aria-describedby={blocked ? 'front-why' : undefined} data-testid="start-guide">
+              <button
+                class="link-btn strong"
+                onClick={guided}
+                disabled={busy || blocked}
+                aria-describedby={blocked ? 'front-why' : undefined}
+                data-testid="start-guide"
+              >
                 Take the 5-minute guided tour
               </button>
               <span class="muted" aria-hidden="true">
