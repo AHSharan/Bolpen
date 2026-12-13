@@ -71,6 +71,12 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await audit(page, 'teacher sign-in');
   await page.getByTestId('signin-submit').click();
   await expect(page.getByTestId('signed-in-as')).toContainText('Kavita Deshpande');
+  // The teacher's home is Today: exams today and what needs the teacher.
+  await expect(page.getByTestId('today-strip')).toBeVisible();
+  await expect(page.getByTestId('needs-you')).toBeVisible();
+  await audit(page, 'teacher today');
+  await page.getByTestId('nav-papers').click();
+  await expect(page).toHaveURL(/\/teacher\/papers$/);
   await expect(page.getByTestId('paper')).toHaveCount(7);
   await audit(page, 'papers');
 
@@ -83,7 +89,7 @@ test('teacher sets an exam; candidates log in and wait; the invigilator starts, 
   await expect(page.getByTestId('paper-summary')).toContainText('2 questions, 5 marks');
   await audit(page, 'new paper');
   await page.getByTestId('save-paper').click();
-  await expect(page).toHaveURL(/\/teacher$/);
+  await expect(page).toHaveURL(/\/teacher\/papers$/);
   await expect(page.getByTestId('paper').first()).toContainText('Light, unit test');
 
   // A new student with compensatory time.

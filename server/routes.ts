@@ -6,6 +6,7 @@ import { describeChange, diffValues } from '../shared/diff';
 import { sha256Hex } from '../shared/hash';
 import type { Config } from './config';
 import { markSheet } from '../shared/marks';
+import { MarksStore, teacherMarksRouter } from './teacher-marks';
 import { centreRouter, CentreStore } from './centre';
 import { loadOrCreateCentreKey } from './keys';
 import { Storage } from './storage';
@@ -28,6 +29,20 @@ export async function apiRouter(config: Config): Promise<Router> {
   const r = Router();
   r.use(express.json({ limit: `${config.maxUploadMb}mb` }));
 
+  // The teacher's marks for written answers, and the checks and flags Results shows (teacher-marks.ts).
+  const examPaper = (examId: unknown) => {
+    const exam = typeof examId === 'string' ? centre.exams().find((e) => e.id === examId) : undefined;
+    return exam ? centre.paper(exam.paperId) : undefined;
+  };
+  const teacherMarks = new MarksStore(config.dataDir, () => key.publicKeyHex);
+  r.use(
+    teacherMarksRouter(
+      teacherMarks,
+      (id) => storage.load(id),
+      (b) => examPaper(b.events?.find((e) => e.type === 'session_start')?.data?.centreExam),
+    ),
+  );
+
   r.get('/health', (_req, res) => {
     res.json({ ok: true });
   });
@@ -48,7 +63,12 @@ export async function apiRouter(config: Config): Promise<Router> {
     const bundle = req.body?.bundle as Bundle | undefined;
     const audioIn = (req.body?.audio ?? {}) as Record<string, string>;
     if (!isBundle(bundle)) return res.status(400).json({ error: 'Not a Bolpen bundle.' });
-    if (!audioIn || typeof audioIn !== 'object' || Array.isArray(audioIn) || Object.entries(audioIn).some(([k, v]) => !/^[0-9a-f]{64}$/.test(k) || typeof v !== 'string'))
+    if (
+      !audioIn ||
+      typeof audioIn !== 'object' ||
+      Array.isArray(audioIn) ||
+      Object.entries(audioIn).some(([k, v]) => !/^[0-9a-f]{64}$/.test(k) || typeof v !== 'string')
+    )
       return res.status(400).json({ error: 'The voice recordings are not readable.' });
     delete bundle.submission;
 
@@ -62,7 +82,8 @@ export async function apiRouter(config: Config): Promise<Router> {
     const audio: Record<string, Buffer> = {};
     for (const [sha, b64] of Object.entries(audioIn)) {
       const buf = Buffer.from(b64, 'base64');
-      if ((await sha256Hex(new Uint8Array(buf))) !== sha) return res.status(400).json({ error: `Audio clip ${sha.slice(0, 8)} does not match its fingerprint.` });
+      if ((await sha256Hex(new Uint8Array(buf))) !== sha)
+        return res.status(400).json({ error: `Audio clip ${sha.slice(0, 8)} does not match its fingerprint.` });
       audio[sha] = buf;
     }
 
@@ -82,9 +103,10 @@ export async function apiRouter(config: Config): Promise<Router> {
   });
 
   // The answer sheets the centre holds, newest first (teachers' results; a student's own sheets with ?roll=).
-  r.get('/submissions', (req, res) => {
+  r.get('/submissions', async (req, res) => {
     const roll = typeof req.query.roll === 'string' ? req.query.roll.trim().toLowerCase() : '';
-    res.json(storage.list(marksFor).filter((s) => !roll || s.roll.toLowerCase() === roll));
+    const review = roll ? undefined : (b: Bundle, id: string, examId: string | undefined) => teacherMarks.review(id, b, examPaper(examId)?.key);
+    res.json(await teacherMarks.withChecks(storage.list(marksFor, review).filter((s) => !roll || s.roll.toLowerCase() === roll)));
   });
 
   r.get('/submissions/:id', (req, res) => {

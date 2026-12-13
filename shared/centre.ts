@@ -21,6 +21,18 @@ export interface Student {
   dob?: string;
   /** How this student sees and hears the exam, applied at the exam computer from the candidate login (see shared/access.ts). */
   access?: AccessProfile;
+
+  // ---- Exam support, set in the side panel on the teacher's Students page. ----
+  // All optional: missing means none. On a change, a missing field keeps what is stored and
+  // null clears it (server/centre.ts studentFields). Extra time is `compensatory` above.
+  /** Who writes for the student: a person in the room, or Bolpen writing what the student says. */
+  scribe?: 'person' | 'bolpen';
+  /** The paper is read aloud to the student. */
+  readingHelp?: boolean;
+  /** Every language the student may answer in, the preferred one (`lang`) first. Missing: `lang` only. */
+  answerLangs?: Lang[];
+  /** What the support rests on: the kind of certificate and a short reference ("UDID on file", at most 60 characters). Never the document itself. */
+  certificate?: { kind: 'udid' | 'medical' | 'other'; note?: string };
 }
 
 export interface CentrePaper {
@@ -34,6 +46,8 @@ export interface CentrePaper {
   display?: AccessProfile;
   /** The answer key from the paper's answer lines: only the teacher's screens see it, never a student's computer. */
   key?: AnswerKey;
+  /** The marking guide from the paper's guide: lines, by question id: for the teacher marking, never for a student's computer. */
+  guide?: Record<string, string>;
   createdAt: string;
 }
 
@@ -64,9 +78,9 @@ export interface CentreExam {
   createdAt: string;
 }
 
-/** When an exam is planned to be over: its length, with the 20 minutes per hour when it is allowed. */
+/** When an exam is planned to be over: its length, with the 20 minutes per hour (at least 5 minutes) when it is allowed. */
 export function plannedEnd(e: Pick<CentreExam, 'startsAt' | 'durationMin' | 'compensatory'>): number {
-  return Date.parse(e.startsAt) + (e.durationMin + (e.compensatory ? Math.ceil((e.durationMin * 20) / 60) : 0)) * 60_000;
+  return Date.parse(e.startsAt) + (e.durationMin + (e.compensatory ? Math.max(5, Math.ceil((e.durationMin * 20) / 60)) : 0)) * 60_000;
 }
 
 /** What one student's exam is doing right now, sent by the student's laptop every few seconds. */
