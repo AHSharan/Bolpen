@@ -413,3 +413,15 @@
     padding-right: 16px;
   }
 }
+
+/* The squared paper runs under the whole front page, not only the top band, so the page reads as
+   one sheet. Cards and the demo room keep their own paper on top of it. */
+body:has(main.lp) {
+  background-color: var(--surface-2);
+  background-image: linear-gradient(var(--hair) 1px, transparent 1px), linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.lp-hero-band {
+  background: none;
+  border-bottom: 0;
+}
