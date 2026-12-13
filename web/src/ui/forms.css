@@ -1,0 +1,168 @@
+/* ==========================================================================
+   Form fields everywhere, in the answer-booklet look: the label above, a short hint below,
+   a clear 1.5 px edge in the theme's --edge (3:1 or more on paper, in light, dark and high
+   contrast), a teal line under the field that has focus, and errors in red, in words.
+   Loaded after styles.css and theme-booklet.css with the same weight as their field rules, so
+   it wins over them; a component's own rules, loaded later, still win. The answer boxes of the
+   exam itself (typebox, voice bar) keep their own look.
+   ========================================================================== */
+
+:is(
+    input[type='text'],
+    input[type='email'],
+    input[type='search'],
+    input[type='number'],
+    input[type='date'],
+    input[type='time'],
+    input[type='datetime-local'],
+    input[type='password'],
+    input[type='tel'],
+    input[type='url'],
+    input:not([type]),
+    select,
+    textarea
+  ):where(:not(.typebox *, .voicebar *, .voicebar-type *)) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-family: var(--sans, inherit);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--edge, var(--ink-2));
+  border-radius: var(--r-m, 6px);
+  box-shadow: none;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+textarea:where(:not(.typebox *, .voicebar *, .voicebar-type *)) {
+  min-height: 6.5em;
+  resize: vertical;
+}
+
+select:where(:not(.typebox *, .voicebar *)) {
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+/* Placeholders are examples, in the quieter ink (still 4.5:1 on paper in every theme). */
+:is(input, textarea)::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+/* Focus: the edge turns teal and a teal writing line runs under the field. */
+:is(input, select, textarea):where(:not(.typebox *, .voicebar *, .voicebar-type *)):focus,
+:is(input, select, textarea):where(:not(.typebox *, .voicebar *, .voicebar-type *)):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+/* Errors: a red edge and line; the words go beside it (.field-error), never colour alone. */
+:is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--red);
+  box-shadow: inset 0 -3px 0 var(--red);
+}
+:is(input, select, textarea)[aria-invalid='true']:focus {
+  border-color: var(--red);
+  box-shadow:
+    inset 0 -3px 0 var(--red),
+    0 0 0 2px var(--accent);
+}
+
+:is(input, select, textarea):disabled {
+  border-style: dashed;
+  color: var(--ink-3);
+  background: var(--surface-2);
+  cursor: not-allowed;
+}
+input[readonly],
+textarea[readonly] {
+  background: var(--surface-2);
+}
+
+/* The label above its field, the hint below it. */
+label.field,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.field > :is(input, select, textarea) {
+  font-weight: 400;
+}
+.field-hint,
+.field > small,
+.field > .hint {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--red);
+}
+.field-error::before {
+  content: '!';
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.2em;
+  height: 1.2em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+/* Checkboxes and radios: big enough to hit, in teal. */
+input[type='checkbox'],
+input[type='radio'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+/* The paper's text is a format: it keeps a fixed-width face. */
+textarea.paper-text {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+/* Dates and times use the theme's colours for their pickers. */
+:root[data-theme='dark'] :is(input[type='date'], input[type='time'], select) {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) :is(input[type='date'], input[type='time'], select) {
+    color-scheme: dark;
+  }
+}
+
+/* Windows high contrast: the system's own colours, with the focus still shown. */
+@media (forced-colors: active) {
+  :is(input, select, textarea):focus {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+  :is(input, select, textarea)[aria-invalid='true'] {
+    border-color: Mark;
+  }
+}

@@ -33,6 +33,8 @@ import '@fontsource/atkinson-hyperlegible/700.css';
 import 'katex/dist/katex.min.css';
 import './ui/styles.css';
 import './ui/theme-booklet.css';
+// Every form field in one booklet look (after the two above, so it wins over their field rules).
+import './ui/forms.css';
 import './state/prefs';
 import { App } from './app';
 import { loadServerConfig } from './state/setup';
