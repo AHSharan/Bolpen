@@ -83,6 +83,12 @@ describe('writing a question', () => {
     const was = 'Q1 [2 marks] [lang: hi] [mode: text]: पहला\nvocab: प्रकाश\ndescribe: a lens\nQ2: Two?';
     expect(setQuestion(was, 1, { text: 'दूसरा', mode: 'nat', marks: 1, options: ['x', 'y'], answer: '5' })).toBe('Q1 [mode: nat] [lang: hi]: दूसरा\nanswer: 5\nvocab: प्रकाश\ndescribe: a lens\nQ2: Two?');
   });
+  it('keeps the marking guide, which is the teacher’s own', () => {
+    const was = 'Q1 [2 marks]: Why?\nguide: names scattering\nQ2: Two?';
+    const t = setQuestion(was, 1, { text: 'Why is it blue?', mode: 'text', marks: 2, options: [], answer: '' });
+    expect(t).toBe('Q1 [2 marks]: Why is it blue?\nguide: names scattering\nQ2: Two?');
+    expect(parsePaper(t).guide).toEqual({ Q1: 'names scattering' });
+  });
   it('a bar in an option does not split it', () => {
     const t = setQuestion('Q1: …', 1, { text: 'The modulus is', mode: 'mcq', marks: 1, options: ['|z|', 'z'], answer: 'A' });
     expect(parsePaper(t).paper.questions[0].options).toEqual(['∣z∣', 'z']);

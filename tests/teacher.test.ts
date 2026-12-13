@@ -21,9 +21,9 @@ describe("the teacher's papers and exams after Save", () => {
 import { supportNeeds } from '../web/src/state/teacher';
 
 describe('a student card in Set an exam', () => {
-  it('shows every support need, not only compensatory time', () => {
+  it('shows every support need, not only extra time', () => {
     const s = { id: 's', name: 'A', roll: '1', group: '10 A', compensatory: true, lang: 'hi', access: { textSize: 'large', readAloud: true } } as any;
-    expect(supportNeeds(s)).toEqual(['Compensatory time', 'Large print 18 pt', 'Questions read aloud', 'Answers in हिंदी']);
+    expect(supportNeeds(s)).toEqual(['Extra time 20 min per hour', 'Large print 18 pt', 'Questions read aloud', 'Answers in हिंदी']);
     expect(supportNeeds({ ...s, compensatory: false, lang: 'en', access: undefined })).toEqual([]);
   });
 });

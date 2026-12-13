@@ -105,7 +105,7 @@ test('a paper made with the buttons alone saves, and its parts are kept', async 
   }
   await page.getByTestId('paper-title').fill('Two parts');
   await page.getByTestId('save-paper').click();
-  await expect(page).toHaveURL(/\/teacher$/);
+  await expect(page).toHaveURL(/\/teacher\/papers$/);
   const papers = (await (await page.request.get('/api/centre/papers')).json()) as { title: string; source: string }[];
   expect(papers.find((p) => p.title === 'Two parts')!.source).toBe('part: Part A\nQ1: State Ohm’s law.\npart: Part B\nQ2: What is a catalyst?');
 });

@@ -12,6 +12,7 @@ import { Icon } from '../../components/Icon';
 import { Empty, PageHead, SpaceShell, spaceCommands } from '../../components/SpaceShell';
 import { problem, useLoad } from '../../useLoad';
 import './teacher.css';
+import './exam-detail.css';
 
 /** Every exam the teacher has set: live, coming up and finished. */
 export function Exams() {
@@ -88,7 +89,17 @@ export function Exams() {
                         {whenText(e.startsAt)}
                       </span>
                       <h3 class="item-title" lang={paperTitleLang({ title: e.title })}>
-                        {e.title}
+                        <a
+                          href={`/teacher/exams/${e.id}`}
+                          class="exam-open"
+                          onClick={(ev) => {
+                            ev.preventDefault();
+                            navigate(`/teacher/exams/${e.id}`);
+                          }}
+                          data-testid="exam-open"
+                        >
+                          {e.title}
+                        </a>
                       </h3>
                       <p class="muted small">
                         {paperTitle(e.paperId)} · {e.studentIds.length} {e.studentIds.length === 1 ? 'student' : 'students'} · {lengthText(e)}

@@ -1,0 +1,177 @@
+/* The teacher's Results page: one exam at a time, four numbers, filters, a row per sheet. */
+
+.results-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 18px;
+}
+.results-pick label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.results-label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.results-pick select {
+  min-height: 44px;
+  max-width: min(32rem, 80vw);
+  font: inherit;
+}
+.results-pick .btn.primary {
+  margin-left: auto;
+}
+
+/* Four numbers, like the totals box on the cover of a marked booklet. */
+.results-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 18px;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--hair-2);
+}
+.results-stats > div {
+  padding: 12px 16px 14px;
+  border-left: 1px solid var(--hair);
+}
+.results-stats > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.results-stats dt {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.results-stats dd {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.results-stats dd small {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  color: var(--ink-3);
+}
+.results-stats .warn dd {
+  color: var(--red);
+}
+
+.results-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.filter-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--hair-2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.filter-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.filter-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.filter-count {
+  margin-left: 4px;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--ink-3);
+}
+
+.results-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.results-table tbody th {
+  font-weight: 400;
+}
+.result-name {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.result-sub {
+  display: block;
+}
+.result-flags {
+  display: block;
+  margin-top: 2px;
+  color: var(--red);
+}
+.sheet-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 0.7rem;
+}
+.sheet-check svg {
+  width: 1em;
+  height: 1em;
+}
+.sheet-check.ok {
+  color: var(--green);
+}
+.sheet-check.bad {
+  color: var(--red);
+  font-weight: 600;
+}
+
+/* A rubber stamp: straight, inked outline, capitals. Red only for a flag. */
+.stamp {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--r-s);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.stamp.to-mark {
+  color: var(--accent);
+}
+.stamp.flagged {
+  color: var(--red);
+}
+.stamp.marked {
+  color: var(--green);
+}
+
+@media (max-width: 720px) {
+  .results-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .results-stats > div:nth-child(3) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .results-pick .btn.primary {
+    margin-left: 0;
+  }
+}
