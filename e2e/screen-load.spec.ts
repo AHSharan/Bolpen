@@ -43,3 +43,20 @@ test('when nothing arrives the page says so, and opens by itself once the connec
   await page.getByTestId('screen-again').click();
   await expect(page.getByTestId('answer')).toBeVisible();
 });
+
+test('the exam opens although its code arrives in the moment between drawing the empty page and looking for it', async ({ page }) => {
+  // A busy computer: what a page does after it is drawn comes late (the screens' own timer is 35 ms).
+  await page.addInitScript(() => {
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) => later(run, ms === 35 ? 500 : ms, ...rest)) as typeof window.setTimeout;
+    window.requestAnimationFrame = () => 0;
+  });
+  await page.route(EXAM_JS, async (route) => {
+    await page.waitForURL('**/exam');
+    await route.continue();
+  });
+  await page.goto('/');
+  // The front page asks for the exam's code in the background, before the click.
+  await Promise.all([page.waitForRequest(EXAM_JS), page.getByTestId('try-demo').click()]);
+  await expect(page.getByTestId('answer')).toBeVisible();
+});

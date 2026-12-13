@@ -25,7 +25,9 @@ function lazy<P extends object = Record<string, never>>(load: () => Promise<unkn
       let timer: ReturnType<typeof setTimeout>;
       tryIt.current = () => {
         clearTimeout(timer);
-        if (!alive || Loaded) return;
+        if (!alive) return;
+        // It may have arrived after the empty page was drawn and before this ran: draw the screen now.
+        if (Loaded) return rerender((n) => n + 1);
         fetch().then(
           () => alive && rerender((n) => n + 1),
           () => {
