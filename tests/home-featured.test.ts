@@ -15,7 +15,7 @@ describe('the demo exam room on the front page', () => {
       { id: 'e-telugu', status: 'live', types: lang },
       { id: 'e-gate', status: 'scheduled', types: 'MCQ · MSQ · NAT' },
     ];
-    expect([...featured(exams)]).toEqual(['e-today', 'e-gate']);
+    expect([...featured(exams)]).toEqual(['e-today']);
     // A centre without the demo exams: the first exam of each kind of paper.
     expect([...featured(exams.filter((e) => e.id !== 'e-today' && e.id !== 'e-gate'))]).toEqual(['e-hindi']);
     vi.unstubAllGlobals();

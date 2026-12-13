@@ -26,9 +26,9 @@ function store() {
 }
 
 describe('Calculator allowed', () => {
-  it('is on for the GATE demo exam only', () => {
+  it('is on for the main demo exam and the GATE demo exam only', () => {
     const { exams } = sampleCentre(new Date(2026, 11, 13, 9, 0));
-    expect(exams.filter((e) => e.calculator).map((e) => e.id)).toEqual(['e-gate']);
+    expect(exams.filter((e) => e.calculator).map((e) => e.id)).toEqual(['e-today', 'e-gate']);
     expect(exams.every((e) => typeof e.calculator === 'boolean')).toBe(true);
   });
 
@@ -46,7 +46,9 @@ describe('Calculator allowed', () => {
     const gate = exams.find((e) => e.id === 'e-gate')!;
     const today = exams.find((e) => e.id === 'e-today')!;
     expect(setupFromCentre(gate, paper(gate.paperId), students[0]).calculator).toBe(true);
-    expect(setupFromCentre(today, paper(today.paperId), students[0]).calculator).toBe(false);
+    expect(setupFromCentre(today, paper(today.paperId), students[0]).calculator).toBe(true);
+    const hindi = exams.find((e) => e.id === 'e-hindi')!;
+    expect(setupFromCentre(hindi, paper(hindi.paperId), students[0]).calculator).toBe(false);
     // An exam saved before the setting existed has no value: no calculator.
     const { calculator: _, ...older } = gate;
     expect(setupFromCentre(older, paper(gate.paperId), students[0]).calculator).toBe(false);

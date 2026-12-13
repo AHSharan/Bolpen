@@ -321,7 +321,7 @@ function paperTypes(source: string | undefined): string {
  * one; elsewhere, the first exam of each kind of paper.
  */
 export function featured(exams: { id: string; status: string; types: string }[]): Set<string> {
-  // The demo shows two exams: the main one and the GATE-style one with its calculator.
+  // The demo shows one exam: the main one, with every kind of question and the calculator.
   const out = new Set<string>(exams.filter((e) => FEATURED.includes(e.id)).map((e) => e.id));
   if (out.size) return out;
   // A centre without those exams: the first exam of each kind of paper.
@@ -333,7 +333,7 @@ export function featured(exams: { id: string; status: string; types: string }[])
   return out;
 }
 
-const FEATURED = ['e-today', 'e-gate'];
+const FEATURED = ['e-today'];
 
 /**
  * In the demo: today's exams, each one an exam computer here and an invigilator's board in a

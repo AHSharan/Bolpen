@@ -138,7 +138,7 @@ export const DEMO_UNLOCKED = new Set(['e-today', 'e-gate']);
 
 export const DEMO_EXAMS: [string, string, string, number, boolean?, boolean?][] = [
   // The English exam shows the camera: the student is asked first, and No thanks still lets them write.
-  ['e-today', 'p-class10', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN, true],
+  ['e-today', 'p-class10', 'Science and Maths, Term 2', SAMPLE_DURATION_MIN, true, true],
   ['e-hindi', 'p-hi', 'हिंदी · Science and maths test', 30],
   ['e-marathi', 'p-mr', 'मराठी · Science and maths test', 30],
   ['e-telugu', 'p-te', 'తెలుగు · Science and maths test', 30],
