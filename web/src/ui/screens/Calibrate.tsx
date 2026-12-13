@@ -120,8 +120,7 @@ export function Calibrate() {
     let reading = false;
     let over = false;
     /** The first and last moment of voice in this sentence. */
-    let from = 0;
-    let to = 0;
+    const voice = { from: 0, to: 0 };
     const off = shared
       ? () => {}
       : mic.onChunk((chunk) => {
@@ -135,8 +134,8 @@ export function Calibrate() {
           meter.hearVoice(level, ms, speaking, speaking ? pitchHz(chunk, mic.sampleRate) : null);
           if (!speaking) return;
           const now = performance.now();
-          from ||= now - ms;
-          to = now;
+          voice.from ||= now - ms;
+          voice.to = now;
           times.voice(now);
         });
     // Words from the engine, to words painted: measured for every change of them.
@@ -175,7 +174,7 @@ export function Calibrate() {
     for (let i = 0; i < SENTENCES.length && !me.stop; i++) {
       setIndex(i);
       setWords('');
-      from = to = 0;
+      voice.from = voice.to = 0;
       reading = true;
       const got = await sentence(SENTENCES[i].say, times, me);
       reading = false;
@@ -184,8 +183,8 @@ export function Calibrate() {
       // The words that were read are known: the rate does not depend on how many the engine caught,
       // as long as it caught enough to show the sentence was read.
       const asked = wordsOf(SENTENCES[i].say).length;
-      if (to > from && wordsOf(got).length >= asked / 2) {
-        spokenMs += to - from;
+      if (voice.to > voice.from && wordsOf(got).length >= asked / 2) {
+        spokenMs += voice.to - voice.from;
         spokenWords += asked;
       }
       if (got) learned.push(...misheard(SENTENCES[i].say, got).filter((w) => !learned.some((l) => l.word === w.word)));
