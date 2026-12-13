@@ -6,7 +6,7 @@ import { navigate } from '../../router';
 import { hasRecognition } from '../../speech/support';
 import { startListening } from '../../state/exam';
 import { enterFullscreen } from '../begin';
-import { compensatoryMinutes, defaultSetup, loadSetup, newStartCode, saveSetup, SetupConfig, withImages } from '../../state/setup';
+import { compensatoryMinutes, isOldSample, loadSetup, newStartCode, sampleSetup, saveSetup, SetupConfig, withImages } from '../../state/setup';
 import { changeAccess } from '../../state/prefs';
 import { AccessFields } from '../components/AccessFields';
 import { AppHeader } from '../components/AppHeader';
@@ -17,7 +17,8 @@ import { SpeakPaper } from '../components/SpeakPaper';
 const noAssist = { spellcheck: false, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off' } as const;
 
 export function Setup() {
-  const initial = loadSetup() ?? defaultSetup();
+  const saved = loadSetup();
+  const initial = saved && !isOldSample(saved) ? saved : sampleSetup();
   const [paperText, setPaperText] = useState(initial.paperText);
   const [duration, setDuration] = useState(initial.durationMin);
   const [comp, setComp] = useState(initial.compensatory);

@@ -1,11 +1,8 @@
 import { parsePaper } from './parse';
 
-// The demo paper: short, board-style questions (Class X Science and Mathematics level).
-// It is a sample written for this demo, not a real board paper.
-export const SAMPLE_PAPER_TEXT = `title: Sample Paper · Class X Science and Mathematics (demo)
-Q1 [3 marks] [lang: en] [mode: text]: State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue.
-vocab: Rayleigh, scattering, wavelength, intensity, atmosphere, nanometres, lambda
-Q2 [2 marks] [lang: hi] [mode: text]: प्रकाश संश्लेषण क्या है? समझाइए।
+// Questions with more to them: one in Hindi, a proof, the quadratic formula, a circuit, a graph and a
+// construction. Shared by the two papers below.
+const HARDER_QUESTIONS = `Q2 [2 marks] [lang: hi] [mode: text]: प्रकाश संश्लेषण क्या है? समझाइए।
 vocab: प्रकाश संश्लेषण, क्लोरोफिल, कार्बन डाइऑक्साइड, ऑक्सीजन
 Q3 [3 marks] [lang: en] [mode: maths]: In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Name the theorem you use and find AC.
 vocab: Pythagoras, theorem, hypotenuse
@@ -17,6 +14,14 @@ Q6 [3 marks] [lang: en] [mode: diagram]: Plot y = x² − 4 for x from −3 to 3
 vocab: axes, plot, parabola
 Q7 [2 marks] [lang: en] [mode: diagram]: Construct △ABC with AB = 5 cm, BC = 6 cm and ∠ABC = 60°.
 vocab: construct, angle, centimetres, degrees`;
+
+// The first demo paper: short, board-style questions (Class X Science and Mathematics level),
+// written for this demo, not a real board paper. No screen shows it any more: it is kept because
+// many tests run on it. The sample exam is CLASS10_DEMO_TEXT below.
+export const SAMPLE_PAPER_TEXT = `title: Sample Paper · Class X Science and Mathematics (demo)
+Q1 [3 marks] [lang: en] [mode: text]: State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue.
+vocab: Rayleigh, scattering, wavelength, intensity, atmosphere, nanometres, lambda
+${HARDER_QUESTIONS}`;
 
 export const SAMPLE_PAPER = parsePaper(SAMPLE_PAPER_TEXT).paper;
 
@@ -172,9 +177,8 @@ section: Section B, Numerical value [4 marks] [mode: nat] [negative: 1]
 Q17: The distance between the points (1, 2) and (4, 6) is ________.
 Q18: The number of ways of choosing 2 students out of 6 is ________.`;
 
-/** The sample papers a teacher can load, the mixed demo paper first. */
-// The main demo exam: easy to say aloud, and one question of each kind (writing, maths, a drawing,
-// multiple choice, a number). Written for this demo; not a real board paper.
+// The sample exam, and the main exam of the demo room: easy to say aloud, with one question of each
+// kind (writing, maths, a drawing, multiple choice, a number). Written for this demo; not a real board paper.
 export const CLASS10_DEMO_TEXT = `title: Class X Science and Maths · demo exam
 Q1 [3 marks] [lang: en] [mode: text]: Why do we see lightning before we hear thunder? Explain in two or three sentences.
 vocab: lightning, thunder, light, sound, speed
@@ -188,9 +192,16 @@ Q5 [1 marks] [lang: en] [mode: nat]: A car travels 120 km in 2 hours. What is it
 Q6 [2 marks] [lang: en] [mode: text]: Name two ways to save water at home.
 vocab: water, tap, bucket`;
 
+// The longer sample, for a circuit, a graph, a construction and a question in Hindi.
+const LONGER_PAPER_TEXT = `title: Science and Mathematics, Class X · longer sample
+Q1 [3 marks] [lang: en] [mode: text]: Why do we see lightning before we hear thunder? Explain in two or three sentences.
+vocab: lightning, thunder, light, sound, speed
+${HARDER_QUESTIONS}`;
+
+/** The sample papers a teacher can load, the main demo paper first. */
 export const SAMPLE_PAPERS: { id: string; label: string; text: string }[] = [
-  { id: 'demo', label: 'Science and Maths demo (English, with one Hindi question)', text: SAMPLE_PAPER_TEXT },
   { id: 'class10', label: 'Class X Science and Maths · easy demo exam (writing, maths, drawing, MCQ, number)', text: CLASS10_DEMO_TEXT },
+  { id: 'demo', label: 'Science and Maths, Class X · longer sample (a Hindi question, a circuit, a graph)', text: LONGER_PAPER_TEXT },
   { id: 'hi', label: 'हिंदी · Hindi science paper', text: HINDI_PAPER_TEXT },
   { id: 'mr', label: 'मराठी · Marathi science paper', text: MARATHI_PAPER_TEXT },
   { id: 'te', label: 'తెలుగు · Telugu science paper', text: TELUGU_PAPER_TEXT },

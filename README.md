@@ -26,8 +26,8 @@ docker compose up
 
 Open **http://localhost:3000** in **Chrome or Edge**. The front page asks one thing, who you are: **Student**, **Teacher** or **Invigilator** (see [Three spaces](#three-spaces-student-teacher-invigilator)). Beside them, the **Demo exam room** lists today's eight exams (Science and Maths in English; science and maths in Hindi, Marathi, Telugu, Gujarati and Kannada; a GATE-style paper; a JEE Main-style paper in three parts), each with **Invigilate** (the board, in a second tab) and **Sit** (this laptop as the exam computer), so a whole centre exam runs on one laptop: candidates 00001 to 00008, all born 01-01-2010. Under them, one line of demos:
 
-1. **Take the 5-minute guided tour** (recommended; also under Student → Try a sample exam). A small coach beside the exam paper walks through 10 steps: speak an answer, science written as science, fix a word by voice, a refused "write the answer for me", maths with words (Pythagoras), drawing a circuit by voice, hearing the drawing read aloud, submitting, the signed sheet, and the tamper test. Each step shows the exact sentence to say. **No microphone? Press Show me** and the step plays itself through the same pipeline as speech.
-2. **Or try the demo exam on your own.** 7 board-style questions, a 15-minute timer plus 5 minutes of compensatory time. Say "help" at any time for everything you can say.
+1. **Take the 5-minute guided tour** (recommended; also under Student → Try a sample exam). A small coach beside the exam paper walks through 9 steps: speak an answer, science written as science, fix a word by voice, a refused "write the answer for me", maths with words, drawing a triangle by voice and hearing it read aloud, multiple choice, a number with the calculator, numbered points, submitting, the signed sheet, and the tamper test. Each step shows the exact sentence to say. **No microphone? Press Show me** and the step plays itself through the same pipeline as speech.
+2. **Or try the sample exam on your own.** 6 easy Class X questions, the calculator, a 15-minute timer plus 5 minutes of compensatory time. Say "help" at any time for everything you can say.
 3. **Or see a finished answer sheet.** The whole demo paper fills itself in (about 20 seconds), is submitted and signed, and opens the answer sheet, so you can see the end product straight away.
 
 Lines played by **Show me** or the finished-sheet demo are recorded as typed input and the answer sheet says so ("N played by the guided demo"). Nothing is hidden.
@@ -38,15 +38,14 @@ A sample written for this demo in the style of a Class X board paper (not a real
 
 | | Question | Shows |
 |---|---|---|
-| Q1 · 3 marks | State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue. | Dictation, science notation (I ∝ 1/λ⁴, λ ≈ 450 nm), editing in the middle, a refused request |
-| Q2 · 2 marks | प्रकाश संश्लेषण क्या है? समझाइए। | Hindi, chosen automatically from the question |
-| Q3 · 3 marks | In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Name the theorem you use and find AC. | Words and maths on one line: "By Pythagoras theorem, AC² = AB² + BC²" |
-| Q4 · 3 marks | Solve x² + 2x − 15 = 0 using the quadratic formula. Show your steps. | Spoken maths with roots and fractions |
-| Q5 · 4 marks | Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series, and a voltmeter to measure the potential difference across the resistor. Label all the parts. | Parts placed beside each other, "connect them in series", a voltmeter across the resistor, "label all parts", read-aloud |
-| Q6 · 3 marks | Plot y = x² − 4 for x from −3 to 3 and mark where the graph cuts the x-axis. | Graphs |
-| Q7 · 2 marks | Construct △ABC with AB = 5 cm, BC = 6 cm and ∠ABC = 60°. | Exact constructions, "label line 1 as 5 cm" |
+| Q1 · 3 marks | Why do we see lightning before we hear thunder? Explain in two or three sentences. | Dictation, science notation (3 × 10⁸ m/s), editing in the middle, a refused request |
+| Q2 · 3 marks | Solve 2x + 6 = 14. Show your steps. | Words and maths on one line: "Subtract 6 from both sides, 2x = 8" |
+| Q3 · 3 marks | Draw a right-angled triangle ABC with the right angle at B, and label its three corners. | Points on a grid, "triangle ABC" joins them, the right angle marked, "label line 1 as 5 cm", read-aloud |
+| Q4 · 1 mark | Which gas do plants take in to make their food? | Multiple choice by voice, and a change of mind |
+| Q5 · 1 mark | A car travels 120 km in 2 hours. What is its average speed in km per hour? | A number answer, with the calculator open beside it ("calculate 120 divided by 2") |
+| Q6 · 2 marks | Name two ways to save water at home. | Numbered points ("first point …", "next point …") and words added in the middle |
 
-The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (that file is also the end-to-end test).
+The exact phrases for every question are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (that file is also the end-to-end test). For a Hindi answer, a proof, the quadratic formula, a circuit, a graph and an exact construction, load **Science and Maths, Class X · longer sample** in **Set up one laptop**; the same file has its phrases.
 
 ## Three spaces: student, teacher, invigilator
 

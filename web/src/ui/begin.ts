@@ -5,7 +5,7 @@ import { CalibrationProfile, demoCalibration, loadCalibration } from '../state/c
 import { accounts, asSignedIn, signIn } from '../state/account';
 import { resetExamState, startListening, startSession } from '../state/exam';
 import { playWholeDemo, startGuide } from '../state/guide';
-import { defaultSetup, demoSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
+import { demoSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
 
 // One way into the exam from every screen. It must run inside a click: the browser
 // only allows fullscreen and the microphone after a user gesture.

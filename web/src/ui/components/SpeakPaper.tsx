@@ -8,7 +8,7 @@ import { getRecognitionCtor } from '../../speech/support';
 // this box like any text field) or with Bolpen's microphone, and sees the questions appear.
 
 const EXAMPLE =
-  'Question 1, 3 marks. State Rayleigh\'s law of scattering. Question 2, 1 mark, multiple choice. What is the formula of water? Option A, H2O. Option B, CO2. Question 3, 4 marks. Draw a circuit with a cell, a resistor and a bulb in series.';
+  'Question 1, 3 marks. Why do we see lightning before we hear thunder? Question 2, 1 mark, multiple choice. Which gas do plants take in to make their food? Option A, oxygen. Option B, carbon dioxide. Question 3, 3 marks. Draw a right-angled triangle ABC with the right angle at B.';
 
 const MODE_NAME = { text: 'Written', maths: 'Maths', diagram: 'Diagram', mcq: 'Multiple choice', msq: 'Multiple select', nat: 'Numerical answer' } as const;
 

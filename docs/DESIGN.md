@@ -19,7 +19,7 @@ Technology was on show everywhere: cloud vs on-device, calibration options, "typ
 **Home → Start the guided demo → (exam starts at once, with a coach beside it) → Finish → signed sheet → Verify → tamper test.**
 
 - **One central call to action** on the home page: **Start the guided demo**. Two quiet links under it ("try the demo exam on your own", "see a finished answer sheet") and footer links (start code, invigilator setup, verify a sheet). In a real exam (`DEMO_MODE=false`) the one button is **Start your exam** and leads to the start-code card.
-- **The guided demo coach** is one small card beside the paper (below it on narrow screens): step N of 10, a one-line purpose, the exact words to say, and **Show me**. It never covers the answer, can be hidden, and moves with the student from the exam to the sheet and the verify page.
+- **The guided demo coach** is one small card beside the paper (below it on narrow screens): step N of 9, a one-line purpose, the exact words to say, and **Show me**. It never covers the answer, can be hidden, and moves with the student from the exam to the sheet and the verify page.
 - **One start card**: the code (say it or type it), a microphone check, and **Begin exam**. Calibration is optional, one link away ("Tune to my voice first"). The saved calibration, or sensible demo defaults, are used without asking.
 - **No "ready" screen**: the click that starts the exam also enters fullscreen and opens the microphone.
 - **The exam is one paper sheet**: the question and the answer on the same surface, separated by a hairline. Mode and language are quiet labels in the question header, not pills.

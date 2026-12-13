@@ -109,10 +109,10 @@ const SAMPLE_STUDENTS: [string, string, boolean, Student['lang'], Student['acces
 
 // The demo papers' answer keys, here on the server so they never ship to a student's computer.
 const CLASS_X_KEY = { Q3: 'B', Q6: 'B' };
-// The marking guides of the demo paper's written questions, shown to the teacher while marking.
+// The marking guides of the longer sample's written questions, shown to the teacher while marking.
 const SAMPLE_GUIDES: Record<string, Record<string, string>> = {
   demo: {
-    Q1: '1 mark: scattering goes as 1 over wavelength to the fourth power. 1 mark: blue has a shorter wavelength than red. 1 mark: so blue is scattered most and reaches the eye from all over the sky.',
+    Q1: '1 mark: light travels much faster than sound. 1 mark: the light reaches us almost at once. 1 mark: the sound takes longer, so the thunder is heard later.',
     Q2: '1 mark: green plants make food (glucose) from carbon dioxide and water. 1 mark: using sunlight and chlorophyll, giving out oxygen. Accept the answer in Hindi or English.',
     Q3: '1 mark: Pythagoras theorem named. 1 mark: AC² = 6² + 8². 1 mark: AC = 10 cm, with the unit.',
     Q4: '1 mark: a = 1, b = 2, c = −15 in the formula. 1 mark: discriminant 64. 1 mark: x = 3 or x = −5.',

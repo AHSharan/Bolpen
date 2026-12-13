@@ -103,6 +103,7 @@ export function compensatoryMinutes(durationMin: number, on: boolean): number {
 /** The stand-in candidate of a sample exam when nobody is signed in. */
 export const DEMO_CANDIDATE = { candidateName: 'Demo Student', roll: 'DEMO-001' };
 
+/** The exam the tests run on, with the first demo paper. The screens use sampleSetup and demoSetup. */
 export function defaultSetup(): SetupConfig {
   const { paper } = parsePaper(SAMPLE_PAPER_TEXT);
   return {
@@ -134,25 +135,26 @@ export function saveSetup(s: SetupConfig) {
   }
 }
 
-/**
- * The sample exam of the live demo: the easy Class X paper (writing, maths, a drawing, multiple
- * choice, a number) with the calculator, so a judge can try every kind of answer in a few minutes.
- */
+/** The easy Class X paper (writing, maths, a drawing, multiple choice, a number): what "Set up one laptop" starts with. */
+export function sampleSetup(): SetupConfig {
+  return { ...defaultSetup(), paperText: CLASS10_DEMO_TEXT, paper: parsePaper(CLASS10_DEMO_TEXT).paper };
+}
+
+/** The sample exam of the live demo: the easy paper with the calculator, so a judge can try every kind of answer in a few minutes. */
 export function demoSetup(): SetupConfig {
-  const { paper } = parsePaper(CLASS10_DEMO_TEXT);
-  return { ...defaultSetup(), paperText: CLASS10_DEMO_TEXT, paper, calculator: true };
+  return { ...sampleSetup(), calculator: true };
+}
+
+/** An older demo paper saved in this browser, by its title: it is never shown again. A paper someone wrote here is kept. */
+export function isOldSample(s: SetupConfig): boolean {
+  return s.roll === DEMO_CANDIDATE.roll && /^title: (?:Bolpen Demo Paper|Sample Paper · Class X)/.test(s.paperText);
 }
 
 /** In demo mode there is always a ready session so judges can start straight away. */
 export function ensureDemoSetup(): SetupConfig | null {
   const existing = loadSetup();
-  // An older demo paper saved in this browser is replaced by the current one.
-  const outdated =
-    existing &&
-    existing.roll === DEMO_CANDIDATE.roll &&
-    existing.paperText !== CLASS10_DEMO_TEXT &&
-    /^title: (?:Bolpen Demo Paper|Sample Paper|Class X)/.test(existing.paperText);
-  if ((existing && !outdated) || !serverConfig.value.demoMode) return existing;
+  // An older demo paper is replaced by the current one.
+  if ((existing && !isOldSample(existing)) || !serverConfig.value.demoMode) return existing;
   const s = demoSetup();
   saveSetup(s);
   return s;

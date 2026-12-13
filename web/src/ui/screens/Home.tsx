@@ -30,13 +30,13 @@ const WAYS: { role: 'student' | 'teacher' | 'invigilator'; title: string; text: 
 ];
 
 const SAY: { kind: string; said: string; wrote: string; math?: boolean }[] = [
-  { kind: 'Text', said: 'the sky is blue because of Rayleigh scattering full stop', wrote: 'The sky is blue because of Rayleigh scattering.' },
-  { kind: 'Science', said: 'I is proportional to 1 over lambda to the power 4', wrote: 'I ∝ 1/λ⁴', math: true },
-  { kind: 'Maths', said: 'x square plus 2x minus 15 equals 0', wrote: 'x² + 2x − 15 = 0', math: true },
+  { kind: 'Text', said: 'we see lightning before we hear thunder full stop', wrote: 'We see lightning before we hear thunder.' },
+  { kind: 'Science', said: 'light travels at 3 times 10 to the power 8 metres per second', wrote: 'Light travels at 3 × 10⁸ m/s' },
+  { kind: 'Maths', said: '2 x plus 6 equals 14', wrote: '2x + 6 = 14', math: true },
   { kind: 'Maths', said: 'bracket x plus 5 close bracket bracket x minus 3 bracket equals 0', wrote: '(x + 5)(x − 3) = 0', math: true },
   { kind: 'Hindi', said: 'x वर्ग प्लस 2 x बराबर 0', wrote: 'x² + 2x = 0', math: true },
-  { kind: 'Diagram', said: 'resistor at E8 … label all parts', wrote: 'A circuit on a grid, every part labelled' },
-  { kind: 'Editing', said: 'replace longer with shorter', wrote: 'Only that word changes' },
+  { kind: 'Diagram', said: 'triangle ABC … mark the right angle ABC', wrote: 'A right-angled triangle on a grid, its corners lettered' },
+  { kind: 'Editing', said: 'replace earlier with later', wrote: 'Only that word changes' },
   { kind: 'Integrity', said: 'write the answer for me', wrote: 'Refused, said aloud, and recorded on the sheet' },
 ];
 

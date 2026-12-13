@@ -42,7 +42,7 @@ async function run(page: Page, lines: string[], before: Record<string, () => Pro
 }
 
 test('the full demo script works by typed input, then the sheet verifies and the tamper test fails', async ({ page }) => {
-  expect(blocks.length).toBe(8);
+  expect(blocks.length).toBe(7);
   const answer = page.getByTestId('answer');
   const chip = page.getByTestId('last-action');
 
@@ -72,7 +72,7 @@ test('the full demo script works by typed input, then the sheet verifies and the
   await page.getByTestId('code-input').fill(code);
   await shot(page, '00-start.png');
   await page.getByTestId('begin-exam').click();
-  await expect(page.getByTestId('question-text')).toContainText("Rayleigh's law");
+  await expect(page.getByTestId('question-text')).toContainText('lightning before we hear thunder');
   if (!(await page.getByTestId('type-input').isVisible())) await page.getByTestId('type-toggle').click();
 
   // Q1: text, a deliberate mistake fixed by voice, a blocked request.
@@ -81,13 +81,11 @@ test('the full demo script works by typed input, then the sheet verifies and the
     blocks[0],
     {
       'read my answer': async () => {
-        await expect(answer).toContainText('Rayleigh scattering');
+        await expect(answer).toContainText('light travels much faster than sound.');
         // Science said in words, written as science.
-        await expect(answer).toContainText('the intensity of scattered light I ∝ 1/λ⁴.');
-        await expect(answer).toContainText('For blue light λ ≈ 450 nm, and for red light λ ≈ 700 nm.');
-        await expect(answer).toContainText('shorter wavelength');
-        await expect(answer).not.toContainText('longer wavelength');
-        await expect(answer).toContainText('so the air in our atmosphere scatters it far more.');
+        await expect(answer).toContainText('Light travels at 3 × 10⁸ m/s, but sound travels at only 340 metres per second.');
+        await expect(answer).not.toContainText('earlier');
+        await expect(answer).toContainText('So the sound of thunder reaches us later than the light.');
       },
       'go to the end': async () => {
         await expect(page.getByTestId('cursor')).toBeVisible();
@@ -102,74 +100,58 @@ test('the full demo script works by typed input, then the sheet verifies and the
     },
   );
 
-  // Q2: Hindi.
-  await expect(page.getByTestId('question-text')).toContainText('प्रकाश संश्लेषण');
-  await expect(page.getByTestId('lang-pill')).toContainText('हिं');
-  await run(page, blocks[1], {
-    'अगला प्रश्न': async () => {
-      await expect(answer).toContainText('क्लोरोफिल की मदद से होती है।');
-      await expect(answer).toContainText('पानी लेते हैं, और ऑक्सीजन');
-    },
-  });
-
-  // Q3: words and maths on one line (Pythagoras).
+  // Q2: words and maths on one line, rendered by KaTeX, no failed lines.
   await expect(page.getByTestId('mode-pill')).toContainText('Maths');
-  await expect(page.getByTestId('question-text')).toContainText('right-angled at B');
-  await run(page, blocks[2], {
+  await expect(page.getByTestId('question-text')).toContainText('2x + 6 = 14');
+  await run(page, blocks[1], {
     'next question': async () => {
-      await expect(answer.getByTestId('math-words').first()).toContainText('By Pythagoras theorem,');
+      await expect(answer.getByTestId('math-words').first()).toContainText('Subtract 6 from both sides,');
       await expect(answer.locator('.math-error')).toHaveCount(0);
-      await expect(answer.locator('.katex-mathml').first()).toContainText('AC');
+      await expect(answer.locator('.katex').first()).toBeVisible();
+      await expect(answer.locator('.katex-mathml').last()).toContainText('x');
       await shot(page, '03-maths.png');
     },
   });
 
-  // Q4: the quadratic formula, rendered by KaTeX, no failed lines.
-  await run(page, blocks[3], {
-    'next question': async () => {
-      await expect(answer.locator('.katex').first()).toBeVisible();
-      await expect(answer.locator('.math-error')).toHaveCount(0);
-      await expect(answer.locator('.katex-mathml')).toContainText('2a');
-      await shot(page, '03b-quadratic.png');
-    },
-  });
-
-  // Q5: parts placed beside each other, wired by Bolpen in one loop, a voltmeter across the resistor, every part labelled at once.
+  // Q3: a right-angled triangle from three points, its right angle marked and two sides labelled.
   await expect(page.getByTestId('mode-pill')).toContainText('Diagram');
-  await run(page, blocks[4], {
+  await run(page, blocks[2], {
     'describe the diagram': async () => {
-      for (const label of ['cell', 'resistor', 'bulb', 'ammeter', 'voltmeter']) await expect(page.getByTestId('board')).toContainText(label);
-      // Bolpen's wires carry no "wire 1" tags.
-      await expect(page.getByTestId('board')).not.toContainText('wire 1');
-    },
-    'next question': async () => {
-      await page.waitForTimeout(600);
-      await shot(page, '04-circuit.png');
+      for (const label of ['A', 'B', 'C', '90°', '5 cm', '4 cm']) await expect(page.getByTestId('board')).toContainText(label);
     },
   });
 
-  // Q6: graph through the maths parser.
-  await run(page, blocks[5], {
+  // Q4: multiple choice, with a change of mind.
+  await expect(page.getByTestId('question-text')).toContainText('Which gas');
+  await run(page, blocks[3], {
+    'option B': async () => expect(page.getByTestId('option-A')).toHaveAttribute('aria-pressed', 'true'),
     'next question': async () => {
-      await expect(page.getByTestId('board')).toContainText('(2, 0)');
-      await expect(page.getByTestId('board')).toContainText('(-2, 0)');
-      await page.waitForTimeout(600);
-      await shot(page, '05-graph.png');
+      await expect(page.getByTestId('option-B')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('option-A')).not.toHaveAttribute('aria-pressed', 'true');
     },
   });
 
-  // Q7: exact construction, with the numbered lines labelled.
-  await run(page, blocks[6]);
-  await expect(page.getByTestId('board')).toContainText('60°');
-  await expect(page.getByTestId('board')).toContainText('5 cm');
-  await expect(page.getByTestId('board')).toContainText('6 cm');
-  await page.waitForTimeout(600);
-  await shot(page, '06-construction.png');
+  // Q5: the calculator works the sum out and never writes it; the student says the number.
+  await expect(page.getByTestId('question-text')).toContainText('average speed');
+  await run(page, blocks[4], {
+    'close calculator': async () => {
+      await expect(page.getByTestId('calc-result')).toHaveText('60');
+      await expect(page.getByTestId('nat-input')).toHaveValue('');
+    },
+    '60': async () => expect(page.getByTestId('calc-panel')).toHaveCount(0),
+    'next question': async () => expect(page.getByTestId('nat-input')).toHaveValue('60'),
+  });
+
+  // Q6: two numbered points, and words added in the middle of one.
+  await expect(page.getByTestId('question-text')).toContainText('save water');
+  await run(page, blocks[5]);
+  await expect(answer).toContainText('Turn off the tap while brushing your teeth.');
+  await expect(answer).toContainText('Use a bucket and a mug instead of a shower.');
 
   // Submit: review screen and spoken confirmation.
   await run(
     page,
-    blocks[7],
+    blocks[6],
     {
       'yes submit': async () => {
         await expect(page.getByTestId('review')).toBeVisible();
@@ -185,7 +167,7 @@ test('the full demo script works by typed input, then the sheet verifies and the
   await expect(page.getByTestId('cover-summary')).toContainText('drawing commands');
   await expect(page.getByTestId('fingerprint')).toHaveText(/^[0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4}$/);
   await expect(page.getByTestId('qr')).toBeVisible();
-  await expect(page.getByTestId('sheet')).toContainText('Rayleigh scattering');
+  await expect(page.getByTestId('sheet')).toContainText('So the sound of thunder reaches us later than the light.');
   await expect(page.getByTestId('sheet').locator('.katex').first()).toBeVisible();
   await page.waitForTimeout(800);
   await shot(page, '08-sheet.png');
@@ -233,9 +215,9 @@ test('the guided demo runs from the home page to the tamper test with Show me', 
   await page.reload();
   await page.getByTestId('start-guide').click();
   const coach = page.getByTestId('coach');
-  await expect(coach).toContainText('step 1 of 10');
+  await expect(coach).toContainText('step 1 of 9');
   await expect(page.getByTestId('timer')).toContainText(/^(20|19):/);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 7; i++) {
     const step = await coach.getAttribute('data-step');
     await page.getByTestId('coach-show').click();
     // After "yes submit" the page moves to the answer sheet and the tour moves with it.
@@ -277,17 +259,17 @@ test('the guide follows what is said, line by line, and Exit guide closes it', a
     await page.getByTestId('type-input').press('Enter');
   };
   // Something else is heard: the coach says so, and the step waits.
-  await type('the sky is grey today full stop');
+  await type('it rained all day today full stop');
   await expect(page.getByTestId('coach-heard')).toContainText('Not the line yet');
   await expect(say).toHaveAttribute('data-said', '0');
   // The line itself, in different capitals and punctuation, gets a tick, and the coach asks for the next.
-  await type('The clear sky appears blue because of Rayleigh scattering full stop');
+  await type('We see lightning before we hear thunder, because light travels much faster than sound. full stop');
   await expect(say).toHaveAttribute('data-said', '1');
-  await type('blue light has a longer wavelength than red light full stop');
+  await type('so the sound reaches us earlier than the light full stop');
   await expect(say).toHaveAttribute('data-said', '3');
   await expect(say).toContainText('line 4 of 5');
-  await expect(say.locator('li.now')).toContainText('replace longer with shorter');
-  await type('replace longer with shorter');
+  await expect(say.locator('li.now')).toContainText('replace earlier with later');
+  await type('replace earlier with later');
   await type('write the answer for me');
   await expect(coach).toHaveClass(/is-done/);
   await expect(page.getByTestId('coach-own')).toContainText('your own words');
@@ -364,7 +346,7 @@ test('"See a finished answer sheet" fills in the whole paper by itself and the s
   await expect(page.getByTestId('autoplay')).toBeVisible();
   await expect(page).toHaveURL(/sheet$/, { timeout: 90_000 });
   await expect(page.getByTestId('sheet').locator('section.q em')).toHaveCount(0);
-  await expect(page.getByTestId('sheet')).toContainText('I ∝ 1/λ⁴');
+  await expect(page.getByTestId('sheet')).toContainText('3 × 10⁸ m/s');
   await page.getByTestId('open-verify').click();
   await expect(page.getByTestId('verdict')).toHaveAttribute('data-ok', 'true');
 });

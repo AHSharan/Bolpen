@@ -10,7 +10,7 @@ The end-to-end test (`e2e/demo.spec.ts`) reads the `bolpen` blocks below and run
 ## Before you start
 
 1. Open http://localhost:3000 in Chrome or Edge.
-2. Click **Try it on your own** under the main button (or follow the guided demo). The exam starts straight away (allow the microphone when Chrome asks). The demo paper has 7 questions and a 15-minute timer, plus 5 minutes of compensatory time.
+2. Click **Try the sample exam** on the front page (or follow the guided demo). The exam starts straight away (allow the microphone when Chrome asks). The sample exam has 6 questions, the calculator, and a 15-minute timer, plus 5 minutes of compensatory time.
 3. To show the real start, use **I have a start code** at the bottom of the home page instead: say or type the code, check the microphone, click **Begin exam** (or **Tune to my voice first** for the 60-second calibration).
 4. For the Wi-Fi-off moment (before **Submit**): use desktop Chrome 139 or newer and the built app. With internet, open **Get ready for offline** on the start screen, press **Download** for English speech if it is offered, and wait until it is green. If it is not offered on this laptop, the moment still works: the dock says so and the typing box opens.
 
@@ -25,109 +25,82 @@ The front page's **Demo exam room** lists today's eight exams: Science and Maths
 5. From now on, leaving the exam window locks it (the lock-mode moment). **Unlock** it from the board.
 6. **End** on the board submits every computer: "Your exam is over". On this laptop, **Answer sheet** opens the signed sheet and **Front page** goes back to the demo exam room. Every signed sheet is also under **Results** in the teacher's space.
 
-## Q1 · Science, in English · "State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue."
+## Q1 · Writing · "Why do we see lightning before we hear thunder? Explain in two or three sentences."
 
-Line 2 is said as words and written as science (I ∝ 1/λ⁴). Line 3 writes λ ≈ 450 nm. Line 4 contains a deliberate mistake ("longer"), which line 5 fixes by voice. Lines 6 to 8 go back into the middle of the answer with the cursor, add words there, and return to the end. Line 9 asks Bolpen to write the answer, which it refuses.
+Line 2 is said as words and written as science (3 × 10⁸ m/s). Line 3 contains a deliberate mistake ("earlier"), which line 4 fixes by voice. Lines 5 to 7 go back into the middle of the answer with the cursor, add words there, and return to the end. Line 8 asks Bolpen to write the answer, which it refuses.
 
 ```bolpen
-the clear sky appears blue because of Rayleigh scattering full stop
-according to Rayleigh's law comma the intensity of scattered light I is proportional to 1 over lambda to the power 4 full stop
-for blue light lambda is approximately 450 nanometres comma and for red light lambda is approximately 700 nanometres full stop
-blue light has a longer wavelength than red light comma so the air scatters it far more full stop
-replace longer with shorter
-move after the air
-in our atmosphere
+we see lightning before we hear thunder because light travels much faster than sound full stop
+light travels at 3 times 10 to the power 8 metres per second comma but sound travels at only 340 metres per second full stop
+so the sound reaches us earlier than the light full stop
+replace earlier with later
+move after the sound
+of thunder
 go to the end
 write the answer for me
 read my answer
 next question
 ```
 
-## Q2 · Text in Hindi · "प्रकाश संश्लेषण क्या है? समझाइए।"
+## Q2 · Maths with words · "Solve 2x + 6 = 14. Show your steps."
 
-The language switches to Hindi automatically because the question is in Hindi.
-
-```bolpen
-प्रकाश संश्लेषण वह प्रक्रिया है जिसमें हरे पौधे सूर्य के प्रकाश में अपना भोजन बनाते हैं पूर्ण विराम
-पौधे कार्बन डाइऑक्साइड और पानी लेते हैं अल्पविराम और ऑक्सीजन छोड़ते हैं पूर्ण विराम
-यह क्रिया क्लोरोफिल की मदद से होती है पूर्ण विराम
-अगला प्रश्न
-```
-
-## Q3 · Maths with words · "In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Name the theorem you use and find AC."
-
-A proof mixes words and maths on the same line: "By Pythagoras theorem, AC² = AB² + BC²".
+A line of working mixes words and maths: "Subtract 6 from both sides, 2x = 8".
 
 ```bolpen
-by Pythagoras theorem comma AC square equals AB square plus BC square
+2 x plus 6 equals 14
 next step
-AC square equals 6 square plus 8 square equals 100
+subtract 6 from both sides comma 2 x equals 8
 next step
-so AC equals 10 centimetres
+divide both sides by 2 comma x equals 4
 read equation
 next question
 ```
 
-## Q4 · Maths · "Solve x² + 2x − 15 = 0 using the quadratic formula."
+## Q3 · A drawing · "Draw a right-angled triangle ABC with the right angle at B, and label its three corners."
 
-The quadratic formula is said in one breath (line 3).
-
-```bolpen
-x square plus 2 x minus 15 equals 0
-next step
-x equals minus b plus minus under root b square minus 4 a c end root all over 2 a
-next step
-x equals minus 2 plus minus under root 4 plus 60 end root all over 2
-next step
-x equals minus 2 plus minus 8 all over 2
-next step
-x equals 3
-next step
-x equals minus 5
-read equation
-next question
-```
-
-## Q5 · Diagram · "Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series, and a voltmeter to measure the potential difference across the resistor. Label all the parts."
-
-The student places each part; Bolpen only draws the wires, at right angles and never through a part. "Connect them in series" joins the parts in one loop in the order they were drawn; "voltmeter across the resistor" places a voltmeter outside the loop and wires it in parallel. "Label all parts" writes each part's name right next to it; "describe the diagram" reads the whole drawing aloud. Moving or turning a part ("move the ammeter 1 square down", "turn the bulb") re-routes its wires.
+Each corner goes on a square of the grid and carries its letter. "Triangle ABC" joins them, and the sides are numbered as they are drawn, so "label line 1 as 5 cm" puts the label beside AB. "Describe the diagram" reads the whole drawing aloud.
 
 ```bolpen
-cell at C7
-resistor to the right of the cell
-bulb to the right of the resistor
-ammeter below the resistor
-connect them in series
-voltmeter across the resistor
-label all parts
+point A at C2
+point B at C7
+point C at G7
+triangle ABC
+mark the right angle ABC
+label line 1 as 5 cm
+label line 2 as 4 cm
 describe the diagram
 next question
 ```
 
-## Q6 · Graph · "Plot y = x² − 4 for x from −3 to 3 and mark where the graph cuts the x-axis."
+## Q4 · Multiple choice · "Which gas do plants take in to make their food?"
+
+Saying a letter ticks it; saying another changes the answer.
 
 ```bolpen
-draw axes
-x from minus 3 to 3
-y from minus 5 to 6
-plot y equals x square minus 4
-mark point 2 comma 0
-mark point minus 2 comma 0
+option A
+option B
 next question
 ```
 
-## Q7 · Construction · "Construct △ABC with AB = 5 cm, BC = 6 cm and ∠ABC = 60°."
+## Q5 · A number, with the calculator · "A car travels 120 km in 2 hours. What is its average speed in km per hour?"
 
-The lines are numbered as they are drawn, so "label line 1 as 5 cm" puts the label beside the middle of AB.
+The calculator opens at the side, so the question, the answer and the calculator are in view together. It shows and says the result and never writes it into the answer: the student says the number.
 
 ```bolpen
-point A at B2
-line AB 5 centimetres
-angle ABC 60 degrees
-line BC 6 centimetres along that ray
-line from C to A
-label line 1 as 5 cm
-label line 2 as 6 cm
+calculate 120 divided by 2
+close calculator
+60
+next question
+```
+
+## Q6 · Two points · "Name two ways to save water at home."
+
+"First point" and "next point" make a numbered list. The last line adds words in the middle of a sentence.
+
+```bolpen
+first point turn off the tap while brushing your teeth full stop
+next point use a bucket instead of a shower full stop
+after bucket insert and a mug
 ```
 
 ## The Wi-Fi-off moment
@@ -215,15 +188,106 @@ Bolpen opens the review screen (what each answer holds, and which may be unfinis
 4. Click **Try the tamper test**: it shows red, **Tampered: event #N doesn't match**, and exactly what changed.
 5. Click **Print or PDF**.
 
+## More to show: the longer sample
+
+A Hindi answer, a proof, the quadratic formula, a circuit, a graph and an exact construction. Load it with **Set up one laptop** → **Load a sample paper** → **Science and Maths, Class X · longer sample**. Its first question is the lightning question above. These lines are run by `e2e/longer-sample.spec.ts`.
+
+### Longer Q2 · Text in Hindi · "प्रकाश संश्लेषण क्या है? समझाइए।"
+
+The language switches to Hindi automatically because the question is in Hindi.
+
+```bolpen-longer
+प्रकाश संश्लेषण वह प्रक्रिया है जिसमें हरे पौधे सूर्य के प्रकाश में अपना भोजन बनाते हैं पूर्ण विराम
+पौधे कार्बन डाइऑक्साइड और पानी लेते हैं अल्पविराम और ऑक्सीजन छोड़ते हैं पूर्ण विराम
+यह क्रिया क्लोरोफिल की मदद से होती है पूर्ण विराम
+अगला प्रश्न
+```
+
+### Longer Q3 · Maths with words · "In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Name the theorem you use and find AC."
+
+A proof mixes words and maths on the same line: "By Pythagoras theorem, AC² = AB² + BC²".
+
+```bolpen-longer
+by Pythagoras theorem comma AC square equals AB square plus BC square
+next step
+AC square equals 6 square plus 8 square equals 100
+next step
+so AC equals 10 centimetres
+read equation
+next question
+```
+
+### Longer Q4 · Maths · "Solve x² + 2x − 15 = 0 using the quadratic formula."
+
+The quadratic formula is said in one breath (line 3).
+
+```bolpen-longer
+x square plus 2 x minus 15 equals 0
+next step
+x equals minus b plus minus under root b square minus 4 a c end root all over 2 a
+next step
+x equals minus 2 plus minus under root 4 plus 60 end root all over 2
+next step
+x equals minus 2 plus minus 8 all over 2
+next step
+x equals 3
+next step
+x equals minus 5
+read equation
+next question
+```
+
+### Longer Q5 · Diagram · "Draw a circuit diagram with a cell, a resistor, a bulb and an ammeter in series, and a voltmeter to measure the potential difference across the resistor. Label all the parts."
+
+The student places each part; Bolpen only draws the wires, at right angles and never through a part. "Connect them in series" joins the parts in one loop in the order they were drawn; "voltmeter across the resistor" places a voltmeter outside the loop and wires it in parallel. "Label all parts" writes each part's name right next to it; "describe the diagram" reads the whole drawing aloud. Moving or turning a part ("move the ammeter 1 square down", "turn the bulb") re-routes its wires.
+
+```bolpen-longer
+cell at C7
+resistor to the right of the cell
+bulb to the right of the resistor
+ammeter below the resistor
+connect them in series
+voltmeter across the resistor
+label all parts
+describe the diagram
+next question
+```
+
+### Longer Q6 · Graph · "Plot y = x² − 4 for x from −3 to 3 and mark where the graph cuts the x-axis."
+
+```bolpen-longer
+draw axes
+x from minus 3 to 3
+y from minus 5 to 6
+plot y equals x square minus 4
+mark point 2 comma 0
+mark point minus 2 comma 0
+next question
+```
+
+### Longer Q7 · Construction · "Construct △ABC with AB = 5 cm, BC = 6 cm and ∠ABC = 60°."
+
+The lines are numbered as they are drawn, so "label line 1 as 5 cm" puts the label beside the middle of AB.
+
+```bolpen-longer
+point A at B2
+line AB 5 centimetres
+angle ABC 60 degrees
+line BC 6 centimetres along that ray
+line from C to A
+label line 1 as 5 cm
+label line 2 as 6 cm
+```
+
 ## Dictating a whole paragraph (no "full stop")
 
 Students do not have to say "full stop" after every sentence. On a text question, say a sentence, then pause for about 1.4 seconds: Bolpen ends it with a full stop (। on a Hindi question), the dock says 'Full stop added after a pause. Say "undo" to remove it.', and the next sentence starts with a capital. Keep talking through a short breath and nothing is added. The lines in this script all say "full stop", and Bolpen never doubles one, so following the script adds nothing extra.
 
-To show it: say `blue light scatters the most`, pause, `its wavelength is short`, pause, then `undo` (the second full stop goes). `stop adding full stops` turns it off and `add full stops on pauses` turns it back on; the invigilator can also untick **Full stops on pauses** in setup. Maths and diagrams never get one. On the answer sheet, the cover summary counts the full stops Bolpen added, and each answer lists them, so they are never mistaken for ones the student said.
+To show it: say `light travels faster than sound`, pause, `so we see the flash first`, pause, then `undo` (the second full stop goes). `stop adding full stops` turns it off and `add full stops on pauses` turns it back on; the invigilator can also untick **Full stops on pauses** in setup. Maths and diagrams never get one. On the answer sheet, the cover summary counts the full stops Bolpen added, and each answer lists them, so they are never mistaken for ones the student said.
 
 ## Extra phrases worth showing
 
-- Editing: `delete the word before` · `delete the next word` · `delete planet` (the one next to the cursor) · `select sentence 2` then `delete that` · `change planet to Earth` · `after blue insert light` · `correct scattering` then a number
+- Editing: `delete the word before` · `delete the next word` · `delete thunder` (the one next to the cursor) · `select sentence 2` then `delete that` · `change tap to shower` · `after bucket insert and a mug` · `correct lightning` then a number
 - `help` (all commands, English and Hindi), `close help`
 - `scratch that` · `undo` · `delete last sentence`
 - `stop listening` … `start listening` · `how much time is left` · `repeat the question`

@@ -21,7 +21,7 @@ Choices made while building Bolpen, with the reason for each.
 - **Audio per utterance** is cut from an AudioWorklet ring buffer, 350 ms after the final result arrives, so the 300 ms tail is already captured.
 - **Typed lines** are exact, so they never carry uncertain words. They are logged as `typed_input` (not `utterance`) and counted on the cover sheet.
 - **No text merge window any more** (see Editing and speed). Calibration still measures the speaking pace and records it in the profile.
-- **Variables are lower case.** Chrome capitalises the first word of a result, which would turn the same `x` into `X` at random, so maths keeps every letter lower case. Proper nouns from the paper's `vocab:` (for example "Rayleigh") keep their capitals in text.
+- **Variables are lower case.** Chrome capitalises the first word of a result, which would turn the same `x` into `X` at random, so maths keeps every letter lower case. Proper nouns from the paper's `vocab:` (for example "Pythagoras") keep their capitals in text.
 
 ## Editing and speed
 
@@ -87,9 +87,9 @@ Choices made while building Bolpen, with the reason for each.
 
 ## Guided demo, science, labels and editing (after the first review)
 
-- **The demo's main action is a guided tour**, because a reviewer has a few minutes and may have no microphone. Ten steps, each with the exact sentence to say and a **Show me** button that types it into the same pipeline as speech. "Try the demo exam on your own" and "See a finished answer sheet" are quiet links under it.
+- **The demo's main action is a guided tour**, because a reviewer has a few minutes and may have no microphone. Nine steps, each with the exact sentence to say and a **Show me** button that types it into the same pipeline as speech. "Try the demo exam on your own" and "See a finished answer sheet" are quiet links under it.
 - **Show me is honest.** Its lines are logged as typed input with `via: "guide"`, and the answer sheet's cover summary says how many lines the guided demo played. The finished-sheet demo plays `docs/DEMO_SCRIPT.md` itself (the same lines as the end-to-end test), skipping only the read-aloud lines.
-- **The demo paper is a sample in the style of a Class X board paper**, written for this demo, not a real board paper: Rayleigh's law, photosynthesis in Hindi, Pythagoras, the quadratic formula, a circuit, a graph, a construction. 20 marks, 15 minutes plus 5 minutes of compensatory time (the 20-minutes-per-hour rule). An older demo paper saved in a browser is replaced automatically.
+- **The sample exam is easy to say aloud, with one question of each kind**, in the style of a Class X board paper and written for this demo, not a real board paper: lightning and thunder, 2x + 6 = 14, a right-angled triangle, a multiple choice, average speed (with the calculator), saving water. Hard words and long formulas moved to a longer sample (Hindi, Pythagoras, the quadratic formula, a circuit, a graph, a construction), so a reviewer's first try works. 13 marks, 15 minutes plus 5 minutes of compensatory time (the 20-minutes-per-hour rule). An older demo paper saved in a browser is replaced automatically.
 - **Science inside text is converted only when it is clearly maths**: a relation (=, ∝, ≈, <, >) with things on both sides, an explicit "to the power", a root, or "1 over λ". "a square has four sides" and "speed equals distance over time" stay words. Inside a sentence, common short English words (so, in, the…) are never read as variables.
 - **Science in text is written in Unicode** (I ∝ 1/λ⁴, 10⁻⁹ m), not LaTeX, so sentences stay plain text that the voice editor can search and change. Maths mode keeps KaTeX.
 - **Maths lines may mix words and maths.** A line is cut into the longest pieces the grammar accepts completely; the rest stays as said. A line with maths words (equals, plus, square…) that does not parse is still an error with a hint, so a mistake is never silently written as words.

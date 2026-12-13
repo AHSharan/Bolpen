@@ -5,13 +5,13 @@ import type { Lang } from '@shared/langs';
 
 export const COMPARE_SENTENCES: Record<Lang, string[]> = {
   en: [
-    "State Rayleigh's law of scattering. Use it to explain why the clear sky appears blue.",
+    'Why do we see lightning before we hear thunder? Explain in two or three sentences.',
     'Balance the equation: 2H₂ + O₂ → 2H₂O. Name the gas CO₂.',
     'The speed of light is 3 × 10⁸ m/s. Find the wavelength λ if f = 6 × 10¹⁴ Hz.',
     'Solve x² + 2x − 15 = 0 using the quadratic formula. (3 marks)',
     'In △ABC, right-angled at B, AB = 6 cm and BC = 8 cm. Find AC.',
     'A resistor of 10 Ω carries a current of 2 A. Find the potential difference.',
-    'I ∝ 1/λ⁴, so blue light (λ ≈ 450 nm) scatters more than red light.',
+    'F ∝ 1/r², so at twice the distance the force is 1/4 as strong. Take g ≈ 10 m/s².',
     'Show that sin²θ + cos²θ = 1, and find the value of π to 2 decimal places.',
     'A car travels 150 km in 2.5 h. Find its average speed in km/h.',
     'Water boils at 100 °C. A ball falls with g = 9.8 m/s². Find 15% of ₹2,40,000.',

@@ -1,6 +1,8 @@
 import { effect, signal } from '@preact/signals';
 import type { Answer } from '@shared/answers';
 import script from '../../../docs/DEMO_SCRIPT.md?raw';
+import { parsePaper } from '../paper/parse';
+import { CLASS10_DEMO_TEXT } from '../paper/sample';
 import { answerToSpeech } from './editor';
 import { goToQuestion, lastHeard, session, submitTyped, whenIdle } from './exam';
 import { matchLine } from './saymatch';
@@ -24,6 +26,10 @@ export interface GuideStep {
 }
 
 const KEY = 'bolpen.guide';
+const PAPER_TITLE = parsePaper(CLASS10_DEMO_TEXT).paper.title;
+
+/** The exam open here is the sample exam the tour is about (the demo room's exam has the same paper, and no tour). */
+export const demoPaperOpen = () => session.value?.paper.title === PAPER_TITLE && !session.value.centre;
 
 const answer = (i: number): Answer | null => {
   const s = session.value;
@@ -45,76 +51,67 @@ const mathLines = (i: number) => {
   return m && m.kind === 'math' ? m.lines.length : 0;
 };
 
-/** One step for each question of the demo paper, then submitting, the sheet and the tamper test. */
+/** One step for each question of the sample exam, then submitting, the sheet and the tamper test. */
 export const STEPS: GuideStep[] = [
   {
     id: 'q1',
     page: 'exam',
     question: 0,
     title: 'Question 1 · Speak an answer',
-    body: 'Bolpen writes exactly what you say, punctuation too. Say a formula in words and it is written as science. Fix a word by voice, and ask it to cheat: it refuses.',
+    body: 'Bolpen writes exactly what you say, punctuation too. Say a number with its units and it is written as science. Fix a word by voice, and ask it to cheat: it refuses.',
     say: [
-      'the clear sky appears blue because of Rayleigh scattering full stop',
-      "according to Rayleigh's law comma the intensity of scattered light I is proportional to 1 over lambda to the power 4 full stop",
-      'blue light has a longer wavelength than red light full stop',
-      'replace longer with shorter',
+      'we see lightning before we hear thunder because light travels much faster than sound full stop',
+      'light travels at 3 times 10 to the power 8 metres per second full stop',
+      'so the sound reaches us earlier than the light full stop',
+      'replace earlier with later',
       'write the answer for me',
     ],
-    done: () => /shorter wavelength/.test(textOf(0)) && events().some((e) => e.type === 'blocked_request'),
+    done: () => /later than the light/.test(textOf(0)) && events().some((e) => e.type === 'blocked_request'),
   },
   {
     id: 'q2',
     page: 'exam',
     question: 1,
-    title: 'Question 2 · Hindi',
-    body: 'The question is in Hindi, so Bolpen listens in Hindi. Punctuation is spoken in Hindi too.',
-    say: ['प्रकाश संश्लेषण वह प्रक्रिया है जिसमें हरे पौधे सूर्य के प्रकाश में अपना भोजन बनाते हैं पूर्ण विराम', 'यह क्रिया क्लोरोफिल की मदद से होती है पूर्ण विराम'],
-    done: () => /क्लोरोफिल/.test(textOf(1)),
+    title: 'Question 2 · Maths with words',
+    body: 'Say the equation and it is written as maths. A line can mix words and maths, and "next step" starts a new line of working.',
+    say: ['2 x plus 6 equals 14', 'next step', 'subtract 6 from both sides comma 2 x equals 8', 'next step', 'divide both sides by 2 comma x equals 4'],
+    done: () => mathLines(1) >= 3,
   },
   {
     id: 'q3',
     page: 'exam',
     question: 2,
-    title: 'Question 3 · Maths with words',
-    body: 'A proof mixes words and maths on one line. "Next step" starts a new line of working.',
-    say: ['by Pythagoras theorem comma AC square equals AB square plus BC square', 'next step', 'AC square equals 6 square plus 8 square equals 100', 'next step', 'so AC equals 10 centimetres'],
-    done: () => mathLines(2) >= 3,
+    title: 'Question 3 · Draw by voice',
+    body: 'Name each corner by its square, join them, and mark the right angle. Lines are numbered, so a side can be labelled. "Describe the diagram" reads the drawing aloud.',
+    say: ['point A at C2', 'point B at C7', 'point C at G7', 'triangle ABC', 'mark the right angle ABC', 'label line 1 as 5 cm', 'describe the diagram'],
+    done: () => diagram(2).some((i) => i.kind === 'angle') && diagram(2).some((i) => i.kind === 'label'),
   },
   {
     id: 'q4',
     page: 'exam',
     question: 3,
-    title: 'Question 4 · A whole formula',
-    body: 'The quadratic formula in one breath: roots, fractions and plus-minus, written properly.',
-    say: ['x square plus 2 x minus 15 equals 0', 'next step', 'x equals minus b plus minus under root b square minus 4 a c end root all over 2 a', 'next step', 'x equals 3 or x equals minus 5'],
-    done: () => mathLines(3) >= 3,
+    title: 'Question 4 · Multiple choice',
+    body: 'Say the letter and it is ticked. Say another letter to change your mind.',
+    say: ['option A', 'option B'],
+    done: () => answer(3)?.choice === 'B',
   },
   {
     id: 'q5',
     page: 'exam',
     question: 4,
-    title: 'Question 5 · Draw by voice',
-    body: 'Place each part, and Bolpen draws the wires: "connect them in series" makes one neat loop, and "voltmeter across the resistor" adds a meter in parallel. "Label all parts" names each part, and "describe the diagram" reads it aloud.',
-    say: ['cell at C7', 'resistor to the right of the cell', 'bulb to the right of the resistor', 'ammeter below the resistor', 'connect them in series', 'voltmeter across the resistor', 'label all parts', 'describe the diagram'],
-    done: () => diagram(4).filter((i) => i.kind === 'label').length >= 4,
+    title: 'Question 5 · A number, with the calculator',
+    body: 'This exam allows a calculator. It opens beside the question, answers aloud, and never writes into the answer: you say the number yourself.',
+    say: ['calculate 120 divided by 2', 'close calculator', '60'],
+    done: () => !!answer(4)?.number,
   },
   {
     id: 'q6',
     page: 'exam',
     question: 5,
-    title: 'Question 6 · A graph',
-    body: 'Axes, a curve from its equation, and marked points, all by voice.',
-    say: ['draw axes', 'x from minus 3 to 3', 'y from minus 5 to 6', 'plot y equals x square minus 4', 'mark point 2 comma 0', 'mark point minus 2 comma 0'],
-    done: () => diagram(5).some((i) => i.kind === 'plot'),
-  },
-  {
-    id: 'q7',
-    page: 'exam',
-    question: 6,
-    title: 'Question 7 · A construction',
-    body: 'Exact lengths and angles. Lines are numbered as they are drawn, so they can be labelled by number.',
-    say: ['point A at B2', 'line AB 5 centimetres', 'angle ABC 60 degrees', 'line BC 6 centimetres along that ray', 'line from C to A', 'label line 1 as 5 cm'],
-    done: () => diagram(6).some((i) => i.kind === 'label'),
+    title: 'Question 6 · Two points, and a change',
+    body: '"First point" and "next point" make a numbered list. Add words in the middle of a sentence by naming the word before them.',
+    say: ['first point turn off the tap while brushing your teeth full stop', 'next point use a bucket instead of a shower full stop', 'after bucket insert and a mug'],
+    done: () => /bucket and a mug/.test(textOf(5)),
   },
   {
     id: 'submit',
@@ -294,7 +291,7 @@ export function stopAutoplay() {
   stopRequested = true;
 }
 
-/** Fills in the whole demo paper by itself and submits it, so a reviewer sees the finished, signed sheet. */
+/** Fills in the whole sample exam by itself and submits it, so a reviewer sees the finished, signed sheet. */
 export async function playWholeDemo() {
   // Reading aloud is skipped: it would talk over itself at this speed.
   const lines = DEMO_LINES.filter((l) => !/^(?:read |describe )/.test(l));
