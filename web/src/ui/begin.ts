@@ -5,7 +5,7 @@ import { CalibrationProfile, demoCalibration, loadCalibration } from '../state/c
 import { accounts, asSignedIn, signIn } from '../state/account';
 import { resetExamState, startListening, startSession } from '../state/exam';
 import { playWholeDemo, startGuide } from '../state/guide';
-import { defaultSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
+import { defaultSetup, demoSetup, ensureDemoSetup, loadSetup, saveSetup, serverConfig, SetupConfig, setupFromCentre } from '../state/setup';
 
 // One way into the exam from every screen. It must run inside a click: the browser
 // only allows fullscreen and the microphone after a user gesture.
@@ -26,7 +26,7 @@ export function defaultProfile(roll: string): CalibrationProfile | null {
 export async function beginExam(profile?: CalibrationProfile | null, opts: { listen?: boolean; demoPaper?: boolean; setup?: SetupConfig } = {}) {
   const listen = opts.listen ?? true;
   // The guided and self-playing demos always use the demo paper (a teacher's saved paper is left as it is).
-  const chosen = opts.setup ?? (opts.demoPaper ? defaultSetup() : ((serverConfig.value.demoMode ? ensureDemoSetup() : null) ?? loadSetup()));
+  const chosen = opts.setup ?? (opts.demoPaper ? demoSetup() : ((serverConfig.value.demoMode ? ensureDemoSetup() : null) ?? loadSetup()));
   if (!chosen) return navigate('/setup');
   const setup = asSignedIn(chosen);
   if (listen) enterFullscreen();

@@ -4,7 +4,7 @@ import type { CentreExam, CentrePaper, Student } from '@shared/centre';
 import type { Paper } from '@shared/paper';
 import { api, ServerConfig } from '../api';
 import { parsePaper } from '../paper/parse';
-import { SAMPLE_DURATION_MIN, SAMPLE_PAPER_TEXT } from '../paper/sample';
+import { CLASS10_DEMO_TEXT, SAMPLE_DURATION_MIN, SAMPLE_PAPER_TEXT } from '../paper/sample';
 
 // What the invigilator prepared. Stored in this browser (the exam laptop).
 export interface SetupConfig {
@@ -134,6 +134,15 @@ export function saveSetup(s: SetupConfig) {
   }
 }
 
+/**
+ * The sample exam of the live demo: the easy Class X paper (writing, maths, a drawing, multiple
+ * choice, a number) with the calculator, so a judge can try every kind of answer in a few minutes.
+ */
+export function demoSetup(): SetupConfig {
+  const { paper } = parsePaper(CLASS10_DEMO_TEXT);
+  return { ...defaultSetup(), paperText: CLASS10_DEMO_TEXT, paper, calculator: true };
+}
+
 /** In demo mode there is always a ready session so judges can start straight away. */
 export function ensureDemoSetup(): SetupConfig | null {
   const existing = loadSetup();
@@ -141,10 +150,10 @@ export function ensureDemoSetup(): SetupConfig | null {
   const outdated =
     existing &&
     existing.roll === DEMO_CANDIDATE.roll &&
-    existing.paperText !== SAMPLE_PAPER_TEXT &&
-    /^title: (?:Bolpen Demo Paper|Sample Paper)/.test(existing.paperText);
+    existing.paperText !== CLASS10_DEMO_TEXT &&
+    /^title: (?:Bolpen Demo Paper|Sample Paper|Class X)/.test(existing.paperText);
   if ((existing && !outdated) || !serverConfig.value.demoMode) return existing;
-  const s = defaultSetup();
+  const s = demoSetup();
   saveSetup(s);
   return s;
 }
